@@ -8,8 +8,45 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-yekanbakh-farsi);
   --font-mono: var(--font-geist-mono);
+  
+  --color-main-50: #ecf7ff;
+  --color-main-100: #d4eeff;
+  --color-main-200: #b2e1ff;
+  --color-main-300: #7dd0ff;
+  --color-main-400: #40b6ff;
+  --color-main-500: #1495ff;
+  --color-main-600: #007bff;
+  --color-main-700: #006dff;
+  --color-main-800: #005ae0;
+  --color-main-900: #0849a0;
+  --color-main-950: #0a2d61;
+
+
+  --color-off-50: #f6f7f8;
+  --color-off-100: #e4e7ec;
+  --color-off-200: #d9dde4;
+  --color-off-300: #bec6d2;
+  --color-off-400: #9faabb;
+  --color-off-500: #8792aa;
+  --color-off-600: #767f9a;
+  --color-off-700: #69708c;
+  --color-off-800: #595e74;
+  --color-off-900: #4a4e5e;
+  --color-off-950: #30323b;
+
+  --color-acc-50: #f6faf3;
+  --color-acc-100: #eaf4e4;
+  --color-acc-200: #d5e9c9;
+  --color-acc-300: #b8d9a6;
+  --color-acc-400: #88bb6d;
+  --color-acc-500: #669e49;
+  --color-acc-600: #518138;
+  --color-acc-700: #41672e;
+  --color-acc-800: #375229;
+  --color-acc-900: #2d4423;
+  --color-acc-950: #15240f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,8 +56,18 @@
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+  .Toastify__toast-container,
+  .Toastify__toast,
+  .Toastify__toast-body {
+    font-family: inherit !important;
+  }
 }

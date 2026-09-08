@@ -1,0 +1,232 @@
+"use client";
+
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import {
+  useDataTableParams,
+  DataTableSearch,
+} from "@/features/data-table";
+import { PageHeader } from "@/components/layout/page-header";
+import { Modal } from "@/components/ui/modal";
+import { ReferenceTable } from "./reference-table";
+import { ReferenceForm, ReferenceField, ReferenceOption } from "./reference-form";
+import type { ReferenceQueryParams, ReferenceRow } from "../types";
+
+type ReferenceRowLike = ReferenceRow;
+
+export interface MutateLike {
+  isPending?: boolean;
+  mutate: (
+    variables: unknown,
+    options?: { onSuccess?: () => void; onError?: (error: unknown) => void }
+  ) => void;
+}
+
+function getErrorMessage(error: unknown) {
+  return (
+    (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+    "خطایی رخ داد. دوباره تلاش کنید."
+  );
+}
+
+export interface ReferenceSectionConfig {
+  title: string;
+  description: string;
+  fields: ReferenceField[];
+  editBasePath: string;
+  createOnly?: boolean;
+  isNested?: boolean;
+  emptyMessage?: string;
+  /** Legacy header "add" button linking to a create page (page-based resources only). */
+  createHref?: string;
+  createLabel?: string;
+  /** Query-key prefix used to invalidate lists after create/update. */
+  resourceKey?: string;
+  useList: (params?: ReferenceQueryParams) => {
+    data?: { data: ReferenceRowLike[]; meta?: { total?: number } };
+    isLoading?: boolean;
+  };
+  useMutations: () => {
+    delete?: { mutate: (id: number) => void };
+    create?: MutateLike;
+    update?: MutateLike;
+  };
+}
+
+export function ReferenceSection({
+  title,
+  description,
+  fields,
+  editBasePath,
+  createOnly = false,
+  isNested = false,
+  emptyMessage,
+  createHref,
+  createLabel,
+  resourceKey,
+  useList,
+  useMutations,
+}: ReferenceSectionConfig) {
+  const queryClient = useQueryClient();
+  const mutations = useMutations();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingRow, setEditingRow] = useState<ReferenceRow | null>(null);
+  const {
+    page,
+    perPage,
+    sortBy,
+    sortDir,
+    searchQuery,
+    searchTerm,
+    setSearchTerm,
+    pagination,
+    sorting,
+    handlePaginationChange,
+    handleSortingChange,
+  } = useDataTableParams({ defaultSortBy: "id", defaultPageSize: 100 });
+
+  const { data, isLoading } = useList({
+    page,
+    per_page: perPage,
+    sort_by: sortBy as ReferenceQueryParams["sort_by"],
+    sort_dir: sortDir,
+    search: searchQuery,
+  });
+
+  const rows = (data?.data as ReferenceRow[]) || [];
+  // Reference endpoints return all rows (no pagination) — fall back to length.
+  const totalRecords = data?.meta?.total ?? rows.length;
+
+  // Auto-build parent/select options from the current list for `type: "select"`
+  // fields (e.g. hierarchical brands). Kept out of the table's data shape.
+  const selectColumns = fields.filter((f) => f.type === "select");
+  const selectOptions: Record<string, ReferenceOption[]> = {};
+  selectColumns.forEach((f) => {
+    selectOptions[f.name] = rows
+      .filter((r) => r.id !== editingRow?.id)
+      .map((r) => ({
+        value: (r as unknown as { id: number }).id,
+        label: (r as unknown as { name: string }).name,
+      }));
+  });
+
+  const closeModal = () => {
+    setModalOpen(false);
+    setEditingRow(null);
+  };
+
+  const refresh = () => {
+    if (resourceKey) {
+      queryClient.invalidateQueries({ queryKey: [resourceKey] });
+    }
+    closeModal();
+  };
+
+  const handleDelete = (id: number) => {
+    if (confirm(`آیا از حذف این مورد اطمینان دارید؟`)) {
+      mutations.delete?.mutate(id);
+    }
+  };
+
+  const handleSubmit = (values: Record<string, unknown>) => {
+    if (editingRow) {
+      mutations.update?.mutate(
+        { id: editingRow.id, payload: values },
+        {
+          onSuccess: () => {
+            toast.success("با موفقیت بروزرسانی شد");
+            refresh();
+          },
+          onError: (e) => toast.error(getErrorMessage(e)),
+        }
+      );
+    } else {
+      mutations.create?.mutate(values, {
+        onSuccess: () => {
+          toast.success("با موفقیت ایجاد شد");
+          refresh();
+        },
+        onError: (e) => toast.error(getErrorMessage(e)),
+      });
+    }
+  };
+
+  const table = (
+    <ReferenceTable
+      data={rows}
+      totalRecords={totalRecords}
+      pagination={pagination}
+      onPaginationChange={handlePaginationChange}
+      sorting={sorting}
+      onSortingChange={handleSortingChange}
+      fields={fields}
+      editBasePath={editBasePath}
+      createOnly={createOnly}
+      isNested={isNested}
+      onEdit={
+        createOnly || !mutations.update
+          ? undefined
+          : (row) => {
+              setEditingRow(row);
+              setModalOpen(true);
+            }
+      }
+      onDelete={createOnly ? undefined : handleDelete}
+      isLoading={isLoading}
+      emptyMessage={emptyMessage}
+    />
+  );
+
+  return (
+    <div className="w-full space-y-6">
+      <PageHeader title={title} description={description}>
+        {mutations.create ? (
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+          >
+            <Plus className="h-4 w-4" />
+            افزودن جدید
+          </button>
+        ) : createHref && createLabel ? (
+          <Link
+            href={createHref}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+          >
+            <Plus className="h-4 w-4" />
+            {createLabel}
+          </Link>
+        ) : null}
+      </PageHeader>
+
+      <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
+        <DataTableSearch value={searchTerm} onChange={setSearchTerm} placeholder="جست‌وجو..." />
+      </div>
+
+      {table}
+
+      <Modal
+        open={modalOpen}
+        onClose={closeModal}
+        title={editingRow ? "ویرایش" : "افزودن جدید"}
+        description={
+          editingRow
+            ? (editingRow as unknown as { name?: string }).name ?? undefined
+            : undefined
+        }
+      >
+        <ReferenceForm
+          fields={fields}
+          initialData={editingRow}
+          onSubmit={handleSubmit}
+          isLoading={mutations.create?.isPending || mutations.update?.isPending}
+          selectOptions={selectOptions}
+        />
+      </Modal>
+    </div>
+  );
+}

@@ -1,0 +1,72 @@
+// features/admin-auth/services/admin-auth.service.ts
+import { adminApiClient } from "@/lib/admin-api-client";
+import { ADMIN_AUTH_COOKIE } from "@/lib/auth-cookie";
+import { ADMIN_API_PREFIX } from "@/lib/api-paths";
+import Cookies from "js-cookie";
+
+export interface AdminLoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface Permission {
+  id: number;
+  name: string;
+  guard_name: string;
+}
+
+export interface Role {
+  id: number;
+  name: string;
+  guard_name: string;
+  permissions?: Permission[];
+}
+
+export interface Admin {
+  id: number;
+  name: string;
+  email: string;
+  created_at: string;
+  updated_at: string;
+  roles?: Role[];
+  permissions?: Permission[];
+}
+
+export interface AdminAuthResponse {
+  message: string;
+  access_token?: string;
+  token_type?: string;
+  admin?: Admin;
+}
+
+export const adminAuthService = {
+  // Step 1: Admin Login with Email & Password
+  async login(payload: AdminLoginPayload): Promise<AdminAuthResponse> {
+    const { data } = await adminApiClient.post<AdminAuthResponse>(`${ADMIN_API_PREFIX}/auth/login`, payload);
+
+    if (data.access_token) {
+      // Save admin token in cookie
+      Cookies.set(ADMIN_AUTH_COOKIE, data.access_token, {
+        expires: 30,
+        sameSite: "lax",
+      });
+    }
+
+    return data;
+  },
+
+  // Step 2: Fetch current authenticated Admin profile
+  async getCurrentAdmin(): Promise<Admin> {
+    const { data } = await adminApiClient.get<{ admin: Admin }>(`${ADMIN_API_PREFIX}/auth/me`);
+    return data.admin;
+  },
+
+  // Step 3: Revoke token (Logout) and clear cookie
+  async logout(): Promise<void> {
+    try {
+      await adminApiClient.post(`${ADMIN_API_PREFIX}/auth/logout`);
+    } finally {
+      Cookies.remove(ADMIN_AUTH_COOKIE);
+    }
+  },
+};

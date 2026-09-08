@@ -1,0 +1,139 @@
+// features/bundles/types/bundle.types.ts
+import type { DataTableQueryParams, PaginatedResponse } from "@/features/data-table/types";
+import type { ExtraFee } from "@/features/extra-fees/types";
+
+export type { ExtraFee };
+export type { PaginatedResponse };
+
+export interface MediaReference {
+  id: number;
+  url: string;
+}
+
+export type BundleType = "odm" | "oem";
+
+export type BomCheckMode = "normal" | "mandatory";
+export type BomChangeType = "alternative" | "custom_design" | null;
+
+/** Resolved product reference inside a BOM item (enough for the tree/modal). */
+export interface BomProduct {
+  id: number;
+  name: string;
+  product_type?: string | null;
+  unit_of_measure?: { id: number; name: string; symbol?: string } | null;
+  can_be_branded?: boolean;
+  is_customizable?: boolean;
+  featured_image?: string | null;
+  featured_image_id?: number | null;
+}
+
+export interface BomAlternative {
+  product_id: number;
+  product?: BomProduct | null;
+  quantity: number;
+  /** Uom of the alternative product (read-only, from product). */
+  uom?: string | null;
+}
+
+/** A node of the product tree stored in the bundle BOM pivot. */
+export interface BomItem {
+  /** Pivot id (present on server rows; absent on locally-added rows). */
+  id?: number;
+  product_id: number;
+  product?: BomProduct | null;
+  parent_id: number | null;
+  quantity: number;
+  /** Uom of the product (read-only, from product). */
+  uom?: string | null;
+  check_mode: BomCheckMode;
+  is_changeable: boolean;
+  change_type?: BomChangeType;
+  alternatives?: BomAlternative[];
+  children?: BomItem[];
+}
+
+export interface MoqLevels {
+  level_one: number;
+  level_two: number;
+  level_three: number;
+}
+
+export interface BundleBranding {
+  id?: number;
+  product_id: number;
+  product?: BomProduct | null;
+  width?: number | null;
+  height?: number | null;
+  mockup_media_id?: number | null;
+  mockup_url?: string | null;
+  description?: string;
+}
+
+export interface PriceHistoryEntry {
+  id?: number;
+  price: number | string;
+  currency?: string;
+  reason?: string | null;
+  created_at?: string;
+}
+
+export interface Bundle {
+  id: number;
+  name: string;
+  slug?: string;
+  bundle_type?: BundleType | null;
+  site_description?: string | null;
+  sale_description?: string | null;
+  is_active?: boolean;
+  is_archived?: boolean;
+  out_of_stock?: boolean;
+  minimum_order_quantity?: number | null;
+  unit_packing_time_min?: number | null;
+  price?: number | string;
+  price_computed_at?: string | null;
+  category_id?: number | null;
+  category?: { id: number; name: string } | null;
+  bundle_tags?: Array<{ id: number; name: string }>;
+  bundle_badges?: Array<{ id: number; name: string }>;
+  extra_fee_ids?: number[];
+  extra_fees?: ExtraFee[];
+  // BOM (product tree pivot)
+  moq?: MoqLevels | null;
+  bom?: BomItem[];
+  // Branding
+  brandings?: BundleBranding[];
+  // Brief
+  brief_gallery?: MediaReference[];
+  brief_description?: string | null;
+  featured_image_id?: number | null;
+  featured_image?: string | null;
+  gallery?: MediaReference[];
+  price_history?: PriceHistoryEntry[];
+  created_at?: string;
+  updated_at?: string;
+  deleted_at?: string | null;
+}
+
+export interface BundleQueryParams extends DataTableQueryParams {
+  category_id?: number;
+  archived?: boolean;
+  include_sub_bundles?: boolean;
+  sort_by?: "id" | "name" | "price" | "created_at";
+}
+
+/** Builds the nested BOM tree from a flat pivot list (defensive). */
+export function buildBomTree(items: BomItem[]): BomItem[] {
+  const map = new Map<number, BomItem>();
+  items.forEach((n, i) =>
+    map.set(n.id ?? i, { ...n, children: n.children ?? [] })
+  );
+  const roots: BomItem[] = [];
+  map.forEach((node) => {
+    if (node.parent_id != null && map.has(node.parent_id)) {
+      map.get(node.parent_id)!.children!.push(node);
+    } else {
+      roots.push(node);
+    }
+  });
+  return roots;
+}

@@ -1,0 +1,96 @@
+// features/bundles/services/bundle.service.ts
+import { createResourceService } from "@/features/data-table";
+import { adminApiClient } from "@/lib/admin-api-client";
+import { ADMIN_API_PREFIX } from "@/lib/api-paths";
+import { Bundle, BomItem } from "../types/bundle.types";
+import { BundleFormValues } from "../schemas/bundle.schema";
+
+type BomPayload = {
+  product_id: number;
+  parent_id: number | null;
+  quantity: number;
+  check_mode: BomItem["check_mode"];
+  is_changeable: boolean;
+  change_type: BomItem["change_type"];
+  alternatives: Array<{ product_id: number; quantity: number }>;
+  children: BomPayload[];
+};
+
+function stripProducts(item: BomItem): BomPayload {
+  return {
+    product_id: item.product_id,
+    parent_id: item.parent_id,
+    quantity: item.quantity,
+    check_mode: item.check_mode,
+    is_changeable: item.is_changeable,
+    change_type: item.change_type ?? null,
+    alternatives: (item.alternatives ?? []).map((a) => ({
+      product_id: a.product_id,
+      quantity: a.quantity,
+    })),
+    children: (item.children ?? []).map(stripProducts),
+  };
+}
+
+const packed = (payload: BundleFormValues) => ({
+  name: payload.name,
+  slug: payload.slug ?? null,
+  category_id: payload.category_id ?? null,
+  bundle_tag_ids: payload.bundle_tag_ids ?? [],
+  bundle_type: payload.bundle_type,
+  is_active: payload.is_active,
+  is_archived: payload.is_archived,
+  featured_media_id: payload.featured_media_id ?? null,
+  gallery_media_ids: payload.gallery_media_ids ?? [],
+  site_description: payload.site_description ?? null,
+  sale_description: payload.sale_description ?? null,
+  // BOM: three-level MOQ + product tree (pivot replace-all)
+  moq: payload.moq,
+  bom: (payload.bom ?? []).map(stripProducts),
+  brief_gallery_media_ids: payload.brief_gallery_media_ids ?? [],
+  brief_description: payload.brief_description ?? null,
+  brandings: (payload.brandings ?? []).map((b) => ({
+    product_id: b.product_id,
+    width: b.width ?? null,
+    height: b.height ?? null,
+    mockup_media_id: b.mockup_media_id ?? null,
+    description: b.description ?? null,
+  })),
+});
+
+const baseBundleService = createResourceService<Bundle, BundleFormValues>(
+  `${ADMIN_API_PREFIX}/bundles`,
+  { transformPayload: packed, unwrapKey: "bundle" }
+);
+
+export const bundleService = {
+  ...baseBundleService,
+
+  /** GET /admin/bundles/{id} — single bundle incl. nested `bom` + `moq` + `brandings`. */
+  async getById(id: number): Promise<Bundle> {
+    const { data } = await adminApiClient.get<unknown>(
+      `${ADMIN_API_PREFIX}/bundles/${id}`
+    );
+    const record = data as Record<string, unknown>;
+    if (record.bundle !== undefined) return record.bundle as Bundle;
+    if (record.data !== undefined) return record.data as Bundle;
+    return data as Bundle;
+  },
+
+  /** POST /admin/bundles/{id}/recalculate — recomputes price + stock + price history. */
+  async recalculate(id: number): Promise<Bundle> {
+    const { data } = await adminApiClient.post<{ data: Bundle }>(
+      `${ADMIN_API_PREFIX}/bundles/${id}/recalculate`
+    );
+    return data.data;
+  },
+
+  /** POST /admin/bundles/{id}/archive — archive/unarchive a bundle. */
+  async archive(id: number, archive: boolean): Promise<Bundle> {
+    const { data } = await adminApiClient.post<{ data: Bundle }>(
+      `${ADMIN_API_PREFIX}/bundles/${id}/archive`,
+      { archive }
+    );
+    return data.data ?? data;
+  },
+};

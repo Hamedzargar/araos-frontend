@@ -1,0 +1,21 @@
+import { Sidebar } from "@/features/sidebar";
+import { Topbar } from "@/features/topbar";
+import { AdminAuthGuard } from "@/features/admin-auth/components/admin-auth-guard";
+
+export default function DashboardLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <AdminAuthGuard>
+      <div className="flex h-screen overflow-hidden bg-slate-950">
+        <Sidebar />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Topbar />
+          <main className="flex-1 overflow-y-auto p-6 bg-white">{children}</main>
+        </div>
+      </div>
+    </AdminAuthGuard>
+  );
+}

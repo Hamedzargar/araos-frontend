@@ -1,0 +1,141 @@
+"use client";
+
+import { useCallback } from "react";
+import { ProductFormValues } from "../schemas/product.schema";
+import { Product, ProductCategorySelectOption, MediaItem } from "../types/product.types";
+import { useProductFormState } from "../hooks/use-product-form-state";
+import { mediaService } from "@/features/media/services/media.service";
+import { ProductWizard } from "./product-wizard";
+
+interface ProductFormProps {
+  initialData?: Product | null;
+  initialProductType?: "general" | "printed";
+  initialVariations?: Product[];
+  categories: ProductCategorySelectOption[];
+  brands: ProductCategorySelectOption[];
+  unitOfMeasures: ProductCategorySelectOption[];
+  suppliers: ProductCategorySelectOption[];
+  onSubmit: (values: ProductFormValues) => void;
+  isLoading?: boolean;
+}
+
+export function ProductForm({
+  initialData,
+  initialProductType,
+  initialVariations,
+  categories,
+  brands,
+  unitOfMeasures,
+  suppliers,
+  onSubmit,
+  isLoading,
+}: ProductFormProps) {
+  const mergedInitial = useCallback(() => {
+    if (!initialData) return initialData ?? null;
+    return {
+      ...initialData,
+      variations:
+        initialVariations?.map((p) => ({
+          id: p.id,
+          name: p.name,
+          color: (p.metadata?.color as string) ?? "",
+        })) ?? [],
+    };
+  }, [initialData, initialVariations]);
+
+  const {
+    formMethods,
+    featuredImageValue,
+    galleryValues,
+    uploadedMediaMap,
+    setUploadedMediaMap,
+  } = useProductFormState(mergedInitial(), initialProductType);
+
+  const isPrinted =
+    (formMethods.getValues("product_type") ?? initialData?.product_type ?? initialProductType) ===
+    "printed";
+
+  const setValue = formMethods.setValue;
+
+  const deleteIfUnused = (id: number) => {
+    if (uploadedMediaMap[id]) {
+      mediaService.delete(id).catch(() => undefined);
+      setUploadedMediaMap((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }
+  };
+
+  const onFeaturedSuccess = (item: MediaItem) => {
+    setUploadedMediaMap((prev) => ({ ...prev, [item.id]: item }));
+    setValue("featured_media_id", item.id, { shouldDirty: true, shouldValidate: true });
+  };
+  const onFeaturedRemove = () => {
+    if (featuredImageValue) deleteIfUnused(featuredImageValue.id);
+    setValue("featured_media_id", null, { shouldDirty: true, shouldValidate: true });
+  };
+  const onGalleryAdd = (items: MediaItem[]) => {
+    setUploadedMediaMap((prev) => {
+      const next = { ...prev };
+      items.forEach((item) => {
+        if (item?.id) next[item.id] = item;
+      });
+      return next;
+    });
+    const current = formMethods.getValues("gallery_media_ids") ?? [];
+    const newIds = items.map((item) => item.id).filter(Boolean);
+    setValue("gallery_media_ids", [...current, ...newIds], {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
+  const onGalleryRemove = (id: number) => {
+    deleteIfUnused(id);
+    const current = formMethods.getValues("gallery_media_ids") ?? [];
+    setValue(
+      "gallery_media_ids",
+      current.filter((itemId) => itemId !== id),
+      { shouldDirty: true, shouldValidate: true }
+    );
+  };
+
+  const handlePublish = () => {
+    formMethods
+      .handleSubmit(onSubmit)()
+      .catch(() => undefined);
+  };
+
+  return (
+    <div className="text-right" dir="rtl">
+      <ProductWizard
+        formMethods={formMethods}
+        isPrinted={isPrinted}
+        isEditMode={Boolean(initialData)}
+        isLoading={isLoading}
+        categories={categories}
+        brands={brands}
+        suppliers={suppliers}
+        unitOfMeasures={unitOfMeasures}
+        featuredImageValue={featuredImageValue}
+        galleryValues={galleryValues}
+        uploadedMediaMap={uploadedMediaMap}
+        setUploadedMediaMap={setUploadedMediaMap}
+        existingFiles={
+          (initialData?.files ?? []).map((f) => ({
+            media_id: f.id,
+            url: f.url,
+            title: f.title ?? null,
+            reupload_on_replacement: f.reupload_on_replacement,
+          })) ?? []
+        }
+        onFeaturedSuccess={onFeaturedSuccess}
+        onFeaturedRemove={onFeaturedRemove}
+        onGalleryAdd={onGalleryAdd}
+        onGalleryRemove={onGalleryRemove}
+        onPublish={handlePublish}
+      />
+    </div>
+  );
+}
