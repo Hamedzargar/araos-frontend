@@ -49,7 +49,7 @@ export function BundleTable({
           cell: (info) => (
             <Link
               href={`/dashboard/bundles/${info.row.original.id}`}
-              className="font-medium text-main-600 hover:underline dark:text-main-400"
+              className="font-medium text-main-600 hover:underline"
             >
               {info.getValue()}
             </Link>
@@ -64,11 +64,11 @@ export function BundleTable({
           header: "وضعیت",
           cell: (info) =>
             info.getValue() ? (
-              <span className="inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/40 dark:text-red-300">
+              <span className="inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
                 ناموجود
               </span>
             ) : (
-              <span className="inline-flex rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/40 dark:text-green-300">
+              <span className="inline-flex rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
                 موجود
               </span>
             ),
@@ -106,13 +106,13 @@ export function BundleTable({
               <div className="flex items-center gap-3">
                 <Link
                   href={`/dashboard/bundles/${bundle.id}`}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-800 dark:text-blue-400"
+                  className="text-xs font-semibold text-blue-600 hover:text-blue-800"
                 >
                   مشاهده
                 </Link>
                 <Link
                   href={`/dashboard/bundles/${bundle.id}/edit`}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-800 dark:text-blue-400"
+                  className="text-xs font-semibold text-blue-600 hover:text-blue-800"
                 >
                   ویرایش
                 </Link>

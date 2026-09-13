@@ -60,11 +60,11 @@ export function ProductWizard({
   const validateStep = async () => {
     const fieldsToValidate: (keyof ProductFormValues)[] =
       current === 0
-        ? ["name"]
+        ? ["name", "variations", "category_id", "brand_id"]
         : current === 1
           ? isPrinted
-            ? ["material", "material_uom_id"]
-            : ["unit_of_measure_id"]
+            ? ["material", "material_uom_id", "has_fixed_size", "files"]
+            : ["unit_of_measure_id", "has_fixed_size", "files"]
           : current === 2
             ? []
             : [];
@@ -113,14 +113,14 @@ export function ProductWizard({
                   active
                     ? "bg-main-600 text-white"
                     : done
-                      ? "cursor-pointer bg-main-100 text-main-700 hover:bg-main-200 dark:bg-main-950/40 dark:text-main-300"
-                      : "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-zinc-400"
+                      ? "cursor-pointer bg-main-100 text-main-700 hover:bg-main-200"
+                      : "bg-gray-100 text-gray-500"
                 )}
               >
                 <span
                   className={cn(
                     "flex h-5 w-5 items-center justify-center rounded-full text-[10px]",
-                    active ? "bg-white/25" : done ? "bg-main-600 text-white" : "bg-gray-300 text-gray-600 dark:bg-zinc-700 dark:text-zinc-300"
+                    active ? "bg-white/25" : done ? "bg-main-600 text-white" : "bg-gray-300 text-gray-600"
                   )}
                 >
                   {done ? "✓" : i + 1}
@@ -128,7 +128,7 @@ export function ProductWizard({
                 {label}
               </button>
               {i < steps.length - 1 && (
-                <span className="h-px w-4 bg-gray-300 dark:bg-zinc-700" />
+                <span className="h-px w-4 bg-gray-300" />
               )}
             </li>
           );
@@ -136,7 +136,7 @@ export function ProductWizard({
       </ol>
 
       {/* Step content */}
-      <div className="rounded-xl border border-gray-200 p-6 dark:border-zinc-700 dark:bg-zinc-800/30">
+      <div className="rounded-xl border border-gray-200 p-6">
         {current === 0 && <BasicInfoStep {...stepProps} />}
         {current === 1 && <SpecsStep {...stepProps} />}
         {current === 2 && <AdditionalInfoStep {...stepProps} />}

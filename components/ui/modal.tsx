@@ -43,17 +43,17 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          "relative w-full rounded-xl bg-white shadow-xl dark:bg-zinc-900",
+          "relative w-full rounded-xl bg-white shadow-xl",
           size === "lg" ? "max-w-2xl" : "max-w-md"
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 dark:border-zinc-800">
+        <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4">
           <div className="space-y-0.5">
-            <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+            <h2 className="text-base font-semibold text-gray-900">
               {title}
             </h2>
             {description && (
-              <p className="text-sm text-gray-500 dark:text-zinc-400">
+              <p className="text-sm text-gray-500">
                 {description}
               </p>
             )}
@@ -61,7 +61,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+            className="rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
             aria-label="بستن"
           >
             <X className="h-4 w-4" />

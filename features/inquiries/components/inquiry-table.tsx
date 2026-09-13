@@ -25,15 +25,15 @@ interface InquiryTableProps {
 function statusBadgeClass(status: string) {
   switch (status) {
     case "pending":
-      return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
+      return "bg-amber-100 text-amber-700";
     case "submitted":
-      return "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300";
+      return "bg-green-100 text-green-700";
     case "cancelled":
-      return "bg-gray-100 text-gray-600 dark:bg-zinc-700 dark:text-gray-300";
+      return "bg-gray-100 text-gray-600";
     case "expired":
-      return "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300";
+      return "bg-red-100 text-red-700";
     default:
-      return "bg-gray-100 text-gray-600 dark:bg-zinc-700 dark:text-gray-300";
+      return "bg-gray-100 text-gray-600";
   }
 }
 
@@ -65,7 +65,7 @@ export function InquiryTable({
           header: "نوع",
           cell: (info) =>
             info.getValue() ? (
-              <span className="text-xs font-medium text-purple-600 dark:text-purple-400">دستی</span>
+              <span className="text-xs font-medium text-purple-600">دستی</span>
             ) : (
               <span className="text-xs text-gray-500">خودکار</span>
             ),
@@ -90,7 +90,7 @@ export function InquiryTable({
           cell: ({ row }) => (
             <Link
               href={`/dashboard/inquiries/${row.original.id}`}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-800 dark:text-blue-400"
+              className="text-xs font-semibold text-blue-600 hover:text-blue-800"
             >
               مشاهده
             </Link>

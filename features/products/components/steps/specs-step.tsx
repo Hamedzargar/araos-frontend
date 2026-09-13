@@ -51,11 +51,15 @@ export function SpecsStep({
     />
   );
 
-  /* ---------- Non-printed: uom + weight + dimensions ---------- */
+/* ---------- Non-printed: uom + weight + dimensions ---------- */
   if (!isPrinted) {
     return (
       <div className="space-y-6">
-        <FormField label="واحد اندازه‌گیری محصول" htmlFor="product-uom">
+        <FormField
+          label="واحد اندازه‌گیری محصول"
+          htmlFor="product-uom"
+          error={formMethods.formState.errors.unit_of_measure_id?.message}
+        >
           {uomSelect("unit_of_measure_id", "product-uom", "انتخاب واحد...")}
         </FormField>
 
@@ -73,18 +77,22 @@ export function SpecsStep({
           }}
         />
 
-        <div className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-zinc-700">
+        <div className="space-y-3 rounded-lg border border-gray-200 p-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">ابعاد</h3>
+            <h3 className="text-sm font-semibold text-gray-900">ابعاد</h3>
             <Toggle
               checked={watch("dimensions_enabled")}
               onChange={(v) => setValue("dimensions_enabled", v, { shouldDirty: true })}
               label={watch("dimensions_enabled") ? "فعال" : "خاموش"}
             />
           </div>
-{watch("dimensions_enabled") && (
+        {watch("dimensions_enabled") && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <FormField label="طول (cm)" htmlFor="product-length">
+              <FormField
+                label="طول (cm)"
+                htmlFor="product-length"
+                error={formMethods.formState.errors.length?.message}
+              >
                 <Input
                   id="product-length"
                   type="number"
@@ -92,7 +100,11 @@ export function SpecsStep({
                   {...register("length", { valueAsNumber: true })}
                 />
               </FormField>
-              <FormField label="عرض (cm)" htmlFor="product-width">
+              <FormField
+                label="عرض (cm)"
+                htmlFor="product-width"
+                error={formMethods.formState.errors.width?.message}
+              >
                 <Input
                   id="product-width"
                   type="number"
@@ -100,7 +112,11 @@ export function SpecsStep({
                   {...register("width", { valueAsNumber: true })}
                 />
               </FormField>
-              <FormField label="ارتفاع (cm)" htmlFor="product-height">
+              <FormField
+                label="ارتفاع (cm)"
+                htmlFor="product-height"
+                error={formMethods.formState.errors.height?.message}
+              >
                 <Input
                   id="product-height"
                   type="number"
@@ -123,7 +139,7 @@ export function SpecsStep({
       />
     </div>
   );
-}
+  }
 
   /* ---------- Printed: material + uom + fixed size (boxed/unboxed) ---------- */
   const sizeType = watch("size_type");
@@ -160,9 +176,9 @@ export function SpecsStep({
         </FormField>
       </div>
 
-      <div className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-zinc-700">
+      <div className="space-y-3 rounded-lg border border-gray-200 p-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+          <h3 className="text-sm font-semibold text-gray-900">
             سایز این آیتم مشخص است؟
           </h3>
           <Toggle
@@ -188,8 +204,8 @@ export function SpecsStep({
                   className={cn(
                     "rounded-lg border px-4 py-3 text-sm font-medium transition-colors",
                     sizeType === opt.value
-                      ? "border-main-600 bg-main-50 text-main-700 dark:bg-main-950/30 dark:text-main-300"
-                      : "border-gray-200 text-gray-600 hover:border-gray-300 dark:border-zinc-700 dark:text-gray-300"
+                      ? "border-main-600 bg-main-50 text-main-700"
+                      : "border-gray-200 text-gray-600 hover:border-gray-300"
                   )}
                 >
                   {opt.label}
@@ -198,7 +214,7 @@ export function SpecsStep({
             </div>
 
             {sizeType === "boxed" && (
-              <div className="grid grid-cols-1 gap-4 rounded-lg border border-gray-100 p-4 sm:grid-cols-3 dark:border-zinc-800">
+              <div className="grid grid-cols-1 gap-4 rounded-lg border border-gray-100 p-4 sm:grid-cols-3">
                 {numField("box_length", "طول (cm)", false)}
                 {numField("box_width", "عرض (cm)", false)}
                 {numField("box_height", "ارتفاع (cm)", false)}
@@ -206,7 +222,7 @@ export function SpecsStep({
             )}
 
             {sizeType === "unboxed" && (
-              <div className="grid grid-cols-1 gap-4 rounded-lg border border-gray-100 p-4 sm:grid-cols-2 dark:border-zinc-800">
+              <div className="grid grid-cols-1 gap-4 rounded-lg border border-gray-100 p-4 sm:grid-cols-2">
                 {numField("box_length", "طول (cm)", sizeType !== "unboxed")}
                 {numField("box_width", "عرض (cm)", sizeType !== "unboxed")}
               </div>

@@ -9,8 +9,8 @@ export const productSupplierItemSchema = z.object({
 
 export const productVariationItemSchema = z.object({
   id: z.number().optional(),
-  name: z.string().min(1, "نام واریانت الزامی است"),
-  color: z.string().optional(),
+  name: z.string().min(1, "نام مدل الزامی است"),
+  color: z.string().min(1, "رنگ الزامی است"),
 });
 
 export const productFileItemSchema = z.object({
@@ -45,8 +45,8 @@ export const productFormSchema = z.object({
   product_type: z.enum(["general", "printed"]),
   name: z.string().min(1, "نام محصول الزامی است"),
   slug: z.string().optional(),
-  category_id: z.number().nullable().optional(),
-  brand_id: z.number().nullable().optional(),
+  category_id: z.number().min(1, "دسته‌بندی الزامی است"),
+  brand_id: z.number().min(1, "برند الزامی است"),
 
   // Variations (non-printed only)
   has_variations: z.boolean(),

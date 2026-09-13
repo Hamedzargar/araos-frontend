@@ -57,7 +57,7 @@ export function ExtraFeeSection() {
         </Link>
       </PageHeader>
 
-      <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
+      <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <DataTableSearch
           value={searchTerm}
           onChange={setSearchTerm}

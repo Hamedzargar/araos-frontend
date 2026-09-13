@@ -68,7 +68,7 @@ export function AdminLoginForm() {
     >
       {/* Root/General Error Message */}
       {form.formState.errors.root && (
-        <div className="rounded-md bg-red-50 p-3 text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400">
+        <div className="rounded-md bg-red-50 p-3 text-sm text-red-600">
           {form.formState.errors.root.message}
         </div>
       )}
@@ -97,7 +97,7 @@ export function AdminLoginForm() {
         hint={
           <a
             href="#"
-            className="text-xs text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            className="text-xs text-zinc-500 hover:text-zinc-900"
           >
             فراموشی رمز عبور؟
           </a>

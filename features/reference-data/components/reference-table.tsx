@@ -63,19 +63,19 @@ export function ReferenceTable({
                 <button
                   type="button"
                   onClick={() => onEdit(row)}
-                  className="font-medium text-main-600 hover:underline dark:text-main-400"
+                  className="font-medium text-main-600 hover:underline"
                 >
                   {info.getValue()}
                 </button>
               );
             }
             if (createOnly) {
-              return <span className="font-medium text-gray-900 dark:text-white">{info.getValue()}</span>;
+              return <span className="font-medium text-gray-900">{info.getValue()}</span>;
             }
             return (
               <Link
                 href={`${editBasePath}/${row.id}/edit`}
-                className="font-medium text-main-600 hover:underline dark:text-main-400"
+                className="font-medium text-main-600 hover:underline"
               >
                 {info.getValue()}
               </Link>
@@ -104,14 +104,14 @@ export function ReferenceTable({
                   <button
                     type="button"
                     onClick={() => onEdit(item)}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 dark:text-blue-400"
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-800"
                   >
                     ویرایش
                   </button>
                 ) : !createOnly ? (
                   <Link
                     href={`${editBasePath}/${item.id}/edit`}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 dark:text-blue-400"
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-800"
                   >
                     ویرایش
                   </Link>

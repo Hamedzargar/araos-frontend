@@ -45,10 +45,12 @@ export const adminAuthService = {
     const { data } = await adminApiClient.post<AdminAuthResponse>(`${ADMIN_API_PREFIX}/auth/login`, payload);
 
     if (data.access_token) {
-      // Save admin token in cookie
+      // Save admin token in cookie (explicit path "/" so it is sent on every
+      // route and can be reliably removed on 401).
       Cookies.set(ADMIN_AUTH_COOKIE, data.access_token, {
         expires: 30,
         sameSite: "lax",
+        path: "/",
       });
     }
 
@@ -66,6 +68,7 @@ export const adminAuthService = {
     try {
       await adminApiClient.post(`${ADMIN_API_PREFIX}/auth/logout`);
     } finally {
+      Cookies.remove(ADMIN_AUTH_COOKIE, { path: "/" });
       Cookies.remove(ADMIN_AUTH_COOKIE);
     }
   },

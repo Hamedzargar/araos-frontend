@@ -111,8 +111,8 @@ export function BrandSection() {
       title="برندها"
       description="مدیریت برندهای محصولات"
       fields={brandFields}
-      editBasePath="/dashboard/products/settings/brands"
-      resourceKey="brands"
+      editBasePath="/dashboard/products/settings/product-brands"
+      resourceKey="product-brands"
       isNested
       emptyMessage="برندی یافت نشد."
       useList={useBrands}

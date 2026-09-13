@@ -45,7 +45,7 @@ export function ExtraFeeTable({
           cell: (info) => (
             <Link
               href={`/dashboard/extra-fees/${info.row.original.id}/edit`}
-              className="font-medium text-main-600 hover:underline dark:text-main-400"
+              className="font-medium text-main-600 hover:underline"
             >
               {info.getValue()}
             </Link>
@@ -75,7 +75,7 @@ export function ExtraFeeTable({
             info.getValue() === false ? (
               <span className="text-xs text-gray-400">غیرفعال</span>
             ) : (
-              <span className="text-xs text-green-600 dark:text-green-400">فعال</span>
+              <span className="text-xs text-green-600">فعال</span>
             ),
         }),
         columnHelper.display({
@@ -87,7 +87,7 @@ export function ExtraFeeTable({
               <div className="flex items-center gap-3">
                 <Link
                   href={`/dashboard/extra-fees/${fee.id}/edit`}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-800 dark:text-blue-400"
+                  className="text-xs font-semibold text-blue-600 hover:text-blue-800"
                 >
                   ویرایش
                 </Link>

@@ -43,8 +43,8 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">برندینگ</h3>
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+          <h3 className="text-sm font-semibold text-gray-900">برندینگ</h3>
+          <p className="mt-0.5 text-xs text-gray-500">
             فقط محصولات دارای قابلیت برندینگ (از BOM) در فهرست «نوع برندینگ» می‌آیند
           </p>
         </div>
@@ -61,7 +61,7 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
       </div>
 
       {fields.length === 0 && (
-        <p className="rounded-md border border-dashed border-gray-300 p-6 text-center text-xs text-gray-400 dark:border-zinc-700">
+        <p className="rounded-md border border-dashed border-gray-300 p-6 text-center text-xs text-gray-400">
           هیچ ردیف برندینگی ثبت نشده است.
         </p>
       )}
@@ -72,7 +72,7 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
         const mockupValue: MediaItem | null = mockupId ? uploadedMediaMap[mockupId] ?? null : null;
 
         return (
-          <div key={field.id} className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-zinc-700">
+          <div key={field.id} className="space-y-3 rounded-lg border border-gray-200 p-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <FormField label="نوع برندینگ" htmlFor={`branding-type-${index}`}>
                 <Select

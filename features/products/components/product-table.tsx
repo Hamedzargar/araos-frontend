@@ -51,7 +51,7 @@ export function ProductTable({
         columnHelper.accessor("name", {
           header: "نام محصول",
           cell: (info) => (
-            <span className="font-medium text-gray-900 dark:text-white">
+            <span className="font-medium text-gray-900">
               {info.getValue()}
             </span>
           ),
@@ -60,7 +60,7 @@ export function ProductTable({
           header: "SKU",
           cell: (info) =>
             info.getValue() ? (
-              <code className="text-xs bg-gray-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded">
+              <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded">
                 {info.getValue()}
               </code>
             ) : (
@@ -99,7 +99,7 @@ export function ProductTable({
                       ? onEdit(product)
                       : router.push(`/dashboard/products/${product.id}`)
                   }
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-800 dark:text-blue-400"
+                  className="text-xs font-semibold text-blue-600 hover:text-blue-800"
                 >
                   ویرایش
                 </button>

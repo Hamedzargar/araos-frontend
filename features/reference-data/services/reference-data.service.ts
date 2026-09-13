@@ -21,7 +21,7 @@ import {
 } from "../schemas/reference-data.schema";
 
 export const brandService = createResourceService<Brand, BrandFormValues>(
-  `${ADMIN_API_PREFIX}/brands`,
+  `${ADMIN_API_PREFIX}/product-brands`,
   { unwrapKey: "brand" }
 );
 

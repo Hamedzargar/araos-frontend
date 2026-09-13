@@ -1,11 +1,12 @@
 "use client";
 
 import { useFieldArray, UseFormReturn } from "react-hook-form";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Loader2 } from "lucide-react";
 import { ProductFormValues } from "../schemas/product.schema";
 import { MediaItem } from "../types/product.types";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import { mediaService } from "@/features/media/services/media.service";
+import { AlertCircle } from "lucide-react";
 
 export interface ExistingProductFile {
   media_id: number;
@@ -52,12 +53,20 @@ export function ProductFilesEditor({
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-zinc-700">
-      <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{title}</h3>
+    <div className="space-y-3 rounded-lg border border-gray-200 p-4">
+      <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+
+      {/* Array-level error (e.g., "at least 1 file required when enabled") */}
+      {formMethods.formState.errors.files && (
+        <p className="text-sm text-red-500 flex items-center gap-1">
+          <AlertCircle className="w-4 h-4" />
+          {formMethods.formState.errors.files.message}
+        </p>
+      )}
 
       <div className="flex items-center gap-4">
-        <span className="text-xs text-gray-600 dark:text-gray-400">{question}</span>
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+        <span className="text-xs text-gray-600">{question}</span>
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
           <input
             type="radio"
             name="product-has-files"
@@ -67,7 +76,7 @@ export function ProductFilesEditor({
           />
           خیر
         </label>
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
           <input
             type="radio"
             name="product-has-files"
@@ -94,18 +103,21 @@ export function ProductFilesEditor({
             return (
               <div
                 key={field.id}
-                className="grid grid-cols-1 gap-3 rounded-md border border-gray-100 p-3 sm:grid-cols-12 dark:border-zinc-700/60"
+                className="grid grid-cols-1 gap-3 rounded-md border border-gray-100 p-3 sm:grid-cols-12"
               >
                 <div className="sm:col-span-4">
-                  <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">نام فایل</label>
+                  <label className="mb-1 block text-xs text-gray-600">نام فایل</label>
                   <input
                     {...register(`files.${index}.title`)}
                     placeholder="مثلاً: فایل چاپ بنر"
-                    className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+                    className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
+                  {formMethods.formState.errors.files?.[index]?.title && (
+                    <p className="text-xs text-red-500 mt-1">{formMethods.formState.errors.files[index].title.message}</p>
+                  )}
                 </div>
                 <div className="sm:col-span-7">
-                  <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">بارگذاری فایل</label>
+                  <label className="mb-1 block text-xs text-gray-600">بارگذاری فایل</label>
                   <MediaUploader
                     mode="single"
                     value={preview}
@@ -127,6 +139,9 @@ export function ProductFilesEditor({
                       });
                     }}
                   />
+                  {formMethods.formState.errors.files?.[index]?.media_id && (
+                    <p className="text-xs text-red-500 mt-1">{formMethods.formState.errors.files[index].media_id.message}</p>
+                  )}
                 </div>
                 <div className="flex items-end justify-end sm:col-span-1">
                   <button

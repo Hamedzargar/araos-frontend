@@ -20,15 +20,15 @@ import {
 
 const selectClasses = {
   control: () =>
-    "text-sm !bg-white dark:!bg-zinc-800 !border-gray-300 dark:!border-zinc-700 !rounded-lg",
-  menu: () => "dark:!bg-zinc-800 border dark:!border-zinc-700 z-20",
+    "text-sm !bg-white !border-gray-300 !rounded-lg",
+  menu: () => "!bg-white border !rounded-md z-20",
   option: ({ isFocused, isSelected }: { isFocused: boolean; isSelected: boolean }) =>
     isSelected
       ? "!bg-blue-600 !text-white"
       : isFocused
-        ? "!bg-blue-50 dark:!bg-zinc-700 !text-gray-900 dark:!text-white"
-        : "!text-gray-900 dark:!text-white",
-  singleValue: () => "dark:!text-white",
+        ? "!bg-blue-50 !text-gray-900"
+        : "!text-gray-900",
+  singleValue: () => "!text-white",
   placeholder: () => "text-gray-400",
 };
 
@@ -131,7 +131,7 @@ export function InquirySection() {
         />
       )}
 
-      <div className="flex flex-col gap-3 border-b border-gray-200 pb-4 lg:flex-row lg:flex-wrap lg:items-center dark:border-zinc-800">
+      <div className="flex flex-col gap-3 border-b border-gray-200 pb-4 lg:flex-row lg:flex-wrap lg:items-center">
         <div className="w-full lg:w-40">
           <Select
             instanceId="inquiry-status"

@@ -22,16 +22,16 @@ interface WeightConverterProps {
 
 const selectClassNames = {
   control: () =>
-    "text-sm !bg-white dark:!bg-zinc-800 !border-gray-300 dark:!border-zinc-700 !rounded-md",
-  menu: () => "dark:!bg-zinc-800 border dark:!border-zinc-700 z-20",
+    "text-sm !bg-white !border-gray-300 !rounded-md",
+  menu: () => "!bg-white border !rounded-md z-20",
   option: ({ isFocused, isSelected }: { isFocused: boolean; isSelected: boolean }) =>
     isSelected
       ? "!bg-blue-600 !text-white"
       : isFocused
-        ? "!bg-blue-50 dark:!bg-zinc-700 !text-gray-900 dark:!text-white"
-        : "!text-gray-900 dark:!text-white",
-  input: () => "dark:!text-white",
-  singleValue: () => "dark:!text-white",
+        ? "!bg-blue-50 !text-gray-900"
+        : "!text-gray-900",
+  input: () => "!text-white",
+  singleValue: () => "!text-white",
   placeholder: () => "text-gray-400",
 };
 
@@ -72,9 +72,9 @@ export function WeightConverter({ value, onChange }: WeightConverterProps) {
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-zinc-700">
+    <div className="space-y-3 rounded-lg border border-gray-200 p-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white">وزن</h3>
+        <h3 className="text-sm font-semibold text-gray-900">وزن</h3>
         <Toggle
           checked={value.weight_enabled}
           onChange={(v) => onChange({ weight_enabled: v })}
@@ -85,7 +85,7 @@ export function WeightConverter({ value, onChange }: WeightConverterProps) {
       {value.weight_enabled && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">واحد وزن</label>
+            <label className="mb-1 block text-xs text-gray-600">واحد وزن</label>
             <Select
               instanceId="weight-unit"
               options={WEIGHT_UNITS.map((u) => ({ value: u.value, label: u.label }))}
@@ -99,24 +99,24 @@ export function WeightConverter({ value, onChange }: WeightConverterProps) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">مقدار</label>
+            <label className="mb-1 block text-xs text-gray-600">مقدار</label>
             <input
               type="number"
               step="any"
               value={value.weight_value ?? ""}
               onChange={(e) => handleValueChange(e.target.value)}
-              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">
+            <label className="mb-1 block text-xs text-gray-600">
               معادل کیلوگرم (فقط‌خواندنی)
             </label>
             <input
               type="number"
               readOnly
               value={value.weight_kg ?? ""}
-              className="block w-full cursor-not-allowed rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-gray-400"
+              className="block w-full cursor-not-allowed rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500"
             />
           </div>
         </div>

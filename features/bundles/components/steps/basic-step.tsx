@@ -118,8 +118,8 @@ export function BasicStep({
                 onClick={() => setValue("bundle_type", opt.value, { shouldDirty: true })}
                 className={`w-full rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${
                   watch("bundle_type") === opt.value
-                    ? "border-main-600 bg-main-50 text-main-700 dark:bg-main-950/30 dark:text-main-300"
-                    : "border-gray-200 text-gray-600 hover:border-gray-300 dark:border-zinc-700 dark:text-gray-300"
+                    ? "border-main-600 bg-main-50 text-main-700"
+                    : "border-gray-200 text-gray-600 hover:border-gray-300"
                 }`}
               >
                 {opt.label}

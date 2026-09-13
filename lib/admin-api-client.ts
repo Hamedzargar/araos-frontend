@@ -41,7 +41,9 @@ adminApiClient.interceptors.response.use(
       url &&
       !AUTH_EXEMPT_PATHS.some((path) => url.includes(path))
     ) {
-      // Clear admin token if expired or revoked
+      // Clear admin token if expired or revoked. Explicit path "/" guarantees
+      // removal even if the page that set the cookie used a different path.
+      Cookies.remove(ADMIN_AUTH_COOKIE, { path: "/" });
       Cookies.remove(ADMIN_AUTH_COOKIE);
       if (
         typeof window !== "undefined" &&

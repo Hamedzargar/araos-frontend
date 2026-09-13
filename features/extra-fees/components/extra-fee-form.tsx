@@ -79,15 +79,15 @@ export function ExtraFeeForm({
             onChange={(opt) => form.setValue("type", (opt?.value ?? "flat") as "flat" | "percentage")}
             classNames={{
               control: () =>
-                "text-sm !bg-white dark:!bg-zinc-800 !border-gray-300 dark:!border-zinc-700 !rounded-md",
-              menu: () => "dark:!bg-zinc-800 border dark:!border-zinc-700 z-20",
+                "text-sm !bg-white !border-gray-300 !rounded-md",
+              menu: () => "!bg-white border !rounded-md z-20",
               option: ({ isFocused, isSelected }: { isFocused: boolean; isSelected: boolean }) =>
                 isSelected
                   ? "!bg-blue-600 !text-white"
                   : isFocused
-                    ? "!bg-blue-50 dark:!bg-zinc-700 !text-gray-900 dark:!text-white"
-                    : "!text-gray-900 dark:!text-white",
-              singleValue: () => "dark:!text-white",
+                    ? "!bg-blue-50 !text-gray-900"
+                    : "!text-gray-900",
+              singleValue: () => "!text-white",
             }}
           />
         </FormField>
@@ -116,21 +116,21 @@ export function ExtraFeeForm({
             }
             classNames={{
               control: () =>
-                "text-sm !bg-white dark:!bg-zinc-800 !border-gray-300 dark:!border-zinc-700 !rounded-md",
-              menu: () => "dark:!bg-zinc-800 border dark:!border-zinc-700 z-20",
+                "text-sm !bg-white !border-gray-300 !rounded-md",
+              menu: () => "!bg-white border !rounded-md z-20",
               option: ({ isFocused, isSelected }: { isFocused: boolean; isSelected: boolean }) =>
                 isSelected
                   ? "!bg-blue-600 !text-white"
                   : isFocused
-                    ? "!bg-blue-50 dark:!bg-zinc-700 !text-gray-900 dark:!text-white"
-                    : "!text-gray-900 dark:!text-white",
-              singleValue: () => "dark:!text-white",
+                    ? "!bg-blue-50 !text-gray-900"
+                    : "!text-gray-900",
+              singleValue: () => "!text-white",
             }}
           />
         </FormField>
       </div>
 
-      <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+      <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
         <input
           type="checkbox"
           {...form.register("is_active")}

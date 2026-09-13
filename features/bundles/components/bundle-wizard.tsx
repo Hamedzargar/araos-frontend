@@ -79,8 +79,8 @@ export function BundleWizard({
                   active
                     ? "bg-main-600 text-white"
                     : done
-                      ? "cursor-pointer bg-main-100 text-main-700 hover:bg-main-200 dark:bg-main-950/40 dark:text-main-300"
-                      : "bg-gray-100 text-gray-500 dark:bg-zinc-800 dark:text-zinc-400"
+                      ? "cursor-pointer bg-main-100 text-main-700 hover:bg-main-200"
+                      : "bg-gray-100 text-gray-500"
                 )}
               >
                 <span
@@ -90,20 +90,20 @@ export function BundleWizard({
                       ? "bg-white/25"
                       : done
                         ? "bg-main-600 text-white"
-                        : "bg-gray-300 text-gray-600 dark:bg-zinc-700 dark:text-zinc-300"
+                        : "bg-gray-300 text-gray-600"
                   )}
                 >
                   {done ? "✓" : i + 1}
                 </span>
                 {label}
               </button>
-              {i < last && <span className="h-px w-4 bg-gray-300 dark:bg-zinc-700" />}
+              {i < last && <span className="h-px w-4 bg-gray-300" />}
             </li>
           );
         })}
       </ol>
 
-      <div className="rounded-xl border border-gray-200 p-6 dark:border-zinc-700 dark:bg-zinc-800/30">
+      <div className="rounded-xl border border-gray-200 p-6">
         {current === 0 && (
           <BasicStep
             formMethods={formMethods}

@@ -18,10 +18,10 @@ export function AdditionalInfoStep({ formMethods }: AdditionalInfoStepProps) {
     label: string,
     hint?: string
   ) => (
-    <div className="flex items-center justify-between rounded-lg border border-gray-100 px-4 py-3 dark:border-zinc-800">
+    <div className="flex items-center justify-between rounded-lg border border-gray-100 px-4 py-3">
       <div>
-        <p className="text-sm font-medium text-gray-800 dark:text-gray-200">{label}</p>
-        {hint && <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{hint}</p>}
+        <p className="text-sm font-medium text-gray-800">{label}</p>
+        {hint && <p className="mt-0.5 text-xs text-gray-500">{hint}</p>}
       </div>
       <Toggle
         checked={watch(key)}

@@ -36,8 +36,8 @@ export function ManualInquiryForm({ productOptions, onDone }: ManualInquiryFormP
   };
 
   return (
-    <div className="space-y-4 rounded-lg border border-main-200 bg-main-50 p-4 dark:border-main-900/40 dark:bg-main-950/20">
-      <h3 className="text-sm font-semibold text-gray-900 dark:text-white">ایجاد استعلام دستی</h3>
+    <div className="space-y-4 rounded-lg border border-main-200 bg-main-50 p-4">
+      <h3 className="text-sm font-semibold text-gray-900">ایجاد استعلام دستی</h3>
       <p className="text-xs text-gray-500">
         استعلام دستی به مدت ۲۴ ساعت معتبر بوده و برای همه تأمین‌کننده‌های تخصیص‌یافته به محصول ارسال می‌شود.
       </p>
@@ -52,15 +52,15 @@ export function ManualInquiryForm({ productOptions, onDone }: ManualInquiryFormP
           onChange={(opt) => setProductId(opt?.value ?? null)}
           classNames={{
             control: () =>
-              "text-sm !bg-white dark:!bg-zinc-800 !border-gray-300 dark:!border-zinc-700 !rounded-md",
-            menu: () => "dark:!bg-zinc-800 border dark:!border-zinc-700 z-20",
+              "text-sm !bg-white !border-gray-300 !rounded-md",
+            menu: () => "!bg-white border !rounded-md z-20",
             option: ({ isFocused, isSelected }: { isFocused: boolean; isSelected: boolean }) =>
               isSelected
                 ? "!bg-blue-600 !text-white"
                 : isFocused
-                  ? "!bg-blue-50 dark:!bg-zinc-700 !text-gray-900 dark:!text-white"
-                  : "!text-gray-900 dark:!text-white",
-            singleValue: () => "dark:!text-white",
+                  ? "!bg-blue-50 !text-gray-900"
+                  : "!text-gray-900",
+            singleValue: () => "!text-white",
           }}
         />
       </FormField>

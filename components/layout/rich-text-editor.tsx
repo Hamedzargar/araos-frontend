@@ -57,20 +57,20 @@ export function RichTextEditor({
 
       <div
         className={cn(
-          "overflow-hidden rounded-md border bg-white transition-all dark:bg-zinc-800",
+          "overflow-hidden rounded-md border bg-white transition-all",
           error
             ? "border-red-400 focus-within:border-red-500"
-            : "border-zinc-300 focus-within:border-main-500 dark:border-zinc-700"
+            : "border-zinc-300 focus-within:border-main-500"
         )}
       >
-        <div className="flex items-center gap-0.5 border-b border-zinc-200 px-2 py-1.5 dark:border-zinc-700">
+        <div className="flex items-center gap-0.5 border-b border-zinc-200 px-2 py-1.5">
           {TOOLS.map(({ command, icon: Icon, title }) => (
             <button
               key={command}
               type="button"
               title={title}
               onClick={() => exec(command)}
-              className="rounded p-1.5 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-white"
+              className="rounded p-1.5 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
             >
               <Icon className="h-4 w-4" />
             </button>
@@ -88,7 +88,7 @@ export function RichTextEditor({
           onInput={(e) => onChange(e.currentTarget.innerHTML)}
           onBlur={(e) => onChange(e.currentTarget.innerHTML)}
           className={cn(
-            "prose-sm min-h-[140px] w-full px-3 py-2 text-sm leading-relaxed text-zinc-900 outline-none dark:text-white",
+            "prose-sm min-h-[140px] w-full px-3 py-2 text-sm leading-relaxed text-zinc-900 outline-none",
             "[&:empty]:before:text-zinc-400 [&:empty]:before:content-[attr(data-placeholder)]"
           )}
         />

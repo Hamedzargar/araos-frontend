@@ -36,11 +36,11 @@ export function ProductSuppliers({ formMethods, suppliers }: ProductSuppliersPro
   };
 
   return (
-    <div className="space-y-4 rounded-lg border border-gray-200 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+    <div className="space-y-4 rounded-lg border border-gray-200 p-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-gray-900 dark:text-white">تأمین‌کنندگان</h2>
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+          <h2 className="text-base font-semibold text-gray-900">تأمین‌کنندگان</h2>
+          <p className="mt-0.5 text-xs text-gray-500">
             دقیقاً یک تأمین‌کننده باید اصلی (primary) باشد.
           </p>
         </div>
@@ -55,7 +55,7 @@ export function ProductSuppliers({ formMethods, suppliers }: ProductSuppliersPro
       </div>
 
       {fields.length === 0 ? (
-        <div className="rounded-md border border-dashed border-gray-300 p-6 text-center text-xs text-gray-500 dark:border-zinc-700 dark:text-gray-400">
+        <div className="rounded-md border border-dashed border-gray-300 p-6 text-center text-xs text-gray-500">
           هیچ تأمین‌کننده‌ای ثبت نشده است.
         </div>
       ) : (
@@ -65,10 +65,10 @@ export function ProductSuppliers({ formMethods, suppliers }: ProductSuppliersPro
             return (
               <div
                 key={field.id}
-                className="grid grid-cols-1 gap-3 rounded-md border border-gray-100 p-3 sm:grid-cols-12 dark:border-zinc-700/60"
+                className="grid grid-cols-1 gap-3 rounded-md border border-gray-100 p-3 sm:grid-cols-12"
               >
                 <div className="sm:col-span-4">
-                  <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">تأمین‌کننده</label>
+                  <label className="mb-1 block text-xs text-gray-600">تأمین‌کننده</label>
                   <Select
                     instanceId={`supplier-select-${index}`}
                     placeholder="انتخاب..."
@@ -83,33 +83,33 @@ export function ProductSuppliers({ formMethods, suppliers }: ProductSuppliersPro
                     }
                     classNames={{
                       control: () =>
-                        "text-sm !bg-white dark:!bg-zinc-800 !border-gray-300 dark:!border-zinc-700 !rounded-md",
-                      menu: () => "dark:!bg-zinc-800 border dark:!border-zinc-700 z-20",
+                        "text-sm !bg-white !border-gray-300 !rounded-md",
+                      menu: () => "!bg-white border !rounded-md z-20",
                       option: ({ isFocused, isSelected }: { isFocused: boolean; isSelected: boolean }) =>
                         isSelected
                           ? "!bg-blue-600 !text-white"
                           : isFocused
-                            ? "!bg-blue-50 dark:!bg-zinc-700 !text-gray-900 dark:!text-white"
-                            : "!text-gray-900 dark:!text-white",
-                      input: () => "dark:!text-white",
-                      singleValue: () => "dark:!text-white",
+                            ? "!bg-blue-50 !text-gray-900"
+                            : "!text-gray-900",
+                      input: () => "!text-white",
+                      singleValue: () => "!text-white",
                       placeholder: () => "text-gray-400",
                     }}
                   />
                 </div>
 
                 <div className="sm:col-span-3">
-                  <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">SKU تأمین‌کننده</label>
+                  <label className="mb-1 block text-xs text-gray-600">SKU تأمین‌کننده</label>
                   <input
                     {...register(`suppliers.${index}.supplier_sku`)}
                     dir="ltr"
                     placeholder="اختیاری"
-                    className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+                    className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                   />
                 </div>
 
                 <div className="flex items-end gap-4 sm:col-span-4">
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-gray-700 dark:text-gray-200">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-gray-700">
                     <input
                       type="radio"
                       name="primary-supplier"
@@ -119,7 +119,7 @@ export function ProductSuppliers({ formMethods, suppliers }: ProductSuppliersPro
                     />
                     تأمین‌کننده اصلی
                   </label>
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-gray-700 dark:text-gray-200">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-gray-700">
                     <input
                       type="checkbox"
                       {...register(`suppliers.${index}.inquiries_enabled`)}

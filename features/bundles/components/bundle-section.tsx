@@ -75,7 +75,7 @@ export function BundleSection() {
         )}
       </PageHeader>
 
-      <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
+      <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <DataTableSearch
           value={searchTerm}
           onChange={setSearchTerm}
@@ -88,8 +88,8 @@ export function BundleSection() {
           inactiveLabel="نمایش بایگانی"
           activeIcon={ArchiveRestore}
           inactiveIcon={Archive}
-          activeClassName="border-green-300 bg-green-50 text-green-700 hover:bg-green-100 dark:border-green-900/50 dark:bg-green-950/30 dark:text-green-400"
-          inactiveClassName="border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-400"
+          activeClassName="border-green-300 bg-green-50 text-green-700 hover:bg-green-100"
+          inactiveClassName="border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
         />
       </div>
 

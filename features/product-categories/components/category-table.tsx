@@ -53,14 +53,14 @@ export function CategoryTable({
                 <button
                   type="button"
                   onClick={() => onEdit(category)}
-                  className="font-medium text-main-600 hover:underline dark:text-main-400"
+                  className="font-medium text-main-600 hover:underline"
                 >
                   {info.getValue()}
                 </button>
               );
             }
             return (
-              <span className="font-medium text-gray-900 dark:text-white">
+              <span className="font-medium text-gray-900">
                 {info.getValue()}
               </span>
             );
@@ -81,7 +81,7 @@ export function CategoryTable({
                   <button
                     type="button"
                     onClick={() => onEdit(category)}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 dark:text-blue-400"
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-800"
                   >
                     ویرایش
                   </button>

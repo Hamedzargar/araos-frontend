@@ -54,7 +54,7 @@ export function MediaUploader({
         {items.map((item) => (
           <div
             key={item.id}
-            className="group relative h-20 w-20 overflow-hidden rounded-md border border-zinc-200 dark:border-zinc-700"
+            className="group relative h-20 w-20 overflow-hidden rounded-md border border-zinc-200"
           >
             <Image
               src={resolveMediaUrl(item.url)}
@@ -90,10 +90,10 @@ export function MediaUploader({
             upload(e.dataTransfer.files);
           }}
           disabled={isUploading || (mode === "single" && items.length > 0)}
-          className={`flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-md border border-dashed text-xs text-zinc-500 transition-colors disabled:opacity-50 dark:text-zinc-400 ${
+          className={`flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-md border border-dashed text-xs text-zinc-500 transition-colors disabled:opacity-50 ${
             isDragging
-              ? "border-main-500 bg-main-50 dark:bg-main-950/30"
-              : "border-zinc-300 hover:border-main-500 dark:border-zinc-700"
+              ? "border-main-500 bg-main-50"
+              : "border-zinc-300 hover:border-main-500"
           }`}
         >
           {isUploading ? (

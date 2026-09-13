@@ -13,9 +13,9 @@ interface SummaryStepProps {
 
 function Row({ label, value }: { label: string; value?: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-2 gap-4 border-b border-gray-100 py-2 text-sm last:border-0 dark:border-zinc-800">
-      <span className="text-gray-500 dark:text-gray-400">{label}</span>
-      <span className="font-medium text-gray-900 dark:text-white">{value || "—"}</span>
+    <div className="grid grid-cols-2 gap-4 border-b border-gray-100 py-2 text-sm last:border-0">
+      <span className="text-gray-500">{label}</span>
+      <span className="font-medium text-gray-900">{value || "—"}</span>
     </div>
   );
 }
@@ -27,8 +27,8 @@ export function SummaryStep({ formMethods, isLoading, isEditMode, onPublish }: S
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="rounded-xl border border-gray-200 p-5 dark:border-zinc-700">
-        <h3 className="mb-3 text-base font-semibold text-gray-900 dark:text-white">
+      <div className="rounded-xl border border-gray-200 p-5">
+        <h3 className="mb-3 text-base font-semibold text-gray-900">
           مرور اطلاعات {isPrinted ? "چاپی" : "غیر چاپی"}
         </h3>
 

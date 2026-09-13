@@ -11,14 +11,14 @@ export function DataTablePagination<TData extends RowData>({ table }: { table: S
   const currentPage = pageIndex + 1;
 
   return (
-    <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-zinc-800 text-xs text-gray-600 dark:text-gray-400">
+    <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 text-xs text-gray-600">
       <div>
         صفحه{' '}
-        <span className="font-medium text-gray-900 dark:text-white">
+        <span className="font-medium text-gray-900">
           {currentPage}
         </span>{' '}
         از{' '}
-        <span className="font-medium text-gray-900 dark:text-white">
+        <span className="font-medium text-gray-900">
           {pageCount}
         </span>
       </div>
@@ -27,7 +27,7 @@ export function DataTablePagination<TData extends RowData>({ table }: { table: S
         <button
           onClick={() => table.previousPage()}
           disabled={!table.getCanPreviousPage()}
-          className="px-3 py-1 border rounded hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30 disabled:cursor-not-allowed transition"
+          className="px-3 py-1 border rounded hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition"
           type="button"
         >
           قبلی
@@ -35,7 +35,7 @@ export function DataTablePagination<TData extends RowData>({ table }: { table: S
         <button
           onClick={() => table.nextPage()}
           disabled={!table.getCanNextPage()}
-          className="px-3 py-1 border rounded hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-30 disabled:cursor-not-allowed transition"
+          className="px-3 py-1 border rounded hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition"
           type="button"
         >
           بعدی

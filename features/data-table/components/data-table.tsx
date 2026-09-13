@@ -41,7 +41,7 @@ export function DataTable<TData extends RowData>({
           </thead>
 
           {/* Body */}
-          <tbody className="divide-y divide-gray-100 dark:divide-zinc-800">
+          <tbody className="divide-y divide-gray-100">
             {isLoading ? (
               <tr>
                 <td
@@ -55,7 +55,7 @@ export function DataTable<TData extends RowData>({
               rows.map((row) => (
                 <tr
                   key={row.id}
-                  className="hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors"
+                  className="hover:bg-gray-50 transition-colors"
                 >
                   {row.getAllCells().map((cell, index) => {
                     const isFirstColumn = index === 0;
@@ -79,7 +79,7 @@ export function DataTable<TData extends RowData>({
                               e.stopPropagation();
                               row.toggleExpanded();
                             }}
-                            className={`ml-2 inline-flex h-5 w-5 items-center justify-center rounded align-middle text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 ${
+                            className={`ml-2 inline-flex h-5 w-5 items-center justify-center rounded align-middle text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 ${
                               row.getCanExpand?.()
                                 ? 'cursor-pointer'
                                 : 'invisible'

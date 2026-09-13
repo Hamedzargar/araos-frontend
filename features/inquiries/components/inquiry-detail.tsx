@@ -22,16 +22,16 @@ function getErrorMessage(error: unknown) {
 function statusClass(status: string) {
   switch (status) {
     case "pending":
-      return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
+      return "bg-amber-100 text-amber-700";
     case "submitted":
-      return "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300";
+      return "bg-green-100 text-green-700";
     case "declined":
-      return "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300";
+      return "bg-red-100 text-red-700";
     case "cancelled":
     case "expired":
-      return "bg-gray-100 text-gray-600 dark:bg-zinc-700 dark:text-gray-300";
+      return "bg-gray-100 text-gray-600";
     default:
-      return "bg-gray-100 text-gray-600 dark:bg-zinc-700 dark:text-gray-300";
+      return "bg-gray-100 text-gray-600";
   }
 }
 
@@ -66,16 +66,16 @@ function SupplierRow({ supplier, onSubmitted }: { supplier: InquirySupplier; onS
   const canSubmit = supplier.status === "pending";
 
   return (
-    <div className="rounded-md border border-gray-200 p-3 dark:border-zinc-700">
+    <div className="rounded-md border border-gray-200 p-3">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="font-medium text-gray-900 dark:text-white">
+        <span className="font-medium text-gray-900">
           {supplier.supplier?.name ?? `تأمین‌کننده #${supplier.supplier_id}`}
         </span>
         <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusClass(supplier.status)}`}>
           {INQUIRY_SUPPLIER_STATUS_LABELS[supplier.status]}
         </span>
         {supplier.price != null && (
-          <span className="text-sm text-gray-700 dark:text-gray-200">
+          <span className="text-sm text-gray-700">
             {Number(supplier.price).toLocaleString()} — {supplier.lead_time_days} روز
           </span>
         )}
@@ -93,32 +93,32 @@ function SupplierRow({ supplier, onSubmitted }: { supplier: InquirySupplier; onS
       {editing && (
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">قیمت</label>
+            <label className="mb-1 block text-xs text-gray-600">قیمت</label>
             <input
               type="number"
               step="0.01"
               dir="ltr"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">زمان تحویل (روز)</label>
+            <label className="mb-1 block text-xs text-gray-600">زمان تحویل (روز)</label>
             <input
               type="number"
               dir="ltr"
               value={leadTime}
               onChange={(e) => setLeadTime(e.target.value)}
-              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">یادداشت</label>
+            <label className="mb-1 block text-xs text-gray-600">یادداشت</label>
             <input
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
             />
           </div>
           <div className="sm:col-span-3">
@@ -172,7 +172,7 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
             type="button"
             onClick={handleCancel}
             disabled={cancelInquiry.isPending}
-            className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30"
+            className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
           >
             <Ban className="h-4 w-4" />
             لغو استعلام
@@ -181,40 +181,40 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-gray-200 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+        <div className="rounded-lg border border-gray-200 p-4">
           <p className="text-xs text-gray-500">محصول</p>
-          <p className="mt-1 font-medium text-gray-900 dark:text-white">
+          <p className="mt-1 font-medium text-gray-900">
             {inquiry.product?.name ?? `محصول #${inquiry.product_id}`}
           </p>
         </div>
-        <div className="rounded-lg border border-gray-200 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+        <div className="rounded-lg border border-gray-200 p-4">
           <p className="text-xs text-gray-500">باندل</p>
-          <p className="mt-1 font-medium text-gray-900 dark:text-white">
+          <p className="mt-1 font-medium text-gray-900">
             {inquiry.bundle?.name ?? "—"}
           </p>
         </div>
-        <div className="rounded-lg border border-gray-200 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+        <div className="rounded-lg border border-gray-200 p-4">
           <p className="text-xs text-gray-500">وضعیت</p>
           <p className="mt-1">
             <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusClass(inquiry.status)}`}>
               {INQUIRY_STATUS_LABELS[inquiry.status]}
             </span>
             {inquiry.is_manual && (
-              <span className="mr-2 text-xs font-medium text-purple-600 dark:text-purple-400">دستی</span>
+              <span className="mr-2 text-xs font-medium text-purple-600">دستی</span>
             )}
           </p>
         </div>
       </div>
 
       {inquiry.notes && (
-        <div className="rounded-lg border border-gray-200 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+        <div className="rounded-lg border border-gray-200 p-4">
           <p className="text-xs text-gray-500">یادداشت</p>
-          <p className="mt-1 text-sm text-gray-900 dark:text-white">{inquiry.notes}</p>
+          <p className="mt-1 text-sm text-gray-900">{inquiry.notes}</p>
         </div>
       )}
 
-      <div className="rounded-lg border border-gray-200 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
-        <h2 className="mb-3 text-base font-semibold text-gray-900 dark:text-white">تأمین‌کنندگان</h2>
+      <div className="rounded-lg border border-gray-200 p-4">
+        <h2 className="mb-3 text-base font-semibold text-gray-900">تأمین‌کنندگان</h2>
         {!inquiry.inquiry_suppliers?.length ? (
           <p className="text-sm text-gray-500">تأمین‌کننده‌ای تخصیص داده نشده است.</p>
         ) : (

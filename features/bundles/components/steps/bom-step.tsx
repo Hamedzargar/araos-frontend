@@ -88,28 +88,28 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
 
   const renderRow = (node: BomItem, depth: number) => (
     <div key={node.id} style={{ marginRight: depth * 20 }}>
-      <div className="group flex flex-wrap items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/60">
-        <span className="inline-flex rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-zinc-700 dark:text-gray-300">
+      <div className="group flex flex-wrap items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2">
+        <span className="inline-flex rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">
           {typeLabel(node.product)}
         </span>
-        <span className="text-sm font-medium text-gray-900 dark:text-white">
+        <span className="text-sm font-medium text-gray-900">
           {node.product?.name ?? `محصول #${node.product_id}`}
         </span>
         <span className="text-[11px] text-gray-400">
           {node.quantity} {node.uom ?? ""}
         </span>
         {node.is_changeable && (
-          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-medium text-indigo-700">
             قابل تغییر: {node.change_type === "alternative" ? "جایگزین" : "اختصاصی"}
           </span>
         )}
         {node.check_mode === "mandatory" && (
-          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-900/40 dark:text-red-300">
+          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-700">
             بررسی اجباری
           </span>
         )}
         {node.alternatives && node.alternatives.length > 0 && (
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">
             جایگزین: {node.alternatives.length}
           </span>
         )}
@@ -118,7 +118,7 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
           <button
             type="button"
             onClick={() => openAdd(node.id ?? 0)}
-            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/30"
+            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-blue-600 hover:bg-blue-50"
           >
             <Plus className="h-3 w-3" />
             افزودن فرزند
@@ -126,7 +126,7 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
           <div className="relative">
             <button
               type="button"
-              className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-zinc-700"
+              className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
               aria-label="عملیات"
             >
               <MoreVertical className="h-3.5 w-3.5" />
@@ -163,7 +163,7 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
         </div>
       </div>
 
-      <div className="mt-2 space-y-2 border-r border-gray-200 pr-3 dark:border-zinc-700">
+      <div className="mt-2 space-y-2 border-r border-gray-200 pr-3">
         {(node.children ?? []).map((c) => renderRow(c, depth + 1))}
       </div>
     </div>
@@ -172,8 +172,8 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
   return (
     <div className="space-y-6">
       {/* گام اول */}
-      <div className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-zinc-700">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+      <div className="space-y-3 rounded-lg border border-gray-200 p-4">
+        <h3 className="text-sm font-semibold text-gray-900">
           گام اول: پیکربندی سطوح سه‌گانه MOQ
         </h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -184,8 +184,8 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
               { key: "level_three" as const, title: "سطح ۳ —  اختصاصی‌سازی" },
             ]
           ).map((lv) => (
-            <div key={lv.key} className="rounded-md border border-gray-100 p-3 dark:border-zinc-800">
-              <p className="mb-2 text-xs font-medium text-gray-700 dark:text-gray-300">{lv.title}</p>
+            <div key={lv.key} className="rounded-md border border-gray-100 p-3">
+              <p className="mb-2 text-xs font-medium text-gray-700">{lv.title}</p>
               <FormField label="تعداد" htmlFor={`moq-${lv.key}`}>
                 <Input
                   id={`moq-${lv.key}`}
@@ -200,10 +200,10 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
       </div>
 
       {/* گام دوم */}
-      <div className="space-y-4 rounded-lg border border-gray-200 p-4 dark:border-zinc-700">
+      <div className="space-y-4 rounded-lg border border-gray-200 p-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-gray-900">
               گام دوم: تخصیص اجزا به سطوح
             </h3>
             <p className="mt-0.5 text-[11px] text-gray-400">محصول پایه + زیردرخت‌های فرزند (pivot بر اساس product_id)</p>
@@ -218,8 +218,8 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
           </button>
         </div>
 
-        <div className="rounded-lg border border-gray-100 p-3 dark:border-zinc-800">
-          <h4 className="mb-3 text-xs font-semibold text-gray-600 dark:text-gray-400">
+        <div className="rounded-lg border border-gray-100 p-3">
+          <h4 className="mb-3 text-xs font-semibold text-gray-600">
             اجزای BOM — {bundleName || "باندل"}
           </h4>
           {bom.length === 0 ? (
@@ -255,25 +255,25 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
         {detailsItem && (
           <div className="space-y-3 text-sm">
             <p>
-              <span className="text-gray-500 dark:text-gray-400">نام: </span>
-              <span className="font-medium text-gray-900 dark:text-white">
+              <span className="text-gray-500">نام: </span>
+              <span className="font-medium text-gray-900">
                 {detailsItem.product?.name ?? "—"}
               </span>
             </p>
             <p>
-              <span className="text-gray-500 dark:text-gray-400">نوع: </span>
+              <span className="text-gray-500">نوع: </span>
               {typeLabel(detailsItem.product)}
             </p>
             <p>
-              <span className="text-gray-500 dark:text-gray-400">تعداد: </span>
+              <span className="text-gray-500">تعداد: </span>
               {detailsItem.quantity} {detailsItem.uom ?? ""}
             </p>
             <p>
-              <span className="text-gray-500 dark:text-gray-400">بررسی مجدد: </span>
+              <span className="text-gray-500">بررسی مجدد: </span>
               {detailsItem.check_mode === "mandatory" ? "اجباری" : "عادی"}
             </p>
             <p>
-              <span className="text-gray-500 dark:text-gray-400">قابلیت تغییر: </span>
+              <span className="text-gray-500">قابلیت تغییر: </span>
               {detailsItem.is_changeable
                 ? detailsItem.change_type === "alternative"
                   ? "کالای جایگزین"
@@ -282,7 +282,7 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
             </p>
             {detailsItem.alternatives && detailsItem.alternatives.length > 0 && (
               <div>
-                <p className="mb-1 text-gray-500 dark:text-gray-400">جایگزین‌ها:</p>
+                <p className="mb-1 text-gray-500">جایگزین‌ها:</p>
                 <ul className="list-inside list-disc space-y-0.5 text-xs">
                   {detailsItem.alternatives!.map((a, i) => (
                     <li key={i}>

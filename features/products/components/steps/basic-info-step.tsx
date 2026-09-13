@@ -93,22 +93,30 @@ export function BasicInfoStep({
 
       {/* Category + Brand (brand is general-only) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="دسته‌بندی" htmlFor="product-category">
+        <FormField
+          label="دسته‌بندی"
+          htmlFor="product-category"
+          error={formMethods.formState.errors.category_id?.message}
+        >
           {singleSelect("category_id", "product-category", "انتخاب دسته‌بندی...", categories)}
         </FormField>
         {!isPrinted && (
-          <FormField label="برند" htmlFor="product-brand">
+          <FormField
+            label="برند"
+            htmlFor="product-brand"
+            error={formMethods.formState.errors.brand_id?.message}
+          >
             {singleSelect("brand_id", "product-brand", "انتخاب برند...", brands)}
           </FormField>
         )}
       </div>
 
       {/* Suppliers toggle + rows */}
-      <div className="space-y-3 rounded-lg border border-gray-200 p-4 dark:border-zinc-700">
+      <div className="space-y-3 rounded-lg border border-gray-200 p-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">تأمین‌کنندگان</h3>
-            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+            <h3 className="text-sm font-semibold text-gray-900">تأمین‌کنندگان</h3>
+            <p className="mt-0.5 text-xs text-gray-500">
               یکی را به‌عنوان اصلی (default) انتخاب کنید
             </p>
           </div>

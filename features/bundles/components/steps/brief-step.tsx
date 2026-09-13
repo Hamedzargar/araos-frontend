@@ -32,7 +32,7 @@ export function BriefStep({
           {briefGalleryValues.map((item) => (
             <div
               key={item.id}
-              className="group relative aspect-square overflow-hidden rounded-lg border border-gray-200 dark:border-zinc-700"
+              className="group relative aspect-square overflow-hidden rounded-lg border border-gray-200"
             >
               <Image
                 src={resolveMediaUrl(item.url)}

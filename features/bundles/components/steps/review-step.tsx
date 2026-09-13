@@ -16,9 +16,9 @@ interface ReviewStepProps {
 
 function Row({ label, value }: { label: string; value?: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-2 gap-4 border-b border-gray-100 py-2 text-sm last:border-0 dark:border-zinc-800">
-      <span className="text-gray-500 dark:text-gray-400">{label}</span>
-      <span className="font-medium text-gray-900 dark:text-white">{value || "—"}</span>
+    <div className="grid grid-cols-2 gap-4 border-b border-gray-100 py-2 text-sm last:border-0">
+      <span className="text-gray-500">{label}</span>
+      <span className="font-medium text-gray-900">{value || "—"}</span>
     </div>
   );
 }
@@ -34,7 +34,7 @@ export function ReviewStep({ formMethods, isLoading, isEditMode, onPublish }: Re
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex gap-2 border-b border-gray-200 dark:border-zinc-800">
+      <div className="flex gap-2 border-b border-gray-200">
         {(
           [
             { key: "data", label: "داده‌ها" },
@@ -48,8 +48,8 @@ export function ReviewStep({ formMethods, isLoading, isEditMode, onPublish }: Re
             className={cn(
               "border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
               tab === t.key
-                ? "border-main-600 text-main-600 dark:border-main-400 dark:text-main-400"
-                : "border-transparent text-gray-500 hover:text-gray-700 dark:text-zinc-400"
+                ? "border-main-600 text-main-600"
+                : "border-transparent text-gray-500 hover:text-gray-700"
             )}
           >
             {t.label}
@@ -58,7 +58,7 @@ export function ReviewStep({ formMethods, isLoading, isEditMode, onPublish }: Re
       </div>
 
       {tab === "data" ? (
-        <div className="rounded-xl border border-gray-200 p-5 dark:border-zinc-700">
+        <div className="rounded-xl border border-gray-200 p-5">
           <Row label="نام باندل" value={v.name} />
           <Row label="اسلاگ" value={v.slug} />
           <Row label="دسته‌بندی" value={v.category_id ? `#${v.category_id}` : undefined} />
@@ -71,14 +71,14 @@ export function ReviewStep({ formMethods, isLoading, isEditMode, onPublish }: Re
           <Row label="برندینگ" value={v.brandings?.length ? `${v.brandings.length} ردیف` : "ندارد"} />
         </div>
       ) : (
-        <div className="rounded-xl border border-gray-200 p-5 dark:border-zinc-700">
+        <div className="rounded-xl border border-gray-200 p-5">
           {products.length === 0 ? (
             <p className="py-6 text-center text-xs text-gray-400">هیچ محصولی در BOM نیست.</p>
           ) : (
             <ul className="space-y-2">
               {products.map((p, i) => (
                 <li key={p.id ?? i} className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-gray-900 dark:text-white">
+                  <span className="font-medium text-gray-900">
                     {p.product?.name ?? `محصول #${p.product_id}`}
                   </span>
                   <span className="text-gray-500">

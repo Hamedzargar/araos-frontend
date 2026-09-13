@@ -32,7 +32,7 @@ function makeHooks<TData, TPayload>(
   };
 }
 
-export const BRAND_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("brands");
+export const BRAND_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("product-brands");
 export const SUPPLIER_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("suppliers");
 export const UOM_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("unit-of-measures");
 export const PRODUCT_TAG_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("product-tags");

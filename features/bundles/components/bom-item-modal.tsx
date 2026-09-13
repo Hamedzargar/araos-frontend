@@ -30,8 +30,8 @@ interface BomItemModalProps {
 const boxClass = (active: boolean) =>
   `w-full rounded-lg border px-4 py-3 text-right transition-colors ${
     active
-      ? "border-main-600 bg-main-50 dark:bg-main-950/30"
-      : "border-gray-200 hover:border-gray-300 dark:border-zinc-700"
+      ? "border-main-600 bg-main-50"
+      : "border-gray-200 hover:border-gray-300"
   }`;
 
 export function BomItemModal({
@@ -120,7 +120,7 @@ export function BomItemModal({
 
         <div className="flex gap-3">
           <div className="flex-1">
-            <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">
+            <label className="mb-1 block text-xs text-gray-600">
               تعداد / مقدار استفاده
             </label>
             <input
@@ -129,24 +129,24 @@ export function BomItemModal({
               step="any"
               value={quantity}
               onChange={(e) => setQuantity(Number(e.target.value))}
-              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+              className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
             />
           </div>
           <div className="flex-1">
-            <label className="mb-1 block text-xs text-gray-600 dark:text-gray-400">
+            <label className="mb-1 block text-xs text-gray-600">
               واحد سنجش
             </label>
             <input
               readOnly
               value={uom ?? "—"}
               placeholder="از محصول خوانده می‌شود"
-              className="block w-full cursor-not-allowed rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-gray-400"
+              className="block w-full cursor-not-allowed rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs text-gray-600 dark:text-gray-400">
+          <label className="mb-1.5 block text-xs text-gray-600">
             حالت بررسی مجدد
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -155,8 +155,8 @@ export function BomItemModal({
               onClick={() => setCheckMode("normal")}
               className={boxClass(checkMode === "normal")}
             >
-              <p className="text-sm font-medium text-gray-900 dark:text-white">عادی</p>
-              <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+              <p className="text-sm font-medium text-gray-900">عادی</p>
+              <p className="mt-0.5 text-[11px] text-gray-500">
                 نیازی به بررسی مجدد در واحد عملیات دیزاین ندارد.
               </p>
             </button>
@@ -165,8 +165,8 @@ export function BomItemModal({
               onClick={() => setCheckMode("mandatory")}
               className={boxClass(checkMode === "mandatory")}
             >
-              <p className="text-sm font-medium text-gray-900 dark:text-white">نیازمند بررسی اجباری</p>
-              <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+              <p className="text-sm font-medium text-gray-900">نیازمند بررسی اجباری</p>
+              <p className="mt-0.5 text-[11px] text-gray-500">
                 در صورت جایگزینی سایر اقلام، نیازمند بررسی مجدد در واحد عملیات دیزاین است.
               </p>
             </button>
@@ -174,11 +174,11 @@ export function BomItemModal({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs text-gray-600 dark:text-gray-400">
+          <label className="mb-1.5 block text-xs text-gray-600">
             آیا این جزء قابلیت تغییر دارد؟
           </label>
           <div className="flex gap-4">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
               <input
                 type="radio"
                 name="bom-changeable"
@@ -188,7 +188,7 @@ export function BomItemModal({
               />
               بله
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
               <input
                 type="radio"
                 name="bom-changeable"
@@ -223,7 +223,7 @@ export function BomItemModal({
                   }}
                   className={boxClass(changeType === opt.value)}
                 >
-                  <span className="text-sm font-medium text-gray-900 dark:text-white">
+                  <span className="text-sm font-medium text-gray-900">
                     {opt.label}
                   </span>
                 </button>
@@ -235,7 +235,7 @@ export function BomItemModal({
         {isChangeable && changeType === "alternative" && (
           <div className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs text-gray-600 dark:text-gray-400">
+              <label className="mb-1.5 block text-xs text-gray-600">
                 حداقل مقدار سفارش
               </label>
               <div className="flex gap-2">
@@ -244,7 +244,7 @@ export function BomItemModal({
                   onClick={() => setAltLevel(2)}
                   className={boxClass(altLevel === 2)}
                 >
-                  <span className="text-sm font-medium text-gray-900 dark:text-white">
+                  <span className="text-sm font-medium text-gray-900">
                     حداقل مقدار سفارش سطح ۲
                   </span>
                 </button>
@@ -253,7 +253,7 @@ export function BomItemModal({
                   onClick={() => setAltLevel(3)}
                   className={boxClass(altLevel === 3)}
                 >
-                  <span className="text-sm font-medium text-gray-900 dark:text-white">
+                  <span className="text-sm font-medium text-gray-900">
                     حداقل مقدار سفارش سطح ۳
                   </span>
                 </button>
@@ -262,7 +262,7 @@ export function BomItemModal({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs text-gray-600 dark:text-gray-400">
+                <label className="text-xs text-gray-600">
                   کالای جایگزین مجاز
                 </label>
                 <button
@@ -279,7 +279,7 @@ export function BomItemModal({
               {alternatives.map((alt, i) => {
                 const altProduct = productOptions.find((o) => o.value === alt.product_id)?.product;
                 return (
-                  <div key={i} className="flex items-end gap-2 rounded-md border border-gray-100 p-2 dark:border-zinc-800">
+                  <div key={i} className="flex items-end gap-2 rounded-md border border-gray-100 p-2">
                     <div className="flex-1">
                       <Select
                         instanceId={`bom-alt-${i}`}
@@ -306,9 +306,9 @@ export function BomItemModal({
                             a.map((x, xi) => (xi === i ? { ...x, quantity: Number(e.target.value) } : x))
                           )
                         }
-                        className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
+                        className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
                       />
-                      <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
+                      <span className="shrink-0 text-xs text-gray-500">
                         {altProduct?.unit_of_measure?.symbol ||
                           altProduct?.unit_of_measure?.name ||
                           "—"}
@@ -330,12 +330,12 @@ export function BomItemModal({
         )}
 
         {lockMessage && (
-          <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
+          <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
             {lockMessage}
           </p>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-gray-100 pt-4 dark:border-zinc-800">
+        <div className="flex justify-end gap-2 border-t border-gray-100 pt-4">
           <Button variant="ghost" onClick={onClose}>
             انصراف
           </Button>

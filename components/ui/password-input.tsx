@@ -20,7 +20,7 @@ const PasswordInput = React.forwardRef<
         <button
           type="button"
           onClick={() => setShowPassword((prev) => !prev)}
-          className="text-zinc-400 transition-colors hover:text-zinc-600 dark:hover:text-zinc-200"
+          className="text-zinc-400 transition-colors hover:text-zinc-600"
           aria-label={showPassword ? "Hide password" : "Show password"}
         >
           {showPassword ? (

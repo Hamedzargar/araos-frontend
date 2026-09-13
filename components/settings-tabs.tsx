@@ -18,7 +18,7 @@ export function SettingsTabs({ tabs, children }: SettingsTabsProps) {
 
   return (
     <div className="w-full space-y-6">
-      <div className="border-b border-gray-200 dark:border-zinc-800">
+      <div className="border-b border-gray-200">
         <nav className="-mb-px flex flex-wrap gap-1" aria-label="Tabs">
           {tabs.map((tab) => {
             const active =
@@ -29,8 +29,8 @@ export function SettingsTabs({ tabs, children }: SettingsTabsProps) {
                 href={tab.href}
                 className={`inline-flex items-center rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "border-main-600 text-main-600 dark:border-main-400 dark:text-main-400"
-                    : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-zinc-400 dark:hover:text-zinc-200"
+                    ? "border-main-600 text-main-600"
+                    : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
                 }`}
               >
                 {tab.label}

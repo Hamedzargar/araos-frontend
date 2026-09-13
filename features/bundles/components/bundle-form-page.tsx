@@ -10,7 +10,7 @@ import { BUNDLE_QUERY_KEYS, useBundle, useBundleMutations } from "../hooks/use-b
 import type { BundleFormValues } from "../schemas/bundle.schema";
 import { BundleForm } from "./bundle-form";
 import { useProducts } from "@/features/products/hooks/use-products";
-import { useProductCategories } from "@/features/product-categories/hooks/use-product-categories";
+import { useBundleCategories } from "@/features/bundle-categories/hooks/use-bundle-categories";
 import { useBundleTags } from "@/features/reference-data/hooks/use-reference-data";
 import type { ProductOption } from "./bom-item-modal";
 
@@ -30,7 +30,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
 
   const { data: bundle, isLoading: isLoadingBundle } = useBundle(bundleId ?? 0);
   const { data: productsData } = useProducts({ per_page: 1000 });
-  const { data: categoriesData } = useProductCategories();
+  const { data: categoriesData } = useBundleCategories();
   const { data: tagsData } = useBundleTags();
 
   const categoryOptions = useMemo(
