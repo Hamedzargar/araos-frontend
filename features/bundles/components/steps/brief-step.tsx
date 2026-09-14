@@ -1,12 +1,11 @@
 "use client";
 
 import { UseFormReturn } from "react-hook-form";
-import Image from "next/image";
 import { X } from "lucide-react";
 import { BundleFormValues } from "../../schemas/bundle.schema";
 import { MediaItem } from "@/features/media/types";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
-import { resolveMediaUrl } from "@/features/media/services/media.service";
+import { MediaImage } from "@/components/ui/media-image";
 import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -27,15 +26,19 @@ export function BriefStep({
 
   return (
     <div className="space-y-6">
-      <FormField label="گالری بریف (تصاویر مرجع / نمونه)" htmlFor="bundle-brief-gallery">
+      <FormField
+        label="گالری بریف (تصاویر مرجع / نمونه) *"
+        htmlFor="bundle-brief-gallery"
+        error={formMethods.formState.errors.brief_gallery_media_ids?.message}
+      >
         <div className="grid grid-cols-4 gap-2">
           {briefGalleryValues.map((item) => (
             <div
               key={item.id}
               className="group relative aspect-square overflow-hidden rounded-lg border border-gray-200"
             >
-              <Image
-                src={resolveMediaUrl(item.url)}
+              <MediaImage
+                src={item.url}
                 alt={item.file_name || "بریف"}
                 fill
                 sizes="96px"
@@ -62,7 +65,11 @@ export function BriefStep({
         </div>
       </FormField>
 
-      <FormField label="توضیحات تکمیلی بریف" htmlFor="bundle-brief-description">
+      <FormField
+        label="توضیحات تکمیلی بریف *"
+        htmlFor="bundle-brief-description"
+        error={formMethods.formState.errors.brief_description?.message}
+      >
         <Textarea
           id="bundle-brief-description"
           rows={6}

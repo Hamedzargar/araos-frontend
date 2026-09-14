@@ -46,7 +46,7 @@ export const productFormSchema = z.object({
   name: z.string().min(1, "نام محصول الزامی است"),
   slug: z.string().optional(),
   category_id: z.number().min(1, "دسته‌بندی الزامی است"),
-  brand_id: z.number().min(1, "برند الزامی است"),
+  brand_id: z.number().nullable().optional(),
 
   // Variations (non-printed only)
   has_variations: z.boolean(),
@@ -57,7 +57,7 @@ export const productFormSchema = z.object({
   suppliers: z.array(productSupplierItemSchema).optional(),
 
   // Media
-  featured_media_id: z.number().nullable().optional(),
+  featured_media_id: z.number().min(1, "تصویر اصلی الزامی است"),
   gallery_media_ids: z.array(z.number()).optional(),
 
   // Description
@@ -97,15 +97,87 @@ export const productFormSchema = z.object({
   is_active: z.boolean(),
   is_customizable: z.boolean(),
 }).superRefine((val, ctx) => {
-  // At least one variation is required for every product.
+  const isPrinted = val.product_type === "printed";
+  const missingNumber = (n?: number | null) =>
+    n == null || Number.isNaN(n) || n <= 0;
+
   if (!val.variations || val.variations.length === 0) {
     ctx.addIssue({
       code: "custom",
       path: ["variations"],
-      message: "حداقل یک واریانت الزامی است",
+      message: "حداقل یک مدل الزامی است",
     });
   }
-  // When files are enabled, at least one file row is required.
+
+  if (!isPrinted) {
+    if (!val.unit_of_measure_id) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["unit_of_measure_id"],
+        message: "واحد اندازه‌گیری الزامی است",
+      });
+    }
+    if (val.weight_enabled && missingNumber(val.weight_value)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["weight_value"],
+        message: "مقدار وزن الزامی است",
+      });
+    }
+    if (val.dimensions_enabled) {
+      if (missingNumber(val.length)) {
+        ctx.addIssue({ code: "custom", path: ["length"], message: "طول الزامی است" });
+      }
+      if (missingNumber(val.width)) {
+        ctx.addIssue({ code: "custom", path: ["width"], message: "عرض الزامی است" });
+      }
+      if (missingNumber(val.height)) {
+        ctx.addIssue({ code: "custom", path: ["height"], message: "ارتفاع الزامی است" });
+      }
+    }
+  }
+
+  if (isPrinted) {
+    if (!val.material || !val.material.trim()) {
+      ctx.addIssue({ code: "custom", path: ["material"], message: "جنس الزامی است" });
+    }
+    if (!val.material_uom_id) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["material_uom_id"],
+        message: "واحد جنس الزامی است",
+      });
+    }
+    if (val.has_fixed_size) {
+      if (!val.size_type) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["size_type"],
+          message: "نوع سایز را انتخاب کنید",
+        });
+      }
+      if (val.size_type === "boxed") {
+        if (missingNumber(val.box_length)) {
+          ctx.addIssue({ code: "custom", path: ["box_length"], message: "طول الزامی است" });
+        }
+        if (missingNumber(val.box_width)) {
+          ctx.addIssue({ code: "custom", path: ["box_width"], message: "عرض الزامی است" });
+        }
+        if (missingNumber(val.box_height)) {
+          ctx.addIssue({ code: "custom", path: ["box_height"], message: "ارتفاع الزامی است" });
+        }
+      }
+      if (val.size_type === "unboxed") {
+        if (missingNumber(val.box_length)) {
+          ctx.addIssue({ code: "custom", path: ["box_length"], message: "طول الزامی است" });
+        }
+        if (missingNumber(val.box_width)) {
+          ctx.addIssue({ code: "custom", path: ["box_width"], message: "عرض الزامی است" });
+        }
+      }
+    }
+  }
+
   if (val.has_files && (!val.files || val.files.length === 0)) {
     ctx.addIssue({
       code: "custom",

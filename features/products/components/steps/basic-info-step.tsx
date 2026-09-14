@@ -1,7 +1,6 @@
 "use client";
 
 import { Controller, UseFormReturn } from "react-hook-form";
-import Select from "react-select";
 import { ProductFormValues } from "../../schemas/product.schema";
 import { MediaItem } from "../../types/product.types";
 import { ProductCategorySelectOption } from "../../types/product.types";
@@ -9,7 +8,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
-import { selectClassNames } from "@/components/ui/react-select-styles";
+import { Select } from "@/components/ui/select";
 import { VariationEditor } from "../variation-editor";
 import { ProductSuppliers } from "../product-suppliers";
 import { ProductMediaFields } from "../product-media-fields";
@@ -57,11 +56,9 @@ export function BasicInfoStep({
           instanceId={instanceId}
           isClearable
           placeholder={placeholder}
-          noOptionsMessage={() => "نتیجه‌ای یافت نشد"}
           options={options}
           value={options.find((o) => o.value === value) ?? null}
           onChange={(opt) => onChange(opt ? opt.value : null)}
-          classNames={selectClassNames}
         />
       )}
     />
@@ -72,7 +69,7 @@ export function BasicInfoStep({
       {/* Name + slug */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
-          label="نام محصول"
+          label="نام محصول *"
           htmlFor="product-name"
           error={formMethods.formState.errors.name?.message}
         >
@@ -94,7 +91,7 @@ export function BasicInfoStep({
       {/* Category + Brand (brand is general-only) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
-          label="دسته‌بندی"
+          label="دسته‌بندی *"
           htmlFor="product-category"
           error={formMethods.formState.errors.category_id?.message}
         >
@@ -137,7 +134,11 @@ export function BasicInfoStep({
         onFeaturedRemove={onFeaturedRemove}
         onGalleryAdd={onGalleryAdd}
         onGalleryRemove={onGalleryRemove}
+        featuredRequired
       />
+      {formMethods.formState.errors.featured_media_id && (
+        <p className="text-sm text-red-600">{formMethods.formState.errors.featured_media_id.message}</p>
+      )}
 
       {/* Description */}
       <FormField label="توضیحات محصول" htmlFor="product-short-description">

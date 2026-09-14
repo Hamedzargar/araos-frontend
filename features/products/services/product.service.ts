@@ -13,7 +13,7 @@ function transformPayload(payload: ProductFormValues) {
     name: payload.name,
     slug: payload.slug ?? null,
     category_id: payload.category_id ?? null,
-    brand_id: isPrinted ? null : (payload.brand_id ?? null),
+    brand_id: isPrinted ? null : (payload.brand_id || null),
     short_description: payload.short_description ?? null,
     featured_media_id: payload.featured_media_id ?? null,
     gallery_media_ids: payload.gallery_media_ids ?? [],

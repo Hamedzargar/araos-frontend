@@ -9,6 +9,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { selectClassNames } from "@/components/ui/react-select-styles";
+import { Select as UiSelect } from "@/components/ui/select";
 
 interface BasicStepProps {
   formMethods: UseFormReturn<BundleFormValues>;
@@ -45,15 +46,13 @@ export function BasicStep({
       control={control}
       name={name}
       render={({ field: { onChange, value } }) => (
-        <Select
+        <UiSelect
           instanceId={instanceId}
           isClearable
           placeholder={placeholder}
-          noOptionsMessage={() => "نتیجه‌ای یافت نشد"}
           options={options}
           value={options.find((o) => o.value === value) ?? null}
-          onChange={(opt) => onChange(opt ? opt.value : null)}
-          classNames={selectClassNames}
+          onChange={(opt) => onChange(opt ? opt.value : 0)}
         />
       )}
     />
@@ -63,7 +62,7 @@ export function BasicStep({
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
-          label="نام باندل"
+          label="نام باندل *"
           htmlFor="bundle-name"
           error={formMethods.formState.errors.name?.message}
         >
@@ -80,10 +79,18 @@ export function BasicStep({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="دسته‌بندی باندل" htmlFor="bundle-category">
+        <FormField
+          label="دسته‌بندی باندل *"
+          htmlFor="bundle-category"
+          error={formMethods.formState.errors.category_id?.message}
+        >
           {singleSelect("category_id", "bundle-category", "انتخاب دسته‌بندی...", categories)}
         </FormField>
-        <FormField label="برچسب‌ها" htmlFor="bundle-tags">
+        <FormField
+          label="برچسب‌ها *"
+          htmlFor="bundle-tags"
+          error={formMethods.formState.errors.bundle_tag_ids?.message}
+        >
           <Controller
             control={control}
             name="bundle_tag_ids"
@@ -127,7 +134,11 @@ export function BasicStep({
             ))}
           </div>
         </FormField>
-        <FormField label="حداقل مقدار سفارش (MOQ)" htmlFor="bundle-moq">
+        <FormField
+          label="حداقل مقدار سفارش (MOQ) *"
+          htmlFor="bundle-moq"
+          error={formMethods.formState.errors.minimum_order_quantity?.message}
+        >
           <Input
             id="bundle-moq"
             type="number"
@@ -144,9 +155,17 @@ export function BasicStep({
         onFeaturedRemove={onFeaturedRemove}
         onGalleryAdd={onGalleryAdd}
         onGalleryRemove={onGalleryRemove}
+        featuredRequired
       />
+      {formMethods.formState.errors.featured_media_id && (
+        <p className="text-sm text-red-600">{formMethods.formState.errors.featured_media_id.message}</p>
+      )}
 
-      <FormField label="توضیحات سایت باندل" htmlFor="bundle-site-description">
+      <FormField
+        label="توضیحات سایت باندل *"
+        htmlFor="bundle-site-description"
+        error={formMethods.formState.errors.site_description?.message}
+      >
         <Textarea
           id="bundle-site-description"
           rows={4}
@@ -155,7 +174,11 @@ export function BasicStep({
         />
       </FormField>
 
-      <FormField label="توضیحات فروش" htmlFor="bundle-sale-description">
+      <FormField
+        label="توضیحات فروش *"
+        htmlFor="bundle-sale-description"
+        error={formMethods.formState.errors.sale_description?.message}
+      >
         <Textarea
           id="bundle-sale-description"
           rows={4}

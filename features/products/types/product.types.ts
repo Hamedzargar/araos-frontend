@@ -82,8 +82,8 @@ export interface Product {
   needs_serial?: boolean;
   // Variations (products with parent_id)
   variations?: Array<{ id: number; name: string; color?: string }>;
-  product_tags?: Array<{ id: number; name: string; slug?: string }>;
-  product_badges?: Array<{ id: number; name: string; slug?: string }>;
+  tags?: Array<{ id: number; name: string; slug?: string }>;
+  badges?: Array<{ id: number; name: string; slug?: string }>;
   // Read-only pricing — products are only sold inside bundles.
   lowest_valid_price?: number | string | null;
   minimum_lead_time?: number | null;

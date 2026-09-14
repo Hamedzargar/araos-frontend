@@ -1,14 +1,13 @@
 "use client";
 
 import { Controller, UseFormReturn } from "react-hook-form";
-import Select from "react-select";
 import { cn } from "@/lib/utils";
 import { ProductFormValues } from "../../schemas/product.schema";
 import { ProductCategorySelectOption } from "../../types/product.types";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Toggle } from "@/components/ui/toggle";
-import { selectClassNames } from "@/components/ui/react-select-styles";
+import { Select } from "@/components/ui/select";
 import { WeightConverter } from "../weight-converter";
 import { ProductFilesEditor, ExistingProductFile } from "../product-files-editor";
 import { MediaItem } from "../../types/product.types";
@@ -41,11 +40,9 @@ export function SpecsStep({
           instanceId={instanceId}
           isClearable
           placeholder={placeholder}
-          noOptionsMessage={() => "نتیجه‌ای یافت نشد"}
           options={unitOfMeasures}
           value={unitOfMeasures.find((o) => o.value === value) ?? null}
           onChange={(opt) => onChange(opt ? opt.value : null)}
-          classNames={selectClassNames}
         />
       )}
     />
@@ -56,7 +53,7 @@ export function SpecsStep({
     return (
       <div className="space-y-6">
         <FormField
-          label="واحد اندازه‌گیری محصول"
+          label="واحد اندازه‌گیری محصول *"
           htmlFor="product-uom"
           error={formMethods.formState.errors.unit_of_measure_id?.message}
         >
@@ -75,6 +72,7 @@ export function SpecsStep({
               setValue(k as "weight_enabled", v as never, { shouldDirty: true })
             );
           }}
+          error={formMethods.formState.errors.weight_value?.message}
         />
 
         <div className="space-y-3 rounded-lg border border-gray-200 p-4">
@@ -89,7 +87,7 @@ export function SpecsStep({
         {watch("dimensions_enabled") && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <FormField
-                label="طول (cm)"
+                label="طول (cm) *"
                 htmlFor="product-length"
                 error={formMethods.formState.errors.length?.message}
               >
@@ -101,7 +99,7 @@ export function SpecsStep({
                 />
               </FormField>
               <FormField
-                label="عرض (cm)"
+                label="عرض (cm) *"
                 htmlFor="product-width"
                 error={formMethods.formState.errors.width?.message}
               >
@@ -113,7 +111,7 @@ export function SpecsStep({
                 />
               </FormField>
               <FormField
-                label="ارتفاع (cm)"
+                label="ارتفاع (cm) *"
                 htmlFor="product-height"
                 error={formMethods.formState.errors.height?.message}
               >
@@ -150,7 +148,11 @@ export function SpecsStep({
     label: string,
     disabled: boolean
   ) => (
-    <FormField label={label} htmlFor={`printed-${name}`}>
+    <FormField
+      label={`${label} *`}
+      htmlFor={`printed-${name}`}
+      error={formMethods.formState.errors[name]?.message}
+    >
       <Input
         id={`printed-${name}`}
         type="number"
@@ -164,14 +166,22 @@ export function SpecsStep({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="جنس" htmlFor="product-material">
+        <FormField
+          label="جنس *"
+          htmlFor="product-material"
+          error={formMethods.formState.errors.material?.message}
+        >
           <Input
             id="product-material"
             placeholder="مثلاً: سلفون مات، کرافت"
             {...register("material")}
           />
         </FormField>
-        <FormField label="واحد جنس" htmlFor="product-material-uom">
+        <FormField
+          label="واحد جنس *"
+          htmlFor="product-material-uom"
+          error={formMethods.formState.errors.material_uom_id?.message}
+        >
           {uomSelect("material_uom_id", "product-material-uom", "انتخاب واحد متریال...")}
         </FormField>
       </div>
@@ -212,6 +222,12 @@ export function SpecsStep({
                 </button>
               ))}
             </div>
+
+            {formMethods.formState.errors.size_type && (
+              <p className="text-xs text-red-500">
+                {formMethods.formState.errors.size_type.message}
+              </p>
+            )}
 
             {sizeType === "boxed" && (
               <div className="grid grid-cols-1 gap-4 rounded-lg border border-gray-100 p-4 sm:grid-cols-3">

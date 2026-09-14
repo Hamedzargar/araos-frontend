@@ -1,6 +1,9 @@
 // features/bundles/schemas/bundle.schema.ts
 import { z } from "zod";
 
+const requiredNumber = (message: string, min = 1) =>
+  z.number({ message }).min(min, message);
+
 export const bomAlternativeSchema = z.object({
   product_id: z.number().min(1, "محصول جایگزین را انتخاب کنید"),
   product: z
@@ -38,18 +41,18 @@ export const bomItemSchema = z.object({
 });
 
 export const moqLevelsSchema = z.object({
-  level_one: z.number().min(1, "سطح ۱ الزامی است"),
-  level_two: z.number().min(1, "سطح ۲ الزامی است"),
-  level_three: z.number().min(1, "سطح ۳ الزامی است"),
+  level_one: requiredNumber("سطح ۱ الزامی است"),
+  level_two: requiredNumber("سطح ۲ الزامی است"),
+  level_three: requiredNumber("سطح ۳ الزامی است"),
 });
 
 export const bundleBrandingSchema = z.object({
   id: z.number().optional(),
   product_id: z.number().min(1, "نوع برندینگ را انتخاب کنید"),
   product: bomAlternativeSchema.shape.product,
-  width: z.number().nullable().optional(),
-  height: z.number().nullable().optional(),
-  mockup_media_id: z.number().nullable().optional(),
+  width: requiredNumber("طول الزامی است"),
+  height: requiredNumber("عرض الزامی است"),
+  mockup_media_id: requiredNumber("تصویر موکاپ الزامی است"),
   mockup_url: z.string().nullable().optional(),
   description: z.string().optional(),
 });
@@ -58,22 +61,22 @@ export const bundleFormSchema = z.object({
   // اطلاعات پایه
   name: z.string().min(1, "نام باندل الزامی است"),
   slug: z.string().optional(),
-  category_id: z.number().nullable().optional(),
-  bundle_tag_ids: z.array(z.number()).optional(),
+  category_id: requiredNumber("دسته‌بندی الزامی است"),
+  bundle_tag_ids: z.array(z.number()).min(1, "حداقل یک برچسب الزامی است"),
   bundle_type: z.enum(["odm", "oem"]),
-  minimum_order_quantity: z.number().nullable().optional(),
-  featured_media_id: z.number().nullable().optional(),
+  minimum_order_quantity: requiredNumber("حداقل مقدار سفارش الزامی است"),
+  featured_media_id: requiredNumber("تصویر اصلی الزامی است"),
   gallery_media_ids: z.array(z.number()).optional(),
-  site_description: z.string().optional(),
-  sale_description: z.string().optional(),
+  site_description: z.string().min(1, "توضیحات سایت الزامی است"),
+  sale_description: z.string().min(1, "توضیحات فروش الزامی است"),
 
   // ساختار پیکربندی BOM
   moq: moqLevelsSchema,
-  bom: z.array(bomItemSchema).optional(),
+  bom: z.array(bomItemSchema).min(1, "حداقل یک محصول در BOM الزامی است"),
 
   // بریف محصول
-  brief_gallery_media_ids: z.array(z.number()).optional(),
-  brief_description: z.string().optional(),
+  brief_gallery_media_ids: z.array(z.number()).min(1, "حداقل یک تصویر بریف الزامی است"),
+  brief_description: z.string().min(1, "توضیحات بریف الزامی است"),
 
   // برندینگ
   brandings: z.array(bundleBrandingSchema).optional(),

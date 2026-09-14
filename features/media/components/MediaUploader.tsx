@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image from "next/image";
 import { Loader2, Plus, X } from "lucide-react";
 import { MediaItem } from "../types";
-import { mediaService, resolveMediaUrl } from "../services/media.service";
+import { mediaService } from "../services/media.service";
+import { MediaImage } from "@/components/ui/media-image";
 
 interface MediaUploaderProps {
   mode?: "single" | "multiple";
@@ -56,8 +56,8 @@ export function MediaUploader({
             key={item.id}
             className="group relative h-20 w-20 overflow-hidden rounded-md border border-zinc-200"
           >
-            <Image
-              src={resolveMediaUrl(item.url)}
+            <MediaImage
+              src={item.url}
               alt={item.file_name || "media"}
               fill
               sizes="80px"

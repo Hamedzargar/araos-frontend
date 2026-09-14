@@ -1,13 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Select from "react-select";
 import { Plus, Trash2 } from "lucide-react";
 import { BomItem, BomProduct } from "../types/bundle.types";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { selectClassNames } from "@/components/ui/react-select-styles";
+import { Select } from "@/components/ui/select";
 
 export interface ProductOption {
   value: number;
@@ -106,22 +105,20 @@ export function BomItemModal({
       size="lg"
     >
       <div className="space-y-5">
-        <FormField label="انتخاب جزء از بانک BOM" htmlFor="bom-product">
+        <FormField label="انتخاب جزء از بانک BOM *" htmlFor="bom-product">
           <Select
             instanceId="bom-product"
             placeholder="انتخاب محصول..."
-            noOptionsMessage={() => "نتیجه‌ای یافت نشد"}
             options={productOptions}
             value={productOptions.find((o) => o.value === productId) ?? null}
             onChange={(opt) => setProductId(opt?.value ?? null)}
-            classNames={selectClassNames}
           />
         </FormField>
 
         <div className="flex gap-3">
           <div className="flex-1">
             <label className="mb-1 block text-xs text-gray-600">
-              تعداد / مقدار استفاده
+              تعداد / مقدار استفاده *
             </label>
             <input
               type="number"
@@ -284,7 +281,6 @@ export function BomItemModal({
                       <Select
                         instanceId={`bom-alt-${i}`}
                         placeholder="کالای جایگزین مجاز..."
-                        noOptionsMessage={() => "نتیجه‌ای یافت نشد"}
                         options={availableProducts}
                         value={availableProducts.find((o) => o.value === alt.product_id) ?? null}
                         onChange={(opt) =>
@@ -292,7 +288,6 @@ export function BomItemModal({
                             a.map((x, xi) => (xi === i ? { ...x, product_id: opt?.value ?? 0 } : x))
                           )
                         }
-                        classNames={selectClassNames}
                       />
                     </div>
                     <div className="flex w-40 items-center gap-1">

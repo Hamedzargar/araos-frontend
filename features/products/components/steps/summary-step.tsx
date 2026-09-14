@@ -1,14 +1,14 @@
 "use client";
 
 import { UseFormReturn } from "react-hook-form";
-import { ProductFormValues, WEIGHT_UNITS } from "../../schemas/product.schema";
-import { Button } from "@/components/ui/button";
+import { ProductFormValues, WEIGHT_UNITS, PRODUCT_COLOR_OPTIONS } from "../../schemas/product.schema";
+import { ProductCategorySelectOption } from "../../types/product.types";
 
 interface SummaryStepProps {
   formMethods: UseFormReturn<ProductFormValues>;
-  isLoading?: boolean;
-  isEditMode: boolean;
-  onPublish: () => void;
+  categories: ProductCategorySelectOption[];
+  brands: ProductCategorySelectOption[];
+  unitOfMeasures: ProductCategorySelectOption[];
 }
 
 function Row({ label, value }: { label: string; value?: React.ReactNode }) {
@@ -20,13 +20,24 @@ function Row({ label, value }: { label: string; value?: React.ReactNode }) {
   );
 }
 
-export function SummaryStep({ formMethods, isLoading, isEditMode, onPublish }: SummaryStepProps) {
+export function SummaryStep({
+  formMethods,
+  categories,
+  brands,
+  unitOfMeasures,
+}: SummaryStepProps) {
   const v = formMethods.watch();
   const isPrinted = v.product_type === "printed";
   const weightUnitLabel = WEIGHT_UNITS.find((u) => u.value === v.weight_unit)?.label ?? v.weight_unit;
+  const categoryLabel = categories.find((c) => c.value === v.category_id)?.label;
+  const brandLabel = brands.find((b) => b.value === v.brand_id)?.label;
+  const uomLabel = unitOfMeasures.find((u) => u.value === v.unit_of_measure_id)?.label;
+  const materialUomLabel = unitOfMeasures.find((u) => u.value === v.material_uom_id)?.label;
+  const colorLabel = (hex?: string) =>
+    PRODUCT_COLOR_OPTIONS.find((c) => c.value === hex)?.label ?? hex;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="space-y-6">
       <div className="rounded-xl border border-gray-200 p-5">
         <h3 className="mb-3 text-base font-semibold text-gray-900">
           مرور اطلاعات {isPrinted ? "چاپی" : "غیر چاپی"}
@@ -34,9 +45,20 @@ export function SummaryStep({ formMethods, isLoading, isEditMode, onPublish }: S
 
         <Row label="نام محصول" value={v.name} />
         <Row label="اسلاگ" value={v.slug} />
-        <Row label="دسته‌بندی" value={v.category_id ? `#${v.category_id}` : undefined} />
-        {!isPrinted && <Row label="برند" value={v.brand_id ? `#${v.brand_id}` : undefined} />}
-        <Row label="واریانت‌ها" value={`${v.variations?.length ?? 0} واریانت`} />
+        <Row label="دسته‌بندی" value={categoryLabel} />
+        {!isPrinted && <Row label="برند" value={brandLabel} />}
+        <Row
+          label="مدل ها"
+          value={
+            v.variations?.length
+              ? v.variations.map((variation) => (
+                  <span key={variation.id ?? variation.name} className="block">
+                    {variation.name} - {colorLabel(variation.color)}
+                  </span>
+                ))
+              : undefined
+          }
+        />
         <Row label="تأمین‌کنندگان" value={v.suppliers_enabled ? `${v.suppliers?.length ?? 0} مورد` : "نمی‌خواهد"} />
         <Row label="تصویر اصلی" value={v.featured_media_id ? "انتخاب شده" : undefined} />
         <Row label="تصاویر گالری" value={v.gallery_media_ids?.length ? `${v.gallery_media_ids.length} تصویر` : undefined} />
@@ -45,7 +67,7 @@ export function SummaryStep({ formMethods, isLoading, isEditMode, onPublish }: S
         {isPrinted ? (
           <>
             <Row label="جنس" value={v.material} />
-            <Row label="واحد جنس" value={v.material_uom_id ? `#${v.material_uom_id}` : undefined} />
+            <Row label="واحد جنس" value={materialUomLabel} />
             <Row label="سایز مشخص" value={v.has_fixed_size ? (v.size_type === "boxed" ? "جعبه" : "غیر جعبه") : "خیر"} />
             {v.has_fixed_size && v.size_type === "boxed" && (
               <Row
@@ -59,7 +81,7 @@ export function SummaryStep({ formMethods, isLoading, isEditMode, onPublish }: S
           </>
         ) : (
           <>
-            <Row label="واحد اندازه‌گیری" value={v.unit_of_measure_id ? `#${v.unit_of_measure_id}` : undefined} />
+            <Row label="واحد اندازه‌گیری" value={uomLabel} />
             <Row
               label="وزن"
               value={v.weight_enabled ? `${v.weight_value ?? ""} ${weightUnitLabel} (${v.weight_kg ?? "—"} kg)` : "خاموش"}
@@ -77,10 +99,6 @@ export function SummaryStep({ formMethods, isLoading, isEditMode, onPublish }: S
         <Row label="قابل برندینگ" value={v.can_be_branded ? "بله" : "خیر"} />
         <Row label="فایل‌ها" value={v.has_files ? `${v.files?.length ?? 0} فایل` : "ندارد"} />
       </div>
-
-      <Button type="button" variant="primary" size="lg" disabled={isLoading} className="w-full" onClick={onPublish}>
-        {isLoading ? "در حال ذخیره‌سازی..." : isEditMode ? "انتشار تغییرات" : "انتشار محصول"}
-      </Button>
     </div>
   );
 }

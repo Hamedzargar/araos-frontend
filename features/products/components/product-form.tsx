@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { toast } from "react-toastify";
 import { ProductFormValues } from "../schemas/product.schema";
 import { Product, ProductCategorySelectOption, MediaItem } from "../types/product.types";
 import { useProductFormState } from "../hooks/use-product-form-state";
@@ -74,7 +75,7 @@ export function ProductForm({
   };
   const onFeaturedRemove = () => {
     if (featuredImageValue) deleteIfUnused(featuredImageValue.id);
-    setValue("featured_media_id", null, { shouldDirty: true, shouldValidate: true });
+    setValue("featured_media_id", 0, { shouldDirty: true, shouldValidate: true });
   };
   const onGalleryAdd = (items: MediaItem[]) => {
     setUploadedMediaMap((prev) => {
@@ -103,7 +104,9 @@ export function ProductForm({
 
   const handlePublish = () => {
     formMethods
-      .handleSubmit(onSubmit)()
+      .handleSubmit(onSubmit, () => {
+        toast.error("لطفا تمام فیلدهای ضروری را تکمیل کنید");
+      })()
       .catch(() => undefined);
   };
 
@@ -112,7 +115,6 @@ export function ProductForm({
       <ProductWizard
         formMethods={formMethods}
         isPrinted={isPrinted}
-        isEditMode={Boolean(initialData)}
         isLoading={isLoading}
         categories={categories}
         brands={brands}

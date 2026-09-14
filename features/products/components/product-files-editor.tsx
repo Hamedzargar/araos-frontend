@@ -1,12 +1,11 @@
 "use client";
 
 import { useFieldArray, UseFormReturn } from "react-hook-form";
-import { Plus, Trash2, Loader2 } from "lucide-react";
+import { Plus, Trash2, AlertCircle } from "lucide-react";
 import { ProductFormValues } from "../schemas/product.schema";
 import { MediaItem } from "../types/product.types";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import { mediaService } from "@/features/media/services/media.service";
-import { AlertCircle } from "lucide-react";
 
 export interface ExistingProductFile {
   media_id: number;
@@ -106,7 +105,7 @@ export function ProductFilesEditor({
                 className="grid grid-cols-1 gap-3 rounded-md border border-gray-100 p-3 sm:grid-cols-12"
               >
                 <div className="sm:col-span-4">
-                  <label className="mb-1 block text-xs text-gray-600">نام فایل</label>
+                  <label className="mb-1 block text-xs text-gray-600">نام فایل *</label>
                   <input
                     {...register(`files.${index}.title`)}
                     placeholder="مثلاً: فایل چاپ بنر"
@@ -117,7 +116,7 @@ export function ProductFilesEditor({
                   )}
                 </div>
                 <div className="sm:col-span-7">
-                  <label className="mb-1 block text-xs text-gray-600">بارگذاری فایل</label>
+                  <label className="mb-1 block text-xs text-gray-600">بارگذاری فایل *</label>
                   <MediaUploader
                     mode="single"
                     value={preview}

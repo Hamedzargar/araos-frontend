@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "react-toastify";
 import { cn } from "@/lib/utils";
 import { ProductFormValues, getSteps } from "../schemas/product.schema";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,6 @@ import { ExistingProductFile } from "./product-files-editor";
 interface ProductWizardProps {
   formMethods: ReturnType<typeof import("../hooks/use-product-form-state").useProductFormState>["formMethods"];
   isPrinted: boolean;
-  isEditMode: boolean;
   isLoading?: boolean;
   categories: ProductCategorySelectOption[];
   brands: ProductCategorySelectOption[];
@@ -37,7 +37,6 @@ interface ProductWizardProps {
 export function ProductWizard({
   formMethods,
   isPrinted,
-  isEditMode,
   isLoading,
   categories,
   brands,
@@ -60,21 +59,23 @@ export function ProductWizard({
   const validateStep = async () => {
     const fieldsToValidate: (keyof ProductFormValues)[] =
       current === 0
-        ? ["name", "variations", "category_id", "brand_id"]
+        ? ["name", "variations", "category_id", "suppliers", "featured_media_id"]
         : current === 1
           ? isPrinted
-            ? ["material", "material_uom_id", "has_fixed_size", "files"]
-            : ["unit_of_measure_id", "has_fixed_size", "files"]
-          : current === 2
-            ? []
-            : [];
-    const result = await formMethods.trigger(fieldsToValidate);
-    return result;
+            ? ["material", "material_uom_id", "size_type", "box_length", "box_width", "box_height", "files"]
+            : ["unit_of_measure_id", "weight_value", "length", "width", "height", "files"]
+          : [];
+    if (fieldsToValidate.length === 0) return true;
+    return await formMethods.trigger(fieldsToValidate);
   };
 
   const next = async () => {
     const ok = await validateStep();
-    if (ok) setCurrent((c) => Math.min(c + 1, steps.length - 1));
+    if (ok) {
+      setCurrent((c) => Math.min(c + 1, steps.length - 1));
+    } else {
+      toast.error("لطفا تمام فیلدهای ضروری را تکمیل کنید");
+    }
   };
   const prev = () => setCurrent((c) => Math.max(c - 1, 0));
 
@@ -143,26 +144,31 @@ export function ProductWizard({
         {current === 3 && (
           <SummaryStep
             formMethods={formMethods}
-            isLoading={isLoading}
-            isEditMode={isEditMode}
-            onPublish={onPublish}
+            categories={categories}
+            brands={brands}
+            unitOfMeasures={unitOfMeasures}
           />
         )}
       </div>
 
       {/* Nav */}
-      {current < steps.length - 1 && (
-        <div className="mt-6 flex items-center justify-between">
-          <Button variant="ghost" onClick={prev} disabled={current === 0}>
-            <ChevronRight className="h-4 w-4" />
-            قبلی
+      <div className="mt-6 flex items-center justify-between">
+        <Button variant="ghost" onClick={prev} disabled={current === 0}>
+          <ChevronRight className="h-4 w-4" />
+          قبلی
+        </Button>
+        {current === steps.length - 1 ? (
+          <Button variant="primary" disabled={isLoading} onClick={onPublish}>
+            {isLoading ? "در حال ذخیره‌سازی..." : "ثبت نهایی محصول"}
+            <ChevronLeft className="h-4 w-4" />
           </Button>
+        ) : (
           <Button variant="primary" onClick={next}>
             بعدی
             <ChevronLeft className="h-4 w-4" />
           </Button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

@@ -87,10 +87,10 @@ export function ProductFormPage({ productId }: { productId?: number }) {
       submitted.map((v) =>
         v.id
           ? productService.updateVariation(v.id, { name: v.name, color: v.color }).catch((e) => {
-              toast.error(`بروزرسانی واریانت «${v.name}» ناموفق بود: ${getErrorMessage(e)}`);
+              toast.error(`بروزرسانی مدل «${v.name}» ناموفق بود: ${getErrorMessage(e)}`);
             })
           : productService.createVariation(mainId, { name: v.name, color: v.color }).catch((e) => {
-              toast.error(`ایجاد واریانت «${v.name}» ناموفق بود: ${getErrorMessage(e)}`);
+              toast.error(`ایجاد مدل «${v.name}» ناموفق بود: ${getErrorMessage(e)}`);
             })
       )
     );

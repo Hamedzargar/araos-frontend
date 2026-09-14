@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image from "next/image";
 import { X, Plus, Upload, Loader2 } from "lucide-react";
 import { MediaItem } from "@/features/media/types";
-import { mediaService, resolveMediaUrl } from "@/features/media/services/media.service";
+import { mediaService } from "@/features/media/services/media.service";
 import { Modal } from "@/components/ui/modal";
+import { MediaImage } from "@/components/ui/media-image";
 
 interface ProductMediaFieldsProps {
   featuredImageValue: MediaItem | null;
@@ -14,6 +14,7 @@ interface ProductMediaFieldsProps {
   onFeaturedRemove: () => void;
   onGalleryAdd: (items: MediaItem[]) => void;
   onGalleryRemove: (id: number) => void;
+  featuredRequired?: boolean;
 }
 
 const MAX_GRID = 4;
@@ -26,6 +27,7 @@ export function ProductMediaFields({
   onFeaturedRemove,
   onGalleryAdd,
   onGalleryRemove,
+  featuredRequired = false,
 }: ProductMediaFieldsProps) {
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const featuredInputRef = useRef<HTMLInputElement>(null);
@@ -67,7 +69,7 @@ export function ProductMediaFields({
     <div className="w-full">
       {/* Labels to distinguish the two areas */}
       <div className="mb-2 flex items-center gap-4 text-xs font-medium text-gray-600">
-        <span className="flex-[2]">تصویر اصلی</span>
+        <span className="flex-[2]">تصویر اصلی{featuredRequired ? " *" : ""}</span>
         <span className="flex-[2]">گالری تصاویر</span>
       </div>
 
@@ -77,8 +79,8 @@ export function ProductMediaFields({
           <div className="relative aspect-[16/9] bg-off-50 border border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors group overflow-hidden h-full w-full object-cover">
             {featuredImageValue ? (
               <>
-                <Image
-                  src={resolveMediaUrl(featuredImageValue.url)}
+                <MediaImage
+                  src={featuredImageValue.url}
                   alt={featuredImageValue.file_name || "تصویر اصلی"}
                   fill
                   sizes="(max-width: 768px) 100vw, 50vw"
@@ -140,8 +142,8 @@ export function ProductMediaFields({
                   key={item.id}
                   className="relative aspect-[16/9] bg-off-50 border border-gray-300 rounded-xl overflow-hidden group"
                 >
-                  <Image
-                    src={resolveMediaUrl(item.url)}
+                  <MediaImage
+                    src={item.url}
                     alt={item.file_name || "گالری"}
                     fill
                     sizes="(max-width: 768px) 50vw, 25vw"
@@ -209,8 +211,8 @@ export function ProductMediaFields({
                 key={item.id}
                 className="group relative aspect-square overflow-hidden rounded-lg border border-gray-200"
               >
-                <Image
-                  src={resolveMediaUrl(item.url)}
+                <MediaImage
+                  src={item.url}
                   alt={item.file_name || "گالری"}
                   fill
                   sizes="96px"

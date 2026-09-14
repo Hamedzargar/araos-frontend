@@ -1,7 +1,6 @@
 "use client";
 
 import { useFieldArray, UseFormReturn } from "react-hook-form";
-import Select from "react-select";
 import { Plus, Trash2 } from "lucide-react";
 import { BundleFormValues } from "../../schemas/bundle.schema";
 import { BomItem } from "../../types/bundle.types";
@@ -11,7 +10,7 @@ import { mediaService } from "@/features/media/services/media.service";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { selectClassNames } from "@/components/ui/react-select-styles";
+import { Select } from "@/components/ui/select";
 
 interface BrandingStepProps {
   formMethods: UseFormReturn<BundleFormValues>;
@@ -51,7 +50,7 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
         <button
           type="button"
           onClick={() =>
-            append({ product_id: 0, width: null, height: null, mockup_media_id: null, description: "" })
+            append({ product_id: 0, width: 0, height: 0, mockup_media_id: 0, description: "" })
           }
           className="inline-flex items-center gap-1 rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
         >
@@ -74,11 +73,15 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
         return (
           <div key={field.id} className="space-y-3 rounded-lg border border-gray-200 p-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <FormField label="نوع برندینگ" htmlFor={`branding-type-${index}`}>
+              <FormField
+                label="نوع برندینگ *"
+                htmlFor={`branding-type-${index}`}
+                error={formMethods.formState.errors.brandings?.[index]?.product_id?.message}
+              >
                 <Select
                   instanceId={`branding-type-${index}`}
                   placeholder="انتخاب محصول قابل برندینگ..."
-                  noOptionsMessage={() => "محصول قابل برندینگی در BOM نیست"}
+                  noOptionsMessage="محصول قابل برندینگی در BOM نیست"
                   options={brandableProducts}
                   value={brandableProducts.find((o) => o.value === productId) ?? null}
                   onChange={(opt) =>
@@ -87,10 +90,13 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
                       shouldValidate: true,
                     })
                   }
-                  classNames={selectClassNames}
                 />
               </FormField>
-              <FormField label="طول (cm)" htmlFor={`branding-width-${index}`}>
+              <FormField
+                label="طول (cm) *"
+                htmlFor={`branding-width-${index}`}
+                error={formMethods.formState.errors.brandings?.[index]?.width?.message}
+              >
                 <Input
                   id={`branding-width-${index}`}
                   type="number"
@@ -98,7 +104,11 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
                   {...register(`brandings.${index}.width`, { valueAsNumber: true })}
                 />
               </FormField>
-              <FormField label="عرض (cm)" htmlFor={`branding-height-${index}`}>
+              <FormField
+                label="عرض (cm) *"
+                htmlFor={`branding-height-${index}`}
+                error={formMethods.formState.errors.brandings?.[index]?.height?.message}
+              >
                 <Input
                   id={`branding-height-${index}`}
                   type="number"
@@ -108,7 +118,11 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
               </FormField>
             </div>
 
-            <FormField label="تصویر موکاپ" htmlFor={`branding-mockup-${index}`}>
+            <FormField
+              label="تصویر موکاپ *"
+              htmlFor={`branding-mockup-${index}`}
+              error={formMethods.formState.errors.brandings?.[index]?.mockup_media_id?.message}
+            >
               <MediaUploader
                 mode="single"
                 accept="image/*"
@@ -126,7 +140,7 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
                   if (mockupId && uploadedMediaMap[mockupId]) {
                     mediaService.delete(mockupId).catch(() => undefined);
                   }
-                  setValue(`brandings.${index}.mockup_media_id`, null, { shouldDirty: true });
+                  setValue(`brandings.${index}.mockup_media_id`, 0, { shouldDirty: true });
                 }}
               />
             </FormField>

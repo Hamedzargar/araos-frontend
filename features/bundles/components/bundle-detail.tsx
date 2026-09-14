@@ -8,8 +8,7 @@ import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { BUNDLE_QUERY_KEYS, useBundle, useBundleMutations } from "../hooks/use-bundles";
 import { BomItem } from "../types/bundle.types";
-import { resolveMediaUrl } from "@/features/media/services/media.service";
-import Image from "next/image";
+import { MediaImage } from "@/components/ui/media-image";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -149,8 +148,8 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
 
       {bundle.featured_image && (
         <div className="relative h-48 w-full overflow-hidden rounded-lg border border-gray-200">
-          <Image
-            src={resolveMediaUrl(bundle.featured_image)}
+          <MediaImage
+            src={bundle.featured_image}
             alt={bundle.name}
             fill
             sizes="(max-width: 768px) 100vw, 50vw"

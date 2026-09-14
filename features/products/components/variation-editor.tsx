@@ -1,10 +1,9 @@
 "use client";
 
 import { useFieldArray, UseFormReturn } from "react-hook-form";
-import Select from "react-select";
-import { X, ChevronDown, Plus, AlertCircle } from "lucide-react";
+import { X, Plus, AlertCircle } from "lucide-react";
 import { ProductFormValues, PRODUCT_COLOR_OPTIONS } from "../schemas/product.schema";
-import { selectClassNames } from "@/components/ui/react-select-styles";
+import { Select } from "@/components/ui/select";
 
 interface VariationEditorProps {
   formMethods: UseFormReturn<ProductFormValues>;
@@ -91,56 +90,7 @@ export function VariationEditor({ formMethods }: VariationEditorProps) {
                           { shouldDirty: true }
                         )
                       }
-                      classNames={{
-                        ...selectClassNames,
-                        control: () =>
-                          "w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-400 flex items-center justify-between cursor-pointer",
-                        valueContainer: () => "flex-1 flex items-center",
-                        indicatorSeparator: () => "hidden",
-                        dropdownIndicator: () =>
-                          "flex items-center justify-center p-1 text-gray-400",
-                        menu: () =>
-                          "absolute top-full right-0 w-full bg-white border border-gray-200 rounded-lg shadow-lg z-10 py-1 mt-1",
-                        option: (props: any) => ({
-                          ...props,
-                          className: `${props.className} px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer ${props.isSelected ? "bg-gray-100" : ""}`,
-                        }),
-                      }}
                       placeholder="انتخاب کنید..."
-                      styles={{
-                        control: (base: any) => ({
-                          ...base,
-                          backgroundColor: "white",
-                          borderColor: formMethods.formState.errors.variations?.[index]?.color ? "#ef4444" : "#e5e7eb",
-                          borderRadius: "0.5rem",
-                          padding: "0.5rem 0.75rem",
-                          minHeight: "2.5rem",
-                          boxShadow: "none",
-                          "&:hover": { borderColor: formMethods.formState.errors.variations?.[index]?.color ? "#ef4444" : "#d1d5db" },
-                        }),
-                        menu: (base: any) => ({
-                          ...base,
-                          marginTop: "0.25rem",
-                          borderRadius: "0.5rem",
-                          borderColor: "#e5e7eb",
-                          boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-                        }),
-                        option: (base: any, state: any) => ({
-                          ...base,
-                          backgroundColor: state.isSelected ? "#f3f4f6" : state.isFocused ? "#f9fafb" : "white",
-                          color: "#374151",
-                          padding: "0.5rem 0.75rem",
-                          "&:active": { backgroundColor: "#e5e7eb" },
-                        }),
-                        placeholder: (base: any) => ({
-                          ...base,
-                          color: "#9ca3af",
-                        }),
-                        singleValue: (base: any) => ({
-                          ...base,
-                          color: "#374151",
-                        }),
-                      }}
                     />
                     {formMethods.formState.errors.variations?.[index]?.color && (
                       <p className="text-xs text-red-500 mt-1">{formMethods.formState.errors.variations[index].color.message}</p>

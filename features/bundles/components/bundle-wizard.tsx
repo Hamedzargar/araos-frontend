@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "react-toastify";
 import { UseFormReturn } from "react-hook-form";
 import { cn } from "@/lib/utils";
 import { BUNDLE_STEPS, BundleFormValues } from "../schemas/bundle.schema";
@@ -18,7 +19,6 @@ import { ProductOption } from "./bom-item-modal";
 interface BundleWizardProps {
   formMethods: UseFormReturn<BundleFormValues>;
   bundleName: string;
-  isEditMode: boolean;
   isLoading?: boolean;
   categories: { value: number; label: string }[];
   bundleTags: { value: number; label: string }[];
@@ -40,7 +40,6 @@ interface BundleWizardProps {
 export function BundleWizard({
   formMethods,
   bundleName,
-  isEditMode,
   isLoading,
   categories,
   bundleTags,
@@ -62,6 +61,31 @@ export function BundleWizard({
   const last = BUNDLE_STEPS.length - 1;
 
   const bom = formMethods.watch("bom") ?? [];
+
+  const validateStep = async () => {
+    const fieldsToValidate: (keyof BundleFormValues)[] =
+      current === 0
+        ? ["name", "category_id", "bundle_tag_ids", "minimum_order_quantity", "site_description", "sale_description", "featured_media_id"]
+        : current === 1
+          ? ["moq", "bom"]
+          : current === 2
+            ? ["brief_gallery_media_ids", "brief_description"]
+            : current === 3
+              ? ["brandings"]
+              : [];
+    if (fieldsToValidate.length === 0) return true;
+    return await formMethods.trigger(fieldsToValidate);
+  };
+
+  const next = async () => {
+    const ok = await validateStep();
+    if (ok) {
+      setCurrent((c) => Math.min(c + 1, last));
+    } else {
+      toast.error("لطفا تمام فیلدهای ضروری را تکمیل کنید");
+    }
+  };
+  const prev = () => setCurrent((c) => Math.max(c - 1, 0));
 
   return (
     <div>
@@ -140,25 +164,28 @@ export function BundleWizard({
         {current === 5 && (
           <ReviewStep
             formMethods={formMethods}
-            isLoading={isLoading}
-            isEditMode={isEditMode}
-            onPublish={onPublish}
+            categories={categories}
           />
         )}
       </div>
 
-      {current < last && (
-        <div className="mt-6 flex items-center justify-between">
-          <Button variant="ghost" onClick={() => setCurrent((c) => Math.max(c - 1, 0))} disabled={current === 0}>
-            <ChevronRight className="h-4 w-4" />
-            قبلی
+      <div className="mt-6 flex items-center justify-between">
+        <Button variant="ghost" onClick={prev} disabled={current === 0}>
+          <ChevronRight className="h-4 w-4" />
+          قبلی
+        </Button>
+        {current === last ? (
+          <Button variant="primary" disabled={isLoading} onClick={onPublish}>
+            {isLoading ? "در حال ذخیره‌سازی..." : "ثبت نهایی باندل"}
+            <ChevronLeft className="h-4 w-4" />
           </Button>
-          <Button variant="primary" onClick={() => setCurrent((c) => Math.min(c + 1, last))}>
+        ) : (
+          <Button variant="primary" onClick={next}>
             بعدی
             <ChevronLeft className="h-4 w-4" />
           </Button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

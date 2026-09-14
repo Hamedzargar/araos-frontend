@@ -186,7 +186,11 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
           ).map((lv) => (
             <div key={lv.key} className="rounded-md border border-gray-100 p-3">
               <p className="mb-2 text-xs font-medium text-gray-700">{lv.title}</p>
-              <FormField label="تعداد" htmlFor={`moq-${lv.key}`}>
+              <FormField
+                label="تعداد *"
+                htmlFor={`moq-${lv.key}`}
+                error={formMethods.formState.errors.moq?.[lv.key]?.message}
+              >
                 <Input
                   id={`moq-${lv.key}`}
                   type="number"
@@ -222,6 +226,11 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
           <h4 className="mb-3 text-xs font-semibold text-gray-600">
             اجزای BOM — {bundleName || "باندل"}
           </h4>
+          {formMethods.formState.errors.bom && (
+            <p className="mb-2 text-sm text-red-500">
+              {formMethods.formState.errors.bom.message}
+            </p>
+          )}
           {bom.length === 0 ? (
             <p className="py-6 text-center text-xs text-gray-400">
               هنوز کالایی اضافه نشده است. روی «افزودن کالا» بزنید.

@@ -5,13 +5,10 @@ import { cn } from "@/lib/utils";
 import { UseFormReturn } from "react-hook-form";
 import { BundleFormValues } from "../../schemas/bundle.schema";
 import { BomItem } from "../../types/bundle.types";
-import { Button } from "@/components/ui/button";
 
 interface ReviewStepProps {
   formMethods: UseFormReturn<BundleFormValues>;
-  isLoading?: boolean;
-  isEditMode: boolean;
-  onPublish: () => void;
+  categories: { value: number; label: string }[];
 }
 
 function Row({ label, value }: { label: string; value?: React.ReactNode }) {
@@ -27,13 +24,14 @@ function flatProducts(bom: BomItem[]): BomItem[] {
   return bom.flatMap((n) => [n, ...flatProducts(n.children ?? [])]);
 }
 
-export function ReviewStep({ formMethods, isLoading, isEditMode, onPublish }: ReviewStepProps) {
+export function ReviewStep({ formMethods, categories }: ReviewStepProps) {
   const [tab, setTab] = useState<"data" | "products">("data");
   const v = formMethods.watch();
   const products = flatProducts(v.bom ?? []);
+  const categoryLabel = categories.find((c) => c.value === v.category_id)?.label;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="space-y-6">
       <div className="flex gap-2 border-b border-gray-200">
         {(
           [
@@ -61,14 +59,25 @@ export function ReviewStep({ formMethods, isLoading, isEditMode, onPublish }: Re
         <div className="rounded-xl border border-gray-200 p-5">
           <Row label="نام باندل" value={v.name} />
           <Row label="اسلاگ" value={v.slug} />
-          <Row label="دسته‌بندی" value={v.category_id ? `#${v.category_id}` : undefined} />
+          <Row label="دسته‌بندی" value={categoryLabel} />
           <Row label="نوع باندل" value={v.bundle_type === "odm" ? "ODM" : "OEM"} />
           <Row label="MOQ" value={v.minimum_order_quantity} />
           <Row label="سطح‌های MOQ" value={`۱:${v.moq?.level_one} · ۲:${v.moq?.level_two} · ۳:${v.moq?.level_three}`} />
           <Row label="توضیحات سایت" value={v.site_description?.slice(0, 60)} />
           <Row label="توضیحات فروش" value={v.sale_description?.slice(0, 60)} />
           <Row label="بریف" value={v.brief_description?.slice(0, 60)} />
-          <Row label="برندینگ" value={v.brandings?.length ? `${v.brandings.length} ردیف` : "ندارد"} />
+          <Row
+            label="برندینگ"
+            value={
+              v.brandings?.length
+                ? v.brandings.map((b) => (
+                    <span key={b.id ?? b.product_id} className="block">
+                      {b.product?.name ?? `محصول #${b.product_id}`}
+                    </span>
+                  ))
+                : undefined
+            }
+          />
         </div>
       ) : (
         <div className="rounded-xl border border-gray-200 p-5">
@@ -91,10 +100,6 @@ export function ReviewStep({ formMethods, isLoading, isEditMode, onPublish }: Re
           )}
         </div>
       )}
-
-      <Button type="button" variant="primary" size="lg" disabled={isLoading} className="w-full" onClick={onPublish}>
-        {isLoading ? "در حال ذخیره‌سازی..." : isEditMode ? "انتشار تغییرات" : "انتشار باندل"}
-      </Button>
     </div>
   );
 }

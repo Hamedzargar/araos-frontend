@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Select from "react-select";
 import { WEIGHT_UNITS } from "../schemas/product.schema";
 import { Toggle } from "@/components/ui/toggle";
+import { Select } from "@/components/ui/select";
 
 interface WeightConverterProps {
   value: {
@@ -18,22 +18,8 @@ interface WeightConverterProps {
     weight_unit?: string;
     weight_kg?: number | null;
   }) => void;
+  error?: string;
 }
-
-const selectClassNames = {
-  control: () =>
-    "text-sm !bg-white !border-gray-300 !rounded-md",
-  menu: () => "!bg-white border !rounded-md z-20",
-  option: ({ isFocused, isSelected }: { isFocused: boolean; isSelected: boolean }) =>
-    isSelected
-      ? "!bg-blue-600 !text-white"
-      : isFocused
-        ? "!bg-blue-50 !text-gray-900"
-        : "!text-gray-900",
-  input: () => "!text-white",
-  singleValue: () => "!text-white",
-  placeholder: () => "text-gray-400",
-};
 
 /**
  * Two-way weight converter. Primary input is (value, unit); the kg output is
@@ -41,7 +27,7 @@ const selectClassNames = {
  * already exists (edit mode) and the value field is empty, it back-converts
  * from kg so the user sees the number in the new unit and can edit it.
  */
-export function WeightConverter({ value, onChange }: WeightConverterProps) {
+export function WeightConverter({ value, onChange, error }: WeightConverterProps) {
   const [touchedUnit, setTouchedUnit] = useState<string | null>(null);
 
   const factorOf = (unit: string) =>
@@ -95,11 +81,10 @@ export function WeightConverter({ value, onChange }: WeightConverterProps) {
                   : null
               }
               onChange={(opt) => opt && handleUnitChange(opt.value)}
-              classNames={selectClassNames}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-gray-600">مقدار</label>
+            <label className="mb-1 block text-xs text-gray-600">مقدار *</label>
             <input
               type="number"
               step="any"
@@ -124,6 +109,7 @@ export function WeightConverter({ value, onChange }: WeightConverterProps) {
       {touchedUnit && value.weight_kg == null && (
         <p className="text-xs text-amber-600">وزن وارد نشده است — مقدار را در فیلد «مقدار» بنویسید.</p>
       )}
+      {error && <p className="text-xs text-red-500">{error}</p>}
     </div>
   );
 }

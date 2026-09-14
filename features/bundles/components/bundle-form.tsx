@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { toast } from "react-toastify";
 import { Bundle } from "../types/bundle.types";
 import type { BundleFormValues } from "../schemas/bundle.schema";
 import { useBundleFormState } from "../hooks/use-bundle-form-state";
@@ -76,7 +77,9 @@ export function BundleForm({
 
   const handlePublish = () => {
     formMethods
-      .handleSubmit(onSubmit)()
+      .handleSubmit(onSubmit, () => {
+        toast.error("لطفا تمام فیلدهای ضروری را تکمیل کنید");
+      })()
       .catch(() => undefined);
   };
 
@@ -85,7 +88,6 @@ export function BundleForm({
       <BundleWizard
         formMethods={formMethods}
         bundleName={formMethods.watch("name") ?? initialData?.name ?? ""}
-        isEditMode={Boolean(initialData)}
         isLoading={isLoading}
         categories={categories}
         bundleTags={bundleTags}
@@ -101,7 +103,7 @@ export function BundleForm({
         }}
         onFeaturedRemove={() => {
           if (featuredImageValue) deleteIfUnused(featuredImageValue.id);
-          setValue("featured_media_id", null, { shouldDirty: true, shouldValidate: true });
+          setValue("featured_media_id", 0, { shouldDirty: true, shouldValidate: true });
         }}
         onGalleryAdd={(items) => pushGallery("gallery_media_ids", items)}
         onGalleryRemove={(id) => popGallery("gallery_media_ids", id)}

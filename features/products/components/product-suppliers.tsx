@@ -1,10 +1,10 @@
 "use client";
 
 import { useFieldArray, UseFormReturn } from "react-hook-form";
-import Select from "react-select";
 import { Plus, Trash2 } from "lucide-react";
 import { ProductFormValues } from "../schemas/product.schema";
 import { ProductCategorySelectOption } from "../types/product.types";
+import { Select } from "@/components/ui/select";
 
 interface ProductSuppliersProps {
   formMethods: UseFormReturn<ProductFormValues>;
@@ -68,11 +68,10 @@ export function ProductSuppliers({ formMethods, suppliers }: ProductSuppliersPro
                 className="grid grid-cols-1 gap-3 rounded-md border border-gray-100 p-3 sm:grid-cols-12"
               >
                 <div className="sm:col-span-4">
-                  <label className="mb-1 block text-xs text-gray-600">تأمین‌کننده</label>
+                  <label className="mb-1 block text-xs text-gray-600">تأمین‌کننده *</label>
                   <Select
                     instanceId={`supplier-select-${index}`}
                     placeholder="انتخاب..."
-                    noOptionsMessage={() => "نتیجه‌ای یافت نشد"}
                     options={suppliers}
                     value={suppliers.find((s) => s.value === selectedId) ?? null}
                     onChange={(opt) =>
@@ -81,20 +80,6 @@ export function ProductSuppliers({ formMethods, suppliers }: ProductSuppliersPro
                         shouldValidate: true,
                       })
                     }
-                    classNames={{
-                      control: () =>
-                        "text-sm !bg-white !border-gray-300 !rounded-md",
-                      menu: () => "!bg-white border !rounded-md z-20",
-                      option: ({ isFocused, isSelected }: { isFocused: boolean; isSelected: boolean }) =>
-                        isSelected
-                          ? "!bg-blue-600 !text-white"
-                          : isFocused
-                            ? "!bg-blue-50 !text-gray-900"
-                            : "!text-gray-900",
-                      input: () => "!text-white",
-                      singleValue: () => "!text-white",
-                      placeholder: () => "text-gray-400",
-                    }}
                   />
                 </div>
 
