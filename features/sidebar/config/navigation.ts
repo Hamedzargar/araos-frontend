@@ -2,7 +2,6 @@ import { MenuGroup } from '../types';
 import {
   DashboardIcon,
   ProductsIcon,
-  FolderIcon,
   UsersIcon,
   ReportsIcon,
   SecurityIcon,
@@ -67,22 +66,6 @@ export const navigationData: MenuGroup[] = [
     groupLabel: 'مدیریت',
     items: [
       {
-        title: 'پروژه ها',
-        icon: FolderIcon,
-        subItems: [
-          { title: 'All Projects', href: '/dashboard/projects' },
-          { title: 'Create Project', href: '/dashboard/projects/new' },
-        ],
-      },
-      {
-        title: 'مشتریان',
-        icon: UsersIcon,
-        subItems: [
-          { title: 'User List', href: '/dashboard/users' },
-          { title: 'Roles & Permissions', href: '/dashboard/users/roles' },
-        ],
-      },
-      {
         title: 'تأمین‌کنندگان',
         href: '/dashboard/suppliers',
         icon: UsersIcon,
@@ -91,6 +74,16 @@ export const navigationData: MenuGroup[] = [
         title: 'سفارش ها',
         href: '/dashboard/reports',
         icon: ReportsIcon,
+      },
+    ],
+  },
+  {
+    groupLabel: 'منابع انسانی',
+    items: [
+      {
+        title: 'کاربران و نقش‌ها',
+        href: '/dashboard/users',
+        icon: UsersIcon,
       },
     ],
   },

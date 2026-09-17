@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createResourceHooks, createResourceKeys } from "@/features/data-table";
 import { bundleService } from "../services/bundle.service";
 import type { BundleQueryParams } from "../types/bundle.types";
+import { useDepartmentQueryParams } from "@/features/department/hooks/use-department";
 
 export const BUNDLE_QUERY_KEYS = createResourceKeys<BundleQueryParams>(
   "bundles"
@@ -14,7 +15,8 @@ const bundleHooks = createResourceHooks({
 });
 
 export function useBundles(params?: BundleQueryParams) {
-  return bundleHooks.useList(params);
+  const departmentParams = useDepartmentQueryParams();
+  return bundleHooks.useList({ ...departmentParams, ...params });
 }
 
 export function useBundle(id: number) {

@@ -87,7 +87,7 @@ function useUnitOfMeasureSectionMutations() {
 
 function useProductTagSectionMutations() {
   const m = useProductTagMutations();
-  return { delete: m.remove, create: adapt(m.create) };
+  return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
 }
 
 function useBundleTagSectionMutations() {
@@ -128,7 +128,6 @@ export function ProductTagSection() {
       description="مدیریت برچسب‌های محصول"
       fields={tagFields}
       editBasePath="/dashboard/products/settings/tags"
-      createOnly
       resourceKey="product-tags"
       emptyMessage="برچسب محصولی یافت نشد."
       useList={useProductTags}

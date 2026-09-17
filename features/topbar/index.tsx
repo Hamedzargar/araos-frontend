@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAdminAuth } from '@/features/admin-auth/hooks/use-admin-auth';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
+import { DepartmentSwitcher } from '@/features/department/components/department-switcher';
 import {
   Search,
   User,
@@ -48,6 +49,9 @@ export function Topbar() {
 
       {/* Right Action Items */}
       <div className="flex items-center gap-4">
+        {/* Department Scope Switcher */}
+        <DepartmentSwitcher />
+
         {/* 2. Notifications */}
         <NotificationBell />
 

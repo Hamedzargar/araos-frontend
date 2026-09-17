@@ -6,6 +6,7 @@ import {
 } from "@/features/data-table";
 import { productService, SupplierInquiryPreferencePayload } from "../services/product.service";
 import type { ProductQueryParams } from "../types/product.types";
+import { useDepartmentQueryParams } from "@/features/department/hooks/use-department";
 
 export const PRODUCT_QUERY_KEYS = createResourceKeys<ProductQueryParams>(
   "products"
@@ -17,7 +18,8 @@ const productHooks = createResourceHooks({
 });
 
 export function useProducts(params?: ProductQueryParams, enabled = true) {
-  return productHooks.useList(params, enabled);
+  const departmentParams = useDepartmentQueryParams();
+  return productHooks.useList({ ...departmentParams, ...params }, enabled);
 }
 
 export function useProduct(id: number) {

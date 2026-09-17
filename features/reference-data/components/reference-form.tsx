@@ -8,7 +8,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
-import { selectClassNames } from "@/components/ui/react-select-styles";
+import { selectClassNames, getSelectMenuPortalTarget } from "@/components/ui/react-select-styles";
 import { ReferenceRow } from "../types";
 
 export interface ReferenceOption {
@@ -115,6 +115,7 @@ export function ReferenceForm({
                   }
                   onChange={(opt) => onChange(opt ? opt.value : null)}
                   classNames={selectClassNames}
+                  menuPortalTarget={getSelectMenuPortalTarget()}
                 />
               )}
             />

@@ -2,6 +2,7 @@
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_AUTH_COOKIE } from "@/lib/auth-cookie";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
+import { DepartmentRole } from "@/features/department/types/department.types";
 import Cookies from "js-cookie";
 
 export interface AdminLoginPayload {
@@ -30,6 +31,10 @@ export interface Admin {
   updated_at: string;
   roles?: Role[];
   permissions?: Permission[];
+  /** Team-based department memberships (Spatie Teams). */
+  department_roles?: DepartmentRole[];
+  /** User-specific permission overrides granted on top of the role. */
+  direct_permissions?: string[];
 }
 
 export interface AdminAuthResponse {

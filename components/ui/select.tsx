@@ -1,7 +1,10 @@
 "use client";
 
 import ReactSelect from "react-select";
-import { selectClassNames } from "@/components/ui/react-select-styles";
+import {
+  getSelectMenuPortalTarget,
+  selectClassNames,
+} from "@/components/ui/react-select-styles";
 
 export interface SelectOption {
   value: number | string;
@@ -41,6 +44,7 @@ export function Select<Option extends SelectOption = SelectOption>({
       value={value ?? null}
       onChange={(opt) => onChange(opt ?? null)}
       classNames={selectClassNames}
+      menuPortalTarget={getSelectMenuPortalTarget()}
     />
   );
 }

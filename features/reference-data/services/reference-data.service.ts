@@ -43,6 +43,10 @@ export const productTagService = createResourceService<ProductTag, ProductTagFor
 /** POST /admin/product-tags */
 export const createProductTag = (payload: ProductTagFormValues) => productTagService.create(payload);
 
+/** PUT/PATCH /admin/product-tags/{tag} */
+export const updateProductTag = (id: number, payload: ProductTagFormValues) =>
+  productTagService.update(id, payload);
+
 /** DELETE /admin/product-tags/{product_tag} */
 export const deleteProductTag = (id: number) => productTagService.remove(id);
 
