@@ -1,25 +1,45 @@
 // features/notifications/hooks/use-notifications.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notificationService } from "../services/notification.service";
+import { NotificationQueryParams } from "../types";
 
 export const NOTIFICATION_QUERY_KEYS = ["notifications"] as const;
+export const NOTIFICATION_UNREAD_COUNT_KEY = ["notifications", "unread-count"] as const;
 
-export function useNotifications(enabled = true) {
+export function useNotifications(enabled = true, params?: NotificationQueryParams) {
   return useQuery({
-    queryKey: NOTIFICATION_QUERY_KEYS,
-    queryFn: notificationService.getList,
+    queryKey: [...NOTIFICATION_QUERY_KEYS, "list", params],
+    queryFn: () => notificationService.getList(params ?? { unread: 1, per_page: 20 }),
     refetchInterval: 60_000,
     enabled,
   });
 }
 
+export function useUnreadCount() {
+  return useQuery({
+    queryKey: NOTIFICATION_UNREAD_COUNT_KEY,
+    queryFn: notificationService.getUnreadCount,
+    refetchInterval: 60_000,
+  });
+}
+
 export function useNotificationMutations() {
   const queryClient = useQueryClient();
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: NOTIFICATION_QUERY_KEYS });
 
-  const markAsRead = useMutation({
-    mutationFn: (id: number | string) => notificationService.markAsRead(id),
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: NOTIFICATION_QUERY_KEYS });
+    queryClient.invalidateQueries({ queryKey: NOTIFICATION_UNREAD_COUNT_KEY });
+  };
+
+  // Seen marking is fire-and-forget: it never changes the list or the unread
+  // count, so invalidating here would just trigger refetch storms while the
+  // panel is open (many items marked at once).
+  const markSeen = useMutation({
+    mutationFn: (id: string) => notificationService.markSeen(id),
+  });
+
+  const markRead = useMutation({
+    mutationFn: (id: string) => notificationService.markRead(id),
     onSuccess: invalidate,
   });
 
@@ -28,5 +48,10 @@ export function useNotificationMutations() {
     onSuccess: invalidate,
   });
 
-  return { markAsRead, markAllRead };
+  const deleteNotification = useMutation({
+    mutationFn: (id: string) => notificationService.remove(id),
+    onSuccess: invalidate,
+  });
+
+  return { markSeen, markRead, markAllRead, deleteNotification };
 }

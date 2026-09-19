@@ -56,15 +56,19 @@ export function ProductWizard({
   const steps = getSteps(isPrinted ? "printed" : "general");
   const [current, setCurrent] = useState(0);
 
+  // Fields validated per step. Shared by step-advance validation AND by the
+  // final-save error-to-step mapping, so the two can never diverge.
+  const stepFields: (keyof ProductFormValues)[][] = [
+    ["name", "variations", "category_id", "suppliers", "featured_media_id"],
+    isPrinted
+      ? ["material", "material_uom_id", "size_type", "box_length", "box_width", "box_height", "files"]
+      : ["unit_of_measure_id", "weight_value", "length", "width", "height", "files"],
+    [],
+    [],
+  ];
+
   const validateStep = async () => {
-    const fieldsToValidate: (keyof ProductFormValues)[] =
-      current === 0
-        ? ["name", "variations", "category_id", "suppliers", "featured_media_id"]
-        : current === 1
-          ? isPrinted
-            ? ["material", "material_uom_id", "size_type", "box_length", "box_width", "box_height", "files"]
-            : ["unit_of_measure_id", "weight_value", "length", "width", "height", "files"]
-          : [];
+    const fieldsToValidate = stepFields[current] ?? [];
     if (fieldsToValidate.length === 0) return true;
     return await formMethods.trigger(fieldsToValidate);
   };
@@ -73,11 +77,66 @@ export function ProductWizard({
     const ok = await validateStep();
     if (ok) {
       setCurrent((c) => Math.min(c + 1, steps.length - 1));
-    } else {
-      toast.error("لطفا تمام فیلدهای ضروری را تکمیل کنید");
+      return;
     }
+    const { key } = firstErrorField();
+    toast.error(
+      errorMessageOf(key) || "لطفا تمام فیلدهای ضروری را تکمیل کنید"
+    );
   };
   const prev = () => setCurrent((c) => Math.max(c - 1, 0));
+
+  const firstErrorField = () => {
+    const keys = Object.keys(formMethods.formState.errors);
+    for (const key of keys) {
+      const hasInStep = (list: (keyof ProductFormValues)[]) =>
+        list.some((f) => key === f || key.startsWith(`${f}.`));
+      const step = stepFields.findIndex(hasInStep);
+      if (step !== -1) return { key, step };
+    }
+    return { key: keys[0] ?? "", step: 0 };
+  };
+
+  const errorMessageOf = (key: string): string | undefined => {
+    const err = (formMethods.formState.errors as Record<string, unknown>)[key];
+    if (!err) return undefined;
+    if (typeof err === "object" && "message" in err && typeof (err as { message?: unknown }).message === "string") {
+      return (err as { message: string }).message;
+    }
+    if (Array.isArray(err)) {
+      const root = (err as { root?: { message?: string } }[]).find((item) => item?.root?.message);
+      if (root?.root?.message) return root.root.message;
+      for (const item of err) {
+        if (item && typeof item === "object") {
+          const first = Object.values(item).find(
+            (v): v is { message?: string } =>
+              typeof v === "object" && v !== null && "message" in v
+          );
+          if (first?.message) return first.message;
+        }
+      }
+    }
+    return undefined;
+  };
+
+  // Same full-schema check used by step advance AND final publish; on failure it
+  // jumps to the step holding the first error and surfaces that step's fields.
+  const gotoErrorStep = async () => {
+    const { key, step } = firstErrorField();
+    if (step !== current) setCurrent(step);
+    await formMethods.trigger(stepFields[step] ?? []);
+    const message = errorMessageOf(key);
+    toast.error(message || "خطاهایی در فرم وجود دارد — به مرحله مربوطه منتقل شدید");
+  };
+
+  const handleFinalPublish = async () => {
+    const ok = await formMethods.trigger();
+    if (ok) {
+      onPublish();
+      return;
+    }
+    await gotoErrorStep();
+  };
 
   const stepProps = {
     formMethods,
@@ -157,8 +216,8 @@ export function ProductWizard({
           <ChevronRight className="h-4 w-4" />
           قبلی
         </Button>
-        {current === steps.length - 1 ? (
-          <Button variant="primary" disabled={isLoading} onClick={onPublish}>
+{current === steps.length - 1 ? (
+          <Button variant="primary" disabled={isLoading} onClick={handleFinalPublish}>
             {isLoading ? "در حال ذخیره‌سازی..." : "ثبت نهایی محصول"}
             <ChevronLeft className="h-4 w-4" />
           </Button>

@@ -48,8 +48,8 @@ export function ProductFormPage({ productId }: { productId?: number }) {
   const { data: suppliersData } = useSuppliers();
   const { data: uomsData } = useUnitOfMeasures();
 
-  const toOptions = (rows: Array<{ id: number; name: string }>) =>
-    rows.map((row) => ({ value: row.id, label: row.name }));
+  const toOptions = (rows: Array<{ id: number | string; name: string }>) =>
+    rows.map((row) => ({ value: Number(row.id), label: row.name }));
 
   const categoryOptions = useMemo(
     () => toOptions(categoriesData?.data ?? []),
@@ -67,13 +67,14 @@ export function ProductFormPage({ productId }: { productId?: number }) {
   /** Syncs the products-with-parent-id variations after the main product saved. */
   const syncVariations = async (mainId: number, values: ProductFormValues) => {
     if (!values.has_variations) return;
+    const asNumber = (id: unknown) => (id == null ? NaN : Number(id));
     const original = (variationsData?.data ?? [])
-      .map((v) => v.id)
-      .filter((id): id is number => typeof id === "number");
+      .map((v) => asNumber(v.id))
+      .filter((id) => !Number.isNaN(id));
     const submitted = values.variations ?? [];
     const submittedIds = submitted
-      .map((v) => v.id)
-      .filter((id): id is number => typeof id === "number");
+      .map((v) => asNumber(v.id))
+      .filter((id) => !Number.isNaN(id));
 
     // Remove variations that were deleted in the form.
     await Promise.all(
@@ -84,15 +85,16 @@ export function ProductFormPage({ productId }: { productId?: number }) {
 
     // Create new + update existing.
     await Promise.all(
-      submitted.map((v) =>
-        v.id
-          ? productService.updateVariation(v.id, { name: v.name, color: v.color }).catch((e) => {
-              toast.error(`بروزرسانی مدل «${v.name}» ناموفق بود: ${getErrorMessage(e)}`);
-            })
-          : productService.createVariation(mainId, { name: v.name, color: v.color }).catch((e) => {
+      submitted.map((v) => {
+        const id = asNumber(v.id);
+        return Number.isNaN(id)
+          ? productService.createVariation(mainId, { name: v.name, color: v.color }).catch((e) => {
               toast.error(`ایجاد مدل «${v.name}» ناموفق بود: ${getErrorMessage(e)}`);
             })
-      )
+          : productService.updateVariation(id, { name: v.name, color: v.color }).catch((e) => {
+              toast.error(`بروزرسانی مدل «${v.name}» ناموفق بود: ${getErrorMessage(e)}`);
+            });
+      })
     );
   };
 

@@ -1,19 +1,57 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Bell, BellRing, CheckCheck } from "lucide-react";
-import { useNotifications, useNotificationMutations } from "../hooks/use-notifications";
-import { notificationMessage, NotificationItem } from "../types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Bell,
+  BellRing,
+  CheckCheck,
+  X,
+  Info,
+  AlertTriangle,
+  AlertOctagon,
+} from "lucide-react";
+import {
+  useNotifications,
+  useUnreadCount,
+  useNotificationMutations,
+} from "../hooks/use-notifications";
+import { notificationMessage, NotificationItem, NotificationSeverity } from "../types";
+
+function severityIcon(severity?: NotificationSeverity) {
+  if (severity === "critical") return AlertOctagon;
+  if (severity === "warning") return AlertTriangle;
+  return Info;
+}
+
+function severityClass(severity?: NotificationSeverity) {
+  if (severity === "critical") return "text-red-400";
+  if (severity === "warning") return "text-amber-400";
+  return "text-blue-400";
+}
+
+function formatDate(value?: string) {
+  if (!value) return "";
+  return new Date(value).toLocaleDateString("fa-IR", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 export function NotificationBell() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const { data, isLoading } = useNotifications(open);
-  const { markAsRead, markAllRead } = useNotificationMutations();
+  // Ensures each notification's "seen" POST is fired at most once per session,
+  // even if the list refetches before the backend flips seen_at.
+  const seenRequestedRef = useRef<Set<string>>(new Set());
+  const { data, isLoading } = useNotifications(open, { unread: 1, per_page: 20 });
+  const { data: unreadCount = 0 } = useUnreadCount();
+  const { markSeen, markRead, markAllRead, deleteNotification } = useNotificationMutations();
 
-  const notifications: NotificationItem[] = data?.data ?? [];
-  const unreadCount =
-    data?.unread_count ?? notifications.filter((n) => !n.read_at).length;
+  const notifications = useMemo<NotificationItem[]>(() => data?.data ?? [], [data]);
 
   useEffect(() => {
     const handleOutside = (event: MouseEvent) => {
@@ -25,13 +63,32 @@ export function NotificationBell() {
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
-  const handleOpen = () => {
-    setOpen((v) => !v);
+  useEffect(() => {
+    if (!open) return;
+    const toMark = notifications.filter(
+      (n) => !n.seen_at && !seenRequestedRef.current.has(n.id)
+    );
+    if (toMark.length === 0) return;
+    toMark.forEach((n) => {
+      seenRequestedRef.current.add(n.id);
+      markSeen.mutate(n.id);
+    });
+  }, [open, notifications, markSeen]);
+
+  const handleOpen = () => setOpen((v) => !v);
+
+  const handleClick = (notification: NotificationItem) => {
+    if (!notification.read_at) {
+      markRead.mutate(notification.id);
+    }
+    if (notification.data?.action_url) {
+      router.push(notification.data.action_url);
+    }
   };
 
-  const handleRead = (notification: NotificationItem) => {
-    if (!notification.read_at) {
-      markAsRead.mutate(notification.id);
+  const handleDelete = (id: string) => {
+    if (confirm("آیا از حذف این اعلان اطمینان دارید؟")) {
+      deleteNotification.mutate(id);
     }
   };
 
@@ -41,7 +98,7 @@ export function NotificationBell() {
         type="button"
         onClick={handleOpen}
         className="relative rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-200 focus:outline-none"
-        aria-label="Notifications"
+        aria-label="اعلان‌ها"
       >
         {unreadCount > 0 ? <BellRing size={20} /> : <Bell size={20} />}
         {unreadCount > 0 && (
@@ -73,21 +130,40 @@ export function NotificationBell() {
             ) : notifications.length === 0 ? (
               <p className="px-3 py-6 text-center text-xs text-slate-400">اعلانی وجود ندارد.</p>
             ) : (
-              notifications.map((notification) => (
-                <button
-                  key={notification.id}
-                  type="button"
-                  onClick={() => handleRead(notification)}
-                  className={`block w-full px-3 py-3 text-left transition-colors hover:bg-slate-800 ${
-                    notification.read_at ? "opacity-60" : ""
-                  }`}
-                >
-                  <p className="text-sm text-slate-100">{notificationMessage(notification)}</p>
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    {notification.created_at_diff || notification.created_at || ""}
-                  </p>
-                </button>
-              ))
+              notifications.map((notification) => {
+                const Icon = severityIcon(notification.data?.severity);
+                const isUnread = !notification.read_at;
+                return (
+                  <div
+                    key={notification.id}
+                    className="group relative border-b border-slate-800/60 last:border-b-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleClick(notification)}
+                      className="flex w-full items-start gap-2 px-3 py-3 text-left transition-colors hover:bg-slate-800"
+                    >
+                      <div className="flex-1">
+                        <p className={`text-sm ${isUnread ? "text-white" : "text-slate-300"}`}>
+                          {notificationMessage(notification)}
+                        </p>
+                        <p className="mt-1 text-[11px] text-slate-500">
+                          {formatDate(notification.created_at)}
+                        </p>
+                      </div>
+                      <Icon className={`h-5 w-5 shrink-0 ${severityClass(notification.data?.severity)}`} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(notification.id)}
+                      aria-label="حذف اعلان"
+                      className="absolute right-2 top-2 rounded p-0.5 text-slate-500 opacity-0 transition-opacity hover:text-red-400 group-hover:opacity-100"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })
             )}
           </div>
         </div>

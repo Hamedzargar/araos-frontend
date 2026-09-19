@@ -47,6 +47,21 @@ export interface Permission {
   name: string;
 }
 
+/** Inherited permissions granted by an admin's role within a department. */
+export interface DepartmentPermissionSet {
+  department_id: number;
+  department_name: string;
+  role: DepartmentRoleName;
+  role_permissions: string[];
+}
+
+/** Payload returned by GET /admin/admins/{id}/permissions. */
+export interface AdminPermissions {
+  admin_id: number;
+  direct_permissions: string[];
+  departments: DepartmentPermissionSet[];
+}
+
 export interface AdminQueryParams extends DataTableQueryParams {
   department_id?: number;
   role?: string;

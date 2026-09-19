@@ -18,8 +18,6 @@ export const adminFormSchema = z.object({
     role: z.enum(["manager", "specialist", "viewer"], { message: "نقش معتبر نیست" }),
     is_primary: z.boolean(),
   })).optional(),
-  /** User-specific permission overrides granted on top of the role. */
-  direct_permissions: z.array(z.string()).optional(),
 }).refine((data) => !data.password || data.password === data.password_confirmation, {
   message: "تایید رمز عبور مطابقت ندارد",
   path: ["password_confirmation"],

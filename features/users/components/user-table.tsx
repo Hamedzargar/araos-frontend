@@ -25,6 +25,7 @@ export interface AdminTableProps {
   onSuspend?: (id: number) => void;
   onActivate?: (id: number) => void;
   onView?: (admin: Admin) => void;
+  onPermissions?: (admin: Admin) => void;
   isLoading?: boolean;
 }
 
@@ -39,6 +40,7 @@ export function AdminTable({
   onSuspend,
   onActivate,
   onView,
+  onPermissions,
   isLoading = false,
 }: AdminTableProps) {
   const columns = useMemo(
@@ -121,6 +123,13 @@ export function AdminTable({
                 >
                   ویرایش
                 </button>
+                <button
+                  type="button"
+                  onClick={() => onPermissions?.(row.original)}
+                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                >
+                  مجوزها
+                </button>
                 {isActive && (
                   <button
                     type="button"
@@ -159,7 +168,7 @@ export function AdminTable({
           },
         }),
       ]),
-    [onEdit, onSuspend, onActivate, onView]
+    [onEdit, onSuspend, onActivate, onView, onPermissions]
   );
 
   const table = useServerTable({

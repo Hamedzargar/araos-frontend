@@ -3,17 +3,14 @@
 
 import { useEffect } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import ReactSelect from "react-select";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Select, SelectOption } from "@/components/ui/select";
-import { selectClassNames, getSelectMenuPortalTarget } from "@/components/ui/react-select-styles";
+import { Select } from "@/components/ui/select";
 import { useForm, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { adminFormSchema, AdminFormValues, DEPARTMENT_ROLE_OPTIONS } from "@/features/users/schemas/user.schema";
-import { usePermissions } from "@/features/users/hooks/use-users";
 import { Admin } from "@/features/users/types/user.types";
 
 interface UserFormModalProps {
@@ -33,8 +30,6 @@ export function UserFormModal({
   isLoading,
   departments,
 }: UserFormModalProps) {
-  const { data: permissionsData } = usePermissions();
-
   const formMethods = useForm<AdminFormValues>({
     resolver: zodResolver(adminFormSchema),
     defaultValues: {
@@ -46,7 +41,6 @@ export function UserFormModal({
       password: "",
       password_confirmation: "",
       departments: [],
-      direct_permissions: [],
     },
   });
 
@@ -71,7 +65,6 @@ export function UserFormModal({
           role: dr.role,
           is_primary: false,
         })) || [],
-        direct_permissions: editingUser.direct_permissions ?? [],
       });
     } else {
       formMethods.reset({
@@ -83,18 +76,12 @@ export function UserFormModal({
         password: "",
         password_confirmation: "",
         departments: [],
-        direct_permissions: [],
       });
     }
   }, [editingUser, formMethods]);
 
   const departmentOptions = departments.map((d) => ({ value: d.id, label: d.name }));
   const roleOptions = DEPARTMENT_ROLE_OPTIONS.map((r) => ({ value: r.value, label: r.label }));
-
-  const permissionOptions = (permissionsData?.data ?? []).map((p) => ({
-    value: p.name,
-    label: p.name,
-  }));
 
   const validateDepts = () => {
     const depts = formMethods.getValues("departments") ?? [];
@@ -275,44 +262,6 @@ export function UserFormModal({
             </div>
             ))}
           </div>
-        </div>
-
-        {/* Direct Permissions Overrides */}
-        <div className="space-y-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
-          <div>
-            <h3 className="text-sm font-semibold text-gray-900">مجوزهای مستقیم</h3>
-            <p className="mt-0.5 text-xs text-gray-500">
-              مجوزهای فردی خارج از نقش واحد (فقط برای ادمین‌های دارای سطح دسترسی ویژه)
-            </p>
-          </div>
-          <Controller
-            control={control}
-            name="direct_permissions"
-            render={({ field: { onChange, value } }) => {
-              const selected = (value ?? []).map(
-                (name) => permissionOptions.find((o) => o.value === name) ?? { value: name, label: name }
-              );
-              return (
-                <ReactSelect<SelectOption, true>
-                  isMulti
-                  instanceId="admin-direct-permissions"
-                  options={permissionOptions}
-                  value={selected}
-                  onChange={(opts) =>
-                    onChange((opts ?? []).map((o) => String(o.value)))
-                  }
-                  placeholder="انتخاب مجوزها..."
-                  noOptionsMessage={() => "مجوزی یافت نشد"}
-                  isLoading={!permissionsData}
-                  classNames={selectClassNames}
-                  menuPortalTarget={getSelectMenuPortalTarget()}
-                />
-              );
-            }}
-          />
-          {errors.direct_permissions && (
-            <p className="mt-1 text-xs text-red-500">{errors.direct_permissions.message}</p>
-          )}
         </div>
 
         <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">

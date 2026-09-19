@@ -2,7 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
-import { Admin, AdminQueryParams, Department, Permission } from "../types/user.types";
+import { Admin, AdminPermissions, AdminQueryParams, Department, Permission } from "../types/user.types";
 import { AdminFormValues } from "../schemas/user.schema";
 
 export function useAdmins(params: AdminQueryParams) {
@@ -107,6 +107,50 @@ export function usePermissions() {
       return { data: data.permissions ?? data.data ?? [] };
     },
   });
+}
+
+/** Fetches an admin's custom (direct) and inherited (role) permissions. */
+export function useAdminPermissions(id: number) {
+  return useQuery({
+    queryKey: ["admins", id, "permissions"],
+    queryFn: async () => {
+      const { data } = await adminApiClient.get<AdminPermissions>(
+        `${ADMIN_API_PREFIX}/admins/${id}/permissions`
+      );
+      return data;
+    },
+    enabled: !!id,
+  });
+}
+
+export function useAdminPermissionMutations() {
+  const queryClient = useQueryClient();
+
+  const invalidate = (id: number) =>
+    queryClient.invalidateQueries({ queryKey: ["admins", id, "permissions"] });
+
+  const savePermissions = useMutation({
+    mutationFn: async ({ id, direct_permissions }: { id: number; direct_permissions: string[] }) => {
+      const { data } = await adminApiClient.put(
+        `${ADMIN_API_PREFIX}/admins/${id}/permissions`,
+        { direct_permissions }
+      );
+      return data;
+    },
+    onSuccess: (_data, variables) => invalidate(variables.id),
+  });
+
+  const syncPermissions = useMutation({
+    mutationFn: async (id: number) => {
+      const { data } = await adminApiClient.post(
+        `${ADMIN_API_PREFIX}/admins/${id}/permissions/sync`
+      );
+      return data;
+    },
+    onSuccess: (_data, id) => invalidate(id),
+  });
+
+  return { savePermissions, syncPermissions };
 }
 
 export function useAdminMutations() {

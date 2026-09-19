@@ -1,4 +1,4 @@
-import { SupplierFormPage } from "@/features/reference-data/components/reference-features";
+import { SupplierFormPage } from "@/features/suppliers/components/supplier-form-page";
 
 export default function CreateSupplierPage() {
   return <SupplierFormPage />;

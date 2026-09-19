@@ -13,6 +13,7 @@ import {
   Wrench,
   Receipt,
   MessageSquare,
+  ScrollText,
 } from 'lucide-react';
 
 export const navigationData: MenuGroup[] = [
@@ -82,7 +83,7 @@ export const navigationData: MenuGroup[] = [
     items: [
       {
         title: 'کاربران و نقش‌ها',
-        href: '/dashboard/users',
+        href: '/dashboard/admins',
         icon: UsersIcon,
       },
     ],
@@ -94,6 +95,11 @@ export const navigationData: MenuGroup[] = [
         title: 'امنیت',
         href: '/dashboard/security',
         icon: SecurityIcon,
+      },
+      {
+        title: 'گزارش رویدادها',
+        href: '/dashboard/audit-logs',
+        icon: ScrollText,
       },
       {
         title: 'تنظیمات کلی',

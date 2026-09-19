@@ -70,30 +70,34 @@ export function ProductForm({
   };
 
   const onFeaturedSuccess = (item: MediaItem) => {
-    setUploadedMediaMap((prev) => ({ ...prev, [item.id]: item }));
-    setValue("featured_media_id", item.id, { shouldDirty: true, shouldValidate: true });
+    const id = Number(item.id);
+    setUploadedMediaMap((prev) => ({ ...prev, [id]: item }));
+    setValue("featured_media_id", id, { shouldDirty: true, shouldValidate: true });
   };
   const onFeaturedRemove = () => {
-    if (featuredImageValue) deleteIfUnused(featuredImageValue.id);
+    if (featuredImageValue) deleteIfUnused(Number(featuredImageValue.id));
     setValue("featured_media_id", 0, { shouldDirty: true, shouldValidate: true });
   };
   const onGalleryAdd = (items: MediaItem[]) => {
     setUploadedMediaMap((prev) => {
       const next = { ...prev };
       items.forEach((item) => {
-        if (item?.id) next[item.id] = item;
+        const id = Number(item.id);
+        if (id) next[id] = item;
       });
       return next;
     });
     const current = formMethods.getValues("gallery_media_ids") ?? [];
-    const newIds = items.map((item) => item.id).filter(Boolean);
+    const newIds = items
+      .map((item) => Number(item.id))
+      .filter((id) => Number.isFinite(id) && id > 0);
     setValue("gallery_media_ids", [...current, ...newIds], {
       shouldDirty: true,
       shouldValidate: true,
     });
   };
   const onGalleryRemove = (id: number) => {
-    deleteIfUnused(id);
+    deleteIfUnused(Number(id));
     const current = formMethods.getValues("gallery_media_ids") ?? [];
     setValue(
       "gallery_media_ids",
@@ -126,7 +130,7 @@ export function ProductForm({
         setUploadedMediaMap={setUploadedMediaMap}
         existingFiles={
           (initialData?.files ?? []).map((f) => ({
-            media_id: f.id,
+            media_id: Number(f.id),
             url: f.url,
             title: f.title ?? null,
             reupload_on_replacement: f.reupload_on_replacement,

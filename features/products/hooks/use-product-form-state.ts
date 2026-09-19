@@ -6,8 +6,21 @@ import { Product, MediaItem } from "../types/product.types";
 
 /** Back-converts a stored kg weight into (value, unit) for the converter. */
 function weightFromKg(kg?: number | null) {
-  if (!kg) return { weight_enabled: false, weight_value: null as number | null, weight_unit: "kg" };
-  return { weight_enabled: true, weight_value: kg, weight_unit: "kg" };
+  const numeric = num(kg);
+  if (!numeric) return { weight_enabled: false, weight_value: null as number | null, weight_unit: "kg" };
+  return { weight_enabled: true, weight_value: numeric, weight_unit: "kg" };
+}
+
+/** Coerces API values (which may arrive as numeric strings) into numbers. */
+function num(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  return Number.isNaN(n) ? null : n;
+}
+
+/** Coerces a list of api ids into a numeric id (0 fallback for required selects). */
+function numOrZero(value: unknown): number {
+  return num(value) ?? 0;
 }
 
 export function useProductFormState(
@@ -23,40 +36,42 @@ export function useProductFormState(
           product_type: initialData.product_type === "printed" ? "printed" : "general",
           name: initialData.name ?? "",
           slug: initialData?.slug ?? "",
-          category_id: initialData.category?.id ?? initialData.category_id ?? 0,
-          brand_id: initialData.brand?.id ?? initialData.brand_id ?? null,
+          category_id: numOrZero(initialData.category?.id ?? initialData.category_id),
+          brand_id: num(initialData.brand?.id ?? initialData.brand_id),
           has_variations: true,
-          variations: initialData.variations?.map((v) => ({ id: v.id, name: v.name, color: v.color ?? "" })) ?? [{ name: "", color: "" }],
+          variations: initialData.variations?.map((v) => ({ id: num(v.id) ?? undefined, name: v.name, color: v.color ?? "" })) ?? [{ name: "", color: "" }],
           suppliers_enabled: Boolean(initialData.suppliers?.length),
           suppliers: initialData.suppliers?.map((s) => ({
-            id: s.id,
+            id: numOrZero(s.id),
             is_primary: s.is_primary,
             inquiries_enabled: s.inquiries_enabled,
             supplier_sku: s.supplier_sku ?? "",
           })) ?? [],
-          featured_media_id: initialData.featured_image_id ?? 0,
-          gallery_media_ids: initialData.gallery?.map((item) => item.id) ?? [],
+          featured_media_id: numOrZero(initialData.featured_image_id),
+          gallery_media_ids: (initialData.gallery ?? [])
+            .map((item) => num(item.id))
+            .filter((id): id is number => id != null),
           short_description: initialData.short_description ?? "",
-          unit_of_measure_id: initialData.unit_of_measure?.id ?? initialData.unit_of_measure_id ?? null,
+          unit_of_measure_id: num(initialData.unit_of_measure?.id ?? initialData.unit_of_measure_id),
           ...weightFromKg(initialData.weight),
           dimensions_enabled: Boolean(initialData.length || initialData.width || initialData.height),
-          length: initialData.length ?? null,
-          width: initialData.width ?? null,
-          height: initialData.height ?? null,
+          length: num(initialData.length),
+          width: num(initialData.width),
+          height: num(initialData.height),
           material: initialData.material ?? "",
-          material_uom_id: initialData.material_uom_id ?? null,
+          material_uom_id: num(initialData.material_uom_id),
           has_fixed_size: Boolean(initialData.has_fixed_size),
           size_type: initialData.size_type ?? null,
-          box_length: initialData.box_length ?? null,
-          box_width: initialData.box_width ?? null,
-          box_height: initialData.box_height ?? null,
+          box_length: num(initialData.box_length),
+          box_width: num(initialData.box_width),
+          box_height: num(initialData.box_height),
           storage_info: initialData.storage_info ?? "",
           has_expiration: Boolean(initialData.has_expiration),
           needs_serial: Boolean(initialData.needs_serial),
           can_be_branded: Boolean(initialData.is_customizable),
           has_files: Boolean(initialData.files?.length),
           files: initialData.files?.map((f) => ({
-            media_id: f.id,
+            media_id: numOrZero(f.id),
             title: f.title ?? "",
             reupload_on_replacement: f.reupload_on_replacement,
           })) ?? [],
@@ -110,7 +125,11 @@ export function useProductFormState(
   const featuredImageValue: MediaItem | null = useMemo(() => {
     if (!featuredMediaId) return null;
     const existingUrl = initialData?.featured_image;
-    if (initialData?.featured_image_id === featuredMediaId && existingUrl) {
+    if (
+      initialData?.featured_image_id != null &&
+      num(initialData.featured_image_id) === featuredMediaId &&
+      existingUrl
+    ) {
       return { id: featuredMediaId, url: existingUrl };
     }
     return uploadedMediaMap[featuredMediaId] || null;
@@ -119,8 +138,8 @@ export function useProductFormState(
   const galleryValues: MediaItem[] = useMemo(() => {
     return galleryMediaIds
       .map((id) => {
-        const existing = initialData?.gallery?.find((item) => item.id === id);
-        if (existing) return { id: existing.id, url: existing.url };
+        const existing = initialData?.gallery?.find((item) => num(item.id) === id);
+        if (existing) return { id, url: existing.url };
         return uploadedMediaMap[id] || null;
       })
       .filter((item): item is MediaItem => item !== null);

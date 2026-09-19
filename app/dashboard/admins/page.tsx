@@ -1,6 +1,6 @@
-// app/dashboard/users/page.tsx
+// app/dashboard/admins/page.tsx
 import { UserSection } from "@/features/users/components/user-section";
 
-export default function UsersPage() {
+export default function AdminsPage() {
   return <UserSection />;
 }

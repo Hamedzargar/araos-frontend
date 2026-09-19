@@ -189,7 +189,7 @@ export function SupplierSection() {
     <ReferenceSection
       title="تأمین‌کنندگان"
       description="مدیریت تأمین‌کنندگان محصولات"
-      createHref="/dashboard/suppliers"
+      createHref="/dashboard/suppliers/create"
       createLabel="افزودن تأمین‌کننده"
       fields={supplierFields}
       editBasePath="/dashboard/suppliers"

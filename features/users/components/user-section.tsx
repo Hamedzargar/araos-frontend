@@ -4,7 +4,7 @@
 import { useState, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { Plus, Download, Filter, User, Building2 } from "lucide-react";
+import { Plus, User, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { PageHeader } from "@/components/layout/page-header";
@@ -16,6 +16,7 @@ import { AdminTable } from "./user-table";
 import { cn } from "@/lib/utils";
 import { UserFormModal } from "./user-form-modal";
 import { UserViewModal } from "./user-view-modal";
+import { PermissionEditorModal } from "./permission-editor-modal";
 import { DepartmentSection } from "./department-section";
 
 function getErrorMessage(error: unknown) {
@@ -41,6 +42,7 @@ export function UserSection() {
   const [editingUser, setEditingUser] = useState<Admin | null>(null);
   const [viewUserModalOpen, setViewUserModalOpen] = useState(false);
   const [viewingUser, setViewingUser] = useState<Admin | null>(null);
+  const [permissionAdmin, setPermissionAdmin] = useState<Admin | null>(null);
 
   const {
     page,
@@ -86,6 +88,10 @@ export function UserSection() {
   const handleView = (admin: Admin) => {
     setViewingUser(admin);
     setViewUserModalOpen(true);
+  };
+
+  const handlePermissions = (admin: Admin) => {
+    setPermissionAdmin(admin);
   };
 
   const handleSuspend = (id: number) => {
@@ -182,14 +188,6 @@ export function UserSection() {
                   <Plus className="h-4 w-4" />
                   تعریف ادمین جدید
                 </Button>
-                <Button variant="ghost" size="sm">
-                  <Download className="h-4 w-4" />
-                  خروجی
-                </Button>
-                <Button variant="ghost" size="sm">
-                  <Filter className="h-4 w-4" />
-                  فیلتر
-                </Button>
               </div>
             </div>
             <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -225,6 +223,7 @@ export function UserSection() {
             onSuspend={handleSuspend}
             onActivate={handleActivate}
             onView={handleView}
+            onPermissions={handlePermissions}
             isLoading={isLoading}
           />
         </>
@@ -245,6 +244,12 @@ export function UserSection() {
         open={viewUserModalOpen}
         onClose={() => setViewUserModalOpen(false)}
         user={viewingUser}
+      />
+
+      <PermissionEditorModal
+        open={!!permissionAdmin}
+        onClose={() => setPermissionAdmin(null)}
+        admin={permissionAdmin}
       />
     </div>
   );
