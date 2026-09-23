@@ -7,8 +7,20 @@ import { Product, MediaItem } from "../types/product.types";
 /** Back-converts a stored kg weight into (value, unit) for the converter. */
 function weightFromKg(kg?: number | null) {
   const numeric = num(kg);
-  if (!numeric) return { weight_enabled: false, weight_value: null as number | null, weight_unit: "kg" };
-  return { weight_enabled: true, weight_value: numeric, weight_unit: "kg" };
+  if (!numeric) {
+    return {
+      weight_enabled: false,
+      weight_value: null as number | null,
+      weight_unit: "kg",
+      weight_kg: null as number | null,
+    };
+  }
+  return {
+    weight_enabled: true,
+    weight_value: numeric,
+    weight_unit: "kg",
+    weight_kg: numeric,
+  };
 }
 
 /** Coerces API values (which may arrive as numeric strings) into numbers. */

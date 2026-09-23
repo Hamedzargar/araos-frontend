@@ -38,6 +38,7 @@ const packed = (payload: BundleFormValues) => ({
   category_id: payload.category_id ?? null,
   bundle_tag_ids: payload.bundle_tag_ids ?? [],
   bundle_type: payload.bundle_type,
+  minimum_order_quantity: payload.minimum_order_quantity,
   is_active: payload.is_active,
   is_archived: payload.is_archived,
   featured_media_id: payload.featured_media_id ?? null,
