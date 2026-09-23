@@ -18,10 +18,7 @@ export const supplierSchema = z.object({
   is_active: z.boolean().optional(),
 });
 
-export const unitOfMeasureSchema = z.object({
-  name: z.string().min(1, "نام واحد الزامی است"),
-  symbol: z.string().optional(),
-});
+export const unitOfMeasureSchema = nameOnlySchema;
 
 export const productTagSchema = nameOnlySchema;
 export const bundleTagSchema = nameOnlySchema;

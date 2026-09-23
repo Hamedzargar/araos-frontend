@@ -14,6 +14,7 @@ import {
   Receipt,
   MessageSquare,
   ScrollText,
+  ClipboardCheck,
 } from 'lucide-react';
 
 export const navigationData: MenuGroup[] = [
@@ -70,6 +71,11 @@ export const navigationData: MenuGroup[] = [
         title: 'تأمین‌کنندگان',
         href: '/dashboard/suppliers',
         icon: UsersIcon,
+      },
+      {
+        title: 'درخواست‌های تأیید',
+        href: '/dashboard/approval-requests',
+        icon: ClipboardCheck,
       },
       {
         title: 'سفارش ها',

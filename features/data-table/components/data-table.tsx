@@ -2,7 +2,7 @@
 
 import { flexRender } from '@tanstack/react-table';
 import type { RowData } from '@tanstack/react-table';
-import { ChevronDown } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { DataTablePagination } from './data-table-pagination';
 import type { DataTableProps } from '../types';
 
@@ -90,9 +90,9 @@ export function DataTable<TData extends RowData>({
                                 : 'باز کردن'
                             }
                           >
-                            <ChevronDown
+                            <ChevronLeft
                               className={`h-4 w-4 transition-transform duration-150 ${
-                                row.getIsExpanded?.() ? '' : '-rotate-90'
+                                row.getIsExpanded?.() ? 'rotate-90' : ''
                               }`}
                             />
                           </button>

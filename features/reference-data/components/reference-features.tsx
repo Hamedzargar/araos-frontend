@@ -1,9 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { ReferenceSection } from "./reference-section";
 import { ReferencePageShell } from "./reference-page-shell";
 import type { ReferenceField } from "./reference-form";
 import type { ReferenceRow } from "../types";
+import { Supplier as ReferenceSupplier } from "../types";
+import { SupplierStatusBadge } from "@/features/suppliers/components/supplier-status-badge";
+import type { SupplierStatus } from "@/features/suppliers/types/supplier.types";
 import {
   useBrands,
   useBrandMutations,
@@ -44,7 +48,6 @@ const supplierFields: ReferenceField[] = [
 
 const unitOfMeasureFields: ReferenceField[] = [
   { name: "name", label: "نام واحد", placeholder: "مثلاً: عدد، بسته، متر" },
-  { name: "symbol", label: "نماد واحد", dir: "ltr", placeholder: "pcs", optional: true },
 ];
 
 interface MutateLike {
@@ -82,7 +85,7 @@ function useSupplierSectionMutations() {
 
 function useUnitOfMeasureSectionMutations() {
   const m = useUnitOfMeasureMutations();
-  return { delete: m.remove, create: adapt(m.create) };
+  return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
 }
 
 function useProductTagSectionMutations() {
@@ -97,7 +100,7 @@ function useBundleTagSectionMutations() {
 
 function useProductBadgeSectionMutations() {
   const m = useProductBadgeMutations();
-  return { delete: m.remove, create: adapt(m.create) };
+  return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
 }
 
 function useBundleBadgeSectionMutations() {
@@ -114,6 +117,7 @@ export function BrandSection() {
       editBasePath="/dashboard/products/settings/product-brands"
       resourceKey="product-brands"
       isNested
+      tree
       emptyMessage="برندی یافت نشد."
       useList={useBrands}
       useMutations={useBrandSectionMutations}
@@ -159,7 +163,6 @@ export function ProductBadgeSection() {
       description="مدیریت نشان‌های محصول"
       fields={badgeFields}
       editBasePath="/dashboard/products/settings/badges"
-      createOnly
       resourceKey="product-badges"
       emptyMessage="نشان محصولی یافت نشد."
       useList={useProductBadges}
@@ -184,7 +187,15 @@ export function BundleBadgeSection() {
   );
 }
 
+const STATUS_FILTER_OPTIONS: { value: SupplierStatus | "all"; label: string }[] = [
+  { value: "all", label: "همه وضعیت‌ها" },
+  { value: "pending_approval", label: "در انتظار تأیید" },
+  { value: "approved", label: "تأیید شده" },
+  { value: "rejected", label: "رد شده" },
+];
+
 export function SupplierSection() {
+  const [statusFilter, setStatusFilter] = useState<SupplierStatus | "all">("all");
   return (
     <ReferenceSection
       title="تأمین‌کنندگان"
@@ -194,6 +205,26 @@ export function SupplierSection() {
       fields={supplierFields}
       editBasePath="/dashboard/suppliers"
       emptyMessage="تأمین‌کننده‌ای یافت نشد."
+      filterBar={
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as SupplierStatus | "all")}
+          className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
+        >
+          {STATUS_FILTER_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      }
+      filterRows={(rows) =>
+        statusFilter === "all"
+          ? rows
+          : rows.filter((row) => (row as ReferenceSupplier).status === statusFilter)
+      }
+      renderStatus={(row) => <SupplierStatusBadge status={(row as ReferenceSupplier).status} />}
+      isActionDisabled={(row) => (row as ReferenceSupplier).status === "pending_approval"}
       useList={useSuppliers}
       useMutations={useSupplierSectionMutations}
     />
@@ -226,7 +257,6 @@ export function UnitOfMeasureSection() {
       description="مدیریت واحدهای اندازه‌گیری"
       fields={unitOfMeasureFields}
       editBasePath="/dashboard/products/settings/uom"
-      createOnly
       resourceKey="unit-of-measures"
       emptyMessage="واحدی یافت نشد."
       useList={useUnitOfMeasures}

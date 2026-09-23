@@ -12,6 +12,8 @@ interface SupplierFormProps {
   marketers: Admin[];
   onSubmit: (values: SupplierFormValues) => void;
   isLoading?: boolean;
+  /** Read-only lock (e.g. pending_approval): disables inputs and the save button. */
+  locked?: boolean;
 }
 
 export function SupplierForm({
@@ -19,6 +21,7 @@ export function SupplierForm({
   marketers,
   onSubmit,
   isLoading,
+  locked = false,
 }: SupplierFormProps) {
   const [uploadedMedia, setUploadedMedia] = useState<
     Record<number, { url: string; file_name?: string }>
@@ -37,6 +40,7 @@ export function SupplierForm({
       uploadedMedia={uploadedMedia}
       setUploadedMedia={setUploadedMedia}
       isLoading={isLoading}
+      locked={locked}
       onPublish={handlePublish}
     />
   );

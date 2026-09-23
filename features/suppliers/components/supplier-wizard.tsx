@@ -19,6 +19,8 @@ interface SupplierWizardProps {
   uploadedMedia: Record<number, { url: string; file_name?: string }>;
   setUploadedMedia: React.Dispatch<React.SetStateAction<Record<number, { url: string; file_name?: string }>>>;
   isLoading?: boolean;
+  /** Read-only lock (e.g. pending_approval): disables inputs and the save button. */
+  locked?: boolean;
   onPublish: () => void;
 }
 
@@ -28,6 +30,7 @@ export function SupplierWizard({
   uploadedMedia,
   setUploadedMedia,
   isLoading,
+  locked = false,
   onPublish,
 }: SupplierWizardProps) {
   const [current, setCurrent] = useState(0);
@@ -155,7 +158,10 @@ export function SupplierWizard({
       </ol>
 
       {/* Step content */}
-      <div className="rounded-xl border border-gray-200 p-6 space-y-6">
+      <fieldset
+        disabled={locked}
+        className={cn("rounded-xl border border-gray-200 p-6 space-y-6", locked && "opacity-60")}
+      >
         {current === 0 && <IdentityStep {...stepProps} />}
         {current === 1 && <FinancialStep {...stepProps} />}
         {current === 2 && <GoodsStep {...stepProps} />}
@@ -165,7 +171,7 @@ export function SupplierWizard({
             <ReviewCards formMethods={formMethods} isLegal={stepProps.formMethods.watch("nature") === "legal"} />
           </>
         )}
-      </div>
+      </fieldset>
 
       {/* Nav */}
       <div className="mt-6 flex items-center justify-between">
@@ -174,8 +180,8 @@ export function SupplierWizard({
           قبلی
         </Button>
         {isLast ? (
-          <Button variant="primary" disabled={isLoading} onClick={handleFinalPublish}>
-            {isLoading ? "در حال ذخیره‌سازی..." : "ثبت نهایی تأمین‌کننده"}
+          <Button variant="primary" disabled={isLoading || locked} onClick={handleFinalPublish}>
+            {isLoading ? "در حال ذخیره‌سازی..." : locked ? "قابل ویرایش نیست" : "ثبت نهایی تأمین‌کننده"}
             <ChevronLeft className="h-4 w-4" />
           </Button>
         ) : (

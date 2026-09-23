@@ -28,6 +28,7 @@ export function useSupplierFormState(initialData?: Supplier | null) {
     defaultValues: initialData
       ? {
           nature: initialData.nature ?? "legal",
+          request_type: "registration",
           company_name: str(initialData.company_name) || (initialData.nature !== "natural" ? str(initialData.name) : ""),
           registration_number: str(initialData.registration_number),
           national_id: str(initialData.national_id),
@@ -66,6 +67,7 @@ export function useSupplierFormState(initialData?: Supplier | null) {
         }
       : {
           nature: "legal",
+          request_type: "registration",
           company_name: "",
           registration_number: "",
           national_id: "",

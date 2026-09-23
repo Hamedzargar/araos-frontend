@@ -1,5 +1,6 @@
 // features/reference-data/types/index.ts
 import type { DataTableQueryParams } from "@/features/data-table/types";
+import type { SupplierStatus } from "@/features/suppliers/types/supplier.types";
 
 export interface Brand {
   id: number;
@@ -63,6 +64,7 @@ export interface Supplier {
   legal_name?: string | null;
   email?: string | null;
   phone?: string | null;
+  status?: SupplierStatus;
   is_active?: boolean;
   address?: unknown;
   created_at?: string;
@@ -80,6 +82,7 @@ export interface UnitOfMeasure {
 
 export interface ReferenceQueryParams extends DataTableQueryParams {
   sort_by?: "id" | "name" | "created_at";
+  tree?: boolean;
 }
 
 export type ReferenceRow =

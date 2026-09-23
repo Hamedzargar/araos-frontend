@@ -29,6 +29,7 @@ export const supplierDocumentSchema = z.object({
 export const supplierFormSchema = z
   .object({
     nature: z.enum(["legal", "natural"]),
+    request_type: z.enum(["registration"]).optional(),
 
     company_name: z.string(),
     registration_number: z.string(),
@@ -128,3 +129,37 @@ export const WORK_AREA_OPTIONS = [
   "چرم",
   "آجیل و خوراکی",
 ] as const;
+
+/** Persian labels for supplier fields, used to render approval-step slices. */
+export const SUPPLIER_FIELD_LABELS: Record<string, string> = {
+  nature: "ماهیت",
+  name: "نام",
+  legal_name: "نام حقوقی",
+  company_name: "نام شرکت",
+  registration_number: "شماره ثبت",
+  national_id: "شناسه ملی",
+  economic_code: "کد اقتصادی",
+  supplier_name: "نام تأمین‌کننده",
+  national_code: "کد ملی",
+  email: "ایمیل",
+  phone: "تلفن",
+  head_office_address: "آدرس دفتر مرکزی",
+  warehouse_address: "آدرس انبار / کارگاه",
+  landline: "تلفن ثابت",
+  mobile: "تلفن همراه",
+  second_landline: "تلفن ثابت دوم",
+  manager_name: "نام مدیرعامل",
+  manager_mobile: "شماره تماس مستقیم مدیرعامل",
+  sales_contact_name: "نام رابط فروش / ثبت سفارش",
+  sales_contact_mobile: "شماره تماس مستقیم رابط",
+  supplier_marketer_id: "کارشناس تأمین",
+  financial_manager_name: "نام مدیر مالی / مسئول حسابداری",
+  financial_manager_mobile: "شماره تماس مستقیم مدیر مالی",
+  account_holder: "نام صاحب حساب تاییدشده",
+  account_number: "شماره حساب",
+  card_number: "شماره کارت",
+  sheba_number: "شماره شبا",
+  vat_status: "وضعیت مالیات بر ارزش افزوده",
+  is_active: "وضعیت فعال بودن",
+  status: "وضعیت تأمین‌کننده",
+};

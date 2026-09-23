@@ -16,4 +16,5 @@ export interface ProductCategory {
 
 export interface ProductCategoryQueryParams extends DataTableQueryParams {
   sort_by?: "id" | "name" | "created_at";
+  tree?: boolean;
 }

@@ -53,6 +53,14 @@ interface UseServerTableOptions<TData extends RowData> {
   /** Controlled expanded state (tree tables). Defaults to internal state. */
   expanded?: ExpandedState;
   onExpandedChange?: (expanded: ExpandedState) => void;
+  /**
+   * Accessor for nested rows (tree tables). Defaults to `row.subRows`,
+   * matching the shape produced by `buildSubRows()`.
+   */
+  getSubRows?: (
+    originalRow: TData,
+    index: number
+  ) => ReadonlyArray<TData> | undefined;
 }
 
 /**
@@ -70,6 +78,7 @@ export function useServerTable<TData extends RowData>({
   onSortingChange,
   expanded: expandedProp,
   onExpandedChange: onExpandedChangeProp,
+  getSubRows: getSubRowsProp,
 }: UseServerTableOptions<TData>) {
   const [internalExpanded, setInternalExpanded] = useState<ExpandedState>({});
   const expanded = expandedProp ?? internalExpanded;
@@ -87,6 +96,9 @@ export function useServerTable<TData extends RowData>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     columns: columns as any,
     data,
+    getSubRows:
+      getSubRowsProp ??
+      ((row) => (row as { subRows?: TData[] }).subRows),
     state: { pagination, sorting, expanded },
     manualPagination: true,
     pageCount: Math.max(1, Math.ceil(totalRecords / pagination.pageSize)),

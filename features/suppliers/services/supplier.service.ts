@@ -89,7 +89,7 @@ export const supplierWizardService = {
   async create(values: SupplierFormValues): Promise<Supplier> {
     const { data } = await adminApiClient.post<unknown>(
       `${ADMIN_API_PREFIX}/suppliers`,
-      supplierPayload(values)
+      { ...supplierPayload(values), request_type: values.request_type ?? "registration" }
     );
     return unwrapSupplier(data);
   },

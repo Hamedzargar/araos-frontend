@@ -5,6 +5,52 @@ export type SupplierNature = "legal" | "natural";
 
 export type SupplierDocumentKind = "official_newspaper" | "vat_cert" | "contract";
 
+export type SupplierStatus = "pending_approval" | "approved" | "rejected";
+
+export type ApprovalRequestStatus = "pending" | "approved" | "rejected";
+
+export interface ApprovalRequestDepartment {
+  id: number;
+  name: string;
+  slug?: string;
+}
+
+export interface ApprovalStep {
+  id: number;
+  approval_request_id: number;
+  step_order: number;
+  step_title: string;
+  status: ApprovalRequestStatus;
+  rejection_reason_id: number | null;
+  rejection_reason_title: string | null;
+  rejection_notes: string | null;
+  decided_by: number | null;
+  decided_at: string | null;
+  created_at?: string;
+  updated_at?: string;
+  /** Supplier field keys this step reviews (from config/approvals.php). */
+  fields?: string[];
+}
+
+export interface ApprovalRequest {
+  id: number;
+  approvable_type?: string;
+  approvable_id?: number;
+  approvable?: Record<string, unknown> | null;
+  request_code: string;
+  context: string;
+  department_id?: number | null;
+  department?: ApprovalRequestDepartment | null;
+  request_type: string;
+  status: ApprovalRequestStatus;
+  registered_at?: string | null;
+  decided_at?: string | null;
+  created_by?: number | null;
+  steps?: ApprovalStep[];
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface SupplierWorkArea {
   id?: number;
   name: string;
@@ -101,6 +147,8 @@ export interface Supplier {
   card_number?: string | null;
   sheba_number?: string | null;
   vat_status?: "yes" | "no";
+  status?: SupplierStatus;
+  approval_request?: ApprovalRequest | null;
   work_areas?: SupplierWorkArea[];
   connected_goods?: SupplierConnectedGoods[];
   documents?: SupplierDocument[];

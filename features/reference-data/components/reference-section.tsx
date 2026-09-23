@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
@@ -39,12 +39,22 @@ export interface ReferenceSectionConfig {
   editBasePath: string;
   createOnly?: boolean;
   isNested?: boolean;
+  /** When true, requests the eager-loaded tree (`tree: true`) from the API. */
+  tree?: boolean;
   emptyMessage?: string;
   /** Legacy header "add" button linking to a create page (page-based resources only). */
   createHref?: string;
   createLabel?: string;
   /** Query-key prefix used to invalidate lists after create/update. */
   resourceKey?: string;
+  /** Extra controls rendered next to the search input (e.g. a status filter). */
+  filterBar?: ReactNode;
+  /** Client-side row filter applied before rendering (e.g. status filtering). */
+  filterRows?: (rows: ReferenceRow[]) => ReferenceRow[];
+  /** Renders an extra "وضعیت" column. */
+  renderStatus?: (row: ReferenceRow) => ReactNode;
+  /** When true, the row's edit/delete actions render disabled. */
+  isActionDisabled?: (row: ReferenceRow) => boolean;
   useList: (params?: ReferenceQueryParams) => {
     data?: { data: ReferenceRowLike[]; meta?: { total?: number } };
     isLoading?: boolean;
@@ -63,10 +73,15 @@ export function ReferenceSection({
   editBasePath,
   createOnly = false,
   isNested = false,
+  tree = false,
   emptyMessage,
   createHref,
   createLabel,
   resourceKey,
+  filterBar,
+  filterRows,
+  renderStatus,
+  isActionDisabled,
   useList,
   useMutations,
 }: ReferenceSectionConfig) {
@@ -94,18 +109,26 @@ export function ReferenceSection({
     sort_by: sortBy as ReferenceQueryParams["sort_by"],
     sort_dir: sortDir,
     search: searchQuery,
+    ...(tree ? { tree: true } : {}),
   });
 
   const rows = (data?.data as ReferenceRow[]) || [];
+  const visibleRows = filterRows ? filterRows(rows) : rows;
   // Reference endpoints return all rows (no pagination) — fall back to length.
   const totalRecords = data?.meta?.total ?? rows.length;
+
+  const flattenRows = (items: ReferenceRow[]): ReferenceRow[] =>
+    items.flatMap((r) => [
+      r,
+      ...flattenRows((r as unknown as { children?: ReferenceRow[] }).children ?? []),
+    ]);
 
   // Auto-build parent/select options from the current list for `type: "select"`
   // fields (e.g. hierarchical brands). Kept out of the table's data shape.
   const selectColumns = fields.filter((f) => f.type === "select");
   const selectOptions: Record<string, ReferenceOption[]> = {};
   selectColumns.forEach((f) => {
-    selectOptions[f.name] = rows
+    selectOptions[f.name] = flattenRows(rows)
       .filter((r) => r.id !== editingRow?.id)
       .map((r) => ({
         value: (r as unknown as { id: number }).id,
@@ -156,7 +179,7 @@ export function ReferenceSection({
 
   const table = (
     <ReferenceTable
-      data={rows}
+      data={visibleRows}
       totalRecords={totalRecords}
       pagination={pagination}
       onPaginationChange={handlePaginationChange}
@@ -166,6 +189,8 @@ export function ReferenceSection({
       editBasePath={editBasePath}
       createOnly={createOnly}
       isNested={isNested}
+      renderStatus={renderStatus}
+      isActionDisabled={isActionDisabled}
       onEdit={
         createOnly || !mutations.update
           ? undefined
@@ -205,6 +230,7 @@ export function ReferenceSection({
 
       <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <DataTableSearch value={searchTerm} onChange={setSearchTerm} placeholder="جست‌وجو..." />
+        {filterBar && <div className="flex shrink-0 items-center gap-2">{filterBar}</div>}
       </div>
 
       {table}
