@@ -95,6 +95,8 @@ export interface Bundle {
   category?: { id: number; name: string } | null;
   bundle_tags?: Array<{ id: number; name: string }>;
   bundle_badges?: Array<{ id: number; name: string }>;
+  tags?: Array<{ id: number; name: string }>;
+  badges?: Array<{ id: number; name: string }>;
   extra_fee_ids?: number[];
   extra_fees?: ExtraFee[];
   // BOM (product tree pivot)

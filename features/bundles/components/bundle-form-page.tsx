@@ -61,13 +61,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
     [productsData]
   );
 
-  const afterSaved = (id: number) => {
+  const afterSaved = () => {
     queryClient.invalidateQueries({ queryKey: BUNDLE_QUERY_KEYS.all });
-    if (isEditMode) {
-      router.push(`/dashboard/bundles/${id}`);
-    } else {
-      router.push(`/dashboard/bundles/${id}/edit`);
-    }
+    router.push("/dashboard/bundles");
   };
 
   const handleSubmit = (values: BundleFormValues) => {
@@ -75,18 +71,18 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
       updateMutation.mutate(
         { id: bundleId!, payload: values },
         {
-          onSuccess: (updated) => {
+          onSuccess: () => {
             toast.success("باندل با موفقیت بروزرسانی شد");
-            afterSaved(updated?.id ?? bundleId!);
+            afterSaved();
           },
           onError: (error) => toast.error(getErrorMessage(error)),
         }
       );
     } else {
       createMutation.mutate(values, {
-        onSuccess: (created) => {
+        onSuccess: () => {
           toast.success("باندل با موفقیت ایجاد شد");
-          afterSaved((created as { id?: number })?.id ?? 0);
+          afterSaved();
         },
         onError: (error) => toast.error(getErrorMessage(error)),
       });

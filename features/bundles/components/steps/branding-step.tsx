@@ -68,7 +68,11 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
       {fields.map((field, index) => {
         const productId = watch(`brandings.${index}.product_id`);
         const mockupId = watch(`brandings.${index}.mockup_media_id`);
-        const mockupValue: MediaItem | null = mockupId ? uploadedMediaMap[mockupId] ?? null : null;
+        const mockupUrl = watch(`brandings.${index}.mockup_url`);
+        const mockupValue: MediaItem | null = mockupId
+          ? uploadedMediaMap[mockupId] ??
+            (mockupUrl ? { id: mockupId, url: mockupUrl } : null)
+          : null;
 
         return (
           <div key={field.id} className="space-y-3 rounded-lg border border-gray-200 p-4">
@@ -134,6 +138,9 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
                     setValue(`brandings.${index}.mockup_media_id`, item.id, {
                       shouldDirty: true,
                     });
+                    setValue(`brandings.${index}.mockup_url`, item.url, {
+                      shouldDirty: true,
+                    });
                   }
                 }}
                 onRemove={() => {
@@ -141,6 +148,7 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
                     mediaService.delete(mockupId).catch(() => undefined);
                   }
                   setValue(`brandings.${index}.mockup_media_id`, 0, { shouldDirty: true });
+                  setValue(`brandings.${index}.mockup_url`, null, { shouldDirty: true });
                 }}
               />
             </FormField>

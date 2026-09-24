@@ -20,6 +20,8 @@ interface BomItemModalProps {
   onSave: (item: BomItem) => void;
   productOptions: ProductOption[];
   moq: { level_one: number; level_two: number; level_three: number };
+  /** ODM bundles have no MOQ levels — check_mode/changeability are hidden. */
+  isOdm?: boolean;
   /** When set, the item is attached as a child of this node. */
   parentId?: number | null;
   /** When provided, opens in edit mode. */
@@ -39,6 +41,7 @@ export function BomItemModal({
   onSave,
   productOptions,
   moq,
+  isOdm = false,
   parentId = null,
   initial = null,
 }: BomItemModalProps) {
@@ -88,10 +91,10 @@ export function BomItemModal({
       parent_id: initial?.parent_id ?? parentId,
       quantity,
       uom,
-      check_mode: checkMode,
-      is_changeable: isChangeable,
-      change_type: isChangeable ? changeType : null,
-      alternatives,
+      check_mode: isOdm ? "normal" : checkMode,
+      is_changeable: isOdm ? false : isChangeable,
+      change_type: isOdm ? null : (isChangeable ? changeType : null),
+      alternatives: isOdm ? [] : alternatives,
       children: initial?.children ?? [],
     });
     onClose();
@@ -142,189 +145,193 @@ export function BomItemModal({
           </div>
         </div>
 
-        <div>
-          <label className="mb-1.5 block text-xs text-gray-600">
-            حالت بررسی مجدد
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setCheckMode("normal")}
-              className={boxClass(checkMode === "normal")}
-            >
-              <p className="text-sm font-medium text-gray-900">عادی</p>
-              <p className="mt-0.5 text-[11px] text-gray-500">
-                نیازی به بررسی مجدد در واحد عملیات دیزاین ندارد.
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCheckMode("mandatory")}
-              className={boxClass(checkMode === "mandatory")}
-            >
-              <p className="text-sm font-medium text-gray-900">نیازمند بررسی اجباری</p>
-              <p className="mt-0.5 text-[11px] text-gray-500">
-                در صورت جایگزینی سایر اقلام، نیازمند بررسی مجدد در واحد عملیات دیزاین است.
-              </p>
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-xs text-gray-600">
-            آیا این جزء قابلیت تغییر دارد؟
-          </label>
-          <div className="flex gap-4">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
-              <input
-                type="radio"
-                name="bom-changeable"
-                checked={isChangeable}
-                onChange={() => setIsChangeable(true)}
-                className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500"
-              />
-              بله
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
-              <input
-                type="radio"
-                name="bom-changeable"
-                checked={!isChangeable}
-                onChange={() => {
-                  setIsChangeable(false);
-                  setChangeType(null);
-                  setAlternatives([]);
-                }}
-                className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500"
-              />
-              خیر
-            </label>
-          </div>
-        </div>
-
-        {isChangeable && (
-          <FormField label="نوع تغییر" htmlFor="bom-change-type">
-            <div className="flex gap-2">
-              {(
-                [
-                  { value: "alternative", label: "کالای جایگزین" },
-                  { value: "custom_design", label: "طراحی اختصاصی" },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    setChangeType(opt.value);
-                    if (opt.value === "custom_design") setAlternatives([]);
-                  }}
-                  className={boxClass(changeType === opt.value)}
-                >
-                  <span className="text-sm font-medium text-gray-900">
-                    {opt.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </FormField>
-        )}
-
-        {isChangeable && changeType === "alternative" && (
-          <div className="space-y-4">
+        {!isOdm && (
+          <>
             <div>
               <label className="mb-1.5 block text-xs text-gray-600">
-                حداقل مقدار سفارش
+                حالت بررسی مجدد
               </label>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setAltLevel(2)}
-                  className={boxClass(altLevel === 2)}
+                  onClick={() => setCheckMode("normal")}
+                  className={boxClass(checkMode === "normal")}
                 >
-                  <span className="text-sm font-medium text-gray-900">
-                    حداقل مقدار سفارش سطح ۲
-                  </span>
+                  <p className="text-sm font-medium text-gray-900">عادی</p>
+                  <p className="mt-0.5 text-[11px] text-gray-500">
+                    نیازی به بررسی مجدد در واحد عملیات دیزاین ندارد.
+                  </p>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAltLevel(3)}
-                  className={boxClass(altLevel === 3)}
+                  onClick={() => setCheckMode("mandatory")}
+                  className={boxClass(checkMode === "mandatory")}
                 >
-                  <span className="text-sm font-medium text-gray-900">
-                    حداقل مقدار سفارش سطح ۳
-                  </span>
+                  <p className="text-sm font-medium text-gray-900">نیازمند بررسی اجباری</p>
+                  <p className="mt-0.5 text-[11px] text-gray-500">
+                    در صورت جایگزینی سایر اقلام، نیازمند بررسی مجدد در واحد عملیات دیزاین است.
+                  </p>
                 </button>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs text-gray-600">
-                  کالای جایگزین مجاز
+            <div>
+              <label className="mb-1.5 block text-xs text-gray-600">
+                آیا این جزء قابلیت تغییر دارد؟
+              </label>
+              <div className="flex gap-4">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+                  <input
+                    type="radio"
+                    name="bom-changeable"
+                    checked={isChangeable}
+                    onChange={() => setIsChangeable(true)}
+                    className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  بله
                 </label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setAlternatives((a) => [...a, { product_id: 0, quantity: 1 }])
-                  }
-                  className="inline-flex items-center gap-1 rounded bg-blue-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-blue-700"
-                >
-                  <Plus className="h-3 w-3" />
-                  افزودن جایگزین
-                </button>
+                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+                  <input
+                    type="radio"
+                    name="bom-changeable"
+                    checked={!isChangeable}
+                    onChange={() => {
+                      setIsChangeable(false);
+                      setChangeType(null);
+                      setAlternatives([]);
+                    }}
+                    className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  خیر
+                </label>
               </div>
-              {alternatives.map((alt, i) => {
-                const altProduct = productOptions.find((o) => o.value === alt.product_id)?.product;
-                return (
-                  <div key={i} className="flex items-end gap-2 rounded-md border border-gray-100 p-2">
-                    <div className="flex-1">
-                      <Select
-                        instanceId={`bom-alt-${i}`}
-                        placeholder="کالای جایگزین مجاز..."
-                        options={availableProducts}
-                        value={availableProducts.find((o) => o.value === alt.product_id) ?? null}
-                        onChange={(opt) =>
-                          setAlternatives((a) =>
-                            a.map((x, xi) => (xi === i ? { ...x, product_id: opt?.value ?? 0 } : x))
-                          )
-                        }
-                      />
-                    </div>
-                    <div className="flex w-40 items-center gap-1">
-                      <input
-                        type="number"
-                        min={0.01}
-                        step="any"
-                        value={alt.quantity}
-                        onChange={(e) =>
-                          setAlternatives((a) =>
-                            a.map((x, xi) => (xi === i ? { ...x, quantity: Number(e.target.value) } : x))
-                          )
-                        }
-                        className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-                      />
-                      <span className="shrink-0 text-xs text-gray-500">
-                        {altProduct?.unit_of_measure?.symbol ||
-                          altProduct?.unit_of_measure?.name ||
-                          "—"}
+            </div>
+
+            {isChangeable && (
+              <FormField label="نوع تغییر" htmlFor="bom-change-type">
+                <div className="flex gap-2">
+                  {(
+                    [
+                      { value: "alternative", label: "کالای جایگزین" },
+                      { value: "custom_design", label: "طراحی اختصاصی" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        setChangeType(opt.value);
+                        if (opt.value === "custom_design") setAlternatives([]);
+                      }}
+                      className={boxClass(changeType === opt.value)}
+                    >
+                      <span className="text-sm font-medium text-gray-900">
+                        {opt.label}
                       </span>
-                    </div>
+                    </button>
+                  ))}
+                </div>
+              </FormField>
+            )}
+
+            {isChangeable && changeType === "alternative" && (
+              <div className="space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-xs text-gray-600">
+                    حداقل مقدار سفارش
+                  </label>
+                  <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => setAlternatives((a) => a.filter((_, xi) => xi !== i))}
-                      className="text-red-500 hover:text-red-700"
-                      aria-label="حذف جایگزین"
+                      onClick={() => setAltLevel(2)}
+                      className={boxClass(altLevel === 2)}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <span className="text-sm font-medium text-gray-900">
+                        حداقل مقدار سفارش سطح ۲
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAltLevel(3)}
+                      className={boxClass(altLevel === 3)}
+                    >
+                      <span className="text-sm font-medium text-gray-900">
+                        حداقل مقدار سفارش سطح ۳
+                      </span>
                     </button>
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs text-gray-600">
+                      کالای جایگزین مجاز
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAlternatives((a) => [...a, { product_id: 0, quantity: 1 }])
+                      }
+                      className="inline-flex items-center gap-1 rounded bg-blue-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-blue-700"
+                    >
+                      <Plus className="h-3 w-3" />
+                      افزودن جایگزین
+                    </button>
+                  </div>
+                  {alternatives.map((alt, i) => {
+                    const altProduct = productOptions.find((o) => o.value === alt.product_id)?.product;
+                    return (
+                      <div key={i} className="flex items-end gap-2 rounded-md border border-gray-100 p-2">
+                        <div className="flex-1">
+                          <Select
+                            instanceId={`bom-alt-${i}`}
+                            placeholder="کالای جایگزین مجاز..."
+                            options={availableProducts}
+                            value={availableProducts.find((o) => o.value === alt.product_id) ?? null}
+                            onChange={(opt) =>
+                              setAlternatives((a) =>
+                                a.map((x, xi) => (xi === i ? { ...x, product_id: opt?.value ?? 0 } : x))
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="flex w-40 items-center gap-1">
+                          <input
+                            type="number"
+                            min={0.01}
+                            step="any"
+                            value={alt.quantity}
+                            onChange={(e) =>
+                              setAlternatives((a) =>
+                                a.map((x, xi) => (xi === i ? { ...x, quantity: Number(e.target.value) } : x))
+                              )
+                            }
+                            className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                          />
+                          <span className="shrink-0 text-xs text-gray-500">
+                            {altProduct?.unit_of_measure?.symbol ||
+                              altProduct?.unit_of_measure?.name ||
+                              "—"}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setAlternatives((a) => a.filter((_, xi) => xi !== i))}
+                          className="text-red-500 hover:text-red-700"
+                          aria-label="حذف جایگزین"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </>
         )}
 
-        {lockMessage && (
+        {!isOdm && lockMessage && (
           <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
             {lockMessage}
           </p>

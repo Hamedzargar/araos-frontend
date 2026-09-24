@@ -46,6 +46,7 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
   const { setValue, watch } = formMethods;
   const bom = watch("bom") ?? [];
   const moq = watch("moq");
+  const isOdm = watch("bundle_type") === "odm";
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<{ item: BomItem | null; parentId: number | null }>({
@@ -171,44 +172,56 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
 
   return (
     <div className="space-y-6">
-      {/* گام اول */}
-      <div className="space-y-3 rounded-lg border border-gray-200 p-4">
-        <h3 className="text-sm font-semibold text-gray-900">
-          گام اول: پیکربندی سطوح سه‌گانه MOQ
-        </h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {(
-            [
-              { key: "level_one" as const, title: "سطح ۱ — سفارش پایه" },
-              { key: "level_two" as const, title: "سطح ۲ — تغییرات میان‌رده" },
-              { key: "level_three" as const, title: "سطح ۳ —  اختصاصی‌سازی" },
-            ]
-          ).map((lv) => (
-            <div key={lv.key} className="rounded-md border border-gray-100 p-3">
-              <p className="mb-2 text-xs font-medium text-gray-700">{lv.title}</p>
-              <FormField
-                label="تعداد *"
-                htmlFor={`moq-${lv.key}`}
-                error={formMethods.formState.errors.moq?.[lv.key]?.message}
-              >
-                <Input
-                  id={`moq-${lv.key}`}
-                  type="number"
-                  min={1}
-                  {...formMethods.register(`moq.${lv.key}`, { valueAsNumber: true })}
-                />
-              </FormField>
-            </div>
-          ))}
+      {/* گام اول — فقط برای OEM */}
+      {!isOdm && (
+        <div className="space-y-3 rounded-lg border border-gray-200 p-4">
+          <h3 className="text-sm font-semibold text-gray-900">
+            گام اول: پیکربندی سطوح سه‌گانه MOQ
+          </h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {(
+              [
+                { key: "level_one" as const, title: "سطح ۱ — سفارش پایه", readonly: true },
+                { key: "level_two" as const, title: "سطح ۲ — تغییرات میان‌رده" },
+                { key: "level_three" as const, title: "سطح ۳ —  اختصاصی‌سازی" },
+              ]
+            ).map((lv) => (
+              <div key={lv.key} className="rounded-md border border-gray-100 p-3">
+                <p className="mb-2 text-xs font-medium text-gray-700">{lv.title}</p>
+                <FormField
+                  label="تعداد *"
+                  htmlFor={`moq-${lv.key}`}
+                  error={formMethods.formState.errors.moq?.[lv.key]?.message}
+                >
+                  {lv.readonly ? (
+                    <Input
+                      id={`moq-${lv.key}`}
+                      type="number"
+                      readOnly
+                      value={watch("minimum_order_quantity") ?? ""}
+                      className="cursor-not-allowed bg-gray-50 text-gray-500"
+                    />
+                  ) : (
+                    <Input
+                      id={`moq-${lv.key}`}
+                      type="number"
+                      min={1}
+                      {...formMethods.register(`moq.${lv.key}`, { valueAsNumber: true })}
+                    />
+                  )}
+                </FormField>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* گام دوم */}
       <div className="space-y-4 rounded-lg border border-gray-200 p-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-semibold text-gray-900">
-              گام دوم: تخصیص اجزا به سطوح
+              {isOdm ? "تخصیص اجزا به سطوح" : "گام دوم: تخصیص اجزا به سطوح"}
             </h3>
             <p className="mt-0.5 text-[11px] text-gray-400">محصول پایه + زیردرخت‌های فرزند (pivot بر اساس product_id)</p>
           </div>
@@ -251,6 +264,7 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
         onSave={commit}
         productOptions={productOptions}
         moq={moq}
+        isOdm={isOdm}
         parentId={editing.parentId}
         initial={editing.item}
       />

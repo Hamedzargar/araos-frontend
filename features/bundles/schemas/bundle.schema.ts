@@ -84,6 +84,25 @@ export const bundleFormSchema = z.object({
   // کتابخانه
   is_active: z.boolean(),
   is_archived: z.boolean(),
+}).superRefine((val, ctx) => {
+  // سطح ۲ و سطح ۳ نمیتوانند کمتر از حداقل مقدار سفارش (MOQ) باشند.
+  // فقط برای OEM — در ODM این سطوح نمایش داده نمیشوند.
+  if (val.bundle_type === "oem") {
+    if (val.moq.level_two < val.minimum_order_quantity) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["moq", "level_two"],
+        message: "سطح ۲ نمیتواند کمتر از حداقل مقدار سفارش باشد",
+      });
+    }
+    if (val.moq.level_three < val.minimum_order_quantity) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["moq", "level_three"],
+        message: "سطح ۳ نمیتواند کمتر از حداقل مقدار سفارش باشد",
+      });
+    }
+  }
 });
 
 export type BundleFormValues = z.infer<typeof bundleFormSchema>;

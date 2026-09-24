@@ -41,6 +41,19 @@ export function useProductFormState(
 ) {
   const [uploadedMediaMap, setUploadedMediaMap] = useState<Record<number, MediaItem>>({});
 
+  // Legacy rows (created before size_type/has_fixed_size were persisted by the
+  // API) may carry dimensions without the flags — infer them so editing an
+  // unboxed printed item doesn't show empty fields and wipe the values.
+  const isPrintedProduct = initialData?.product_type === "printed";
+  const hasBoxDims = Boolean(
+    initialData?.box_length || initialData?.box_width || initialData?.box_height
+  );
+  const hasSharedDims = Boolean(initialData?.length || initialData?.width);
+  const isUnboxed =
+    isPrintedProduct &&
+    (initialData?.size_type === "unboxed" ||
+      (initialData?.size_type !== "boxed" && !hasBoxDims && hasSharedDims));
+
   const formMethods = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
     defaultValues: initialData
@@ -72,10 +85,24 @@ export function useProductFormState(
           height: num(initialData.height),
           material: initialData.material ?? "",
           material_uom_id: num(initialData.material_uom_id),
-          has_fixed_size: Boolean(initialData.has_fixed_size),
-          size_type: initialData.size_type ?? null,
-          box_length: num(initialData.box_length),
-          box_width: num(initialData.box_width),
+          has_fixed_size:
+            Boolean(initialData.has_fixed_size) ||
+            (isPrintedProduct && (hasBoxDims || hasSharedDims)),
+          size_type:
+            initialData.size_type ??
+            (isUnboxed ? "unboxed" : hasBoxDims ? "boxed" : null),
+          // Unboxed printed items store their dimensions in the shared
+          // length/width columns — back-convert them into the box fields.
+          box_length: num(
+            isUnboxed
+              ? (initialData.length ?? initialData.box_length)
+              : initialData.box_length
+          ),
+          box_width: num(
+            isUnboxed
+              ? (initialData.width ?? initialData.box_width)
+              : initialData.box_width
+          ),
           box_height: num(initialData.box_height),
           storage_info: initialData.storage_info ?? "",
           has_expiration: Boolean(initialData.has_expiration),

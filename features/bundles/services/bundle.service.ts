@@ -41,7 +41,7 @@ const packed = (payload: BundleFormValues) => ({
   minimum_order_quantity: payload.minimum_order_quantity,
   is_active: payload.is_active,
   is_archived: payload.is_archived,
-  featured_media_id: payload.featured_media_id ?? null,
+  featured_media_id: payload.featured_media_id || null,
   gallery_media_ids: payload.gallery_media_ids ?? [],
   site_description: payload.site_description ?? null,
   sale_description: payload.sale_description ?? null,
@@ -54,7 +54,7 @@ const packed = (payload: BundleFormValues) => ({
     product_id: b.product_id,
     width: b.width ?? null,
     height: b.height ?? null,
-    mockup_media_id: b.mockup_media_id ?? null,
+    mockup_media_id: b.mockup_media_id || null,
     description: b.description ?? null,
   })),
 });

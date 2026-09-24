@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Controller, UseFormReturn } from "react-hook-form";
 import Select from "react-select";
 import { BundleFormValues } from "../../schemas/bundle.schema";
@@ -35,6 +36,12 @@ export function BasicStep({
   onGalleryRemove,
 }: BasicStepProps) {
   const { register, control, setValue, watch } = formMethods;
+
+  // سطح ۱ — سفارش پایه always equals حداقل مقدار سفارش (MOQ).
+  const moqValue = watch("minimum_order_quantity");
+  useEffect(() => {
+    setValue("moq.level_one", moqValue, { shouldDirty: true, shouldValidate: true });
+  }, [moqValue, setValue]);
 
   const singleSelect = (
     name: "category_id",
