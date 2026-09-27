@@ -1,14 +1,16 @@
 "use client";
 
 import { UseFormReturn } from "react-hook-form";
-import { ProductFormValues, WEIGHT_UNITS, PRODUCT_COLOR_OPTIONS } from "../../schemas/product.schema";
+import { ProductFormValues, WEIGHT_UNITS } from "../../schemas/product.schema";
 import { ProductCategorySelectOption } from "../../types/product.types";
+import type { ColorSelectOption } from "@/features/colors/types";
 
 interface SummaryStepProps {
   formMethods: UseFormReturn<ProductFormValues>;
   categories: ProductCategorySelectOption[];
   brands: ProductCategorySelectOption[];
   unitOfMeasures: ProductCategorySelectOption[];
+  colors: ColorSelectOption[];
 }
 
 function Row({ label, value }: { label: string; value?: React.ReactNode }) {
@@ -25,6 +27,7 @@ export function SummaryStep({
   categories,
   brands,
   unitOfMeasures,
+  colors,
 }: SummaryStepProps) {
   const v = formMethods.watch();
   const isPrinted = v.product_type === "printed";
@@ -33,8 +36,8 @@ export function SummaryStep({
   const brandLabel = brands.find((b) => b.value === v.brand_id)?.label;
   const uomLabel = unitOfMeasures.find((u) => u.value === v.unit_of_measure_id)?.label;
   const materialUomLabel = unitOfMeasures.find((u) => u.value === v.material_uom_id)?.label;
-  const colorLabel = (hex?: string) =>
-    PRODUCT_COLOR_OPTIONS.find((c) => c.value === hex)?.label ?? hex;
+  const colorLabel = (colorId?: number) =>
+    colors.find((c) => c.value === colorId)?.label ?? "—";
 
   return (
     <div className="space-y-6">
@@ -53,13 +56,12 @@ export function SummaryStep({
             v.variations?.length
               ? v.variations.map((variation) => (
                   <span key={variation.id ?? variation.name} className="block">
-                    {variation.name} - {colorLabel(variation.color)}
+                    {variation.name} - {colorLabel(variation.color_id)}
                   </span>
                 ))
               : undefined
           }
         />
-        <Row label="تأمین‌کنندگان" value={v.suppliers_enabled ? `${v.suppliers?.length ?? 0} مورد` : "نمی‌خواهد"} />
         <Row label="تصویر اصلی" value={v.featured_media_id ? "انتخاب شده" : undefined} />
         <Row label="تصاویر گالری" value={v.gallery_media_ids?.length ? `${v.gallery_media_ids.length} تصویر` : undefined} />
         {v.short_description && <Row label="توضیحات" value={`${v.short_description.slice(0, 60)}${v.short_description.length > 60 ? "…" : ""}`} />}

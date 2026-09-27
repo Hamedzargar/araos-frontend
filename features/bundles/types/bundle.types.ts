@@ -123,6 +123,39 @@ export interface BundleQueryParams extends DataTableQueryParams {
   sort_by?: "id" | "name" | "price" | "created_at";
 }
 
+/**
+ * Row returned by GET /admin/bundles/product-options. Only variation products
+ * (parent_id set) are ever returned; `name` is already formatted as
+ * "parent_name - variation_name".
+ */
+export interface BundleProductOption {
+  id: number;
+  name: string;
+  parent_id: number | null;
+  parent_name?: string | null;
+  variation_name?: string | null;
+  sku?: string | null;
+  is_active?: boolean;
+  color?: {
+    id: number;
+    name: string;
+    hex: string;
+    is_active?: boolean;
+  } | null;
+  // Optional extras consumed by the BOM/branding UI when the API provides them.
+  product_type?: string | null;
+  unit_of_measure?: { id: number; name: string; symbol?: string } | null;
+  can_be_branded?: boolean;
+  is_customizable?: boolean;
+  featured_image?: string | null;
+  featured_image_id?: number | null;
+}
+
+export interface BundleProductOptionQueryParams extends DataTableQueryParams {
+  parent_id?: number;
+  is_active?: boolean;
+}
+
 /** Builds the nested BOM tree from a flat pivot list (defensive). */
 export function buildBomTree(items: BomItem[]): BomItem[] {
   const map = new Map<number, BomItem>();

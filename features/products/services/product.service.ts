@@ -64,14 +64,6 @@ function transformPayload(payload: ProductFormValues) {
       title: f.title,
       reupload_on_replacement: f.reupload_on_replacement,
     })),
-
-    // Suppliers
-    suppliers: (payload.suppliers_enabled ? payload.suppliers ?? [] : []).map((s) => ({
-      id: s.id,
-      is_primary: s.is_primary,
-      inquiries_enabled: s.inquiries_enabled,
-      supplier_sku: s.supplier_sku ?? null,
-    })),
   };
 }
 
@@ -87,7 +79,7 @@ export interface SupplierInquiryPreferencePayload {
 
 export interface VariationPayload {
   name: string;
-  color?: string;
+  color_id?: number | null;
 }
 
 export const productService = {
@@ -106,7 +98,7 @@ export const productService = {
         name: payload.name,
         parent_id: parentId,
         is_variation: true,
-        metadata: { color: payload.color ?? null },
+        color_id: payload.color_id ?? null,
       }
     );
     return data.data ?? data;
@@ -118,7 +110,7 @@ export const productService = {
       `${ADMIN_API_PREFIX}/products/${id}`,
       {
         name: payload.name,
-        metadata: { color: payload.color ?? null },
+        color_id: payload.color_id ?? null,
       }
     );
     return data.data ?? data;

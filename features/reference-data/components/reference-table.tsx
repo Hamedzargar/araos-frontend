@@ -3,11 +3,13 @@
 import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
+import { Pencil, Trash2 } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable, buildSubRows } from "@/features/data-table";
+import { ActionIcon } from "@/components/ui/action-icon";
 import { ReferenceField } from "./reference-form";
 import { ReferenceRow } from "../types";
 
@@ -115,47 +117,32 @@ export function ReferenceTable({
             const item = row.original;
             const disabled = isActionDisabled?.(item) ?? false;
             return (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1">
                 {onEdit ? (
-                  <button
-                    type="button"
+                  <ActionIcon
+                    icon={Pencil}
+                    label="ویرایش"
+                    tone="blue"
                     disabled={disabled}
                     onClick={() => onEdit(item)}
-                    className={
-                      disabled
-                        ? "cursor-not-allowed text-xs font-semibold text-gray-300"
-                        : "text-xs font-semibold text-blue-600 hover:text-blue-800"
-                    }
-                  >
-                    ویرایش
-                  </button>
+                  />
                 ) : !createOnly ? (
-                  disabled ? (
-                    <span className="cursor-not-allowed text-xs font-semibold text-gray-300">
-                      ویرایش
-                    </span>
-                  ) : (
-                    <Link
-                      href={`${editBasePath}/${item.id}/edit`}
-                      className="text-xs font-semibold text-blue-600 hover:text-blue-800"
-                    >
-                      ویرایش
-                    </Link>
-                  )
+                  <ActionIcon
+                    icon={Pencil}
+                    label="ویرایش"
+                    tone="blue"
+                    disabled={disabled}
+                    href={`${editBasePath}/${item.id}/edit`}
+                  />
                 ) : null}
                 {onDelete && (
-                  <button
-                    type="button"
+                  <ActionIcon
+                    icon={Trash2}
+                    label="حذف"
+                    tone="red"
                     disabled={disabled}
                     onClick={() => onDelete(item.id)}
-                    className={
-                      disabled
-                        ? "cursor-not-allowed text-xs font-semibold text-gray-300"
-                        : "text-xs font-semibold text-red-600 hover:text-red-800"
-                    }
-                  >
-                    حذف
-                  </button>
+                  />
                 )}
               </div>
             );

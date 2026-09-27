@@ -1,0 +1,190 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
+import { toast } from "react-toastify";
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
+import {
+  useInquiry,
+  useInquiryMutations,
+  useInquiryRejectionReasons,
+} from "../hooks/use-inquiries";
+import { StepBanner } from "./step-banner";
+import { ProductSpecsCard } from "./product-specs-card";
+import { ProductDetailsDrawer } from "./product-details-drawer";
+import { ReviewPricingCard } from "./review-pricing-card";
+
+function getErrorMessage(error: unknown) {
+  return (
+    (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+    "خطایی رخ داد. دوباره تلاش کنید."
+  );
+}
+
+/**
+ * Step 3 — تایید قیمت کالا. Read-only pricing cards with an approval radio;
+ * تایید [نام تامین‌کننده] approves the selected supplier, رد کردن همه rejects
+ * the whole inquiry (polymorphic rejection reasons, same flow as suppliers).
+ */
+export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
+  const router = useRouter();
+  const { data: inquiry, isLoading } = useInquiry(inquiryId);
+  const { approveSupplier, rejectAllSuppliers } = useInquiryMutations();
+  const { data: reasons } = useInquiryRejectionReasons();
+
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [rejectOpen, setRejectOpen] = useState(false);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-main-500" />
+      </div>
+    );
+  }
+
+  if (!inquiry) return null;
+
+  const suppliers = inquiry.inquiry_suppliers ?? [];
+  const selected = suppliers.find((s) => s.id === selectedId);
+
+  const handleApprove = () => {
+    if (!selectedId) return;
+    approveSupplier.mutate(
+      { id: inquiryId, inquirySupplierId: selectedId },
+      {
+        onSuccess: () => {
+          toast.success("قیمت تایید شد");
+          router.push(`/dashboard/inquiries/${inquiryId}`);
+        },
+        onError: (e) => toast.error(getErrorMessage(e)),
+      }
+    );
+  };
+
+  const handleRejectAll = (reasonId: number, notes: string) => {
+    rejectAllSuppliers.mutate(
+      {
+        id: inquiryId,
+        payload: { rejection_reason_id: reasonId, rejection_notes: notes || undefined },
+      },
+      {
+        onSuccess: () => {
+          toast.success("همه تامین‌کننده‌ها رد شدند");
+          setRejectOpen(false);
+          router.push(`/dashboard/inquiries/${inquiryId}`);
+        },
+        onError: (e) => toast.error(getErrorMessage(e)),
+      }
+    );
+  };
+
+  return (
+    <div className="w-full space-y-6">
+      <StepBanner title="تایید قیمت کالا" />
+
+      <PageHeader
+        title="تایید قیمت کالا"
+        description="قیمت پیشنهادی تامین‌کننده‌ها را بررسی کنید و تامین‌کننده برنده را تایید یا همه را رد کنید."
+      />
+
+      {inquiry.status === "rejected" && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+          <p className="text-sm font-semibold text-red-800">این استعلام رد شده است</p>
+          {suppliers
+            .filter((s) => s.rejection_reason_title || s.rejection_notes)
+            .map((s) => (
+              <div key={s.id} className="mt-2 space-y-1">
+                <p className="text-xs font-medium text-red-700">
+                  {s.supplier?.name ?? `تامین‌کننده #${s.supplier_id}`}
+                  {s.rejection_reason_title ? ` — ${s.rejection_reason_title}` : ""}
+                </p>
+                {s.rejection_notes && (
+                  <p className="text-xs text-red-600">{s.rejection_notes}</p>
+                )}
+              </div>
+            ))}
+          <p className="mt-2 text-xs text-red-700">
+            برای ویرایش قیمت‌گذاری و ارسال مجدد، به مرحله قیمت‌گذاری مراجعه کنید.
+          </p>
+        </div>
+      )}
+
+      <ProductSpecsCard
+        product={inquiry.product ?? null}
+        onDetailsClick={() => setDetailsOpen(true)}
+      />
+
+      {suppliers.length === 0 ? (
+        <p className="rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-600">
+          تامین‌کننده‌ای برای تایید وجود ندارد.
+        </p>
+      ) : (
+        <div className="space-y-4">
+          {suppliers.map((s) => (
+            <ReviewPricingCard
+              key={s.id}
+              inquirySupplier={s}
+              selectable={inquiry.status === "review"}
+              selectDisabled={s.status !== "pricing_submitted"}
+              selected={selectedId === s.id}
+              onSelect={(checked) => setSelectedId(checked ? s.id : null)}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="flex items-center justify-end gap-3">
+        {inquiry.status !== "review" && (
+          <p className="text-xs text-gray-500">
+            تایید و رد فقط زمانی ممکن است که استعلام در مرحله «تایید قیمت» باشد.
+          </p>
+        )}
+        <Button
+          type="button"
+          variant="primary"
+          disabled={
+            inquiry.status !== "review" ||
+            !selectedId ||
+            approveSupplier.isPending
+          }
+          onClick={handleApprove}
+        >
+          {approveSupplier.isPending
+            ? "در حال تایید..."
+            : `تایید ${selected?.supplier?.name ?? ""}`}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          className="border border-red-200 bg-white text-red-600"
+          disabled={
+            inquiry.status !== "review" || rejectAllSuppliers.isPending
+          }
+          onClick={() => setRejectOpen(true)}
+        >
+          رد کردن همه
+        </Button>
+      </div>
+
+      <RejectionModal
+        open={rejectOpen}
+        onClose={() => setRejectOpen(false)}
+        title="رد کردن تامین‌کننده‌ها"
+        reasons={reasons ?? []}
+        onSubmit={handleRejectAll}
+        isLoading={rejectAllSuppliers.isPending}
+      />
+
+      <ProductDetailsDrawer
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+        product={inquiry.product ?? null}
+      />
+    </div>
+  );
+}

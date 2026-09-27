@@ -95,7 +95,7 @@ function useProductTagSectionMutations() {
 
 function useBundleTagSectionMutations() {
   const m = useBundleTagMutations();
-  return { delete: m.remove, create: adapt(m.create) };
+  return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
 }
 
 function useProductBadgeSectionMutations() {
@@ -105,7 +105,7 @@ function useProductBadgeSectionMutations() {
 
 function useBundleBadgeSectionMutations() {
   const m = useBundleBadgeMutations();
-  return { delete: m.remove, create: adapt(m.create) };
+  return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
 }
 
 export function BrandSection() {
@@ -147,7 +147,6 @@ export function BundleTagSection() {
       description="مدیریت برچسب‌های باندل"
       fields={tagFields}
       editBasePath="/dashboard/bundles/settings/tags"
-      createOnly
       resourceKey="bundle-tags"
       emptyMessage="برچسب باندلی یافت نشد."
       useList={useBundleTags}
@@ -178,7 +177,6 @@ export function BundleBadgeSection() {
       description="مدیریت نشان‌های باندل"
       fields={badgeFields}
       editBasePath="/dashboard/bundles/settings/badges"
-      createOnly
       resourceKey="bundle-badges"
       emptyMessage="نشان باندلی یافت نشد."
       useList={useBundleBadges}

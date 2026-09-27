@@ -2,24 +2,21 @@
 
 import { useFieldArray, UseFormReturn } from "react-hook-form";
 import { X, Plus, AlertCircle } from "lucide-react";
-import { ProductFormValues, PRODUCT_COLOR_OPTIONS } from "../schemas/product.schema";
+import { ProductFormValues } from "../schemas/product.schema";
+import type { ColorSelectOption } from "@/features/colors/types";
 import { Select } from "@/components/ui/select";
 
 interface VariationEditorProps {
   formMethods: UseFormReturn<ProductFormValues>;
+  colors: ColorSelectOption[];
 }
 
-export function VariationEditor({ formMethods }: VariationEditorProps) {
+export function VariationEditor({ formMethods, colors }: VariationEditorProps) {
   const { control, register, setValue, watch } = formMethods;
   const { fields, append, remove } = useFieldArray({
     control,
     name: "variations",
   });
-
-  const colorOptions = PRODUCT_COLOR_OPTIONS.map((c) => ({
-    value: c.value,
-    label: c.label,
-  }));
 
   return (
     <div className="w-full bg-off-50 p-6">
@@ -42,8 +39,9 @@ export function VariationEditor({ formMethods }: VariationEditorProps) {
           {fields.map((field, index) => {
             const isFirst = index === 0;
             const variationNumber = index + 1;
-            const selectedColor = watch(`variations.${index}.color`);
-            const selectedColorOption = colorOptions.find((c) => c.value === selectedColor);
+            const selectedColorId = watch(`variations.${index}.color_id`);
+            const selectedColorOption =
+              colors.find((c) => c.value === selectedColorId) ?? null;
 
             return (
               <div
@@ -81,19 +79,28 @@ export function VariationEditor({ formMethods }: VariationEditorProps) {
                     <label className="text-xs text-gray-600 font-medium">رنگ *</label>
                     <Select
                       instanceId={`variation-color-${index}`}
-                      options={colorOptions}
-                      value={selectedColorOption ?? null}
+                      options={colors}
+                      value={selectedColorOption}
                       onChange={(opt) =>
                         setValue(
-                          `variations.${index}.color`,
-                          opt?.value ?? "",
-                          { shouldDirty: true }
+                          `variations.${index}.color_id`,
+                          opt?.value ?? 0,
+                          { shouldDirty: true, shouldValidate: true }
                         )
                       }
                       placeholder="انتخاب کنید..."
+                      formatOptionLabel={(option) => (
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="h-3.5 w-3.5 shrink-0 rounded-full border border-gray-200"
+                            style={{ backgroundColor: option.hex }}
+                          />
+                          {option.label}
+                        </span>
+                      )}
                     />
-                    {formMethods.formState.errors.variations?.[index]?.color && (
-                      <p className="text-xs text-red-500 mt-1">{formMethods.formState.errors.variations[index].color.message}</p>
+                    {formMethods.formState.errors.variations?.[index]?.color_id && (
+                      <p className="text-xs text-red-500 mt-1">{formMethods.formState.errors.variations[index].color_id.message}</p>
                     )}
                   </div>
                 </div>
@@ -104,7 +111,7 @@ export function VariationEditor({ formMethods }: VariationEditorProps) {
 
         <button
           type="button"
-          onClick={() => append({ name: "", color: "" })}
+          onClick={() => append({ name: "", color_id: 0 })}
           className="w-full border-2 border-dashed border-gray-300 rounded-xl py-3 flex items-center justify-center gap-2 text-sm font-bold text-gray-700 hover:bg-gray-50 transition-colors"
         >
           <Plus className="w-4 h-4" />

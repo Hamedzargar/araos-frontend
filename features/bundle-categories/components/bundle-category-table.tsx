@@ -2,11 +2,13 @@
 
 import { useMemo } from "react";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
+import { Pencil, Trash2 } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable, buildSubRows } from "@/features/data-table";
+import { ActionIcon } from "@/components/ui/action-icon";
 import type { BundleCategory } from "../types";
 
 const columnHelper = createServerColumnHelper<BundleCategory>();
@@ -76,24 +78,22 @@ export function BundleCategoryTable({
           cell: ({ row }) => {
             const category = row.original;
             return (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1">
                 {onEdit && (
-                  <button
-                    type="button"
+                  <ActionIcon
+                    icon={Pencil}
+                    label="ویرایش"
+                    tone="blue"
                     onClick={() => onEdit(category)}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-800"
-                  >
-                    ویرایش
-                  </button>
+                  />
                 )}
                 {onDelete && (
-                  <button
-                    type="button"
+                  <ActionIcon
+                    icon={Trash2}
+                    label="حذف"
+                    tone="red"
                     onClick={() => onDelete(category.id)}
-                    className="text-xs font-semibold text-red-600 hover:text-red-800"
-                  >
-                    حذف
-                  </button>
+                  />
                 )}
               </div>
             );

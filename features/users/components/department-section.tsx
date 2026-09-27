@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Modal } from "@/components/ui/modal";
 import { Toggle } from "@/components/ui/toggle";
+import { ActionIcon } from "@/components/ui/action-icon";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { departmentFormSchema, DepartmentFormValues } from "@/features/users/schemas/user.schema";
@@ -148,21 +149,19 @@ export function DepartmentSection() {
                   </td>
                   <td className="px-6 py-4 text-gray-600">{dept.admins_count ?? 0}</td>
                   <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
+                    <div className="flex items-center gap-1">
+                      <ActionIcon
+                        icon={Pencil}
+                        label="ویرایش"
+                        tone="blue"
                         onClick={() => openEdit(dept)}
-                        className="text-xs font-semibold text-blue-600 hover:text-blue-800"
-                      >
-                        ویرایش
-                      </button>
-                      <button
-                        type="button"
+                      />
+                      <ActionIcon
+                        icon={Trash2}
+                        label="حذف"
+                        tone="red"
                         onClick={() => handleDelete(dept)}
-                        className="text-xs font-semibold text-red-600 hover:text-red-800"
-                      >
-                        حذف
-                      </button>
+                      />
                     </div>
                   </td>
                 </tr>

@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import { useRouter } from "next/navigation";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
+import { Pencil, Archive, Trash2 } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
+import { ActionIcon } from "@/components/ui/action-icon";
 import { Product } from "../types/product.types";
 
 const columnHelper = createServerColumnHelper<Product>();
@@ -39,8 +40,6 @@ export function ProductTable({
   isArchivedView = false,
   isLoading = false,
 }: ProductTableProps) {
-  const router = useRouter();
-
   const columns = useMemo(
     () =>
       columnHelper.columns([
@@ -91,42 +90,36 @@ export function ProductTable({
           cell: ({ row }) => {
             const product = row.original;
             return (
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onEdit
-                      ? onEdit(product)
-                      : router.push(`/dashboard/products/${product.id}`)
-                  }
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-800"
-                >
-                  ویرایش
-                </button>
+              <div className="flex items-center gap-1">
+                <ActionIcon
+                  icon={Pencil}
+                  label="ویرایش"
+                  tone="blue"
+                  onClick={onEdit ? () => onEdit(product) : undefined}
+                  href={onEdit ? undefined : `/dashboard/products/${product.id}`}
+                />
                 {!isArchivedView && onArchive && (
-                  <button
-                    type="button"
+                  <ActionIcon
+                    icon={Archive}
+                    label="بایگانی"
+                    tone="amber"
                     onClick={() => onArchive(product.id)}
-                    className="text-xs font-semibold text-amber-600 hover:text-amber-800"
-                  >
-                    بایگانی
-                  </button>
+                  />
                 )}
                 {onDelete && (
-                  <button
-                    type="button"
+                  <ActionIcon
+                    icon={Trash2}
+                    label="حذف"
+                    tone="red"
                     onClick={() => onDelete(product.id)}
-                    className="text-xs font-semibold text-red-600 hover:text-red-800"
-                  >
-                    حذف
-                  </button>
+                  />
                 )}
               </div>
             );
           },
         }),
       ]),
-    [isArchivedView, onEdit, onArchive, onDelete, router]
+    [isArchivedView, onEdit, onArchive, onDelete]
   );
 
   const table = useServerTable({

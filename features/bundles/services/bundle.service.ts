@@ -2,7 +2,7 @@
 import { createResourceService } from "@/features/data-table";
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
-import { Bundle, BomItem } from "../types/bundle.types";
+import { Bundle, BomItem, BundleProductOption, BundleProductOptionQueryParams, PaginatedResponse } from "../types/bundle.types";
 import { BundleFormValues } from "../schemas/bundle.schema";
 
 type BomPayload = {
@@ -93,5 +93,15 @@ export const bundleService = {
       { archive }
     );
     return data.data ?? data;
+  },
+
+  /** GET /admin/bundles/product-options — variation-only product picker. */
+  async getProductOptions(
+    params?: BundleProductOptionQueryParams
+  ): Promise<PaginatedResponse<BundleProductOption>> {
+    const { data } = await adminApiClient.get<
+      PaginatedResponse<BundleProductOption>
+    >(`${ADMIN_API_PREFIX}/bundles/product-options`, { params });
+    return data;
   },
 };

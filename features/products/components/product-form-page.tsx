@@ -13,9 +13,10 @@ import { Product } from "../types/product.types";
 import { ProductForm } from "./product-form";
 import { ProductTypeModal } from "./product-type-modal";
 import { useProductCategories } from "@/features/product-categories/hooks/use-product-categories";
+import { useColors } from "@/features/colors/hooks/use-colors";
+import type { ColorSelectOption } from "@/features/colors/types";
 import {
   useBrands,
-  useSuppliers,
   useUnitOfMeasures,
 } from "@/features/reference-data/hooks/use-reference-data";
 
@@ -45,8 +46,8 @@ export function ProductFormPage({ productId }: { productId?: number }) {
   );
   const { data: categoriesData } = useProductCategories();
   const { data: brandsData } = useBrands();
-  const { data: suppliersData } = useSuppliers();
   const { data: uomsData } = useUnitOfMeasures();
+  const { data: colorsData } = useColors({ is_active: true, per_page: 1000 });
 
   const toOptions = (rows: Array<{ id: number | string; name: string }>) =>
     rows.map((row) => ({ value: Number(row.id), label: row.name }));
@@ -56,8 +57,16 @@ export function ProductFormPage({ productId }: { productId?: number }) {
     [categoriesData]
   );
   const brandOptions = useMemo(() => toOptions(brandsData?.data ?? []), [brandsData]);
-  const supplierOptions = useMemo(() => toOptions(suppliersData?.data ?? []), [suppliersData]);
   const uomOptions = useMemo(() => toOptions(uomsData?.data ?? []), [uomsData]);
+  const colorOptions: ColorSelectOption[] = useMemo(
+    () =>
+      (colorsData?.data ?? []).map((color) => ({
+        value: color.id,
+        label: color.name,
+        hex: color.hex,
+      })),
+    [colorsData]
+  );
 
   const afterSaved = () => {
     queryClient.invalidateQueries({ queryKey: PRODUCT_QUERY_KEYS.all });
@@ -88,10 +97,10 @@ export function ProductFormPage({ productId }: { productId?: number }) {
       submitted.map((v) => {
         const id = asNumber(v.id);
         return Number.isNaN(id)
-          ? productService.createVariation(mainId, { name: v.name, color: v.color }).catch((e) => {
+          ? productService.createVariation(mainId, { name: v.name, color_id: v.color_id }).catch((e) => {
               toast.error(`ایجاد مدل «${v.name}» ناموفق بود: ${getErrorMessage(e)}`);
             })
-          : productService.updateVariation(id, { name: v.name, color: v.color }).catch((e) => {
+          : productService.updateVariation(id, { name: v.name, color_id: v.color_id }).catch((e) => {
               toast.error(`بروزرسانی مدل «${v.name}» ناموفق بود: ${getErrorMessage(e)}`);
             });
       })
@@ -173,7 +182,7 @@ export function ProductFormPage({ productId }: { productId?: number }) {
           categories={categoryOptions}
           brands={brandOptions}
           unitOfMeasures={uomOptions}
-          suppliers={supplierOptions}
+          colors={colorOptions}
           onSubmit={handleSubmit}
           isLoading={createMutation.isPending || updateMutation.isPending}
         />

@@ -20,6 +20,8 @@ interface SelectProps<Option extends SelectOption = SelectOption> {
   isDisabled?: boolean;
   instanceId?: string;
   noOptionsMessage?: string;
+  /** Custom renderer for each option (and the selected value), e.g. a swatch. */
+  formatOptionLabel?: (option: Option) => React.ReactNode;
 }
 
 export function Select<Option extends SelectOption = SelectOption>({
@@ -31,6 +33,7 @@ export function Select<Option extends SelectOption = SelectOption>({
   isDisabled = false,
   instanceId,
   noOptionsMessage = "نتیجه‌ای یافت نشد",
+  formatOptionLabel,
 }: SelectProps<Option>) {
   return (
     <ReactSelect
@@ -43,6 +46,9 @@ export function Select<Option extends SelectOption = SelectOption>({
       options={options}
       value={value ?? null}
       onChange={(opt) => onChange(opt ?? null)}
+      formatOptionLabel={
+        formatOptionLabel ? (opt) => formatOptionLabel(opt as Option) : undefined
+      }
       classNames={selectClassNames}
       menuPortalTarget={getSelectMenuPortalTarget()}
     />

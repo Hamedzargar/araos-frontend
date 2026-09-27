@@ -3,11 +3,13 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
+import { Pencil, Trash2 } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
+import { ActionIcon } from "@/components/ui/action-icon";
 import type { Operation } from "../types";
 
 const columnHelper = createServerColumnHelper<Operation>();
@@ -75,21 +77,20 @@ export function OperationTable({
           cell: ({ row }) => {
             const op = row.original;
             return (
-              <div className="flex items-center gap-3">
-                <Link
+              <div className="flex items-center gap-1">
+                <ActionIcon
+                  icon={Pencil}
+                  label="ویرایش"
+                  tone="blue"
                   href={`/dashboard/operations/${op.id}/edit`}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-800"
-                >
-                  ویرایش
-                </Link>
+                />
                 {onDelete && (
-                  <button
-                    type="button"
+                  <ActionIcon
+                    icon={Trash2}
+                    label="حذف"
+                    tone="red"
                     onClick={() => onDelete(op.id)}
-                    className="text-xs font-semibold text-red-600 hover:text-red-800"
-                  >
-                    حذف
-                  </button>
+                  />
                 )}
               </div>
             );

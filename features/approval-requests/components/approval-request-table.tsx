@@ -3,11 +3,13 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
+import { Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
+import { ActionIcon } from "@/components/ui/action-icon";
 import { ApprovalRequest } from "../types/approval-request.types";
 import { ApprovalRequestStatusBadge } from "@/features/suppliers/components/approval-panel";
 
@@ -75,12 +77,12 @@ export function ApprovalRequestTable({
           id: "actions",
           header: "عملیات",
           cell: ({ row }) => (
-            <Link
+            <ActionIcon
+              icon={Eye}
+              label="مشاهده"
+              tone="blue"
               href={`/dashboard/approval-requests/${row.original.id}`}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-800"
-            >
-              مشاهده
-            </Link>
+            />
           ),
         }),
       ]),

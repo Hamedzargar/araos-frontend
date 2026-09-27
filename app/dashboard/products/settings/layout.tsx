@@ -6,6 +6,7 @@ const tabs = [
   { label: "برندها", href: "/dashboard/products/settings/product-brands" },
   { label: "نشان‌ها", href: "/dashboard/products/settings/badges" },
   { label: "واحدهای اندازه‌گیری", href: "/dashboard/products/settings/uom" },
+  { label: "رنگ‌ها", href: "/dashboard/products/settings/colors" },
 ];
 
 export default function ProductSettingsLayout({

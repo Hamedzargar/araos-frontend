@@ -64,14 +64,7 @@ export function useProductFormState(
           category_id: numOrZero(initialData.category?.id ?? initialData.category_id),
           brand_id: num(initialData.brand?.id ?? initialData.brand_id),
           has_variations: true,
-          variations: initialData.variations?.map((v) => ({ id: num(v.id) ?? undefined, name: v.name, color: v.color ?? "" })) ?? [{ name: "", color: "" }],
-          suppliers_enabled: Boolean(initialData.suppliers?.length),
-          suppliers: initialData.suppliers?.map((s) => ({
-            id: numOrZero(s.id),
-            is_primary: s.is_primary,
-            inquiries_enabled: s.inquiries_enabled,
-            supplier_sku: s.supplier_sku ?? "",
-          })) ?? [],
+          variations: initialData.variations?.map((v) => ({ id: num(v.id) ?? undefined, name: v.name, color_id: num(v.color_id) ?? 0 })) ?? [{ name: "", color_id: 0 }],
           featured_media_id: numOrZero(initialData.featured_image_id),
           gallery_media_ids: (initialData.gallery ?? [])
             .map((item) => num(item.id))
@@ -124,9 +117,7 @@ export function useProductFormState(
           category_id: 0,
           brand_id: null,
           has_variations: true,
-          variations: [{ name: "", color: "" }],
-          suppliers_enabled: false,
-          suppliers: [],
+          variations: [{ name: "", color_id: 0 }],
           featured_media_id: 0,
           gallery_media_ids: [],
           short_description: "",

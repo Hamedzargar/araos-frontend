@@ -16,4 +16,5 @@ export interface BundleCategory {
 
 export interface BundleCategoryQueryParams extends DataTableQueryParams {
   sort_by?: "id" | "name" | "created_at";
+  tree?: boolean;
 }

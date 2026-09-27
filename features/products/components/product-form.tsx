@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { toast } from "react-toastify";
 import { ProductFormValues } from "../schemas/product.schema";
 import { Product, ProductCategorySelectOption, MediaItem } from "../types/product.types";
+import type { ColorSelectOption } from "@/features/colors/types";
 import { useProductFormState } from "../hooks/use-product-form-state";
 import { mediaService } from "@/features/media/services/media.service";
 import { ProductWizard } from "./product-wizard";
@@ -15,7 +16,7 @@ interface ProductFormProps {
   categories: ProductCategorySelectOption[];
   brands: ProductCategorySelectOption[];
   unitOfMeasures: ProductCategorySelectOption[];
-  suppliers: ProductCategorySelectOption[];
+  colors: ColorSelectOption[];
   onSubmit: (values: ProductFormValues) => void;
   isLoading?: boolean;
 }
@@ -27,7 +28,7 @@ export function ProductForm({
   categories,
   brands,
   unitOfMeasures,
-  suppliers,
+  colors,
   onSubmit,
   isLoading,
 }: ProductFormProps) {
@@ -39,7 +40,7 @@ export function ProductForm({
         initialVariations?.map((p) => ({
           id: p.id,
           name: p.name,
-          color: (p.metadata?.color as string) ?? "",
+          color_id: p.color_id ?? 0,
         })) ?? [],
     };
   }, [initialData, initialVariations]);
@@ -122,8 +123,8 @@ export function ProductForm({
         isLoading={isLoading}
         categories={categories}
         brands={brands}
-        suppliers={suppliers}
         unitOfMeasures={unitOfMeasures}
+        colors={colors}
         featuredImageValue={featuredImageValue}
         galleryValues={galleryValues}
         uploadedMediaMap={uploadedMediaMap}

@@ -14,6 +14,8 @@ interface RejectionModalProps {
   reasons: RejectionReason[];
   onSubmit: (reasonId: number, notes: string) => void;
   isLoading?: boolean;
+  /** Override the default "رد کردن تامین‌کننده" title (e.g. "رد کردن تامین‌کننده‌ها"). */
+  title?: string;
 }
 
 export function RejectionModal({
@@ -22,6 +24,7 @@ export function RejectionModal({
   reasons,
   onSubmit,
   isLoading = false,
+  title = "رد کردن تامین‌کننده",
 }: RejectionModalProps) {
   const [reasonId, setReasonId] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
@@ -40,7 +43,7 @@ export function RejectionModal({
   const selected = options.find((o) => o.value === reasonId) ?? null;
 
   return (
-    <Modal open={open} onClose={onClose} title="رد کردن تامین‌کننده">
+    <Modal open={open} onClose={onClose} title={title}>
       <div className="space-y-4">
         <FormField label="دلیل رد شدن *" htmlFor="rejection-reason">
           <Select

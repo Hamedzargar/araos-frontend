@@ -2,11 +2,13 @@
 
 import { useMemo } from "react";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
+import { Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
+import { ActionIcon } from "@/components/ui/action-icon";
 import { AuditLog } from "../types";
 
 const columnHelper = createServerColumnHelper<AuditLog>();
@@ -102,15 +104,12 @@ export function AuditLogTable({
         id: "actions",
         header: "عملیات",
         cell: ({ row }) => (
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => onView?.(row.original)}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-800"
-            >
-              جزئیات
-            </button>
-          </div>
+          <ActionIcon
+            icon={Eye}
+            label="جزئیات"
+            tone="blue"
+            onClick={() => onView?.(row.original)}
+          />
         ),
       }),
     ],

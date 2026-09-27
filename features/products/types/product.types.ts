@@ -22,6 +22,14 @@ export interface MediaReference {
   url: string;
 }
 
+/** Resolved color reference as returned by the API. */
+export interface ProductColor {
+  id: number;
+  name: string;
+  hex: string;
+  is_active?: boolean;
+}
+
 export interface ProductFile {
   id: number;
   url: string;
@@ -47,6 +55,9 @@ export interface Product {
   product_type?: string | null;
   product_type_label?: string | null;
   name: string;
+  /** "Parent - Variation" for variations, otherwise the name (when provided). */
+  display_name?: string | null;
+  parent_name?: string | null;
   slug?: string;
   sku?: string | null;
   short_description?: string | null;
@@ -61,9 +72,13 @@ export interface Product {
   is_archived?: boolean;
   is_customizable?: boolean;
   metadata?: Record<string, unknown> | null;
+  color_id?: number | null;
+  color?: ProductColor | null;
   expiration_date?: string | null;
   category_id?: number | null;
   category?: { id: number; name: string; slug?: string; parent_id?: number | null } | null;
+  /** Full category breadcrumb, e.g. "ظروف و آشپزخانه / ماگ" (read-only, when provided). */
+  category_path?: string | null;
   brand_id?: number | null;
   brand?: { id: number; name: string; slug?: string } | null;
   unit_of_measure_id?: number | null;
@@ -81,7 +96,12 @@ export interface Product {
   has_expiration?: boolean;
   needs_serial?: boolean;
   // Variations (products with parent_id)
-  variations?: Array<{ id: number; name: string; color?: string }>;
+  variations?: Array<{
+    id: number;
+    name: string;
+    color_id?: number | null;
+    color?: ProductColor | null;
+  }>;
   tags?: Array<{ id: number; name: string; slug?: string }>;
   badges?: Array<{ id: number; name: string; slug?: string }>;
   // Read-only pricing — products are only sold inside bundles.

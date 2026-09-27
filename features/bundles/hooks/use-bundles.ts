@@ -1,13 +1,24 @@
 // features/bundles/hooks/use-bundles.ts
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { createResourceHooks, createResourceKeys } from "@/features/data-table";
 import { bundleService } from "../services/bundle.service";
-import type { BundleQueryParams } from "../types/bundle.types";
+import type {
+  BundleProductOptionQueryParams,
+  BundleQueryParams,
+} from "../types/bundle.types";
 import { useDepartmentQueryParams } from "@/features/department/hooks/use-department";
 
 export const BUNDLE_QUERY_KEYS = createResourceKeys<BundleQueryParams>(
   "bundles"
 );
+
+export const BUNDLE_PRODUCT_OPTIONS_QUERY_KEYS =
+  createResourceKeys<BundleProductOptionQueryParams>("bundle-product-options");
 
 const bundleHooks = createResourceHooks({
   keys: BUNDLE_QUERY_KEYS,
@@ -17,6 +28,17 @@ const bundleHooks = createResourceHooks({
 export function useBundles(params?: BundleQueryParams) {
   const departmentParams = useDepartmentQueryParams();
   return bundleHooks.useList({ ...departmentParams, ...params });
+}
+
+/** Variation-only product picker for the BOM/branding selects. */
+export function useBundleProductOptions(
+  params?: BundleProductOptionQueryParams
+) {
+  return useQuery({
+    queryKey: BUNDLE_PRODUCT_OPTIONS_QUERY_KEYS.list(params),
+    queryFn: () => bundleService.getProductOptions(params),
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useBundle(id: number) {

@@ -8,9 +8,10 @@ import {
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
+import { ActionIcon } from "@/components/ui/action-icon";
 import { Admin } from "../types/user.types";
 import { DEPARTMENT_ROLE_LABELS } from "@/features/users/schemas/user.schema";
-import { Eye, Edit, Pause, Play } from "lucide-react";
+import { Eye, Pencil, ShieldCheck, Pause, Play } from "lucide-react";
 
 const columnHelper = createServerColumnHelper<Admin>();
 
@@ -115,38 +116,34 @@ export function AdminTable({
             const admin = row.original;
             const isActive = admin.status === "active";
             return (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
+              <div className="flex items-center gap-1">
+                <ActionIcon
+                  icon={Pencil}
+                  label="ویرایش"
+                  tone="blue"
                   onClick={() => onEdit?.(row.original)}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-800"
-                >
-                  ویرایش
-                </button>
-                <button
-                  type="button"
+                />
+                <ActionIcon
+                  icon={ShieldCheck}
+                  label="مجوزها"
+                  tone="indigo"
                   onClick={() => onPermissions?.(row.original)}
-                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
-                >
-                  مجوزها
-                </button>
+                />
                 {isActive && (
-                  <button
-                    type="button"
+                  <ActionIcon
+                    icon={Pause}
+                    label="تعلیق"
+                    tone="amber"
                     onClick={() => onSuspend?.(row.original.id)}
-                    className="text-xs font-semibold text-amber-600 hover:text-amber-800"
-                  >
-                    تعلیق
-                  </button>
+                  />
                 )}
                 {!isActive && (
-                  <button
-                    type="button"
+                  <ActionIcon
+                    icon={Play}
+                    label="فعال‌سازی"
+                    tone="green"
                     onClick={() => onActivate?.(row.original.id)}
-                    className="text-xs font-semibold text-green-600 hover:text-green-800"
-                  >
-                    فعال‌سازی
-                  </button>
+                  />
                 )}
               </div>
             );
@@ -157,13 +154,12 @@ export function AdminTable({
           header: "جزییات",
           cell: ({ row }) => {
             return (
-              <button
-                type="button"
+              <ActionIcon
+                icon={Eye}
+                label="مشاهده"
+                tone="gray"
                 onClick={() => onView?.(row.original)}
-                className="text-xs font-semibold text-gray-600 hover:text-gray-900"
-              >
-                مشاهده
-              </button>
+              />
             );
           },
         }),

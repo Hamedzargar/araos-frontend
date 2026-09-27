@@ -1,16 +1,9 @@
 import { z } from "zod";
 
-export const productSupplierItemSchema = z.object({
-  id: z.number().min(1, "تأمین‌کننده را انتخاب کنید"),
-  is_primary: z.boolean(),
-  inquiries_enabled: z.boolean(),
-  supplier_sku: z.string().optional(),
-});
-
 export const productVariationItemSchema = z.object({
   id: z.number().optional(),
   name: z.string().min(1, "نام مدل الزامی است"),
-  color: z.string().min(1, "رنگ الزامی است"),
+  color_id: z.number().min(1, "رنگ الزامی است"),
 });
 
 export const productFileItemSchema = z.object({
@@ -18,20 +11,6 @@ export const productFileItemSchema = z.object({
   title: z.string().min(1, "عنوان فایل الزامی است"),
   reupload_on_replacement: z.boolean(),
 });
-
-/** Hardcoded color palette for variation rows (frontend-only for now). */
-export const PRODUCT_COLOR_OPTIONS = [
-  { value: "#ef4444", label: "قرمز" },
-  { value: "#3b82f6", label: "آبی" },
-  { value: "#22c55e", label: "سبز" },
-  { value: "#eab308", label: "زرد" },
-  { value: "#8b5cf6", label: "بنفش" },
-  { value: "#f97316", label: "نارنجی" },
-  { value: "#ec4899", label: "صورتی" },
-  { value: "#000000", label: "مشکی" },
-  { value: "#ffffff", label: "سفید" },
-  { value: "#64748b", label: "خاکستری" },
-];
 
 /** Weight unit -> kg factor. */
 export const WEIGHT_UNITS = [
@@ -51,10 +30,6 @@ export const productFormSchema = z.object({
   // Variations (non-printed only)
   has_variations: z.boolean(),
   variations: z.array(productVariationItemSchema).optional(),
-
-  // Suppliers
-  suppliers_enabled: z.boolean(),
-  suppliers: z.array(productSupplierItemSchema).optional(),
 
   // Media
   featured_media_id: z.number().min(1, "تصویر اصلی الزامی است"),

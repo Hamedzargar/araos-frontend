@@ -24,7 +24,10 @@ export function ManualInquiryForm({ productOptions, onDone }: ManualInquiryFormP
       return;
     }
     createManualInquiry.mutate(
-      { product_id: productId, notes: notes || undefined },
+      {
+        product_id: productId,
+        notes: notes || undefined,
+      },
       {
         onSuccess: () => {
           toast.success("استعلام دستی ایجاد شد — برای همه تأمین‌کننده‌های تخصیص‌یافته ارسال شد");

@@ -6,10 +6,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
-import { BUNDLE_QUERY_KEYS, useBundle, useBundleMutations } from "../hooks/use-bundles";
+import { BUNDLE_QUERY_KEYS, useBundle, useBundleMutations, useBundleProductOptions } from "../hooks/use-bundles";
 import type { BundleFormValues } from "../schemas/bundle.schema";
+import type { BomItem, BomProduct } from "../types/bundle.types";
 import { BundleForm } from "./bundle-form";
-import { useProducts } from "@/features/products/hooks/use-products";
 import { useBundleCategories } from "@/features/bundle-categories/hooks/use-bundle-categories";
 import { useBundleTags } from "@/features/reference-data/hooks/use-reference-data";
 import type { ProductOption } from "./bom-item-modal";
@@ -29,7 +29,8 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
   const isEditMode = typeof bundleId === "number";
 
   const { data: bundle, isLoading: isLoadingBundle } = useBundle(bundleId ?? 0);
-  const { data: productsData } = useProducts({ per_page: 1000 });
+  const { data: productOptionsData, isLoading: isLoadingProductOptions } =
+    useBundleProductOptions({ per_page: 1000 });
   const { data: categoriesData } = useBundleCategories();
   const { data: tagsData } = useBundleTags();
 
@@ -44,7 +45,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
 
   const productOptions: ProductOption[] = useMemo(
     () =>
-      (productsData?.data ?? []).map((p) => ({
+      (productOptionsData?.data ?? []).map((p) => ({
         value: p.id,
         label: p.name,
         product: {
@@ -52,14 +53,46 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
           name: p.name,
           product_type: p.product_type ?? "general",
           unit_of_measure: p.unit_of_measure ?? null,
-          can_be_branded: !!p.is_customizable,
-          is_customizable: !!p.is_customizable,
+          can_be_branded: !!(p.can_be_branded ?? p.is_customizable),
+          is_customizable: !!(p.is_customizable ?? p.can_be_branded),
           featured_image: p.featured_image ?? null,
           featured_image_id: p.featured_image_id ?? null,
         },
       })),
-    [productsData]
+    [productOptionsData]
   );
+
+  // The bundle detail returns each BOM/branding product with only its variation
+  // name; the product-options endpoint returns the full "parent - variation"
+  // name. Enrich the loaded bundle so edit rows match newly-added rows.
+  const enrichedBundle = useMemo(() => {
+    if (!bundle) return bundle;
+    const nameById = new Map(
+      (productOptionsData?.data ?? []).map((p) => [p.id, p.name])
+    );
+    const withName = (product?: BomProduct | null) =>
+      product
+        ? { ...product, name: nameById.get(product.id) ?? product.name }
+        : product;
+    const enrichBom = (items: BomItem[]): BomItem[] =>
+      items.map((item) => ({
+        ...item,
+        product: withName(item.product),
+        alternatives: item.alternatives?.map((alt) => ({
+          ...alt,
+          product: withName(alt.product),
+        })),
+        children: item.children ? enrichBom(item.children) : item.children,
+      }));
+    return {
+      ...bundle,
+      bom: bundle.bom ? enrichBom(bundle.bom) : bundle.bom,
+      brandings: bundle.brandings?.map((b) => ({
+        ...b,
+        product: withName(b.product),
+      })),
+    };
+  }, [bundle, productOptionsData]);
 
   const afterSaved = () => {
     queryClient.invalidateQueries({ queryKey: BUNDLE_QUERY_KEYS.all });
@@ -89,7 +122,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
     }
   };
 
-  if (isEditMode && isLoadingBundle) {
+  if (isEditMode && (isLoadingBundle || isLoadingProductOptions)) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-main-500" />
@@ -113,7 +146,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
       />
 
       <BundleForm
-        initialData={isEditMode ? (bundle ?? null) : null}
+        initialData={isEditMode ? (enrichedBundle ?? null) : null}
         categories={categoryOptions}
         bundleTags={tagOptions}
         productOptions={productOptions}

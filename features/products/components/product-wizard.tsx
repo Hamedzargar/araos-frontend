@@ -12,6 +12,7 @@ import { AdditionalInfoStep } from "./steps/additional-info-step";
 import { SummaryStep } from "./steps/summary-step";
 import { ProductCategorySelectOption } from "../types/product.types";
 import { MediaItem } from "../types/product.types";
+import type { ColorSelectOption } from "@/features/colors/types";
 import { ExistingProductFile } from "./product-files-editor";
 
 interface ProductWizardProps {
@@ -20,8 +21,8 @@ interface ProductWizardProps {
   isLoading?: boolean;
   categories: ProductCategorySelectOption[];
   brands: ProductCategorySelectOption[];
-  suppliers: ProductCategorySelectOption[];
   unitOfMeasures: ProductCategorySelectOption[];
+  colors: ColorSelectOption[];
   featuredImageValue: MediaItem | null;
   galleryValues: MediaItem[];
   uploadedMediaMap: Record<number, MediaItem>;
@@ -40,8 +41,8 @@ export function ProductWizard({
   isLoading,
   categories,
   brands,
-  suppliers,
   unitOfMeasures,
+  colors,
   featuredImageValue,
   galleryValues,
   uploadedMediaMap,
@@ -59,7 +60,7 @@ export function ProductWizard({
   // Fields validated per step. Shared by step-advance validation AND by the
   // final-save error-to-step mapping, so the two can never diverge.
   const stepFields: (keyof ProductFormValues)[][] = [
-    ["name", "variations", "category_id", "suppliers", "featured_media_id"],
+    ["name", "variations", "category_id", "featured_media_id"],
     isPrinted
       ? ["material", "material_uom_id", "size_type", "box_length", "box_width", "box_height", "files"]
       : ["unit_of_measure_id", "weight_value", "length", "width", "height", "files"],
@@ -143,8 +144,8 @@ export function ProductWizard({
     isPrinted,
     categories,
     brands,
-    suppliers,
     unitOfMeasures,
+    colors,
     featuredImageValue,
     galleryValues,
     uploadedMediaMap,
@@ -206,6 +207,7 @@ export function ProductWizard({
             categories={categories}
             brands={brands}
             unitOfMeasures={unitOfMeasures}
+            colors={colors}
           />
         )}
       </div>

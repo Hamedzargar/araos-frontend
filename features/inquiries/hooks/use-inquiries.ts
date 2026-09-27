@@ -1,11 +1,14 @@
 // features/inquiries/hooks/use-inquiries.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { keepPreviousData } from "@tanstack/react-query";
+import type { DataTableQueryParams } from "@/features/data-table/types";
 import { inquiryService } from "../services/inquiry.service";
-import type { InquiryQueryParams } from "../types";
-import {
+import type {
+  AssignSuppliersPayload,
+  InquiryQueryParams,
   ManualInquiryPayload,
-  SubmitInquiryPayload,
+  RejectAllPayload,
+  SavePricingPayload,
 } from "../types";
 
 export const INQUIRY_QUERY_KEYS = ["inquiries"] as const;
@@ -26,6 +29,22 @@ export function useInquiry(id: number) {
   });
 }
 
+export function useSupplierBank(params?: DataTableQueryParams, enabled = true) {
+  return useQuery({
+    queryKey: ["supplier-bank", params ?? {}],
+    queryFn: () => inquiryService.supplierBank(params),
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+export function useInquiryRejectionReasons() {
+  return useQuery({
+    queryKey: ["rejection-reasons", "inquiry"],
+    queryFn: () => inquiryService.rejectionReasons(),
+  });
+}
+
 export function useInquiryMutations() {
   const queryClient = useQueryClient();
 
@@ -37,25 +56,47 @@ export function useInquiryMutations() {
     onSuccess: invalidateAll,
   });
 
-  const submit = useMutation({
-    mutationFn: ({
-      id,
-      payload,
-    }: {
-      id: number;
-      payload: SubmitInquiryPayload;
-    }) => inquiryService.submit(id, payload),
-    onSuccess: invalidateAll,
-  });
-
   const cancel = useMutation({
     mutationFn: (inquiryId: number) => inquiryService.cancel(inquiryId),
     onSuccess: invalidateAll,
   });
 
+  const assignSuppliers = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: AssignSuppliersPayload }) =>
+      inquiryService.assignSuppliers(id, payload),
+    onSuccess: invalidateAll,
+  });
+
+  const savePricing = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: SavePricingPayload }) =>
+      inquiryService.savePricing(id, payload),
+    onSuccess: invalidateAll,
+  });
+
+  const finalizePricing = useMutation({
+    mutationFn: (inquiryId: number) => inquiryService.finalizePricing(inquiryId),
+    onSuccess: invalidateAll,
+  });
+
+  const approveSupplier = useMutation({
+    mutationFn: ({ id, inquirySupplierId }: { id: number; inquirySupplierId: number }) =>
+      inquiryService.approveSupplier(id, inquirySupplierId),
+    onSuccess: invalidateAll,
+  });
+
+  const rejectAll = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: RejectAllPayload }) =>
+      inquiryService.rejectAll(id, payload),
+    onSuccess: invalidateAll,
+  });
+
   return {
     createManualInquiry: createManual,
-    submitInquirySupplier: submit,
     cancelInquiry: cancel,
+    assignSuppliers,
+    savePricing,
+    finalizePricing,
+    approveSupplier,
+    rejectAllSuppliers: rejectAll,
   };
 }

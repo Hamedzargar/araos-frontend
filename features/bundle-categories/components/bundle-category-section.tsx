@@ -57,11 +57,16 @@ export function BundleCategorySection() {
     sort_by: sortBy as "id" | "name" | "created_at",
     sort_dir: sortDir,
     search: searchQuery,
+    tree: true,
   });
 
   const rows = categoryData?.data || [];
   const totalRecords = categoryData?.meta?.total ?? rows.length;
-  const parentOptions = rows
+
+  const flattenCategories = (categories: BundleCategory[]): BundleCategory[] =>
+    categories.flatMap((c) => [c, ...flattenCategories(c.children ?? [])]);
+
+  const parentOptions = flattenCategories(rows)
     .filter((r) => r.id !== editingCategory?.id)
     .map((r) => ({ value: r.id, label: r.name }));
 

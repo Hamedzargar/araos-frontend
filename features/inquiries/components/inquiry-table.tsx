@@ -1,14 +1,16 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
+import { Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
-import { Inquiry, INQUIRY_STATUS_LABELS } from "../types";
+import { ActionIcon } from "@/components/ui/action-icon";
+import { Inquiry } from "../types";
+import { InquiryStatusBadge } from "./inquiry-status-badge";
 
 const columnHelper = createServerColumnHelper<Inquiry>();
 
@@ -20,21 +22,6 @@ interface InquiryTableProps {
   sorting: SortingState;
   onSortingChange: (sorting: SortingState) => void;
   isLoading?: boolean;
-}
-
-function statusBadgeClass(status: string) {
-  switch (status) {
-    case "pending":
-      return "bg-amber-100 text-amber-700";
-    case "submitted":
-      return "bg-green-100 text-green-700";
-    case "cancelled":
-      return "bg-gray-100 text-gray-600";
-    case "expired":
-      return "bg-red-100 text-red-700";
-    default:
-      return "bg-gray-100 text-gray-600";
-  }
 }
 
 export function InquiryTable({
@@ -50,50 +37,64 @@ export function InquiryTable({
     () =>
       columnHelper.columns([
         columnHelper.accessor("id", {
-          header: "شناسه",
-          cell: (info) => info.getValue(),
+          header: "شناسه درخواست",
+          cell: (info) => {
+            const row = info.row.original;
+            return (
+              <span dir="ltr" className="text-xs font-medium text-gray-700">
+                {row.request_code ?? `#${row.id}`}
+              </span>
+            );
+          },
         }),
         columnHelper.accessor("product", {
-          header: "محصول",
-          cell: (info) => info.getValue()?.name ?? `محصول #${info.row.original.product_id}`,
+          header: "کالا",
+          cell: (info) => {
+            const product = info.getValue();
+            return (
+              product?.display_name ??
+              product?.name ??
+              `کالا #${info.row.original.product_id}`
+            );
+          },
         }),
-        columnHelper.accessor("bundle", {
-          header: "باندل",
-          cell: (info) => info.getValue()?.name ?? "—",
+        columnHelper.display({
+          id: "suppliers",
+          header: "تأمین‌کننده",
+          cell: ({ row }) => {
+            const suppliers = row.original.inquiry_suppliers ?? [];
+            if (suppliers.length === 0) {
+              return <span className="text-gray-400">—</span>;
+            }
+            const names = suppliers
+              .slice(0, 2)
+              .map((s) => s.supplier?.name ?? `#${s.supplier_id}`);
+            return (
+              <span className="text-xs text-gray-700">
+                {names.join("، ")}
+                {suppliers.length > 2 ? ` +${suppliers.length - 2}` : ""}
+              </span>
+            );
+          },
         }),
-        columnHelper.accessor("is_manual", {
-          header: "نوع",
-          cell: (info) =>
-            info.getValue() ? (
-              <span className="text-xs font-medium text-purple-600">دستی</span>
-            ) : (
-              <span className="text-xs text-gray-500">خودکار</span>
-            ),
+        columnHelper.accessor("created_at", {
+          header: "تاریخ ثبت",
+          cell: (info) => info.getValue() ?? "—",
         }),
         columnHelper.accessor("status", {
           header: "وضعیت",
-          cell: (info) => (
-            <span
-              className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusBadgeClass(info.getValue())}`}
-            >
-              {INQUIRY_STATUS_LABELS[info.getValue()]}
-            </span>
-          ),
-        }),
-        columnHelper.accessor("created_at", {
-          header: "تاریخ",
-          cell: (info) => info.getValue() ?? "—",
+          cell: (info) => <InquiryStatusBadge status={info.getValue()} />,
         }),
         columnHelper.display({
           id: "actions",
           header: "عملیات",
           cell: ({ row }) => (
-            <Link
+            <ActionIcon
+              icon={Eye}
+              label="مشاهده"
+              tone="blue"
               href={`/dashboard/inquiries/${row.original.id}`}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-800"
-            >
-              مشاهده
-            </Link>
+            />
           ),
         }),
       ]),

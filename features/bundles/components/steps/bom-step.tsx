@@ -8,6 +8,7 @@ import { BomItem } from "../../types/bundle.types";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Modal } from "@/components/ui/modal";
+import { DropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { BomItemModal, ProductOption } from "../bom-item-modal";
 
 interface BomStepProps {
@@ -116,51 +117,39 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
         )}
 
         <div className="ml-auto flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => openAdd(node.id ?? 0)}
-            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-blue-600 hover:bg-blue-50"
+          <DropdownMenu
+            align="start"
+            trigger={
+              <button
+                type="button"
+                className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                aria-label="عملیات"
+              >
+                <MoreVertical className="h-4 w-4" />
+              </button>
+            }
           >
-            <Plus className="h-3 w-3" />
-            افزودن فرزند
-          </button>
-          <div className="relative">
-            <button
-              type="button"
-              className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
-              aria-label="عملیات"
+            <DropdownMenuItem icon={Plus} onClick={() => openAdd(node.id ?? 0)}>
+              افزودن فرزند
+            </DropdownMenuItem>
+            <DropdownMenuItem icon={Eye} onClick={() => setDetailsItem(node)}>
+              جزئیات
+            </DropdownMenuItem>
+            <DropdownMenuItem icon={Pencil} onClick={() => openEdit(node)}>
+              ویرایش
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              icon={Trash2}
+              tone="danger"
+              onClick={() => {
+                if (confirm("آیا از حذف این جزء اطمینان دارید؟")) {
+                  setValue("bom", removeItem(bom, node.id ?? 0), { shouldDirty: true });
+                }
+              }}
             >
-              <MoreVertical className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => setDetailsItem(node)}
-            className="rounded p-1 text-gray-400 hover:text-blue-600"
-            aria-label="جزئیات"
-          >
-            <Eye className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => openEdit(node)}
-            className="rounded p-1 text-gray-400 hover:text-blue-600"
-            aria-label="ویرایش"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (confirm("آیا از حذف این جزء اطمینان دارید؟")) {
-                setValue("bom", removeItem(bom, node.id ?? 0), { shouldDirty: true });
-              }
-            }}
-            className="rounded p-1 text-gray-400 hover:text-red-600"
-            aria-label="حذف"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+              حذف
+            </DropdownMenuItem>
+          </DropdownMenu>
         </div>
       </div>
 
