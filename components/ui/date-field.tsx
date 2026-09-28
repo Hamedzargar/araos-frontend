@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import DatePicker, { DateObject } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
-import { cn } from "@/lib/utils";
+import { cn, toEnglishDigits } from "@/lib/utils";
 
 interface DateFieldProps {
   /** Jalali date string in `format` (e.g. "۱۴۰۵/۰۲/۱۲"). */
@@ -45,7 +45,7 @@ export function DateField({
     <DatePicker
       id={id}
       value={dateValue}
-      onChange={(date) => onChange(date ? date.format(format) : "")}
+      onChange={(date) => onChange(date ? toEnglishDigits(date.format(format)) : "")}
       calendar={persian}
       locale={persian_fa}
       format={format}

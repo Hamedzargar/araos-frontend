@@ -67,6 +67,8 @@ export function PricingCard({
     name: "lead_time_ranges",
   });
   const canSupply = watch("can_supply") === "yes";
+  const leadTimeError = formState.errors.lead_time_ranges;
+  const leadTimeErrorMessage = leadTimeError?.message ?? leadTimeError?.root?.message;
 
   const handleSave = handleSubmit((values) => {
     savePricing.mutate(
@@ -246,6 +248,11 @@ export function PricingCard({
                       افزودن بازه
                     </Button>
                   </div>
+                  {leadTimeErrorMessage && (
+                    <p className="px-4 pt-3 text-xs text-red-500">
+                      {leadTimeErrorMessage}
+                    </p>
+                  )}
                   <div className="space-y-3 px-4 py-3">
                     {ranges.fields.map((field, index) => (
                       <div
