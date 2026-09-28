@@ -32,12 +32,14 @@ export function useBundles(params?: BundleQueryParams) {
 
 /** Variation-only product picker for the BOM/branding selects. */
 export function useBundleProductOptions(
-  params?: BundleProductOptionQueryParams
+  params?: BundleProductOptionQueryParams,
+  enabled = true
 ) {
   return useQuery({
     queryKey: BUNDLE_PRODUCT_OPTIONS_QUERY_KEYS.list(params),
     queryFn: () => bundleService.getProductOptions(params),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

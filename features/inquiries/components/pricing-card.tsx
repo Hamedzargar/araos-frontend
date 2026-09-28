@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/ui/form-field";
@@ -170,7 +171,7 @@ export function PricingCard({
           )}
 
           <fieldset disabled={disabled} className="space-y-4">
-            <div className="flex flex-col items-end gap-1">
+            <div className="flex flex-col items-start gap-1">
               <p className="text-xs text-gray-600">آیا محصول قابل تامین است؟</p>
               <div className="flex justify-end gap-3">
                 <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-gray-700">
@@ -198,6 +199,7 @@ export function PricingCard({
               <>
                 <div className="flex items-start justify-between gap-3">
                   <FormField
+                    className="w-full"
                     label="قیمت خرید ادعایی"
                     error={formState.errors.offered_price?.message}
                   >
@@ -210,6 +212,7 @@ export function PricingCard({
                     />
                   </FormField>
                   <FormField
+                    className="w-full"
                     label="واحد سنجش"
                     hint={
                       <span className="text-[10px] text-gray-400">
@@ -250,6 +253,7 @@ export function PricingCard({
                         className="flex items-end justify-between gap-3"
                       >
                         <FormField
+                          className="w-full"
                           label="حداکثر تعداد"
                           error={
                             formState.errors.lead_time_ranges?.[index]?.max_quantity
@@ -269,6 +273,7 @@ export function PricingCard({
                           />
                         </FormField>
                         <FormField
+                          className="w-full"
                           label="زمان عادی"
                           error={
                             formState.errors.lead_time_ranges?.[index]?.normal_days
@@ -288,6 +293,7 @@ export function PricingCard({
                           />
                         </FormField>
                         <FormField
+                          className="w-full"
                           label="زمان VIP"
                           error={
                             formState.errors.lead_time_ranges?.[index]?.vip_days
@@ -325,14 +331,16 @@ export function PricingCard({
                 </div>
 
                 <FormField
+                  className="w-full"
                   label="مدت اعتبار قیمت (Price TTL)"
                   error={formState.errors.price_ttl?.message}
                 >
-                  <Input
-                    placeholder="مثال: ۱۴۰۵/۰۲/۱۲"
+                  <DateField
+                    className="w-full"
+                    placeholder="انتخاب تاریخ..."
                     value={watch("price_ttl")}
-                    onChange={(e) =>
-                      setValue("price_ttl", e.target.value, { shouldDirty: true })
+                    onChange={(value) =>
+                      setValue("price_ttl", value, { shouldDirty: true })
                     }
                   />
                 </FormField>

@@ -15,7 +15,7 @@ import { MultiSelect, Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/ui/form-field";
 import { useDebouncedValue } from "@/features/data-table";
-import { useProducts } from "@/features/products/hooks/use-products";
+import { useBundleProductOptions } from "@/features/bundles/hooks/use-bundles";
 import { useWorkAreas } from "@/features/reference-data/hooks/use-reference-data";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +44,7 @@ export function GoodsStep({ formMethods }: GoodsStepProps) {
 
   const [searchTerm, setSearchTerm] = useState("");
   const searchQuery = useDebouncedValue(searchTerm, 400);
-  const { data: goodsData, isLoading: goodsLoading } = useProducts(
+  const { data: goodsData, isLoading: goodsLoading } = useBundleProductOptions(
     { search: searchQuery || undefined, per_page: 20 },
     goodsModalOpen
   );
@@ -72,8 +72,7 @@ export function GoodsStep({ formMethods }: GoodsStepProps) {
         id,
         name: product.name,
         code: product.sku ?? "",
-        category: product.category?.name ?? "",
-        has_supplier: Boolean(product.suppliers?.length),
+        category: "",
       });
     });
     setGoodsModalOpen(false);
@@ -197,14 +196,10 @@ export function GoodsStep({ formMethods }: GoodsStepProps) {
                   <div key={id} className="flex items-center gap-3 px-4 py-3">
                     <div className="flex-1">
                       <p className="text-sm font-medium text-gray-900">{product.name}</p>
-                      <p className="text-xs text-gray-500">
-                        {product.sku ? <>{product.sku} </> : null}
-                        {product.category?.name ? <>{product.category.name}</> : null}
-                      </p>
+                      {product.sku ? (
+                        <p className="text-xs text-gray-500">{product.sku}</p>
+                      ) : null}
                     </div>
-                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">
-                      {product.suppliers?.length ? "دارای تأمین‌کننده" : "بدون تأمین‌کننده"}
-                    </span>
                     <input
                       type="checkbox"
                       checked={checked}

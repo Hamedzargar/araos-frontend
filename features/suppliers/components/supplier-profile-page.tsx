@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { useDebouncedValue } from "@/features/data-table";
-import { useProducts } from "@/features/products/hooks/use-products";
+import { useBundleProductOptions } from "@/features/bundles/hooks/use-bundles";
 import { cn } from "@/lib/utils";
 import {
   useSupplierDetail,
@@ -53,7 +53,7 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
   const searchQuery = useDebouncedValue(searchTerm, 400);
-  const { data: productsData, isLoading: productsLoading } = useProducts(
+  const { data: productsData, isLoading: productsLoading } = useBundleProductOptions(
     { search: searchQuery || undefined, per_page: 20 },
     addOpen
   );
@@ -234,7 +234,9 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
                     className="flex flex-wrap items-center gap-3 px-4 py-3"
                   >
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-gray-900">{product.name}</p>
+                      <p className="text-sm font-medium text-gray-900">
+                        {product.display_name ?? product.name}
+                      </p>
                       <p className="text-xs text-gray-500">
                         {product.sku ? <>کد کالا: {product.sku} </> : null}
                         {product.category?.name ? <>● {product.category.name}</> : null}
@@ -301,10 +303,9 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
                   <div key={id} className="flex items-center gap-3 px-4 py-3">
                     <div className="flex-1">
                       <p className="text-sm font-medium text-gray-900">{product.name}</p>
-                      <p className="text-xs text-gray-500">
-                        {product.sku ? <>{product.sku} </> : null}
-                        {product.category?.name ? <>{product.category.name}</> : null}
-                      </p>
+                      {product.sku ? (
+                        <p className="text-xs text-gray-500">{product.sku}</p>
+                      ) : null}
                     </div>
                     <input
                       type="checkbox"
