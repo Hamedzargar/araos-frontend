@@ -154,6 +154,8 @@ export interface BundleProductOption {
 export interface BundleProductOptionQueryParams extends DataTableQueryParams {
   parent_id?: number;
   is_active?: boolean;
+  /** Filter to products that support branding (backend `is_customizable`). */
+  is_customizable?: boolean;
 }
 
 /** Builds the nested BOM tree from a flat pivot list (defensive). */

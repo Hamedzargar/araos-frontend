@@ -65,7 +65,7 @@ export function SupplierWizard({
       "sheba_number",
       "vat_status",
     ],
-    ["work_areas", "connected_goods"],
+    ["work_area_ids", "connected_goods"],
     ["documents"],
   ];
 
@@ -174,11 +174,13 @@ export function SupplierWizard({
       </fieldset>
 
       {/* Nav */}
-      <div className="mt-6 flex items-center justify-between">
-        <Button variant="ghost" onClick={prev} disabled={current === 0}>
-          <ChevronRight className="h-4 w-4" />
-          قبلی
-        </Button>
+      <div className={cn("mt-6 flex items-center", current === 0 ? "justify-end" : "justify-between")}>
+        {current > 0 && (
+          <Button variant="ghost" onClick={prev}>
+            <ChevronRight className="h-4 w-4" />
+            قبلی
+          </Button>
+        )}
         {isLast ? (
           <Button variant="primary" disabled={isLoading || locked} onClick={handleFinalPublish}>
             {isLoading ? "در حال ذخیره‌سازی..." : locked ? "قابل ویرایش نیست" : "ثبت نهایی تأمین‌کننده"}

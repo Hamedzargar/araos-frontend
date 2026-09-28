@@ -68,9 +68,24 @@ export function useInquiryMutations() {
   });
 
   const savePricing = useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: SavePricingPayload }) =>
-      inquiryService.savePricing(id, payload),
-    onSuccess: invalidateAll,
+    mutationFn: ({
+      inquiryId,
+      supplierId,
+      payload,
+    }: {
+      inquiryId: number;
+      supplierId: number;
+      payload: SavePricingPayload;
+    }) => inquiryService.savePricing(inquiryId, supplierId, payload),
+    onSuccess: (data) => {
+      // The response carries the full inquiry — replace the detail cache
+      // directly instead of triggering a second GET.
+      queryClient.setQueryData(
+        [...INQUIRY_QUERY_KEYS, "detail", data.inquiry.id],
+        data.inquiry
+      );
+      queryClient.invalidateQueries({ queryKey: [...INQUIRY_QUERY_KEYS, "list"] });
+    },
   });
 
   const finalizePricing = useMutation({
@@ -79,8 +94,8 @@ export function useInquiryMutations() {
   });
 
   const approveSupplier = useMutation({
-    mutationFn: ({ id, inquirySupplierId }: { id: number; inquirySupplierId: number }) =>
-      inquiryService.approveSupplier(id, inquirySupplierId),
+    mutationFn: ({ id, supplierId }: { id: number; supplierId: number }) =>
+      inquiryService.approveSupplier(id, supplierId),
     onSuccess: invalidateAll,
   });
 

@@ -10,7 +10,6 @@ import { useAdmins } from "@/features/users/hooks/use-users";
 import { SupplierForm } from "./supplier-form";
 import { ApprovalPanel } from "./approval-panel";
 import { SupplierFormValues } from "../schemas/supplier.schema";
-import { Supplier } from "../types/supplier.types";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -50,14 +49,9 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
       );
     } else {
       create.mutate(values, {
-        onSuccess: (created: Supplier) => {
+        onSuccess: () => {
           toast.success("تأمین‌کننده با موفقیت ایجاد شد");
-          const approvalId = created?.approval_request?.id;
-          if (approvalId) {
-            router.push(`/dashboard/approval-requests/${approvalId}`);
-          } else {
-            afterSaved();
-          }
+          afterSaved();
         },
         onError: (error) => toast.error(getErrorMessage(error)),
       });

@@ -11,7 +11,6 @@ function transformPayload(payload: ProductFormValues) {
   return {
     product_type: payload.product_type,
     name: payload.name,
-    slug: payload.slug ?? null,
     category_id: payload.category_id ?? null,
     brand_id: isPrinted ? null : (payload.brand_id || null),
     short_description: payload.short_description ?? null,

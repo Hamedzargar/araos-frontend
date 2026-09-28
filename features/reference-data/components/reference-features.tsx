@@ -24,6 +24,8 @@ import {
   useBundleBadgeMutations,
   useUnitOfMeasures,
   useUnitOfMeasureMutations,
+  useWorkAreas,
+  useWorkAreaMutations,
 } from "../hooks/use-reference-data";
 
 const brandFields: ReferenceField[] = [
@@ -39,6 +41,10 @@ const brandFields: ReferenceField[] = [
 const tagFields: ReferenceField[] = [{ name: "name", label: "نام برچسب", placeholder: "مثلاً: جدید" }];
 
 const badgeFields: ReferenceField[] = [{ name: "name", label: "نام نشان", placeholder: "مثلاً: نفیس" }];
+
+const workAreaFields: ReferenceField[] = [
+  { name: "name", label: "نام حوزه کاری", placeholder: "مثلاً: صنایع دستی" },
+];
 
 const supplierFields: ReferenceField[] = [
   { name: "name", label: "نام تأمین‌کننده", placeholder: "نام شرکت یا فرد" },
@@ -105,6 +111,11 @@ function useProductBadgeSectionMutations() {
 
 function useBundleBadgeSectionMutations() {
   const m = useBundleBadgeMutations();
+  return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
+}
+
+function useWorkAreaSectionMutations() {
+  const m = useWorkAreaMutations();
   return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
 }
 
@@ -185,6 +196,21 @@ export function BundleBadgeSection() {
   );
 }
 
+export function WorkAreaSection() {
+  return (
+    <ReferenceSection
+      title="حوزه‌های کاری"
+      description="مدیریت حوزه‌های کاری تأمین‌کنندگان"
+      fields={workAreaFields}
+      editBasePath="/dashboard/suppliers/settings/work-areas"
+      resourceKey="work-areas"
+      emptyMessage="حوزه کاری‌ای یافت نشد."
+      useList={useWorkAreas}
+      useMutations={useWorkAreaSectionMutations}
+    />
+  );
+}
+
 const STATUS_FILTER_OPTIONS: { value: SupplierStatus | "all"; label: string }[] = [
   { value: "all", label: "همه وضعیت‌ها" },
   { value: "pending_approval", label: "در انتظار تأیید" },
@@ -202,6 +228,7 @@ export function SupplierSection() {
       createLabel="افزودن تأمین‌کننده"
       fields={supplierFields}
       editBasePath="/dashboard/suppliers"
+      viewBasePath="/dashboard/suppliers"
       emptyMessage="تأمین‌کننده‌ای یافت نشد."
       filterBar={
         <select

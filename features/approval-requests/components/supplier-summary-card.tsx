@@ -8,10 +8,7 @@ const NATURE_LABELS: Record<string, string> = {
 export function SupplierSummaryCard({ supplier }: { supplier: Supplier | null }) {
   const title = supplier?.company_name || supplier?.name || supplier?.supplier_name || "—";
   const nature = supplier ? NATURE_LABELS[supplier.nature] ?? supplier.nature : "—";
-  const activityArea =
-    supplier?.work_areas?.[0]?.main_areas?.[0] ??
-    supplier?.work_areas?.[0]?.name ??
-    "—";
+  const activityArea = supplier?.work_areas?.[0]?.name ?? "—";
 
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-5">

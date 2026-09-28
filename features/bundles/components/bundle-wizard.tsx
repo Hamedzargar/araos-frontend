@@ -60,8 +60,6 @@ export function BundleWizard({
   const [current, setCurrent] = useState(0);
   const last = BUNDLE_STEPS.length - 1;
 
-  const bom = formMethods.watch("bom") ?? [];
-
   const validateStep = async () => {
     const fieldsToValidate: (keyof BundleFormValues)[] =
       current === 0
@@ -155,7 +153,6 @@ export function BundleWizard({
         {current === 3 && (
           <BrandingStep
             formMethods={formMethods}
-            bom={bom}
             uploadedMediaMap={uploadedMediaMap}
             setUploadedMediaMap={setUploadedMediaMap}
           />
@@ -169,11 +166,13 @@ export function BundleWizard({
         )}
       </div>
 
-      <div className="mt-6 flex items-center justify-between">
-        <Button variant="ghost" onClick={prev} disabled={current === 0}>
-          <ChevronRight className="h-4 w-4" />
-          قبلی
-        </Button>
+      <div className={cn("mt-6 flex items-center", current === 0 ? "justify-end" : "justify-between")}>
+        {current > 0 && (
+          <Button variant="ghost" onClick={prev}>
+            <ChevronRight className="h-4 w-4" />
+            قبلی
+          </Button>
+        )}
         {current === last ? (
           <Button variant="primary" disabled={isLoading} onClick={onPublish}>
             {isLoading ? "در حال ذخیره‌سازی..." : "ثبت نهایی باندل"}

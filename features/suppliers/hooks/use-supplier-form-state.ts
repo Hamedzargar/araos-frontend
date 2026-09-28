@@ -52,10 +52,7 @@ export function useSupplierFormState(initialData?: Supplier | null) {
           card_number: str(initialData.card_number),
           sheba_number: str(initialData.sheba_number),
           vat_status: initialData.vat_status ?? "yes",
-          work_areas: (initialData.work_areas ?? []).map((area) => ({
-            ...area,
-            id: num(area.id) ?? undefined,
-          })),
+          work_area_ids: (initialData.work_areas ?? []).map((area) => numOrZero(area.id)),
           connected_goods: (initialData.connected_goods ?? []).map((good) => ({
             ...good,
             id: numOrZero(good.id),
@@ -91,7 +88,7 @@ export function useSupplierFormState(initialData?: Supplier | null) {
           card_number: "",
           sheba_number: "",
           vat_status: "yes",
-          work_areas: [],
+          work_area_ids: [],
           connected_goods: [],
           documents: [],
         },

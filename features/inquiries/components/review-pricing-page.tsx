@@ -55,7 +55,7 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
   const handleApprove = () => {
     if (!selectedId) return;
     approveSupplier.mutate(
-      { id: inquiryId, inquirySupplierId: selectedId },
+      { id: inquiryId, supplierId: selectedId },
       {
         onSuccess: () => {
           toast.success("قیمت تایید شد");

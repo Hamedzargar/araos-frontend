@@ -60,7 +60,6 @@ export function useProductFormState(
       ? {
           product_type: initialData.product_type === "printed" ? "printed" : "general",
           name: initialData.name ?? "",
-          slug: initialData?.slug ?? "",
           category_id: numOrZero(initialData.category?.id ?? initialData.category_id),
           brand_id: num(initialData.brand?.id ?? initialData.brand_id),
           has_variations: true,
@@ -113,7 +112,6 @@ export function useProductFormState(
       : {
           product_type: initialProductType ?? "general",
           name: "",
-          slug: "",
           category_id: 0,
           brand_id: null,
           has_variations: true,

@@ -47,7 +47,6 @@ export function SummaryStep({
         </h3>
 
         <Row label="نام محصول" value={v.name} />
-        <Row label="اسلاگ" value={v.slug} />
         <Row label="دسته‌بندی" value={categoryLabel} />
         {!isPrinted && <Row label="برند" value={brandLabel} />}
         <Row

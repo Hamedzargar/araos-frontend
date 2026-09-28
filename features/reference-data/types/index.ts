@@ -58,6 +58,14 @@ export interface BundleBadge {
   deleted_at?: string | null;
 }
 
+export interface WorkArea {
+  id: number;
+  name: string;
+  slug?: string;
+  created_at?: string;
+  deleted_at?: string | null;
+}
+
 export interface Supplier {
   id: number;
   name: string;
@@ -93,4 +101,5 @@ export type ReferenceRow =
   | ProductTag
   | BundleTag
   | ProductBadge
-  | BundleBadge;
+  | BundleBadge
+  | WorkArea;

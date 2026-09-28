@@ -1,14 +1,6 @@
 // features/suppliers/schemas/supplier.schema.ts
 import { z } from "zod";
 
-export const supplierWorkAreaSchema = z.object({
-  id: z.number().optional(),
-  name: z.string().min(1, "عنوان حوزه الزامی است"),
-  description: z.string().nullable().optional(),
-  main_areas: z.array(z.string()),
-  sub_areas: z.array(z.string()),
-});
-
 export const supplierConnectedGoodsSchema = z.object({
   id: z.number().min(1, "کالا نامعتبر است"),
   name: z.string().min(1, "نام کالا الزامی است"),
@@ -57,7 +49,7 @@ export const supplierFormSchema = z
     sheba_number: z.string(),
     vat_status: z.enum(["yes", "no"]),
 
-    work_areas: z.array(supplierWorkAreaSchema),
+    work_area_ids: z.array(z.number()),
     connected_goods: z.array(supplierConnectedGoodsSchema),
 
     documents: z.array(supplierDocumentSchema),
@@ -82,7 +74,6 @@ export const supplierFormSchema = z
     }
 
     require("head_office_address", "آدرس دقیق دفتر مرکزی الزامی است");
-    require("warehouse_address", "آدرس انبار / کارگاه الزامی است");
     require("landline", "تلفن ثابت الزامی است");
     require("mobile", "تلفن همراه الزامی است");
     if (!val.supplier_marketer_id) {
@@ -121,13 +112,6 @@ export const DETACH_REASON_OPTIONS = [
   { value: "pricing", label: "عدم توجیه قیمتی" },
   { value: "supply_stop", label: "توقف تأمین توسط تأمین‌کننده" },
   { value: "other", label: "سایر" },
-] as const;
-
-export const WORK_AREA_OPTIONS = [
-  "چاپ و بسته‌بندی",
-  "صنایع دستی",
-  "چرم",
-  "آجیل و خوراکی",
 ] as const;
 
 /** Persian labels for supplier fields, used to render approval-step slices. */

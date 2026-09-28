@@ -1,9 +1,10 @@
 "use client";
 
+import { useMemo } from "react";
 import { useFieldArray, UseFormReturn } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { BundleFormValues } from "../../schemas/bundle.schema";
-import { BomItem } from "../../types/bundle.types";
+import { useBundleProductOptions } from "../../hooks/use-bundles";
 import { MediaItem } from "@/features/media/types";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import { mediaService } from "@/features/media/services/media.service";
@@ -14,29 +15,23 @@ import { Select } from "@/components/ui/select";
 
 interface BrandingStepProps {
   formMethods: UseFormReturn<BundleFormValues>;
-  /** BOM items whose product supports branding (can_be_branded). */
-  bom: BomItem[];
   uploadedMediaMap: Record<number, MediaItem>;
   setUploadedMediaMap: React.Dispatch<React.SetStateAction<Record<number, MediaItem>>>;
 }
 
-export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMediaMap }: BrandingStepProps) {
+export function BrandingStep({ formMethods, uploadedMediaMap, setUploadedMediaMap }: BrandingStepProps) {
   const { control, register, setValue, watch } = formMethods;
   const { fields, append, remove } = useFieldArray({ control, name: "brandings" });
 
-  const brandableProducts = (() => {
-    const out: { value: number; label: string }[] = [];
-    const walk = (list: BomItem[]) => {
-      list.forEach((n) => {
-        if (n.product && (n.product.can_be_branded || n.product.is_customizable)) {
-          out.push({ value: n.product.id, label: n.product.name });
-        }
-        walk(n.children ?? []);
-      });
-    };
-    walk(bom);
-    return out;
-  })();
+  const { data: brandableData, isLoading: isLoadingBrandable } = useBundleProductOptions({
+    is_customizable: true,
+    per_page: 1000,
+  });
+
+  const brandableProducts = useMemo(
+    () => (brandableData?.data ?? []).map((p) => ({ value: p.id, label: p.name })),
+    [brandableData]
+  );
 
   return (
     <div className="space-y-4">
@@ -44,7 +39,7 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
         <div>
           <h3 className="text-sm font-semibold text-gray-900">برندینگ</h3>
           <p className="mt-0.5 text-xs text-gray-500">
-            فقط محصولات دارای قابلیت برندینگ (از BOM) در فهرست «نوع برندینگ» می‌آیند
+            محصولات دارای قابلیت برندینگ از سرور بارگذاری می‌شوند
           </p>
         </div>
         <button
@@ -85,7 +80,9 @@ export function BrandingStep({ formMethods, bom, uploadedMediaMap, setUploadedMe
                 <Select
                   instanceId={`branding-type-${index}`}
                   placeholder="انتخاب محصول قابل برندینگ..."
-                  noOptionsMessage="محصول قابل برندینگی در BOM نیست"
+                  noOptionsMessage={
+                    isLoadingBrandable ? "در حال بارگذاری..." : "محصول قابل برندینگی یافت نشد"
+                  }
                   options={brandableProducts}
                   value={brandableProducts.find((o) => o.value === productId) ?? null}
                   onChange={(opt) =>

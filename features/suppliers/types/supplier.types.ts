@@ -52,11 +52,9 @@ export interface ApprovalRequest {
 }
 
 export interface SupplierWorkArea {
-  id?: number;
+  id: number;
   name: string;
-  description?: string;
-  main_areas: string[];
-  sub_areas: string[];
+  slug?: string;
 }
 
 export interface SupplierConnectedGoods {
@@ -113,7 +111,7 @@ export interface SupplierFormValues {
   vat_status: "yes" | "no";
 
   // Goods area
-  work_areas: SupplierWorkArea[];
+  work_area_ids: number[];
   connected_goods: SupplierConnectedGoods[];
 
   // Documents

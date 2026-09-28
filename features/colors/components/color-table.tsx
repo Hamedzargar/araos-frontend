@@ -10,6 +10,7 @@ import {
 import { DataTable } from "@/features/data-table";
 import { Badge } from "@/components/ui/badge";
 import { ActionIcon } from "@/components/ui/action-icon";
+import { ColorSwatch } from "@/components/ui/color-swatch";
 import type { Color } from "../types";
 
 const columnHelper = createServerColumnHelper<Color>();
@@ -50,10 +51,7 @@ export function ColorTable({
             const color = info.row.original;
             const label = (
               <span className="inline-flex items-center gap-2">
-                <span
-                  className="h-4 w-4 shrink-0 rounded-full border border-gray-200"
-                  style={{ backgroundColor: color.hex }}
-                />
+                <ColorSwatch hex={color.hex} name={color.name} className="h-4 w-4" />
                 <span className="font-medium text-gray-900">{info.getValue()}</span>
               </span>
             );

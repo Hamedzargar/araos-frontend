@@ -69,8 +69,11 @@ export const navigationData: MenuGroup[] = [
     items: [
       {
         title: 'تأمین‌کنندگان',
-        href: '/dashboard/suppliers',
         icon: UsersIcon,
+        subItems: [
+          { title: 'فهرست تأمین‌کنندگان', href: '/dashboard/suppliers' },
+          { title: 'تنظیمات تأمین‌کنندگان', href: '/dashboard/suppliers/settings' },
+        ],
       },
       {
         title: 'درخواست‌های تأیید',

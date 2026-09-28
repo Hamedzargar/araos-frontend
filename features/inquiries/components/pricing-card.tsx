@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -69,7 +70,8 @@ export function PricingCard({
   const handleSave = handleSubmit((values) => {
     savePricing.mutate(
       {
-        id: inquirySupplier.id,
+        inquiryId: inquirySupplier.inquiry_id,
+        supplierId: inquirySupplier.supplier_id,
         payload: {
           can_supply: values.can_supply === "yes",
           offered_price:
@@ -118,9 +120,16 @@ export function PricingCard({
         className="flex w-full items-center justify-between gap-3 px-4 py-3.5"
       >
         <div className="flex flex-col items-end gap-0.5">
-          <p className="text-sm font-semibold text-gray-900">
-            {supplier?.name ?? `تامین‌کننده #${inquirySupplier.supplier_id}`}
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-semibold text-gray-900">
+              {supplier?.name ?? `تامین‌کننده #${inquirySupplier.supplier_id}`}
+            </p>
+            {inquirySupplier.inquiries_enabled != null && (
+              <Badge tone={inquirySupplier.inquiries_enabled ? "green" : "gray"}>
+                {inquirySupplier.inquiries_enabled ? "استعلام فعال" : "استعلام غیرفعال"}
+              </Badge>
+            )}
+          </div>
           <p className="text-xs text-gray-500">کارشناس تامین: {specialistName}</p>
         </div>
 

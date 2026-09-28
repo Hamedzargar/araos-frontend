@@ -120,7 +120,7 @@ export function IdentityStep({ formMethods, marketers }: IdentityStepProps) {
       <div className="space-y-4">
         <h3 className="text-sm font-semibold text-gray-900">اطلاعات تماس و موقعیت</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="آدرس انبار / کارگاه *" htmlFor="supplier-warehouse" error={errors.warehouse_address?.message}>
+          <FormField label="آدرس انبار / کارگاه" htmlFor="supplier-warehouse" error={errors.warehouse_address?.message}>
             <Input id="supplier-warehouse" placeholder="به‌منظور محاسبه‌ی لجستیک ورودی، پیک و تحویل کالا" {...register("warehouse_address")} />
           </FormField>
           <FormField label="آدرس دقیق دفتر مرکزی *" htmlFor="supplier-office" error={errors.head_office_address?.message}>

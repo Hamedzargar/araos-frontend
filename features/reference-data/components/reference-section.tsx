@@ -37,6 +37,8 @@ export interface ReferenceSectionConfig {
   description: string;
   fields: ReferenceField[];
   editBasePath: string;
+  /** When set, renders a "view profile" action linking to `${viewBasePath}/${id}`. */
+  viewBasePath?: string;
   createOnly?: boolean;
   isNested?: boolean;
   /** When true, requests the eager-loaded tree (`tree: true`) from the API. */
@@ -71,6 +73,7 @@ export function ReferenceSection({
   description,
   fields,
   editBasePath,
+  viewBasePath,
   createOnly = false,
   isNested = false,
   tree = false,
@@ -187,6 +190,7 @@ export function ReferenceSection({
       onSortingChange={handleSortingChange}
       fields={fields}
       editBasePath={editBasePath}
+      viewBasePath={viewBasePath}
       createOnly={createOnly}
       isNested={isNested}
       renderStatus={renderStatus}

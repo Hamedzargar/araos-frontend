@@ -10,6 +10,7 @@ import {
   ManualInquiryPayload,
   RejectAllPayload,
   SavePricingPayload,
+  SavePricingResponse,
   SupplierBankEntry,
 } from "../types";
 
@@ -75,15 +76,17 @@ export const inquiryService = {
     return unwrapEntity(data);
   },
 
-  /** PUT /admin/inquiry-suppliers/{inquirySupplier}/pricing — save one supplier's pricing (step 2). */
+  /** PUT /admin/inquiries/{inquiry}/suppliers/{supplier}/pricing — save one supplier's pricing (step 2). */
   async savePricing(
-    inquirySupplierId: number,
+    inquiryId: number,
+    supplierId: number,
     payload: SavePricingPayload
-  ): Promise<void> {
-    await adminApiClient.put(
-      `${ADMIN_API_PREFIX}/inquiry-suppliers/${inquirySupplierId}/pricing`,
+  ): Promise<SavePricingResponse> {
+    const { data } = await adminApiClient.put<SavePricingResponse>(
+      `${ADMIN_API_PREFIX}/inquiries/${inquiryId}/suppliers/${supplierId}/pricing`,
       payload
     );
+    return data;
   },
 
   /** POST /admin/inquiries/{inquiry}/finalize-pricing — all pricing gathered → review (step 2 → 3). */
@@ -92,10 +95,10 @@ export const inquiryService = {
   },
 
   /** POST /admin/inquiries/{inquiry}/approve — approve the selected supplier (step 3). */
-  async approveSupplier(inquiryId: number, inquirySupplierId: number): Promise<void> {
+  async approveSupplier(inquiryId: number, supplierId: number): Promise<void> {
     await adminApiClient.post(
       `${ADMIN_API_PREFIX}/inquiries/${inquiryId}/approve`,
-      { inquiry_supplier_id: inquirySupplierId }
+      { supplier_id: supplierId }
     );
   },
 

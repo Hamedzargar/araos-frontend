@@ -65,24 +65,14 @@ export function BasicInfoStep({
 
   return (
     <div className="space-y-6">
-      {/* Name + slug */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField
-          label="نام محصول *"
-          htmlFor="product-name"
-          error={formMethods.formState.errors.name?.message}
-        >
-          <Input id="product-name" placeholder="نام کامل محصول" {...register("name")} />
-        </FormField>
-        <FormField
-          label="اسلاگ (نامک)"
-          htmlFor="product-slug"
-          error={formMethods.formState.errors.slug?.message}
-          hint={<span className="text-xs text-zinc-500">خالی = خودکار</span>}
-        >
-          <Input id="product-slug" dir="ltr" placeholder="product-slug" {...register("slug")} />
-        </FormField>
-      </div>
+      {/* Name */}
+      <FormField
+        label="نام محصول *"
+        htmlFor="product-name"
+        error={formMethods.formState.errors.name?.message}
+      >
+        <Input id="product-name" placeholder="نام کامل محصول" {...register("name")} />
+      </FormField>
 
       {/* Variations (both types) */}
       <VariationEditor formMethods={formMethods} colors={colors} />

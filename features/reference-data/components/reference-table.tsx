@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
@@ -24,6 +24,8 @@ interface ReferenceTableProps {
   onSortingChange: (sorting: SortingState) => void;
   fields: ReferenceField[];
   editBasePath: string;
+  /** When set, renders a "view profile" action linking to `${viewBasePath}/${id}`. */
+  viewBasePath?: string;
   createOnly?: boolean;
   isNested?: boolean;
   onEdit?: (row: ReferenceRow) => void;
@@ -45,6 +47,7 @@ export function ReferenceTable({
   onSortingChange,
   fields,
   editBasePath,
+  viewBasePath,
   createOnly = false,
   isNested = false,
   onEdit,
@@ -118,6 +121,14 @@ export function ReferenceTable({
             const disabled = isActionDisabled?.(item) ?? false;
             return (
               <div className="flex items-center gap-1">
+                {viewBasePath && (
+                  <ActionIcon
+                    icon={Eye}
+                    label="مشاهده پروفایل"
+                    tone="gray"
+                    href={`${viewBasePath}/${item.id}`}
+                  />
+                )}
                 {onEdit ? (
                   <ActionIcon
                     icon={Pencil}
@@ -149,7 +160,7 @@ export function ReferenceTable({
           },
         }),
       ]),
-    [createOnly, onDelete, onEdit, fields, editBasePath, renderStatus, isActionDisabled]
+    [createOnly, onDelete, onEdit, fields, editBasePath, viewBasePath, renderStatus, isActionDisabled]
   );
 
   const table = useServerTable({

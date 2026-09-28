@@ -12,6 +12,7 @@ import {
   bundleTagService,
   productBadgeService,
   bundleBadgeService,
+  workAreaService,
 } from "../services/reference-data.service";
 import type { ReferenceQueryParams } from "../types";
 
@@ -39,6 +40,7 @@ export const PRODUCT_TAG_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("
 export const BUNDLE_TAG_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("bundle-tags");
 export const PRODUCT_BADGE_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("product-badges");
 export const BUNDLE_BADGE_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("bundle-badges");
+export const WORK_AREA_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("work-areas");
 
 export const brands = makeHooks("brands", brandService);
 export const suppliers = makeHooks("suppliers", supplierService);
@@ -60,6 +62,7 @@ export const productTags = makeHooks("product-tags", productTagService);
 export const bundleTags = makeHooks("bundle-tags", bundleTagService);
 export const productBadges = makeHooks("product-badges", productBadgeService);
 export const bundleBadges = makeHooks("bundle-badges", bundleBadgeService);
+export const workAreas = makeHooks("work-areas", workAreaService);
 
 export const useProductTags = productTags.useList;
 export const useBundleTags = bundleTags.useList;
@@ -69,3 +72,5 @@ export const useProductBadges = productBadges.useList;
 export const useBundleBadges = bundleBadges.useList;
 export const useProductBadgeMutations = productBadges.useMutations;
 export const useBundleBadgeMutations = bundleBadges.useMutations;
+export const useWorkAreas = workAreas.useList;
+export const useWorkAreaMutations = workAreas.useMutations;

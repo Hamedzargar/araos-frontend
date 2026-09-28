@@ -1,6 +1,7 @@
 // features/suppliers/services/supplier.service.ts
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
+import type { Product } from "@/features/products/types/product.types";
 import { SupplierFormValues } from "../schemas/supplier.schema";
 import { Supplier } from "../types/supplier.types";
 
@@ -60,13 +61,7 @@ export function supplierPayload(values: SupplierFormValues) {
     sheba_number: str(values.sheba_number),
     vat_status: values.vat_status,
 
-    work_areas: values.work_areas.map((area) => ({
-      id: area.id ?? null,
-      name: str(area.name),
-      description: str(area.description),
-      main_areas: area.main_areas,
-      sub_areas: area.sub_areas,
-    })),
+    work_area_ids: values.work_area_ids,
 
     connected_goods: values.connected_goods.map((g) => ({
       id: g.id,
@@ -107,6 +102,21 @@ export const supplierWizardService = {
       `${ADMIN_API_PREFIX}/suppliers/${id}`
     );
     return unwrapSupplier(data);
+  },
+
+  /** GET /admin/suppliers/{id}/goods — assigned products with this supplier's pivot. */
+  async getGoods(id: number): Promise<Product[]> {
+    const { data } = await adminApiClient.get<{ data: Product[] }>(
+      `${ADMIN_API_PREFIX}/suppliers/${id}/goods`
+    );
+    return data.data ?? [];
+  },
+
+  /** POST /admin/suppliers/{id}/goods — append products (syncWithoutDetaching, idempotent). */
+  async attachGoods(id: number, goodsIds: number[]): Promise<void> {
+    await adminApiClient.post(`${ADMIN_API_PREFIX}/suppliers/${id}/goods`, {
+      goods_ids: goodsIds,
+    });
   },
 
   /** Upload a document attachment and return its media id. */

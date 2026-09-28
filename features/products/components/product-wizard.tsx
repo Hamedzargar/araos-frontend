@@ -213,11 +213,13 @@ export function ProductWizard({
       </div>
 
       {/* Nav */}
-      <div className="mt-6 flex items-center justify-between">
-        <Button variant="ghost" onClick={prev} disabled={current === 0}>
-          <ChevronRight className="h-4 w-4" />
-          قبلی
-        </Button>
+      <div className={cn("mt-6 flex items-center", current === 0 ? "justify-end" : "justify-between")}>
+        {current > 0 && (
+          <Button variant="ghost" onClick={prev}>
+            <ChevronRight className="h-4 w-4" />
+            قبلی
+          </Button>
+        )}
 {current === steps.length - 1 ? (
           <Button variant="primary" disabled={isLoading} onClick={handleFinalPublish}>
             {isLoading ? "در حال ذخیره‌سازی..." : "ثبت نهایی محصول"}

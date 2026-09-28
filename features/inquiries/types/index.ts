@@ -63,11 +63,15 @@ export interface SupplierPricing {
 }
 
 export interface InquirySupplier {
+  /** Supplier id (backend now returns the supplier id here). */
   id: number;
   inquiry_id: number;
+  /** Canonical supplier id (redundant with `id`, kept for stability). */
   supplier_id: number;
   supplier?: { id: number; name: string } | null;
   status: InquirySupplierStatus;
+  is_primary?: boolean;
+  inquiries_enabled?: boolean;
   rating?: number | null;
   specialist?: { id: number; full_name: string } | null;
   pricing?: SupplierPricing | null;
@@ -88,10 +92,13 @@ export interface Inquiry {
   status: InquiryStatus;
   /** Backend-computed checklist (done/total + per-step status). */
   checklist?: InquiryChecklist;
-  expires_at?: string | null;
   currency?: string | null;
   notes?: string | null;
   submitted_at?: string | null;
+  /** Inquiry-scoped rejection (mirrored onto each supplier entry). */
+  rejection_reason_id?: number | null;
+  rejection_reason_title?: string | null;
+  rejection_notes?: string | null;
   inquiry_suppliers?: InquirySupplier[];
   created_at?: string;
   updated_at?: string;
@@ -138,6 +145,15 @@ export interface SavePricingPayload {
   price_ttl?: string | null;
   notes?: string | null;
   not_suppliable_reason?: string | null;
+}
+
+/** Response of PUT /inquiries/{inquiry}/suppliers/{supplier}/pricing. */
+export interface SavePricingResponse {
+  message?: string;
+  inquiry_supplier: InquirySupplier;
+  supplier_id: number;
+  quote: SupplierPricing;
+  inquiry: Inquiry;
 }
 
 export interface RejectAllPayload {

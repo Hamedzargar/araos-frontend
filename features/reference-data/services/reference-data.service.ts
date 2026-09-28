@@ -9,6 +9,7 @@ import {
   BundleTag,
   ProductBadge,
   BundleBadge,
+  WorkArea,
 } from "../types";
 import {
   BrandFormValues,
@@ -18,6 +19,7 @@ import {
   BundleTagFormValues,
   ProductBadgeFormValues,
   BundleBadgeFormValues,
+  WorkAreaFormValues,
 } from "../schemas/reference-data.schema";
 
 export const brandService = createResourceService<Brand, BrandFormValues>(
@@ -63,4 +65,10 @@ export const productBadgeService = createResourceService<ProductBadge, ProductBa
 /** Bundle Badges */
 export const bundleBadgeService = createResourceService<BundleBadge, BundleBadgeFormValues>(
   `${ADMIN_API_PREFIX}/bundle-badges`
+);
+
+/** Supplier Work Areas */
+export const workAreaService = createResourceService<WorkArea, WorkAreaFormValues>(
+  `${ADMIN_API_PREFIX}/suppliers/work-areas`,
+  { unwrapKey: "work_area" }
 );

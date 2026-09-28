@@ -5,6 +5,7 @@ import { X, Plus, AlertCircle } from "lucide-react";
 import { ProductFormValues } from "../schemas/product.schema";
 import type { ColorSelectOption } from "@/features/colors/types";
 import { Select } from "@/components/ui/select";
+import { ColorSwatch } from "@/components/ui/color-swatch";
 
 interface VariationEditorProps {
   formMethods: UseFormReturn<ProductFormValues>;
@@ -91,10 +92,7 @@ export function VariationEditor({ formMethods, colors }: VariationEditorProps) {
                       placeholder="انتخاب کنید..."
                       formatOptionLabel={(option) => (
                         <span className="flex items-center gap-2">
-                          <span
-                            className="h-3.5 w-3.5 shrink-0 rounded-full border border-gray-200"
-                            style={{ backgroundColor: option.hex }}
-                          />
+                          <ColorSwatch hex={option.hex} name={option.label} />
                           {option.label}
                         </span>
                       )}

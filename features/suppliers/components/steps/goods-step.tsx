@@ -5,18 +5,18 @@ import { Plus, Trash2, Search } from "lucide-react";
 import { UseFormReturn, useFieldArray } from "react-hook-form";
 import {
   SupplierFormValues,
-  WORK_AREA_OPTIONS,
   DETACH_REASON_OPTIONS,
 } from "../../schemas/supplier.schema";
 import { SupplierConnectedGoods } from "../../types/supplier.types";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { MultiSelect, Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/ui/form-field";
 import { useDebouncedValue } from "@/features/data-table";
 import { useProducts } from "@/features/products/hooks/use-products";
+import { useWorkAreas } from "@/features/reference-data/hooks/use-reference-data";
 import { cn } from "@/lib/utils";
 
 interface GoodsStepProps {
@@ -25,12 +25,14 @@ interface GoodsStepProps {
 
 export function GoodsStep({ formMethods }: GoodsStepProps) {
   const { control, setValue, watch, getValues } = formMethods;
-  const workAreas = useFieldArray<SupplierFormValues, "work_areas", "key">({ control, name: "work_areas" });
   const goods = useFieldArray<SupplierFormValues, "connected_goods", "key">({ control, name: "connected_goods" });
 
-  const [areaModalOpen, setAreaModalOpen] = useState(false);
-  const [areaName, setAreaName] = useState("");
-  const [areaDescription, setAreaDescription] = useState("");
+  const { data: workAreasData, isLoading: workAreasLoading } = useWorkAreas({ per_page: 1000 });
+  const workAreaOptions = (workAreasData?.data ?? []).map((area) => ({
+    value: area.id,
+    label: area.name,
+  }));
+  const selectedAreaIds = watch("work_area_ids") ?? [];
 
   const [goodsModalOpen, setGoodsModalOpen] = useState(false);
   const [selectedGoods, setSelectedGoods] = useState<number[]>([]);
@@ -47,26 +49,6 @@ export function GoodsStep({ formMethods }: GoodsStepProps) {
     goodsModalOpen
   );
   const searchedProducts = goodsData?.data ?? [];
-
-  const toggleTag = (
-    areaIndex: number,
-    group: "main_areas" | "sub_areas",
-    tag: string
-  ) => {
-    const current = watch(`work_areas.${areaIndex}.${group}`) ?? [];
-    const updated = current.includes(tag)
-      ? current.filter((t) => t !== tag)
-      : [...current, tag];
-    setValue(`work_areas.${areaIndex}.${group}`, updated, { shouldDirty: true });
-  };
-
-  const confirmAddArea = () => {
-    if (!areaName.trim()) return;
-    workAreas.append({ name: areaName.trim(), description: areaDescription.trim() || undefined, main_areas: [], sub_areas: [] });
-    setAreaModalOpen(false);
-    setAreaName("");
-    setAreaDescription("");
-  };
 
   const openConnectModal = () => {
     setSelectedGoods([]);
@@ -122,64 +104,26 @@ export function GoodsStep({ formMethods }: GoodsStepProps) {
     <div className="space-y-6">
       {/* Work areas */}
       <div className="space-y-4 rounded-lg border border-gray-200 p-4">
-        <div className="flex items-center justify-between">
+        <div>
           <h3 className="text-sm font-semibold text-gray-900">حوزه کاری و کالاهای متصل</h3>
-          <Button type="button" variant="primary" size="sm" onClick={() => setAreaModalOpen(true)}>
-            <Plus className="h-4 w-4" />
-            افزودن حوزه
-          </Button>
+          <p className="mt-0.5 text-xs text-gray-500">
+            حوزه‌های کاری را از فهرست انتخاب کنید
+          </p>
         </div>
 
-        {workAreas.fields.length === 0 ? (
-          <p className="py-4 text-center text-xs text-gray-400">هنوز حوزه‌ای اضافه نشده است.</p>
-        ) : (
-          <div className="space-y-4">
-            {workAreas.fields.map((field, areaIndex) => (
-              <div key={field.id} className="rounded-lg border border-gray-100 bg-gray-50/60 p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="text-sm font-medium text-gray-900">
-                    {watch(`work_areas.${areaIndex}.name`)}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => workAreas.remove(areaIndex)}
-                    className="text-gray-400 hover:text-red-500"
-                    aria-label="حذف حوزه"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-                {( ["main_areas", "sub_areas"] as const ).map((group) => (
-                  <div key={group} className="mb-2">
-                    <p className="mb-1 text-xs text-gray-500">
-                      {group === "main_areas" ? "حوزه کاری اصلی" : "حوزه کاری فرعی"}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {WORK_AREA_OPTIONS.map((tag) => {
-                        const selected = (watch(`work_areas.${areaIndex}.${group}`) ?? []).includes(tag);
-                        return (
-                          <button
-                            key={tag}
-                            type="button"
-                            onClick={() => toggleTag(areaIndex, group, tag)}
-                            className={cn(
-                              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                              selected
-                                ? "border-blue-700 bg-blue-700 text-white"
-                                : "border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
-                            )}
-                          >
-                            {tag}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
+        <MultiSelect
+          instanceId="supplier-work-areas"
+          placeholder="انتخاب حوزه کاری..."
+          noOptionsMessage={workAreasLoading ? "در حال بارگذاری..." : "حوزه کاری‌ای یافت نشد"}
+          options={workAreaOptions}
+          value={workAreaOptions.filter((o) => selectedAreaIds.includes(o.value))}
+          onChange={(opts) =>
+            setValue("work_area_ids", opts.map((o) => o.value), {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+        />
       </div>
 
       {/* Connected goods */}
@@ -226,28 +170,12 @@ export function GoodsStep({ formMethods }: GoodsStepProps) {
         <button
           type="button"
           onClick={openConnectModal}
-          className="w-full rounded-xl border-2 border-dashed border-gray-300 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+          className="mt-3 w-full rounded-xl border-2 border-dashed border-gray-300 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 flex justify-center gap-2 items-center"
         >
           <Plus className="h-4 w-4" />
           اتصال کالای جدید
         </button>
       </div>
-
-      {/* Modal 1: Add Area */}
-      <Modal open={areaModalOpen} onClose={() => setAreaModalOpen(false)} title="افزودن حوزه جدید">
-        <div className="space-y-4">
-          <FormField label="عنوان حوزه پیشنهادی *" htmlFor="area-name">
-            <Input id="area-name" placeholder="مثال: صنایع دستی" value={areaName} onChange={(e) => setAreaName(e.target.value)} />
-          </FormField>
-          <FormField label="توضیح کاربرد" htmlFor="area-desc">
-            <Textarea id="area-desc" rows={3} placeholder="این حوزه برای چه نوع کالاها یا درخواست‌هایی لازم است؟" value={areaDescription} onChange={(e) => setAreaDescription(e.target.value)} />
-          </FormField>
-          <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
-            <Button type="button" variant="ghost" onClick={() => setAreaModalOpen(false)}>انصراف</Button>
-            <Button type="button" onClick={confirmAddArea}>تایید</Button>
-          </div>
-        </div>
-      </Modal>
 
       {/* Modal 2: Connect Goods */}
       <Modal open={goodsModalOpen} onClose={() => setGoodsModalOpen(false)} title="اتصال کالا به تأمین‌کننده">

@@ -35,15 +35,9 @@ function WorkAreasList({ areas }: { areas: SupplierWorkArea[] }) {
   }
   return (
     <ul className="space-y-2">
-      {areas.map((area, i) => (
-        <li key={i} className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
+      {areas.map((area) => (
+        <li key={area.id} className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
           <p className="text-sm font-medium text-gray-900">{area.name}</p>
-          {area.main_areas.length > 0 && (
-            <p className="mt-0.5 text-xs text-gray-500">حوزه اصلی: {area.main_areas.join("، ")}</p>
-          )}
-          {area.sub_areas.length > 0 && (
-            <p className="text-xs text-gray-500">حوزه فرعی: {area.sub_areas.join("، ")}</p>
-          )}
         </li>
       ))}
     </ul>
