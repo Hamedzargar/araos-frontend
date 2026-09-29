@@ -1,23 +1,34 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Loader2, Pencil, Plus, Search } from "lucide-react";
+import { Loader2, Plus, Search } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { InfoRow } from "@/components/ui/info-row";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Progress } from "@/components/ui/progress";
+import { SectionCard } from "@/components/ui/section-card";
+import { Tabs } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/features/data-table";
 import { useBundleProductOptions } from "@/features/bundles/hooks/use-bundles";
+import type { Product } from "@/features/products/types/product.types";
 import { cn } from "@/lib/utils";
+import { DOCUMENT_KIND_LABELS } from "../schemas/supplier.schema";
+import type { Supplier } from "../types/supplier.types";
 import {
   useSupplierDetail,
   useSupplierGoods,
   useSupplierGoodsMutations,
 } from "../hooks/use-suppliers";
-import { SupplierStatusBadge } from "./supplier-status-badge";
+import {
+  SupplierOverviewCards,
+  SUPPLIER_PERFORMANCE,
+  performanceTone,
+  supplierDisplayName,
+} from "./supplier-overview-cards";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -26,20 +37,226 @@ function getErrorMessage(error: unknown) {
   );
 }
 
-function InfoRow({ label, value }: { label: string; value?: React.ReactNode }) {
+const SUPPLIER_TABS = [
+  { key: "identity", label: "اطلاعات هویتی و تماس" },
+  { key: "financial", label: "اطلاعات مالی و حسابداری" },
+  { key: "products", label: "محصولات متصل" },
+  { key: "evaluation", label: "شاخص‌های ارزیابی" },
+  { key: "documents", label: "اسناد و پیوست‌ها" },
+] as const;
+
+type SupplierTabKey = (typeof SUPPLIER_TABS)[number]["key"];
+
+const DOCUMENT_KINDS = ["official_newspaper", "vat_cert", "contract"] as const;
+
+function IdentityTab({ supplier }: { supplier: Supplier }) {
+  const isLegal = supplier.nature === "legal";
+  const workAreas = supplier.work_areas ?? [];
+
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-gray-100 py-2 text-sm last:border-0">
-      <span className="text-gray-500">{label}</span>
-      <span className="font-medium text-gray-900">{value || "—"}</span>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <SectionCard title="اطلاعات هویتی">
+        <InfoRow label="ماهیت تأمین‌کننده" value={isLegal ? "حقوقی" : "حقیقی"} />
+        {isLegal ? (
+          <>
+            <InfoRow label="نام شرکت" value={supplier.company_name} />
+            <InfoRow label="شماره ثبت" value={supplier.registration_number} />
+            <InfoRow label="شناسه ملی" value={supplier.national_id} />
+            <InfoRow label="کد اقتصادی" value={supplier.economic_code} />
+          </>
+        ) : (
+          <>
+            <InfoRow label="نام تأمین‌کننده" value={supplier.supplier_name} />
+            <InfoRow label="کد ملی" value={supplier.national_code} />
+          </>
+        )}
+      </SectionCard>
+
+      <SectionCard title="اطلاعات تماس و موقعیت">
+        <InfoRow label="آدرس دفتر مرکزی" value={supplier.head_office_address} />
+        <InfoRow label="آدرس انبار / کارگاه" value={supplier.warehouse_address} />
+        <InfoRow label="تلفن ثابت" value={supplier.landline} />
+        <InfoRow label="تلفن ثابت دوم" value={supplier.second_landline} />
+        <InfoRow label="تلفن همراه" value={supplier.mobile} />
+        <InfoRow label="نام مدیرعامل" value={supplier.manager_name} />
+        <InfoRow label="شماره تماس مدیرعامل" value={supplier.manager_mobile} />
+        <InfoRow label="نام رابط فروش" value={supplier.sales_contact_name} />
+        <InfoRow label="شماره تماس رابط" value={supplier.sales_contact_mobile} />
+        <InfoRow
+          label="کارشناس تأمین"
+          value={supplier.supplier_marketer_id ? `#${supplier.supplier_marketer_id}` : undefined}
+        />
+      </SectionCard>
+
+      <SectionCard title="حوزه‌های کاری">
+        {workAreas.length === 0 ? (
+          <p className="text-xs text-gray-400">حوزه کاری ثبت نشده است.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {workAreas.map((area) => (
+              <Badge key={area.id} tone="blue">
+                {area.name}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </SectionCard>
     </div>
   );
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function FinancialTab({ supplier }: { supplier: Supplier }) {
   return (
-    <div className="rounded-xl border border-gray-200 p-5">
-      <h3 className="mb-3 text-base font-semibold text-gray-900">{title}</h3>
-      <div>{children}</div>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <SectionCard title="اطلاعات مالی و حسابداری">
+        <InfoRow label="نام مدیر مالی" value={supplier.financial_manager_name} />
+        <InfoRow label="شماره تماس مدیر مالی" value={supplier.financial_manager_mobile} />
+        <InfoRow
+          label="وضعیت ارزش افزوده"
+          value={supplier.vat_status === "yes" ? "دارد" : "ندارد"}
+        />
+      </SectionCard>
+
+      <SectionCard title="اطلاعات حساب بانکی">
+        <InfoRow label="نام صاحب حساب" value={supplier.account_holder} />
+        <InfoRow label="شماره حساب" value={supplier.account_number} />
+        <InfoRow label="شماره کارت" value={supplier.card_number} />
+        <InfoRow label="شماره شبا" value={supplier.sheba_number} />
+      </SectionCard>
+    </div>
+  );
+}
+
+function EvaluationTab() {
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <SectionCard title="شاخص‌های ارزیابی">
+        <div className="space-y-4">
+          {SUPPLIER_PERFORMANCE.map((metric) => (
+            <div key={metric.label} className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-gray-600">{metric.label}</span>
+                <span className="font-semibold text-gray-900">
+                  {metric.value.toLocaleString("fa-IR")}٪
+                </span>
+              </div>
+              <Progress value={metric.value} tone={performanceTone(metric.value)} />
+            </div>
+          ))}
+        </div>
+      </SectionCard>
+
+      <SectionCard title="جزئیات ارزیابی">
+        <InfoRow label="آخرین بازنگری" value="۱۴۰۵/۰۲/۱۲" />
+        <InfoRow label="سفارش‌های تکمیل‌شده" value="۱۲۰" />
+        <InfoRow label="نرخ مرجوعی" value="۲٪" />
+        <InfoRow label="میانگین زمان پاسخگویی" value="۳ روز" />
+      </SectionCard>
+    </div>
+  );
+}
+
+function DocumentsTab({ supplier }: { supplier: Supplier }) {
+  const documents = supplier.documents ?? [];
+
+  return (
+    <SectionCard title="اسناد و پیوست‌ها">
+      {DOCUMENT_KINDS.map((kind) => {
+        const doc = documents.find((d) => d.kind === kind);
+        return (
+          <div
+            key={kind}
+            className="flex items-center justify-between gap-4 border-b border-gray-100 py-3 text-sm last:border-0"
+          >
+            <span className="text-gray-500">{DOCUMENT_KIND_LABELS[kind]}</span>
+            {doc?.url ? (
+              <a
+                href={doc.url}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-main-600 hover:underline"
+              >
+                {doc.file_name || "مشاهده فایل"}
+              </a>
+            ) : (
+              <span className="text-gray-400">ثبت نشده است</span>
+            )}
+          </div>
+        );
+      })}
+    </SectionCard>
+  );
+}
+
+interface ProductsTabProps {
+  goods: Product[];
+  isLoading: boolean;
+  supplierId: number;
+  onAdd: () => void;
+  onToggle: (target: { productId: number; name: string; enabled: boolean }) => void;
+}
+
+function ProductsTab({ goods, isLoading, supplierId, onAdd, onToggle }: ProductsTabProps) {
+  return (
+    <div className="rounded-xl border border-gray-200">
+      <div className="flex items-center justify-between px-4 py-3">
+        <h3 className="text-sm font-semibold text-gray-900">محصولات متصل</h3>
+        <Button type="button" variant="primary" size="sm" onClick={onAdd}>
+          <Plus className="h-4 w-4" />
+          افزودن کالا
+        </Button>
+      </div>
+
+      <div className="border-t border-gray-100">
+        {isLoading ? (
+          <p className="px-4 py-6 text-center text-xs text-gray-400">در حال بارگذاری...</p>
+        ) : goods.length === 0 ? (
+          <p className="px-4 py-6 text-center text-xs text-gray-400">
+            کالایی به این تأمین‌کننده متصل نشده است.
+          </p>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {goods.map((product) => {
+              const pivot =
+                product.suppliers?.find((s) => s.id === supplierId) ??
+                product.suppliers?.[0];
+              const enabled = pivot?.inquiries_enabled ?? false;
+              return (
+                <div key={product.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-gray-900">
+                      {product.display_name ?? product.name}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {product.sku ? <>کد کالا: {product.sku} </> : null}
+                      {product.category?.name ? <>● {product.category.name}</> : null}
+                    </p>
+                  </div>
+                  <Badge tone={enabled ? "green" : "gray"}>
+                    {enabled ? "استعلام فعال" : "استعلام غیرفعال"}
+                  </Badge>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className={cn(
+                      "border",
+                      enabled
+                        ? "border-red-200 text-red-600"
+                        : "border-green-200 text-green-700"
+                    )}
+                    onClick={() =>
+                      onToggle({ productId: product.id, name: product.name, enabled })
+                    }
+                  >
+                    {enabled ? "غیرفعال‌سازی استعلام" : "فعال‌سازی استعلام"}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -49,6 +266,7 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
   const { data: goods, isLoading: goodsLoading } = useSupplierGoods(supplierId);
   const { attachGoods, setInquiryPreference } = useSupplierGoodsMutations();
 
+  const [tab, setTab] = useState<SupplierTabKey>("identity");
   const [addOpen, setAddOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
@@ -123,155 +341,35 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
 
   if (!supplier) return null;
 
-  const isLegal = supplier.nature === "legal";
-  const workAreas = supplier.work_areas ?? [];
   const goodsList = goods ?? [];
 
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title={supplier.company_name || supplier.supplier_name || supplier.name || "پروفایل تأمین‌کننده"}
-        description="مشاهده اطلاعات کامل تأمین‌کننده، کالاهای متصل و وضعیت استعلام"
-      >
-        <SupplierStatusBadge status={supplier.status} />
-        <Link
-          href={`/dashboard/suppliers/${supplierId}/edit`}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
-        >
-          <Pencil className="h-4 w-4" />
-          ویرایش
-        </Link>
-      </PageHeader>
+        title={supplierDisplayName(supplier)}
+        description="مشاهده اطلاعات کامل تأمین‌کننده، کالاهای متصل و شاخص‌های عملکرد"
+      />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card title="اطلاعات هویتی">
-          <InfoRow label="ماهیت تأمین‌کننده" value={isLegal ? "حقوقی" : "حقیقی"} />
-          {isLegal ? (
-            <>
-              <InfoRow label="نام شرکت" value={supplier.company_name} />
-              <InfoRow label="شماره ثبت" value={supplier.registration_number} />
-              <InfoRow label="شناسه ملی" value={supplier.national_id} />
-              <InfoRow label="کد اقتصادی" value={supplier.economic_code} />
-            </>
-          ) : (
-            <>
-              <InfoRow label="نام تأمین‌کننده" value={supplier.supplier_name} />
-              <InfoRow label="کد ملی" value={supplier.national_code} />
-            </>
-          )}
-        </Card>
+      <SupplierOverviewCards
+        supplier={supplier}
+        connectedProductsCount={goodsLoading ? null : goodsList.length}
+      />
 
-        <Card title="اطلاعات تماس و موقعیت">
-          <InfoRow label="آدرس دفتر مرکزی" value={supplier.head_office_address} />
-          <InfoRow label="آدرس انبار / کارگاه" value={supplier.warehouse_address} />
-          <InfoRow label="تلفن ثابت" value={supplier.landline} />
-          <InfoRow label="تلفن ثابت دوم" value={supplier.second_landline} />
-          <InfoRow label="تلفن همراه" value={supplier.mobile} />
-          <InfoRow label="نام مدیرعامل" value={supplier.manager_name} />
-          <InfoRow label="شماره تماس مدیرعامل" value={supplier.manager_mobile} />
-          <InfoRow label="نام رابط فروش" value={supplier.sales_contact_name} />
-          <InfoRow label="شماره تماس رابط" value={supplier.sales_contact_mobile} />
-          <InfoRow
-            label="کارشناس تأمین"
-            value={supplier.supplier_marketer_id ? `#${supplier.supplier_marketer_id}` : undefined}
-          />
-        </Card>
+      <Tabs items={SUPPLIER_TABS} value={tab} onChange={setTab} />
 
-        <Card title="اطلاعات مالی و حسابداری">
-          <InfoRow label="نام مدیر مالی" value={supplier.financial_manager_name} />
-          <InfoRow label="شماره تماس مدیر مالی" value={supplier.financial_manager_mobile} />
-          <InfoRow label="نام صاحب حساب" value={supplier.account_holder} />
-          <InfoRow label="شماره حساب" value={supplier.account_number} />
-          <InfoRow label="شماره کارت" value={supplier.card_number} />
-          <InfoRow label="شماره شبا" value={supplier.sheba_number} />
-          <InfoRow
-            label="وضعیت ارزش افزوده"
-            value={supplier.vat_status === "yes" ? "دارد" : "ندارد"}
-          />
-        </Card>
-
-        <Card title="حوزه‌های کاری">
-          {workAreas.length === 0 ? (
-            <p className="text-xs text-gray-400">حوزه کاری ثبت نشده است.</p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {workAreas.map((area) => (
-                <Badge key={area.id} tone="blue">
-                  {area.name}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
-
-      <div className="rounded-xl border border-gray-200">
-        <div className="flex items-center justify-between px-4 py-3">
-          <h3 className="text-sm font-semibold text-gray-900">کالاهای متصل</h3>
-          <Button type="button" variant="primary" size="sm" onClick={openAdd}>
-            <Plus className="h-4 w-4" />
-            افزودن کالا
-          </Button>
-        </div>
-
-        <div className="border-t border-gray-100">
-          {goodsLoading ? (
-            <p className="px-4 py-6 text-center text-xs text-gray-400">در حال بارگذاری...</p>
-          ) : goodsList.length === 0 ? (
-            <p className="px-4 py-6 text-center text-xs text-gray-400">
-              کالایی به این تأمین‌کننده متصل نشده است.
-            </p>
-          ) : (
-            <div className="divide-y divide-gray-100">
-              {goodsList.map((product) => {
-                const pivot =
-                  product.suppliers?.find((s) => s.id === supplierId) ??
-                  product.suppliers?.[0];
-                const enabled = pivot?.inquiries_enabled ?? false;
-                return (
-                  <div
-                    key={product.id}
-                    className="flex flex-wrap items-center gap-3 px-4 py-3"
-                  >
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-gray-900">
-                        {product.display_name ?? product.name}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {product.sku ? <>کد کالا: {product.sku} </> : null}
-                        {product.category?.name ? <>● {product.category.name}</> : null}
-                      </p>
-                    </div>
-                    <Badge tone={enabled ? "green" : "gray"}>
-                      {enabled ? "استعلام فعال" : "استعلام غیرفعال"}
-                    </Badge>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className={cn(
-                        "border",
-                        enabled
-                          ? "border-red-200 text-red-600"
-                          : "border-green-200 text-green-700"
-                      )}
-                      onClick={() =>
-                        setToggleTarget({
-                          productId: product.id,
-                          name: product.name,
-                          enabled,
-                        })
-                      }
-                    >
-                      {enabled ? "غیرفعال‌سازی استعلام" : "فعال‌سازی استعلام"}
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+      {tab === "identity" && <IdentityTab supplier={supplier} />}
+      {tab === "financial" && <FinancialTab supplier={supplier} />}
+      {tab === "products" && (
+        <ProductsTab
+          goods={goodsList}
+          isLoading={goodsLoading}
+          supplierId={supplierId}
+          onAdd={openAdd}
+          onToggle={setToggleTarget}
+        />
+      )}
+      {tab === "evaluation" && <EvaluationTab />}
+      {tab === "documents" && <DocumentsTab supplier={supplier} />}
 
       {/* Add goods modal */}
       <Modal

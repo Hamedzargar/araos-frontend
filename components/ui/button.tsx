@@ -1,9 +1,38 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+type ButtonVariant = "default" | "primary" | "ghost";
+type ButtonSize = "default" | "sm" | "lg";
+
+const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
+  default: "bg-zinc-900 text-white hover:bg-zinc-800",
+  primary: "bg-main-600 text-white shadow-sm hover:bg-main-700 focus:ring-main-600",
+  ghost: "text-zinc-700 hover:bg-zinc-100",
+};
+
+const BUTTON_SIZES: Record<ButtonSize, string> = {
+  default: "px-4 py-2.5 text-sm",
+  sm: "px-3 py-1.5 text-xs",
+  lg: "px-6 py-3 text-base",
+};
+
+/** Shared button classes so `Button` and `LinkButton` never drift apart. */
+export function buttonClasses(
+  variant: ButtonVariant = "default",
+  size: ButtonSize = "default",
+  className?: string
+) {
+  return cn(
+    "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+    BUTTON_VARIANTS[variant],
+    BUTTON_SIZES[size],
+    className
+  );
+}
+
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "default" | "primary" | "ghost";
-  size?: "default" | "sm" | "lg";
+  variant?: ButtonVariant;
+  size?: ButtonSize;
 };
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -11,22 +40,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     <button
       ref={ref}
       type={type}
-      className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-        variant === "default" &&
-          "bg-zinc-900 text-white hover:bg-zinc-800",
-        variant === "primary" &&
-          "bg-main-600 text-white shadow-sm hover:bg-main-700 focus:ring-main-600",
-        variant === "ghost" && "text-zinc-700 hover:bg-zinc-100",
-        size === "default" && "px-4 py-2.5 text-sm",
-        size === "sm" && "px-3 py-1.5 text-xs",
-        size === "lg" && "px-6 py-3 text-base",
-        className
-      )}
+      className={buttonClasses(variant, size, className)}
       {...props}
     />
   )
 );
 Button.displayName = "Button";
 
-export { Button };
+export { Button, type ButtonVariant, type ButtonSize };

@@ -19,80 +19,95 @@ import {
 
 export const navigationData: MenuGroup[] = [
   {
-    groupLabel: 'کلی',
+    // groupLabel: 'کلی',
     items: [
       {
         title: 'داشبورد',
         href: '/dashboard',
         icon: DashboardIcon,
       },
-      {
-        title: 'محصولات',
-        icon: ProductsIcon,
-        subItems: [
-          { title: 'فهرست محصولات', href: '/dashboard/products' },
-          { title: 'تنظیمات محصول', href: '/dashboard/products/settings' },
-        ],
-      },
-      {
-        title: 'باندل‌ها',
-        icon: Boxes,
-        subItems: [
-          { title: 'فهرست باندل‌ها', href: '/dashboard/bundles' },
-          { title: 'تنظیمات باندل', href: '/dashboard/bundles/settings' },
-        ],
-      },
-      {
-        title: 'عملیات',
-        href: '/dashboard/operations',
-        icon: Wrench,
-      },
-      {
-        title: 'هزینه‌های اضافه',
-        href: '/dashboard/extra-fees',
-        icon: Receipt,
-      },
-      {
-        title: 'استعلام‌ها',
-        href: '/dashboard/inquiries',
-        icon: MessageSquare,
-      },
-      {
-        title: 'نظرات',
-        href: '/dashboard/reviews',
-        icon: ReviewsIcon,
-      },
     ],
   },
   {
-    groupLabel: 'مدیریت',
+    groupLabel: 'واحد محصول',
     items: [
       {
-        title: 'تأمین‌کنندگان',
-        icon: UsersIcon,
+        title: 'کالای BOM',
+        icon: ProductsIcon,
         subItems: [
-          { title: 'فهرست تأمین‌کنندگان', href: '/dashboard/suppliers' },
-          { title: 'تنظیمات تأمین‌کنندگان', href: '/dashboard/suppliers/settings' },
+          { title: 'لیست BOM', href: '/dashboard/products' },
+          { title: 'تنظیمات BOM', href: '/dashboard/products/settings' },
         ],
       },
       {
-        title: 'درخواست‌های تأیید',
-        href: '/dashboard/approval-requests',
-        icon: ClipboardCheck,
-      },
-      {
-        title: 'سفارش ها',
-        href: '/dashboard/reports',
-        icon: ReportsIcon,
+        title: 'محصول آراهنر',
+        icon: Boxes,
+        subItems: [
+          { title: 'کاتالوگ محصولات', href: '/dashboard/bundles' },
+          { title: 'تنظیمات محصول', href: '/dashboard/bundles/settings' },
+        ],
       },
     ],
   },
   {
-    groupLabel: 'منابع انسانی',
+    groupLabel: 'واحد عملیات',
+    items: [
+      {
+        title: 'تامین',
+        icon: ProductsIcon,
+        subItems: [
+          { title: 'تامین کنندگان', href: '/dashboard/suppliers' },
+          { title: 'استعلام قیمت', href: '/dashboard/inquiries' },
+          { title: 'قیمت‌گذاری', href: '/dashboard/inquiries' },
+          { title: 'خرید کالا', href: '/dashboard/inquiries' },
+          { title: 'تنظیمات تامین', href: '/dashboard/suppliers/settings' },
+          { title: 'درخواست‌های تایید', href: '/dashboard/approval-requests' },
+        ],
+      },
+      {
+        title: 'انبار',
+        icon: ProductsIcon,
+        subItems: [
+          { title: 'انبارها', href: '/dashboard/warehouses' },
+          { title: 'عملیات انبار', href: '/dashboard/warehouses/operations' },
+          { title: 'محصولات مرجوع شده', href: '/dashboard/warehouses/rejects' },
+        ],
+      },
+      {
+        title: 'طراحی',
+        icon: ProductsIcon,
+        subItems: [
+          { title: 'عملیات دیزاین', href: '/dashboard/design' },
+        ],
+      },
+      {
+        title: 'تولید',
+        icon: ProductsIcon,
+        subItems: [
+          { title: 'ظرفیت شیفت‌ها', href: '/dashboard/products' },
+          { title: 'مانیتورینگ کارگاه', href: '/dashboard/products/settings' },
+          { title: 'اسمبل و تحویل', href: '/dashboard/products/settings' },
+        ],
+      },
+    ],
+  },
+  {
+    groupLabel: 'واحد منابع انسانی',
+    
     items: [
       {
         title: 'کاربران و نقش‌ها',
         href: '/dashboard/admins',
+        icon: UsersIcon,
+      },
+      {
+        title: 'دپارتمان‌ها',
+        href: '/dashboard/admins/departments',
+        icon: UsersIcon,
+      },
+      {
+        title: 'تاریخچه دسترسی',
+        href: '/dashboard/admins/history',
         icon: UsersIcon,
       },
     ],
@@ -101,19 +116,9 @@ export const navigationData: MenuGroup[] = [
     groupLabel: 'تنظیمات',
     items: [
       {
-        title: 'امنیت',
-        href: '/dashboard/security',
-        icon: SecurityIcon,
-      },
-      {
         title: 'گزارش رویدادها',
         href: '/dashboard/audit-logs',
         icon: ScrollText,
-      },
-      {
-        title: 'تنظیمات کلی',
-        href: '/dashboard/settings',
-        icon: SettingsIcon,
       },
     ],
   },
