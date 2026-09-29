@@ -5,11 +5,12 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
-import { cn } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
+import { PriceInput } from "@/components/ui/price-input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/ui/form-field";
 import { useInquiryMutations } from "../hooks/use-inquiries";
@@ -110,7 +111,7 @@ export function PricingCard({
     inquirySupplier.rating != null ? `امتیاز: ${inquirySupplier.rating}` : null;
   const offeredPrice =
     pricing?.offered_price != null
-      ? `${Number(pricing.offered_price).toLocaleString()} ریال`
+      ? `${formatPrice(pricing.offered_price)} ریال`
       : "—";
   const priceTtl = pricing?.price_ttl ?? "—";
   const leadTimeRanges = pricing?.lead_time_ranges ?? [];
@@ -139,7 +140,7 @@ export function PricingCard({
         {rating && <span className="text-xs text-gray-600">{rating}</span>}
 
         <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-700">قیمت ادهایی: {offeredPrice}</span>
+          <span className="text-xs text-gray-700">قیمت ادعایی: {offeredPrice}</span>
           <span className="text-xs text-gray-500">
             اعتبار قیمت (Price TTL): {priceTtl}
           </span>
@@ -173,8 +174,8 @@ export function PricingCard({
           )}
 
           <fieldset disabled={disabled} className="space-y-4">
-            <div className="flex flex-col items-start gap-1">
-              <p className="text-xs text-gray-600">آیا محصول قابل تامین است؟</p>
+            <div className="flex flex-col items-start gap-1 mb-8">
+              <p className="text-xs text-gray-600 mb-3">آیا محصول قابل تامین است؟</p>
               <div className="flex justify-end gap-3">
                 <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-gray-700">
                   <input
@@ -205,11 +206,11 @@ export function PricingCard({
                     label="قیمت خرید ادعایی"
                     error={formState.errors.offered_price?.message}
                   >
-                    <Input
+                    <PriceInput
                       placeholder="مثال: ۳,۰۰۰,۰۰۰ ریال"
                       value={watch("offered_price")}
-                      onChange={(e) =>
-                        setValue("offered_price", e.target.value, { shouldDirty: true })
+                      onValueChange={(value) =>
+                        setValue("offered_price", value, { shouldDirty: true })
                       }
                     />
                   </FormField>
@@ -257,7 +258,7 @@ export function PricingCard({
                     {ranges.fields.map((field, index) => (
                       <div
                         key={field.key}
-                        className="flex items-end justify-between gap-3"
+                        className="flex items-end justify-between gap-3 bg-gray-100 px-3 py-3 rounded-lg"
                       >
                         <FormField
                           className="w-full"
@@ -322,7 +323,7 @@ export function PricingCard({
                         <button
                           type="button"
                           onClick={() => ranges.remove(index)}
-                          className="text-red-400 hover:text-red-600"
+                          className="text-red-400 hover:text-red-600 px-3 py-3 border border-gray-300 rounded-md cursor-pointer"
                           aria-label="حذف بازه"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -343,7 +344,6 @@ export function PricingCard({
                   error={formState.errors.price_ttl?.message}
                 >
                   <DateField
-                    className="w-full"
                     placeholder="انتخاب تاریخ..."
                     value={watch("price_ttl")}
                     onChange={(value) =>

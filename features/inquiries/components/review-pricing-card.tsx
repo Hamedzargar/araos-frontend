@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { formatPrice } from "@/lib/utils";
 import { InquirySupplier } from "../types";
 
 interface ReviewPricingCardProps {
@@ -31,7 +32,7 @@ export function ReviewPricingCard({
     inquirySupplier.rating != null ? `امتیاز: ${inquirySupplier.rating}` : null;
   const offeredPrice =
     pricing?.offered_price != null
-      ? `${Number(pricing.offered_price).toLocaleString()} ریال`
+      ? `${formatPrice(pricing.offered_price)} ریال`
       : "—";
   const priceTtl = pricing?.price_ttl ?? "—";
   const leadTimeRanges = pricing?.lead_time_ranges ?? [];

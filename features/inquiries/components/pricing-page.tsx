@@ -107,7 +107,7 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
           هنوز تامین‌کننده‌ای برای این کالا تخصیص نشده است.
         </p>
       ) : tab === "edit" ? (
-        <div className="space-y-4">
+        <div className="space-y-4 bg-gray-100 px-4 py-4 rounded-xl">
           {suppliers.map((s) => (
             <PricingCard
               key={s.id}

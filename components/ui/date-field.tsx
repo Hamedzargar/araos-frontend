@@ -57,6 +57,9 @@ export function DateField({
         disabled && "cursor-not-allowed bg-zinc-50 text-zinc-400",
         className
       )}
+      containerStyle={{
+        width: "100%"
+      }}
     />
   );
 }

@@ -15,3 +15,19 @@ export function toEnglishDigits(value: string) {
     return String(index !== -1 ? index : ARABIC_DIGITS.indexOf(digit))
   })
 }
+
+/**
+ * Strips every non-digit character (separators, currency, decimals) so the
+ * raw value can be sent to the backend untouched. Display only — the
+ * separator is never persisted (e.g. "175,000.00" → "175000").
+ */
+export function parsePrice(value: string) {
+  return toEnglishDigits(value).split(".")[0].replace(/\D/g, "")
+}
+
+/** Groups a raw price with thousands separators for display (e.g. 175000 → "175,000"). */
+export function formatPrice(value: string | number | null | undefined) {
+  if (value == null) return ""
+  const digits = parsePrice(String(value))
+  return digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""
+}
