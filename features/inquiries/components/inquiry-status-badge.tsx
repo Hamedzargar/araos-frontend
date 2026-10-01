@@ -2,9 +2,10 @@ import { Badge } from "@/components/ui/badge";
 import { InquiryStatus, INQUIRY_STATUS_LABELS } from "../types";
 
 const INQUIRY_STATUS_TONES: Record<InquiryStatus, "amber" | "green" | "red" | "gray" | "blue"> = {
-  supplier_assignment: "amber",
+  supplier_assignment: "gray",
   pricing: "blue",
-  review: "amber",
+  pending: "amber",
+  review: "blue",
   approved: "green",
   rejected: "red",
   cancelled: "gray",

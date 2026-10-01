@@ -9,12 +9,17 @@ export type { RejectionReason };
  * Inquiry-level state machine. Each value maps to the active checklist step:
  *   supplier_assignment → step 1 (تعیین تامین‌کننده)
  *   pricing             → step 2 (قیمت‌گذاری کالا)
+ *   pending             → a completed step was reopened; re-confirmation required
  *   review              → step 3 (تایید قیمت کالا)
  *   approved / rejected → terminal states
+ *
+ * `pending` is an active (non-terminal) attention state, distinct from the
+ * step-level `pending` checklist status (which means "not reached yet").
  */
 export type InquiryStatus =
   | "supplier_assignment"
   | "pricing"
+  | "pending"
   | "review"
   | "approved"
   | "rejected"
@@ -164,14 +169,39 @@ export interface RejectAllPayload {
 export type InquiryListResponse = PaginatedResponse<Inquiry>;
 
 export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
-  supplier_assignment: "تعیین تامین‌کننده",
+  supplier_assignment: "تخصیص تأمین‌کننده",
   pricing: "قیمت‌گذاری",
-  review: "تایید قیمت",
-  approved: "تایید شده",
-  rejected: "رد شده",
-  cancelled: "لغو شده",
+  pending: "نیازمند اقدام",
+  review: "بازبینی",
+  approved: "تأییدشده",
+  rejected: "ردشده",
+  cancelled: "لغوشده",
   expired: "منقضی",
 };
+
+/** Terminal states — no further action is possible. */
+export const TERMINAL_INQUIRY_STATUSES: InquiryStatus[] = [
+  "approved",
+  "rejected",
+  "cancelled",
+  "expired",
+];
+
+/** Active (in-progress) states, including the `pending` attention state. */
+export function isActiveInquiryStatus(status: InquiryStatus): boolean {
+  return !TERMINAL_INQUIRY_STATUSES.includes(status);
+}
+
+/** Statuses in which the selected supplier may be approved (step 3). */
+export const APPROVABLE_INQUIRY_STATUSES: InquiryStatus[] = [
+  "pricing",
+  "review",
+  "pending",
+  "approved",
+];
+
+/** Statuses in which every supplier may be rejected (step 3). */
+export const REJECTABLE_INQUIRY_STATUSES: InquiryStatus[] = ["review", "pending"];
 
 export const INQUIRY_SUPPLIER_STATUS_LABELS: Record<InquirySupplierStatus, string> = {
   assigned: "تخصیص شده",
@@ -228,3 +258,50 @@ export const EMPTY_CHECKLIST: InquiryChecklist = {
     status: "pending",
   })),
 };
+
+/**
+ * A supplier is "declined" when it cannot supply the item. The backend merges
+ * `inquiries_enabled` and `can_supply` into one concept, so either flag being
+ * false means declined (declined suppliers still report `pricing_submitted`).
+ */
+export function isSupplierDeclined(supplier: InquirySupplier): boolean {
+  return (
+    supplier.inquiries_enabled === false || supplier.pricing?.can_supply === false
+  );
+}
+
+/** A supplier is resolved once it has answered: a quote or an explicit decline. */
+export function isSupplierResolved(supplier: InquirySupplier): boolean {
+  return supplier.status === "pricing_submitted" || isSupplierDeclined(supplier);
+}
+
+/** A supplier can actually supply: enabled and answered `can_supply: true`. */
+export function canSupplierSupply(supplier: InquirySupplier): boolean {
+  return (
+    supplier.inquiries_enabled !== false && supplier.pricing?.can_supply === true
+  );
+}
+
+/**
+ * A supplier may be approved only when it is linked, enabled, can supply and
+ * carries a valid price — otherwise the approve endpoint 500s.
+ */
+export function isSupplierApprovable(supplier: InquirySupplier): boolean {
+  return (
+    canSupplierSupply(supplier) &&
+    supplier.pricing?.offered_price != null &&
+    String(supplier.pricing.offered_price).trim() !== ""
+  );
+}
+
+/**
+ * Step 2 (pricing) is complete only when every assigned supplier is resolved
+ * AND at least one of them can supply. A single quote is not enough.
+ */
+export function isPricingStepComplete(suppliers: InquirySupplier[]): boolean {
+  return (
+    suppliers.length > 0 &&
+    suppliers.every(isSupplierResolved) &&
+    suppliers.some(canSupplierSupply)
+  );
+}

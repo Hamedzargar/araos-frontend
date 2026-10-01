@@ -89,17 +89,13 @@ export const inquiryService = {
     return data;
   },
 
-  /** POST /admin/inquiries/{inquiry}/finalize-pricing — all pricing gathered → review (step 2 → 3). */
-  async finalizePricing(inquiryId: number): Promise<void> {
-    await adminApiClient.post(`${ADMIN_API_PREFIX}/inquiries/${inquiryId}/finalize-pricing`);
-  },
-
   /** POST /admin/inquiries/{inquiry}/approve — approve the selected supplier (step 3). */
-  async approveSupplier(inquiryId: number, supplierId: number): Promise<void> {
-    await adminApiClient.post(
+  async approveSupplier(inquiryId: number, supplierId: number): Promise<Inquiry> {
+    const { data } = await adminApiClient.post<unknown>(
       `${ADMIN_API_PREFIX}/inquiries/${inquiryId}/approve`,
       { supplier_id: supplierId }
     );
+    return unwrapEntity(data);
   },
 
   /** POST /admin/inquiries/{inquiry}/reject-all — reject every supplier (step 3). */

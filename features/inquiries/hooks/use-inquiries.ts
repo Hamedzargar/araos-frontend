@@ -5,6 +5,7 @@ import type { DataTableQueryParams } from "@/features/data-table/types";
 import { inquiryService } from "../services/inquiry.service";
 import type {
   AssignSuppliersPayload,
+  Inquiry,
   InquiryQueryParams,
   ManualInquiryPayload,
   RejectAllPayload,
@@ -12,6 +13,33 @@ import type {
 } from "../types";
 
 export const INQUIRY_QUERY_KEYS = ["inquiries"] as const;
+
+/**
+ * Merge an inquiry payload over the cached detail, preserving nested relations
+ * the response may omit or null (notably `product.unit_of_measure`). Without
+ * this the next pricing save sends a null unit_of_measure_id and the backend
+ * rejects it.
+ */
+function mergeInquiry(prev: Inquiry | undefined, incoming: Inquiry): Inquiry {
+  if (!prev) return incoming;
+  return {
+    ...prev,
+    ...incoming,
+    product: incoming.product
+      ? {
+          ...(prev.product ?? {}),
+          ...incoming.product,
+          unit_of_measure:
+            incoming.product.unit_of_measure ?? prev.product?.unit_of_measure ?? null,
+          unit_of_measure_id:
+            incoming.product.unit_of_measure_id ??
+            prev.product?.unit_of_measure_id ??
+            null,
+        }
+      : (prev.product ?? null),
+    inquiry_suppliers: incoming.inquiry_suppliers ?? prev.inquiry_suppliers,
+  };
+}
 
 export function useInquiries(params?: InquiryQueryParams) {
   return useQuery({
@@ -78,25 +106,32 @@ export function useInquiryMutations() {
       payload: SavePricingPayload;
     }) => inquiryService.savePricing(inquiryId, supplierId, payload),
     onSuccess: (data) => {
-      // The response carries the full inquiry — replace the detail cache
-      // directly instead of triggering a second GET.
-      queryClient.setQueryData(
+      queryClient.setQueryData<Inquiry>(
         [...INQUIRY_QUERY_KEYS, "detail", data.inquiry.id],
-        data.inquiry
+        (prev) => mergeInquiry(prev, data.inquiry)
       );
       queryClient.invalidateQueries({ queryKey: [...INQUIRY_QUERY_KEYS, "list"] });
     },
   });
 
-  const finalizePricing = useMutation({
-    mutationFn: (inquiryId: number) => inquiryService.finalizePricing(inquiryId),
-    onSuccess: invalidateAll,
-  });
-
   const approveSupplier = useMutation({
     mutationFn: ({ id, supplierId }: { id: number; supplierId: number }) =>
       inquiryService.approveSupplier(id, supplierId),
-    onSuccess: invalidateAll,
+    onSuccess: (data) => {
+      // The approve response carries the updated inquiry, including the new
+      // primary-supplier flag — merge it so the indicator updates immediately.
+      if (data?.id) {
+        queryClient.setQueryData<Inquiry>(
+          [...INQUIRY_QUERY_KEYS, "detail", data.id],
+          (prev) => mergeInquiry(prev, data)
+        );
+      } else {
+        queryClient.invalidateQueries({
+          queryKey: [...INQUIRY_QUERY_KEYS, "detail"],
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: [...INQUIRY_QUERY_KEYS, "list"] });
+    },
   });
 
   const rejectAll = useMutation({
@@ -110,7 +145,6 @@ export function useInquiryMutations() {
     cancelInquiry: cancel,
     assignSuppliers,
     savePricing,
-    finalizePricing,
     approveSupplier,
     rejectAllSuppliers: rejectAll,
   };

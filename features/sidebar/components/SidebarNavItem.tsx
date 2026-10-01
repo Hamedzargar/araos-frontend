@@ -63,7 +63,7 @@ export const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
               const active = isActive(subItem.href);
               return (
                 <Link
-                  key={subItem.href}
+                  key={`${subItem.href}::${subItem.title}`}
                   href={subItem.href}
                   className={`block px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                     active

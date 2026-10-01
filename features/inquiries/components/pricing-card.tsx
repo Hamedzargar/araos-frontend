@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { cn, formatPrice } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
@@ -16,6 +15,7 @@ import { FormField } from "@/components/ui/form-field";
 import { useInquiryMutations } from "../hooks/use-inquiries";
 import { pricingSchema, PricingFormValues } from "../schemas/pricing.schema";
 import { InquirySupplier } from "../types";
+import { SupplierStatusBadge } from "./supplier-status-badge";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -128,11 +128,7 @@ export function PricingCard({
             <p className="text-sm font-semibold text-gray-900">
               {supplier?.name ?? `تامین‌کننده #${inquirySupplier.supplier_id}`}
             </p>
-            {inquirySupplier.inquiries_enabled != null && (
-              <Badge tone={inquirySupplier.inquiries_enabled ? "green" : "gray"}>
-                {inquirySupplier.inquiries_enabled ? "استعلام فعال" : "استعلام غیرفعال"}
-              </Badge>
-            )}
+            <SupplierStatusBadge supplier={inquirySupplier} />
           </div>
           <p className="text-xs text-gray-500">کارشناس تامین: {specialistName}</p>
         </div>

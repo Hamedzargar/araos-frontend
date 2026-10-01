@@ -12,10 +12,16 @@ import {
   useInquiryMutations,
   useInquiryRejectionReasons,
 } from "../hooks/use-inquiries";
+import {
+  APPROVABLE_INQUIRY_STATUSES,
+  REJECTABLE_INQUIRY_STATUSES,
+  isSupplierApprovable,
+} from "../types";
 import { StepBanner } from "./step-banner";
 import { ProductSpecsCard } from "./product-specs-card";
 import { ProductDetailsDrawer } from "./product-details-drawer";
 import { ReviewPricingCard } from "./review-pricing-card";
+import { PendingBanner } from "./pending-banner";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -39,6 +45,17 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
 
+  const status = inquiry?.status;
+  const [prevStatus, setPrevStatus] = useState(status);
+
+  // A regression into `pending` clears the primary supplier — re-approval is
+  // required, so the previous selection must not linger. Adjusting state during
+  // render (React's recommended pattern) avoids an extra effect pass.
+  if (status !== prevStatus) {
+    setPrevStatus(status);
+    if (status === "pending") setSelectedId(null);
+  }
+
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -51,15 +68,20 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
 
   const suppliers = inquiry.inquiry_suppliers ?? [];
   const selected = suppliers.find((s) => s.id === selectedId);
+  const canApprove = APPROVABLE_INQUIRY_STATUSES.includes(inquiry.status);
+  const canReject = REJECTABLE_INQUIRY_STATUSES.includes(inquiry.status);
 
   const handleApprove = () => {
     if (!selectedId) return;
+    const wasApproved = inquiry.status === "approved";
     approveSupplier.mutate(
       { id: inquiryId, supplierId: selectedId },
       {
         onSuccess: () => {
           toast.success("قیمت تایید شد");
-          router.push(`/dashboard/inquiries/${inquiryId}`);
+          // Re-approving while already approved switches the primary supplier;
+          // stay on the page so the updated indicator is visible.
+          if (!wasApproved) router.push(`/dashboard/inquiries/${inquiryId}`);
         },
         onError: (e) => toast.error(getErrorMessage(e)),
       }
@@ -91,6 +113,8 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
         title="تایید قیمت کالا"
         description="قیمت پیشنهادی تامین‌کننده‌ها را بررسی کنید و تامین‌کننده برنده را تایید یا همه را رد کنید."
       />
+
+      {inquiry.status === "pending" && <PendingBanner />}
 
       {inquiry.status === "rejected" && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4">
@@ -129,8 +153,8 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
             <ReviewPricingCard
               key={s.id}
               inquirySupplier={s}
-              selectable={inquiry.status === "review"}
-              selectDisabled={s.status !== "pricing_submitted"}
+              selectable={canApprove}
+              selectDisabled={!isSupplierApprovable(s)}
               selected={selectedId === s.id}
               onSelect={(checked) => setSelectedId(checked ? s.id : null)}
             />
@@ -139,19 +163,16 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
       )}
 
       <div className="flex items-center justify-end gap-3">
-        {inquiry.status !== "review" && (
+        {!canApprove && (
           <p className="text-xs text-gray-500">
-            تایید و رد فقط زمانی ممکن است که استعلام در مرحله «تایید قیمت» باشد.
+            تایید فقط در مراحل «قیمت‌گذاری»، «بازبینی»، «نیازمند اقدام» یا «تأییدشده»
+            ممکن است.
           </p>
         )}
         <Button
           type="button"
           variant="primary"
-          disabled={
-            inquiry.status !== "review" ||
-            !selectedId ||
-            approveSupplier.isPending
-          }
+          disabled={!canApprove || !selectedId || approveSupplier.isPending}
           onClick={handleApprove}
         >
           {approveSupplier.isPending
@@ -162,9 +183,7 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
           type="button"
           variant="ghost"
           className="border border-red-200 bg-white text-red-600"
-          disabled={
-            inquiry.status !== "review" || rejectAllSuppliers.isPending
-          }
+          disabled={!canReject || rejectAllSuppliers.isPending}
           onClick={() => setRejectOpen(true)}
         >
           رد کردن همه

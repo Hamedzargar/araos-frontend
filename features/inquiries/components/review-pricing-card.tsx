@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/utils";
 import { InquirySupplier } from "../types";
+import { SupplierStatusBadge } from "./supplier-status-badge";
 
 interface ReviewPricingCardProps {
   inquirySupplier: InquirySupplier;
@@ -57,11 +58,10 @@ export function ReviewPricingCard({
               <p className="text-sm font-semibold text-gray-900">
                 {supplier?.name ?? `تامین‌کننده #${inquirySupplier.supplier_id}`}
               </p>
-              {inquirySupplier.inquiries_enabled != null && (
-                <Badge tone={inquirySupplier.inquiries_enabled ? "green" : "gray"}>
-                  {inquirySupplier.inquiries_enabled ? "استعلام فعال" : "استعلام غیرفعال"}
-                </Badge>
+              {inquirySupplier.is_primary && (
+                <Badge tone="blue">تأمین‌کننده اصلی</Badge>
               )}
+              <SupplierStatusBadge supplier={inquirySupplier} />
             </div>
             <p className="text-xs text-gray-500">کارشناس تامین: {specialistName}</p>
           </div>

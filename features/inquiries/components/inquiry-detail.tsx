@@ -20,6 +20,7 @@ import {
 import { InquiryStatusBadge } from "./inquiry-status-badge";
 import { ProductSpecsCard } from "./product-specs-card";
 import { ProductDetailsDrawer } from "./product-details-drawer";
+import { PendingBanner } from "./pending-banner";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -28,7 +29,11 @@ function getErrorMessage(error: unknown) {
   );
 }
 
-const CANCELLABLE_STATUSES: InquiryStatus[] = ["supplier_assignment", "pricing"];
+const CANCELLABLE_STATUSES: InquiryStatus[] = [
+  "supplier_assignment",
+  "pricing",
+  "pending",
+];
 
 const STEP_STATUS_META: Record<
   InquiryChecklistStepStatus,
@@ -36,7 +41,7 @@ const STEP_STATUS_META: Record<
 > = {
   done: { tone: "green", label: "انجام شده" },
   current: { tone: "blue", label: "در جریان" },
-  pending: { tone: "amber", label: "در انتظار" },
+  pending: { tone: "gray", label: "در انتظار" },
   rejected: { tone: "red", label: "رد شده" },
 };
 
@@ -99,6 +104,8 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
         )} */}
       </PageHeader>
 
+      {inquiry.status === "pending" && <PendingBanner />}
+
       <ProductSpecsCard
         product={inquiry.product ?? null}
         onDetailsClick={() => setDetailsOpen(true)}
@@ -141,7 +148,12 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
             return (
               <div
                 key={step.key}
-                className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 px-3 py-3"
+                className={cn(
+                  "flex items-center justify-between gap-3 rounded-lg border px-3 py-3",
+                  status === "current"
+                    ? "border-main-400 bg-main-50"
+                    : "border-gray-100"
+                )}
               >
                 <div className="flex items-center gap-2">
                   <span

@@ -1,51 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { toast } from "react-toastify";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
-import { useInquiry, useInquiryMutations } from "../hooks/use-inquiries";
+import { useInquiry } from "../hooks/use-inquiries";
+import { isPricingStepComplete } from "../types";
 import { StepBanner } from "./step-banner";
 import { ProductSpecsCard } from "./product-specs-card";
 import { ProductDetailsDrawer } from "./product-details-drawer";
 import { PricingCard } from "./pricing-card";
 import { ReviewPricingCard } from "./review-pricing-card";
-
-function getErrorMessage(error: unknown) {
-  return (
-    (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-    "خطایی رخ داد. دوباره تلاش کنید."
-  );
-}
-
-const FINALIZABLE_STATUSES = ["pricing", "rejected"];
+import { PendingBanner } from "./pending-banner";
 
 /**
  * Step 2 — قیمت‌گذاری کالا. Supplier pricing is editable in ANY status
- * (backend contract: "save pricing anytime"); ثبت نهایی is only offered from
- * `pricing`/`rejected` and stays disabled until every assigned supplier has
- * saved its pricing (status = pricing_submitted).
+ * (backend contract: "save pricing anytime"). The pricing → review transition
+ * is automatic: once every assigned supplier is resolved (quote or
+ * can_supply=false) and at least one can supply, the backend advances the
+ * inquiry. There is no manual "finalize" action.
  */
 export function PricingPage({ inquiryId }: { inquiryId: number }) {
-  const router = useRouter();
   const { data: inquiry, isLoading } = useInquiry(inquiryId);
-  const { finalizePricing } = useInquiryMutations();
 
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [tab, setTab] = useState<"edit" | "review">("edit");
-
-  const handleFinalize = () => {
-    finalizePricing.mutate(inquiryId, {
-      onSuccess: () => {
-        toast.success("قیمت‌گذاری نهایی شد و به مرحله تایید قیمت منتقل شد");
-        router.push(`/dashboard/inquiries/${inquiryId}`);
-      },
-      onError: (e) => toast.error(getErrorMessage(e)),
-    });
-  };
 
   if (isLoading) {
     return (
@@ -58,10 +37,7 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
   if (!inquiry) return null;
 
   const suppliers = inquiry.inquiry_suppliers ?? [];
-  const allSubmitted =
-    suppliers.length > 0 &&
-    suppliers.every((s) => s.status === "pricing_submitted");
-  const canFinalize = FINALIZABLE_STATUSES.includes(inquiry.status) && allSubmitted;
+  const pricingComplete = isPricingStepComplete(suppliers);
   const productUom = inquiry.product?.unit_of_measure;
 
   return (
@@ -73,9 +49,12 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
         description="امکان تامین، قیمت خرید، بازه‌های تعداد، زمان آماده‌سازی و اعتبار قیمت هر تامین‌کننده را ثبت کنید."
       />
 
+      {inquiry.status === "pending" && <PendingBanner />}
+
       {inquiry.status === "rejected" && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          این استعلام رد شده است — قیمت‌گذاری را ویرایش کنید و دوباره ثبت نهایی کنید.
+          این استعلام رد شده است — قیمت‌گذاری را ویرایش کنید؛ انتقال به مرحله بازبینی
+          خودکار انجام می‌شود.
         </div>
       )}
 
@@ -124,22 +103,11 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
         </div>
       )}
 
-      {FINALIZABLE_STATUSES.includes(inquiry.status) && (
-        <div className="flex items-center justify-end gap-3">
-          {!allSubmitted && suppliers.length > 0 && (
-            <p className="text-xs text-gray-500">
-              برای ثبت نهایی، پاسخ همه تامین‌کننده‌ها را ذخیره کنید.
-            </p>
-          )}
-          <Button
-            type="button"
-            variant="primary"
-            onClick={handleFinalize}
-            disabled={finalizePricing.isPending || !canFinalize}
-          >
-            {finalizePricing.isPending ? "در حال ثبت..." : "ثبت نهایی"}
-          </Button>
-        </div>
+      {suppliers.length > 0 && !pricingComplete && (
+        <p className="text-xs text-gray-500">
+          برای انتقال خودکار به مرحله «بازبینی»، پاسخ همه تامین‌کننده‌ها را ذخیره کنید و
+          حداقل یک تامین‌کننده امکان تامین داشته باشد.
+        </p>
       )}
 
       <ProductDetailsDrawer
