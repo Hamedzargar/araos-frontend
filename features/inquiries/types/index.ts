@@ -59,6 +59,8 @@ export interface LeadTimeRange {
 export interface SupplierPricing {
   can_supply: boolean;
   offered_price?: number | string | null;
+  /** Dollar value of the quote (calculation source for sale-side pricing). */
+  offered_price_dollar?: number | null;
   unit_of_measure_id?: number | null;
   unit_of_measure?: { id: number; name: string; symbol?: string } | null;
   lead_time_ranges?: LeadTimeRange[];
@@ -97,6 +99,10 @@ export interface Inquiry {
   status: InquiryStatus;
   /** Backend-computed checklist (done/total + per-step status). */
   checklist?: InquiryChecklist;
+  /** Sale-side pricing (sale team). Dollar is derived from the toman input. */
+  sale_price_toman?: number | null;
+  sale_price_dollar?: number | null;
+  sale_price_set_at?: string | null;
   currency?: string | null;
   notes?: string | null;
   submitted_at?: string | null;
@@ -119,7 +125,8 @@ export interface SupplierBankEntry {
 
 export interface InquiryQueryParams extends DataTableQueryParams {
   status?: InquiryStatus;
-  is_manual?: boolean;
+  /** 1 = manually created inquiries, 0 = system/auto inquiries. */
+  is_manual?: 0 | 1;
   product_id?: number;
   /** Filters to inquiries for products used in this bundle (derived from BOM). */
   bundle_id?: number;

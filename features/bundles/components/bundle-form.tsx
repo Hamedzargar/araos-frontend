@@ -12,7 +12,7 @@ import { ProductOption } from "./bom-item-modal";
 
 interface BundleFormProps {
   initialData?: Bundle | null;
-  categories: { value: number; label: string }[];
+  categories: { value: number; label: string; depth?: number }[];
   bundleTags: { value: number; label: string }[];
   productOptions: ProductOption[];
   onSubmit: (values: BundleFormValues) => void;

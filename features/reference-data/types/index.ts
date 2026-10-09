@@ -26,23 +26,7 @@ export interface Category {
   deleted_at?: string | null;
 }
 
-export interface ProductTag {
-  id: number;
-  name: string;
-  slug?: string;
-  created_at?: string;
-  deleted_at?: string | null;
-}
-
 export interface BundleTag {
-  id: number;
-  name: string;
-  slug?: string;
-  created_at?: string;
-  deleted_at?: string | null;
-}
-
-export interface ProductBadge {
   id: number;
   name: string;
   slug?: string;
@@ -98,8 +82,6 @@ export type ReferenceRow =
   | Category
   | Supplier
   | UnitOfMeasure
-  | ProductTag
   | BundleTag
-  | ProductBadge
   | BundleBadge
   | WorkArea;

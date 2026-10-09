@@ -28,7 +28,7 @@ const selectClasses = {
       : isFocused
         ? "!bg-blue-50 !text-gray-900"
         : "!text-gray-900",
-  singleValue: () => "!text-white",
+  singleValue: () => "!text-gray-900",
   placeholder: () => "text-gray-400",
 };
 
@@ -49,6 +49,7 @@ export function InquirySection() {
     sorting,
     handlePaginationChange,
     handleSortingChange,
+    resetToFirstPage,
   } = useDataTableParams({ defaultSortBy: "id" });
 
   const { data: inquiriesData, isLoading } = useInquiries({
@@ -57,7 +58,7 @@ export function InquirySection() {
     sort_by: sortBy as "id" | "created_at" | "status",
     sort_dir: sortDir,
     status,
-    is_manual: isManual,
+    is_manual: isManual === undefined ? undefined : isManual ? 1 : 0,
     product_id: productId,
     bundle_id: bundleId,
     supplier_id: supplierId,
@@ -106,7 +107,10 @@ export function InquirySection() {
       noOptionsMessage={() => "نتیجه‌ای یافت نشد"}
       options={options}
       value={options.find((o) => o.value === value) ?? null}
-      onChange={(opt) => onChange(opt?.value)}
+      onChange={(opt) => {
+        onChange(opt?.value);
+        resetToFirstPage();
+      }}
       classNames={selectClasses}
     />
   );
@@ -139,7 +143,10 @@ export function InquirySection() {
             placeholder="وضعیت"
             options={statusOptions}
             value={statusOptions.find((o) => o.value === status) ?? null}
-            onChange={(opt) => setStatus((opt?.value as InquiryStatus | undefined) ?? undefined)}
+            onChange={(opt) => {
+              setStatus((opt?.value as InquiryStatus | undefined) ?? undefined);
+              resetToFirstPage();
+            }}
             classNames={selectClasses}
           />
         </div>
@@ -150,7 +157,10 @@ export function InquirySection() {
             placeholder="نوع"
             options={manualOptions}
             value={manualOptions.find((o) => o.value === String(isManual)) ?? null}
-            onChange={(opt) => setIsManual(opt ? opt.value === "true" : undefined)}
+            onChange={(opt) => {
+              setIsManual(opt ? opt.value === "true" : undefined);
+              resetToFirstPage();
+            }}
             classNames={selectClasses}
           />
         </div>

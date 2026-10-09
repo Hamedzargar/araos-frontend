@@ -74,5 +74,6 @@ export function useDataTableParams({
     handlePaginationChange,
     handleSortingChange,
     toggleTrash,
+    resetToFirstPage,
   };
 }

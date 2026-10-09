@@ -1,8 +1,6 @@
 // features/bundles/types/bundle.types.ts
 import type { DataTableQueryParams, PaginatedResponse } from "@/features/data-table/types";
-import type { ExtraFee } from "@/features/extra-fees/types";
 
-export type { ExtraFee };
 export type { PaginatedResponse };
 
 export interface MediaReference {
@@ -86,19 +84,31 @@ export interface Bundle {
   sale_description?: string | null;
   is_active?: boolean;
   is_archived?: boolean;
-  out_of_stock?: boolean;
+  /** Computed by the backend: true only when every BOM node + branding has a chosen supplier and sale price, margin ≥ 30%, and operations fees/time are set. */
+  is_sellable?: boolean;
   minimum_order_quantity?: number | null;
   unit_packing_time_min?: number | null;
   price?: number | string;
   price_computed_at?: string | null;
+  /** Sale-side pricing (dollar is the calculation source; toman is a snapshot). */
+  supply_price_dollar?: number | null;
+  /** Sale price in toman (snapshot of the last human-entered value). */
+  sale_price?: number | string | null;
+  sale_price_dollar?: number | null;
+  /** Markup on cost: (sale − supply) / supply × 100. Null when supply is 0/missing. */
+  profit_margin?: number | null;
+  /** Number of products in the bundle (sale-pricing listing). */
+  products_count?: number;
+  /** True when a product's supply price changed and the bundle needs sale review. */
+  need_sale_review?: boolean;
   category_id?: number | null;
   category?: { id: number; name: string } | null;
   bundle_tags?: Array<{ id: number; name: string }>;
   bundle_badges?: Array<{ id: number; name: string }>;
   tags?: Array<{ id: number; name: string }>;
   badges?: Array<{ id: number; name: string }>;
-  extra_fee_ids?: number[];
-  extra_fees?: ExtraFee[];
+  /** Fee portion of the customer price (null until a sale price exists). */
+  extra_fees_amount?: number | null;
   // BOM (product tree pivot)
   moq?: MoqLevels | null;
   bom?: BomItem[];

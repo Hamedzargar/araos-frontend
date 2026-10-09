@@ -14,12 +14,8 @@ import {
   useSuppliers,
   useSupplier,
   useSupplierMutations,
-  useProductTags,
-  useProductTagMutations,
   useBundleTags,
   useBundleTagMutations,
-  useProductBadges,
-  useProductBadgeMutations,
   useBundleBadges,
   useBundleBadgeMutations,
   useUnitOfMeasures,
@@ -94,18 +90,8 @@ function useUnitOfMeasureSectionMutations() {
   return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
 }
 
-function useProductTagSectionMutations() {
-  const m = useProductTagMutations();
-  return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
-}
-
 function useBundleTagSectionMutations() {
   const m = useBundleTagMutations();
-  return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
-}
-
-function useProductBadgeSectionMutations() {
-  const m = useProductBadgeMutations();
   return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
 }
 
@@ -136,21 +122,6 @@ export function BrandSection() {
   );
 }
 
-export function ProductTagSection() {
-  return (
-    <ReferenceSection
-      title="برچسب محصول"
-      description="مدیریت برچسب‌های محصول"
-      fields={tagFields}
-      editBasePath="/dashboard/products/settings/tags"
-      resourceKey="product-tags"
-      emptyMessage="برچسب محصولی یافت نشد."
-      useList={useProductTags}
-      useMutations={useProductTagSectionMutations}
-    />
-  );
-}
-
 export function BundleTagSection() {
   return (
     <ReferenceSection
@@ -162,21 +133,6 @@ export function BundleTagSection() {
       emptyMessage="برچسب باندلی یافت نشد."
       useList={useBundleTags}
       useMutations={useBundleTagSectionMutations}
-    />
-  );
-}
-
-export function ProductBadgeSection() {
-  return (
-    <ReferenceSection
-      title="نشان محصول"
-      description="مدیریت نشان‌های محصول"
-      fields={badgeFields}
-      editBasePath="/dashboard/products/settings/badges"
-      resourceKey="product-badges"
-      emptyMessage="نشان محصولی یافت نشد."
-      useList={useProductBadges}
-      useMutations={useProductBadgeSectionMutations}
     />
   );
 }

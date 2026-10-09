@@ -5,9 +5,7 @@ import {
   Brand,
   Supplier,
   UnitOfMeasure,
-  ProductTag,
   BundleTag,
-  ProductBadge,
   BundleBadge,
   WorkArea,
 } from "../types";
@@ -15,9 +13,7 @@ import {
   BrandFormValues,
   SupplierFormValues,
   UnitOfMeasureFormValues,
-  ProductTagFormValues,
   BundleTagFormValues,
-  ProductBadgeFormValues,
   BundleBadgeFormValues,
   WorkAreaFormValues,
 } from "../schemas/reference-data.schema";
@@ -37,29 +33,9 @@ export const unitOfMeasureService = createResourceService<
   UnitOfMeasureFormValues
 >(`${ADMIN_API_PREFIX}/unit-of-measures`, { unwrapKey: "uom" });
 
-// Product Tags
-export const productTagService = createResourceService<ProductTag, ProductTagFormValues>(
-  `${ADMIN_API_PREFIX}/product-tags`
-);
-
-/** POST /admin/product-tags */
-export const createProductTag = (payload: ProductTagFormValues) => productTagService.create(payload);
-
-/** PUT/PATCH /admin/product-tags/{tag} */
-export const updateProductTag = (id: number, payload: ProductTagFormValues) =>
-  productTagService.update(id, payload);
-
-/** DELETE /admin/product-tags/{product_tag} */
-export const deleteProductTag = (id: number) => productTagService.remove(id);
-
 /** Bundle Tags */
 export const bundleTagService = createResourceService<BundleTag, BundleTagFormValues>(
   `${ADMIN_API_PREFIX}/bundle-tags`
-);
-
-/** Product Badges */
-export const productBadgeService = createResourceService<ProductBadge, ProductBadgeFormValues>(
-  `${ADMIN_API_PREFIX}/product-badges`
 );
 
 /** Bundle Badges */

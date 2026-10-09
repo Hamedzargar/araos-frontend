@@ -20,9 +20,7 @@ export const supplierSchema = z.object({
 
 export const unitOfMeasureSchema = nameOnlySchema;
 
-export const productTagSchema = nameOnlySchema;
 export const bundleTagSchema = nameOnlySchema;
-export const productBadgeSchema = nameOnlySchema;
 export const bundleBadgeSchema = nameOnlySchema;
 export const workAreaSchema = nameOnlySchema;
 
@@ -30,8 +28,6 @@ export type NameOnlyFormValues = z.infer<typeof nameOnlySchema>;
 export type BrandFormValues = z.infer<typeof brandSchema>;
 export type SupplierFormValues = z.infer<typeof supplierSchema>;
 export type UnitOfMeasureFormValues = z.infer<typeof unitOfMeasureSchema>;
-export type ProductTagFormValues = NameOnlyFormValues;
 export type BundleTagFormValues = NameOnlyFormValues;
-export type ProductBadgeFormValues = NameOnlyFormValues;
 export type BundleBadgeFormValues = NameOnlyFormValues;
 export type WorkAreaFormValues = NameOnlyFormValues;

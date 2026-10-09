@@ -6,9 +6,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Pencil, RefreshCw } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
+import { BundleIdentityHeader } from "@/components/layout/bundle-identity-header";
+import { Badge } from "@/components/ui/badge";
 import { BUNDLE_QUERY_KEYS, useBundle, useBundleMutations } from "../hooks/use-bundles";
 import { BomItem } from "../types/bundle.types";
-import { MediaImage } from "@/components/ui/media-image";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -93,9 +94,11 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
 
   if (!bundle) return null;
 
+  const isSellable = bundle.is_sellable === true;
+
   return (
     <div className="w-full space-y-6">
-      <PageHeader title={bundle.name} description="جزئیات باندل، قیمت و تاریخچه">
+      <PageHeader title="جزییات باندل" description="مشاهده جزییات باندل و قیمت‌گذاری">
         <Link
           href={`/dashboard/bundles/${bundleId}/edit`}
           className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
@@ -121,6 +124,19 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
         </button>
       </PageHeader>
 
+      <BundleIdentityHeader
+        name={bundle.name}
+        description={
+          bundle.site_description ?? bundle.sale_description ?? bundle.brief_description
+        }
+        image={bundle.featured_image}
+        badge={
+          <Badge tone={isSellable ? "green" : "gray"}>
+            {isSellable ? "قابل فروش" : "غیرقابل فروش"}
+          </Badge>
+        }
+      />
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-lg border border-gray-200 p-4">
           <p className="text-xs text-gray-500">قیمت باندل</p>
@@ -129,12 +145,12 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
           </p>
         </div>
         <div className="rounded-lg border border-gray-200 p-4">
-          <p className="text-xs text-gray-500">وضعیت</p>
+          <p className="text-xs text-gray-500">وضعیت فروش</p>
           <p className="mt-1 text-xl font-bold">
-            {bundle.out_of_stock ? (
-              <span className="text-red-600">ناموجود</span>
+            {bundle.is_sellable ? (
+              <span className="text-green-600">قابل فروش</span>
             ) : (
-              <span className="text-green-600">موجود</span>
+              <span className="text-red-600">غیرقابل فروش</span>
             )}
           </p>
         </div>
@@ -145,18 +161,6 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
           </p>
         </div>
       </div>
-
-      {bundle.featured_image && (
-        <div className="relative h-48 w-full overflow-hidden rounded-lg border border-gray-200">
-          <MediaImage
-            src={bundle.featured_image}
-            alt={bundle.name}
-            fill
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover"
-          />
-        </div>
-      )}
 
       {/* BOM */}
       <div className="rounded-lg border border-gray-200 p-4">

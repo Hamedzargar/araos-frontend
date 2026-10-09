@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, Loader2 } from "lucide-react";
+import { toast } from "react-toastify";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
 import { useInquiry } from "../hooks/use-inquiries";
 import { isPricingStepComplete } from "../types";
 import { StepBanner } from "./step-banner";
 import { ProductSpecsCard } from "./product-specs-card";
 import { ProductDetailsDrawer } from "./product-details-drawer";
-import { PricingCard } from "./pricing-card";
+import { PricingCard, PricingCardHandle } from "./pricing-card";
 import { ReviewPricingCard } from "./review-pricing-card";
 import { PendingBanner } from "./pending-banner";
 
@@ -21,10 +24,13 @@ import { PendingBanner } from "./pending-banner";
  * inquiry. There is no manual "finalize" action.
  */
 export function PricingPage({ inquiryId }: { inquiryId: number }) {
+  const router = useRouter();
   const { data: inquiry, isLoading } = useInquiry(inquiryId);
 
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [tab, setTab] = useState<"edit" | "review">("edit");
+  const [isSavingAll, setIsSavingAll] = useState(false);
+  const cardRefs = useRef<Map<number, PricingCardHandle>>(new Map());
 
   if (isLoading) {
     return (
@@ -39,6 +45,25 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
   const suppliers = inquiry.inquiry_suppliers ?? [];
   const pricingComplete = isPricingStepComplete(suppliers);
   const productUom = inquiry.product?.unit_of_measure;
+
+  // Persist every card that has unsaved edits before moving to the preview.
+  const handleNext = async () => {
+    setIsSavingAll(true);
+    try {
+      const results = await Promise.all(
+        suppliers.map(
+          (s) =>
+            cardRefs.current.get(s.id)?.saveIfDirty() ??
+            Promise.resolve({ ok: true, saved: false })
+        )
+      );
+      if (!results.every((r) => r.ok)) return;
+      if (results.some((r) => r.saved)) toast.success("تغییرات ذخیره شد");
+      setTab("review");
+    } finally {
+      setIsSavingAll(false);
+    }
+  };
 
   return (
     <div className="w-full space-y-6">
@@ -90,6 +115,10 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
           {suppliers.map((s) => (
             <PricingCard
               key={s.id}
+              ref={(el) => {
+                if (el) cardRefs.current.set(s.id, el);
+                else cardRefs.current.delete(s.id);
+              }}
               inquirySupplier={s}
               productUom={productUom}
             />
@@ -108,6 +137,30 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
           برای انتقال خودکار به مرحله «بازبینی»، پاسخ همه تامین‌کننده‌ها را ذخیره کنید و
           حداقل یک تامین‌کننده امکان تامین داشته باشد.
         </p>
+      )}
+
+      {suppliers.length > 0 && (
+        <div className="flex justify-end">
+          {tab === "edit" ? (
+            <Button variant="primary" onClick={handleNext} disabled={isSavingAll}>
+              {isSavingAll ? (
+                "در حال ذخیره..."
+              ) : (
+                <>
+                  بعدی
+                  <ChevronLeft className="h-4 w-4" />
+                </>
+              )}
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              onClick={() => router.push(`/dashboard/inquiries/${inquiryId}`)}
+            >
+              ثبت نهایی
+            </Button>
+          )}
+        </div>
       )}
 
       <ProductDetailsDrawer

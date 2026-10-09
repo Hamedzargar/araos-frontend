@@ -19,6 +19,7 @@ import {
   useBrands,
   useUnitOfMeasures,
 } from "@/features/reference-data/hooks/use-reference-data";
+import { treeToOptions } from "@/lib/tree-options";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -44,8 +45,8 @@ export function ProductFormPage({ productId }: { productId?: number }) {
     isEditMode ? { parent_id: productId!, per_page: 1000 } : undefined,
     isEditMode
   );
-  const { data: categoriesData } = useProductCategories();
-  const { data: brandsData } = useBrands();
+  const { data: categoriesData } = useProductCategories({ tree: true });
+  const { data: brandsData } = useBrands({ tree: true });
   const { data: uomsData } = useUnitOfMeasures();
   const { data: colorsData } = useColors({ is_active: true, per_page: 1000 });
 
@@ -53,10 +54,13 @@ export function ProductFormPage({ productId }: { productId?: number }) {
     rows.map((row) => ({ value: Number(row.id), label: row.name }));
 
   const categoryOptions = useMemo(
-    () => toOptions(categoriesData?.data ?? []),
+    () => treeToOptions(categoriesData?.data ?? []),
     [categoriesData]
   );
-  const brandOptions = useMemo(() => toOptions(brandsData?.data ?? []), [brandsData]);
+  const brandOptions = useMemo(
+    () => treeToOptions(brandsData?.data ?? []),
+    [brandsData]
+  );
   const uomOptions = useMemo(() => toOptions(uomsData?.data ?? []), [uomsData]);
   const colorOptions: ColorSelectOption[] = useMemo(
     () =>

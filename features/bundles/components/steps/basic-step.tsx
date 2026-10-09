@@ -11,10 +11,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { selectClassNames } from "@/components/ui/react-select-styles";
 import { Select as UiSelect } from "@/components/ui/select";
+import { treeOptionLabel } from "@/lib/tree-options";
 
 interface BasicStepProps {
   formMethods: UseFormReturn<BundleFormValues>;
-  categories: { value: number; label: string }[];
+  categories: { value: number; label: string; depth?: number }[];
   bundleTags: { value: number; label: string }[];
   featuredImageValue: MediaItem | null;
   galleryValues: MediaItem[];
@@ -47,7 +48,7 @@ export function BasicStep({
     name: "category_id",
     instanceId: string,
     placeholder: string,
-    options: { value: number; label: string }[]
+    options: { value: number; label: string; depth?: number }[]
   ) => (
     <Controller
       control={control}
@@ -60,6 +61,7 @@ export function BasicStep({
           options={options}
           value={options.find((o) => o.value === value) ?? null}
           onChange={(opt) => onChange(opt ? opt.value : 0)}
+          formatOptionLabel={(opt) => treeOptionLabel(opt)}
         />
       )}
     />

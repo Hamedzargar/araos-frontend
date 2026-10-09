@@ -9,6 +9,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
+import { treeOptionLabel } from "@/lib/tree-options";
 import { VariationEditor } from "../variation-editor";
 import { ProductMediaFields } from "../product-media-fields";
 
@@ -58,6 +59,7 @@ export function BasicInfoStep({
           options={options}
           value={options.find((o) => o.value === value) ?? null}
           onChange={(opt) => onChange(opt ? opt.value : null)}
+          formatOptionLabel={(opt) => treeOptionLabel(opt)}
         />
       )}
     />

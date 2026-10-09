@@ -1,22 +1,37 @@
 "use client";
 
-import { Plus, Archive, ArchiveRestore } from "lucide-react";
+import { useState } from "react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
-import {
-  useDataTableParams,
-  DataTableSearch,
-  DataTableViewToggle,
-} from "@/features/data-table";
+import { toast } from "react-toastify";
+import { useDataTableParams, DataTableSearch } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
+import { FilterPills, type FilterPillOption } from "@/components/ui/filter-pills";
 import { useBundles, useBundleMutations } from "../hooks/use-bundles";
 import { BundleTable } from "./bundle-table";
 import type { BundleQueryParams } from "../types/bundle.types";
+
+type ArchiveFilter = "all" | "active" | "inactive";
+
+const ARCHIVE_FILTER_OPTIONS: readonly FilterPillOption<ArchiveFilter>[] = [
+  { value: "all", label: "همه" },
+  { value: "active", label: "فعال" },
+  { value: "inactive", label: "غیرفعال" },
+];
+
+function getErrorMessage(error: unknown) {
+  return (
+    (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+    "خطایی رخ داد. دوباره تلاش کنید."
+  );
+}
 
 export function BundleSection() {
   const {
     deleteBundle: deleteMutation,
     archiveBundle: archiveMutation,
   } = useBundleMutations();
+  const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>("all");
 
   const {
     page,
@@ -24,18 +39,14 @@ export function BundleSection() {
     sortBy,
     sortDir,
     searchQuery,
-    isTrash,
     searchTerm,
     setSearchTerm,
     pagination,
     sorting,
     handlePaginationChange,
     handleSortingChange,
-    toggleTrash,
+    resetToFirstPage,
   } = useDataTableParams({ defaultSortBy: "id" });
-
-  // Bundles use the `archived` filter instead of the soft-delete trash.
-  const isArchivedView = isTrash;
 
   const { data: bundlesData, isLoading } = useBundles({
     page,
@@ -43,13 +54,18 @@ export function BundleSection() {
     sort_by: sortBy as BundleQueryParams["sort_by"],
     sort_dir: sortDir,
     search: searchQuery,
-    archived: isArchivedView,
+    ...(archiveFilter === "all" ? {} : { archived: archiveFilter === "inactive" }),
   });
 
   const handleArchive = (id: number, archive: boolean) => {
-    if (confirm(archive ? "آیا از بایگانی این باندل اطمینان دارید؟" : "آیا از بازگردانی این باندل اطمینان دارید؟")) {
-      archiveMutation.mutate({ id, archive });
-    }
+    archiveMutation.mutate(
+      { id, archive },
+      {
+        onSuccess: () =>
+          toast.success(archive ? "باندل غیرفعال شد" : "باندل فعال شد"),
+        onError: (e) => toast.error(getErrorMessage(e)),
+      }
+    );
   };
 
   const handleDelete = (id: number) => {
@@ -61,18 +77,16 @@ export function BundleSection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title={isArchivedView ? "باندل‌های بایگانی‌شده" : "مدیریت باندل‌ها"}
+        title="مدیریت باندل‌ها"
         description="باندل‌ها ترکیبی از محصولات با ساختار BOM هستند — ساختار درختی بسازید"
       >
-        {!isArchivedView && (
-          <Link
-            href="/dashboard/bundles/create"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
-          >
-            <Plus className="h-4 w-4" />
-            افزودن باندل
-          </Link>
-        )}
+        <Link
+          href="/dashboard/bundles/create"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+        >
+          <Plus className="h-4 w-4" />
+          افزودن باندل
+        </Link>
       </PageHeader>
 
       <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -81,15 +95,13 @@ export function BundleSection() {
           onChange={setSearchTerm}
           placeholder="جست‌وجوی باندل‌ها..."
         />
-        <DataTableViewToggle
-          isTrash={isTrash}
-          onToggle={toggleTrash}
-          activeLabel="نمایش باندل‌های فعال"
-          inactiveLabel="نمایش بایگانی"
-          activeIcon={ArchiveRestore}
-          inactiveIcon={Archive}
-          activeClassName="border-green-300 bg-green-50 text-green-700 hover:bg-green-100"
-          inactiveClassName="border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
+        <FilterPills
+          options={ARCHIVE_FILTER_OPTIONS}
+          value={archiveFilter}
+          onChange={(value) => {
+            setArchiveFilter(value);
+            resetToFirstPage();
+          }}
         />
       </div>
 
@@ -100,7 +112,6 @@ export function BundleSection() {
         onPaginationChange={handlePaginationChange}
         sorting={sorting}
         onSortingChange={handleSortingChange}
-        isArchivedView={isArchivedView}
         onArchive={handleArchive}
         onDelete={handleDelete}
         isLoading={isLoading}

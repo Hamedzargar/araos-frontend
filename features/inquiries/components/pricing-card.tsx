@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/ui/form-field";
 import { useInquiryMutations } from "../hooks/use-inquiries";
 import { pricingSchema, PricingFormValues } from "../schemas/pricing.schema";
-import { InquirySupplier } from "../types";
+import { InquirySupplier, SavePricingPayload } from "../types";
 import { SupplierStatusBadge } from "./supplier-status-badge";
 
 function getErrorMessage(error: unknown) {
@@ -37,11 +37,13 @@ interface PricingCardProps {
  * the saved offer summary; expanded body holds the امکان تامین form with the
  * lead-time repeater, Price TTL and specialist notes.
  */
-export function PricingCard({
-  inquirySupplier,
-  productUom,
-  disabled = false,
-}: PricingCardProps) {
+export interface PricingCardHandle {
+  /** Saves the card only when it has unsaved changes; resolves the outcome. */
+  saveIfDirty: () => Promise<{ ok: boolean; saved: boolean }>;
+}
+
+export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
+  function PricingCard({ inquirySupplier, productUom, disabled = false }, ref) {
   const { savePricing } = useInquiryMutations();
   const [expanded, setExpanded] = useState(false);
   const pricing = inquirySupplier.pricing;
@@ -62,7 +64,15 @@ export function PricingCard({
     },
   });
 
-  const { control, setValue, watch, formState, handleSubmit } = form;
+  const { control, setValue, watch, getValues, trigger, reset, formState, handleSubmit } = form;
+
+  // Baseline of the last persisted values. RHF's `isDirty` is a render snapshot
+  // and stays stale for `setValue`-driven (unregistered) fields, so we compare
+  // against the live form values instead.
+  const savedValuesRef = useRef<PricingFormValues | null>(null);
+  if (savedValuesRef.current === null) {
+    savedValuesRef.current = form.getValues();
+  }
   const ranges = useFieldArray<PricingFormValues, "lead_time_ranges", "key">({
     control,
     name: "lead_time_ranges",
@@ -71,39 +81,66 @@ export function PricingCard({
   const leadTimeError = formState.errors.lead_time_ranges;
   const leadTimeErrorMessage = leadTimeError?.message ?? leadTimeError?.root?.message;
 
-  const handleSave = handleSubmit((values) => {
-    savePricing.mutate(
-      {
-        inquiryId: inquirySupplier.inquiry_id,
-        supplierId: inquirySupplier.supplier_id,
-        payload: {
-          can_supply: values.can_supply === "yes",
-          offered_price:
-            values.can_supply === "yes" ? Number(values.offered_price) : null,
-          unit_of_measure_id: productUom?.id ?? null,
-          lead_time_ranges:
-            values.can_supply === "yes"
-              ? values.lead_time_ranges.map((r) => ({
-                  max_quantity: Number(r.max_quantity),
-                  normal_days: Number(r.normal_days),
-                  vip_days: Number(r.vip_days),
-                }))
-              : [],
-          price_ttl:
-            values.can_supply === "yes" ? (values.price_ttl?.trim() || null) : null,
-          notes: values.notes?.trim() || null,
-          not_suppliable_reason:
-            values.can_supply === "no"
-              ? (values.not_suppliable_reason?.trim() || null)
-              : null,
-        },
-      },
-      {
-        onSuccess: () => toast.success("پاسخ تامین‌کننده ذخیره شد"),
-        onError: (e) => toast.error(getErrorMessage(e)),
-      }
-    );
+  const buildPayload = (values: PricingFormValues): SavePricingPayload => ({
+    can_supply: values.can_supply === "yes",
+    offered_price: values.can_supply === "yes" ? Number(values.offered_price) : null,
+    unit_of_measure_id: productUom?.id ?? null,
+    lead_time_ranges:
+      values.can_supply === "yes"
+        ? values.lead_time_ranges.map((r) => ({
+            max_quantity: Number(r.max_quantity),
+            normal_days: Number(r.normal_days),
+            vip_days: Number(r.vip_days),
+          }))
+        : [],
+    price_ttl: values.can_supply === "yes" ? (values.price_ttl?.trim() || null) : null,
+    notes: values.notes?.trim() || null,
+    not_suppliable_reason:
+      values.can_supply === "no"
+        ? (values.not_suppliable_reason?.trim() || null)
+        : null,
   });
+
+  const save = async (values: PricingFormValues) => {
+    await savePricing.mutateAsync({
+      inquiryId: inquirySupplier.inquiry_id,
+      supplierId: inquirySupplier.supplier_id,
+      payload: buildPayload(values),
+    });
+    // Re-baseline so only changes made after this save count as unsaved.
+    reset(values);
+    savedValuesRef.current = values;
+  };
+
+  const handleSave = handleSubmit(async (values) => {
+    try {
+      await save(values);
+      toast.success("پاسخ تامین‌کننده ذخیره شد");
+    } catch (e) {
+      toast.error(getErrorMessage(e));
+    }
+  });
+
+  useImperativeHandle(ref, () => ({
+    saveIfDirty: async () => {
+      const current = getValues();
+      if (JSON.stringify(current) === JSON.stringify(savedValuesRef.current)) {
+        return { ok: true, saved: false };
+      }
+      const valid = await trigger();
+      if (!valid) {
+        setExpanded(true);
+        return { ok: false, saved: false };
+      }
+      try {
+        await save(current);
+        return { ok: true, saved: true };
+      } catch (e) {
+        toast.error(getErrorMessage(e));
+        return { ok: false, saved: false };
+      }
+    },
+  }));
 
   const supplier = inquirySupplier.supplier;
   const specialistName = inquirySupplier.specialist?.full_name ?? "—";
@@ -121,7 +158,10 @@ export function PricingCard({
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3.5"
+        className={cn(
+          "flex w-full items-center justify-between gap-3 px-4 py-3.5 transition-colors",
+          expanded && "bg-blue-100"
+        )}
       >
         <div className="flex flex-col items-end gap-0.5">
           <div className="flex items-center gap-2">
@@ -380,7 +420,8 @@ export function PricingCard({
             <div className="flex justify-end">
               <Button
                 type="button"
-                variant="primary"
+                variant="ghost"
+                className="border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                 onClick={handleSave}
                 disabled={disabled || savePricing.isPending}
               >
@@ -392,4 +433,5 @@ export function PricingCard({
       )}
     </div>
   );
-}
+  }
+);

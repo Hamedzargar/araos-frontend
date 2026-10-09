@@ -20,7 +20,7 @@ interface BundleWizardProps {
   formMethods: UseFormReturn<BundleFormValues>;
   bundleName: string;
   isLoading?: boolean;
-  categories: { value: number; label: string }[];
+  categories: { value: number; label: string; depth?: number }[];
   bundleTags: { value: number; label: string }[];
   productOptions: ProductOption[];
   featuredImageValue: MediaItem | null;

@@ -1,28 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Bell,
-  BellRing,
-  CheckCheck,
-  X,
-  Info,
-  AlertTriangle,
-  AlertOctagon,
-} from "lucide-react";
+import { Bell, BellRing, CheckCheck, X } from "lucide-react";
 import {
   useNotifications,
   useUnreadCount,
   useNotificationMutations,
 } from "../hooks/use-notifications";
-import { notificationMessage, NotificationItem, NotificationSeverity } from "../types";
-
-function severityIcon(severity?: NotificationSeverity) {
-  if (severity === "critical") return AlertOctagon;
-  if (severity === "warning") return AlertTriangle;
-  return Info;
-}
+import {
+  notificationMessage,
+  severityIcon,
+  NotificationItem,
+  NotificationSeverity,
+} from "../types";
 
 function severityClass(severity?: NotificationSeverity) {
   if (severity === "critical") return "text-red-400";
@@ -166,6 +158,14 @@ export function NotificationBell() {
               })
             )}
           </div>
+
+          <Link
+            href="/dashboard/notifications"
+            onClick={() => setOpen(false)}
+            className="block border-t border-slate-800 px-3 py-2.5 text-center text-xs font-medium text-blue-400 transition-colors hover:bg-slate-800 hover:text-blue-300"
+          >
+            مشاهده همه اعلان‌ها
+          </Link>
         </div>
       )}
     </div>

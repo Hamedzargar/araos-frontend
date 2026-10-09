@@ -1,5 +1,24 @@
 // features/notifications/types/index.ts
+import { AlertOctagon, AlertTriangle, Info, type LucideIcon } from "lucide-react";
+
 export type NotificationSeverity = "info" | "warning" | "critical";
+
+/** Shared severity presentation, used by both the bell dropdown and the list. */
+export const SEVERITY_ICONS: Record<NotificationSeverity, LucideIcon> = {
+  info: Info,
+  warning: AlertTriangle,
+  critical: AlertOctagon,
+};
+
+export const SEVERITY_LABELS: Record<NotificationSeverity, string> = {
+  info: "اطلاع",
+  warning: "هشدار",
+  critical: "بحرانی",
+};
+
+export function severityIcon(severity?: NotificationSeverity): LucideIcon {
+  return SEVERITY_ICONS[severity ?? "info"];
+}
 
 export interface NotificationData {
   title?: string;

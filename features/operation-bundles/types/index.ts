@@ -1,0 +1,68 @@
+// features/operation-bundles/types/index.ts
+import type { DataTableQueryParams, PaginatedResponse } from "@/features/data-table/types";
+
+export type { PaginatedResponse };
+
+/** Derived by the backend: completed once assemble_time AND extra_fees are set. */
+export type OperationBundleStatus = "pending" | "completed";
+
+export interface MoneyValue {
+  dollar: number | null;
+  toman: number | null;
+}
+
+/** Row of GET /admin/operation/bundles. */
+export interface OperationBundleListItem {
+  id: number;
+  name: string;
+  bundle_type?: string | null;
+  bundle_type_label?: string | null;
+  status: OperationBundleStatus;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+/** GET /admin/operation/bundles/{bundle}. */
+export interface OperationBundle {
+  id: number;
+  name: string;
+  slug?: string;
+  bundle_type?: string | null;
+  bundle_type_label?: string | null;
+  /** Identity card (BundleResource fields). */
+  featured_image?: string | null;
+  site_description?: string | null;
+  sale_description?: string | null;
+  assemble_time?: number | null;
+  /** Extra fees percentage (e.g. 12 = 12%). */
+  extra_fees?: number | null;
+  operation_description?: string | null;
+  status: OperationBundleStatus;
+  supply_price: MoneyValue;
+  sale_price: MoneyValue;
+  profit_margin: number | null;
+  /** Display-only: supply_price_toman × extra_fees%. */
+  extra_fees_amount?: number | null;
+  /** Max chosen-supplier lead time across BOM nodes + brandings. */
+  lead_time?: number | null;
+  /** Constant 1 (day). */
+  process_time?: number | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface OperationBundleQueryParams extends DataTableQueryParams {
+  status?: OperationBundleStatus;
+}
+
+/** PUT /admin/operation/bundles/{bundle}. */
+export interface UpdateOperationBundlePayload {
+  assemble_time: number | null;
+  extra_fees: number | null;
+  operation_description: string | null;
+}
+
+export const OPERATION_BUNDLE_STATUS_LABELS: Record<OperationBundleStatus, string> = {
+  pending: "در انتظار",
+  completed: "تکمیل شده",
+};

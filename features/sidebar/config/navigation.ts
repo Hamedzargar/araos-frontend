@@ -89,6 +89,23 @@ export const navigationData: MenuGroup[] = [
           { title: 'اسمبل و تحویل', href: '/dashboard/products/settings' },
         ],
       },
+      {
+        title: 'عملیات‌ها',
+        icon: Wrench,
+        subItems: [
+          { title: 'اطلاعات تکمیلی', href: '/dashboard/operations/bundles' },
+        ],
+      },
+    ],
+  },
+  {
+    groupLabel: 'واحد فروش',
+    items: [
+      {
+        title: 'قیمت‌گذاری',
+        href: '/dashboard/sale-pricing',
+        icon: Receipt,
+      },
     ],
   },
   {

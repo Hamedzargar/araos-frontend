@@ -8,6 +8,8 @@ export type { PaginatedResponse };
 export interface ProductCategorySelectOption {
   value: number;
   label: string;
+  /** Nesting level for tree options (0 = root). */
+  depth?: number;
 }
 
 export interface ProductDimensions {
@@ -102,8 +104,6 @@ export interface Product {
     color_id?: number | null;
     color?: ProductColor | null;
   }>;
-  tags?: Array<{ id: number; name: string; slug?: string }>;
-  badges?: Array<{ id: number; name: string; slug?: string }>;
   // Read-only pricing — products are only sold inside bundles.
   lowest_valid_price?: number | string | null;
   minimum_lead_time?: number | null;

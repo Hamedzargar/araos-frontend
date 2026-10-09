@@ -1,15 +1,18 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
-import { Eye, Pencil, Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { Eye, Pencil, Trash2 } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
 import { ActionIcon } from "@/components/ui/action-icon";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
+import { Toggle } from "@/components/ui/toggle";
 import type { Bundle } from "../types/bundle.types";
 
 const columnHelper = createServerColumnHelper<Bundle>();
@@ -23,7 +26,6 @@ interface BundleTableProps {
   onSortingChange: (sorting: SortingState) => void;
   onArchive?: (id: number, archive: boolean) => void;
   onDelete?: (id: number) => void;
-  isArchivedView?: boolean;
   isLoading?: boolean;
 }
 
@@ -36,9 +38,14 @@ export function BundleTable({
   onSortingChange,
   onArchive,
   onDelete,
-  isArchivedView = false,
   isLoading = false,
 }: BundleTableProps) {
+  const [pending, setPending] = useState<{
+    id: number;
+    name: string;
+    archive: boolean;
+  } | null>(null);
+
   const columns = useMemo(
     () =>
       columnHelper.columns([
@@ -62,82 +69,53 @@ export function BundleTable({
           cell: (info) =>
             info.getValue() != null ? Number(info.getValue()).toLocaleString() : "—",
         }),
-        columnHelper.accessor("out_of_stock", {
-          header: "وضعیت",
-          cell: (info) =>
-            info.getValue() ? (
-              <span className="inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                ناموجود
-              </span>
-            ) : (
-              <span className="inline-flex rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
-                موجود
-              </span>
-            ),
+        columnHelper.display({
+          id: "active",
+          header: "فعال/غیرفعال",
+          cell: ({ row }) => {
+            const bundle = row.original;
+            const isActive = !bundle.is_archived;
+            return (
+              <Toggle
+                checked={isActive}
+                onChange={(checked) =>
+                  setPending({ id: bundle.id, name: bundle.name, archive: !checked })
+                }
+                label={isActive ? "فعال" : "غیرفعال"}
+              />
+            );
+          },
         }),
         columnHelper.display({
           id: "actions",
           header: "عملیات",
-          cell: ({ row }) => {
-            const bundle = row.original;
-            if (isArchivedView) {
-              return (
-                <div className="flex items-center gap-1">
-                  {onArchive && (
-                    <ActionIcon
-                      icon={ArchiveRestore}
-                      label="بازگردانی"
-                      tone="green"
-                      onClick={() => onArchive(bundle.id, false)}
-                    />
-                  )}
-                  {onDelete && (
-                    <ActionIcon
-                      icon={Trash2}
-                      label="حذف"
-                      tone="red"
-                      onClick={() => onDelete(bundle.id)}
-                    />
-                  )}
-                </div>
-              );
-            }
-            return (
-              <div className="flex items-center gap-1">
+          cell: ({ row }) => (
+            <div className="flex items-center gap-1">
+              <ActionIcon
+                icon={Eye}
+                label="مشاهده"
+                tone="blue"
+                href={`/dashboard/bundles/${row.original.id}`}
+              />
+              <ActionIcon
+                icon={Pencil}
+                label="ویرایش"
+                tone="blue"
+                href={`/dashboard/bundles/${row.original.id}/edit`}
+              />
+              {onDelete && (
                 <ActionIcon
-                  icon={Eye}
-                  label="مشاهده"
-                  tone="blue"
-                  href={`/dashboard/bundles/${bundle.id}`}
+                  icon={Trash2}
+                  label="حذف"
+                  tone="red"
+                  onClick={() => onDelete(row.original.id)}
                 />
-                <ActionIcon
-                  icon={Pencil}
-                  label="ویرایش"
-                  tone="blue"
-                  href={`/dashboard/bundles/${bundle.id}/edit`}
-                />
-                {onArchive && (
-                  <ActionIcon
-                    icon={Archive}
-                    label="بایگانی"
-                    tone="amber"
-                    onClick={() => onArchive(bundle.id, true)}
-                  />
-                )}
-                {onDelete && (
-                  <ActionIcon
-                    icon={Trash2}
-                    label="حذف"
-                    tone="red"
-                    onClick={() => onDelete(bundle.id)}
-                  />
-                )}
-              </div>
-            );
-          },
+              )}
+            </div>
+          ),
         }),
       ]),
-    [isArchivedView, onArchive, onDelete]
+    [onDelete]
   );
 
   const table = useServerTable({
@@ -151,11 +129,42 @@ export function BundleTable({
   });
 
   return (
-    <DataTable
-      table={table}
-      isLoading={isLoading}
-      loadingMessage="در حال دریافت لیست باندل‌ها..."
-      emptyMessage="باندلی یافت نشد."
-    />
+    <>
+      <DataTable
+        table={table}
+        isLoading={isLoading}
+        loadingMessage="در حال دریافت لیست باندل‌ها..."
+        emptyMessage="باندلی یافت نشد."
+      />
+
+      <Modal
+        open={!!pending}
+        onClose={() => setPending(null)}
+        title={pending?.archive ? "غیرفعال کردن باندل" : "فعال کردن باندل"}
+        description={pending?.name}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            {pending?.archive
+              ? "با غیرفعال کردن، این باندل از دسترس خارج می‌شود. ادامه می‌دهید؟"
+              : "با فعال کردن، این باندل دوباره در دسترس قرار می‌گیرد. ادامه می‌دهید؟"}
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setPending(null)}>
+              انصراف
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (pending) onArchive?.(pending.id, pending.archive);
+                setPending(null);
+              }}
+            >
+              تایید
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </>
   );
 }

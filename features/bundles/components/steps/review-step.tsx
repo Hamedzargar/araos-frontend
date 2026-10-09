@@ -8,7 +8,7 @@ import { BomItem } from "../../types/bundle.types";
 
 interface ReviewStepProps {
   formMethods: UseFormReturn<BundleFormValues>;
-  categories: { value: number; label: string }[];
+  categories: { value: number; label: string; depth?: number }[];
 }
 
 function Row({ label, value }: { label: string; value?: React.ReactNode }) {

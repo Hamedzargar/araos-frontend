@@ -33,8 +33,8 @@ export function ProductFilesEditor({
   setUploadedMediaMap,
   existingFiles,
 }: ProductFilesEditorProps) {
-  const { control, register, setValue, watch } = formMethods;
-  const { fields, append, remove } = useFieldArray({
+  const { control, register, setValue, getValues, watch, clearErrors } = formMethods;
+  const { fields, append, remove, replace } = useFieldArray({
     control,
     name: "files",
   });
@@ -49,6 +49,19 @@ export function ProductFilesEditor({
         return next;
       });
     }
+  };
+
+  // toggling back to "خیر" must drop any rows (and their errors) so stale
+  // inputs don't keep failing validation.
+  const handleHasFilesChange = (next: boolean) => {
+    setValue("has_files", next, { shouldDirty: true });
+    if (next) return;
+    fields.forEach((_, index) => {
+      const id = getValues(`files.${index}.media_id`);
+      if (id) deleteIfUnused(id);
+    });
+    replace([]);
+    clearErrors("files");
   };
 
   return (
@@ -70,7 +83,7 @@ export function ProductFilesEditor({
             type="radio"
             name="product-has-files"
             checked={!enabled}
-            onChange={() => setValue("has_files", false, { shouldDirty: true })}
+            onChange={() => handleHasFilesChange(false)}
             className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500"
           />
           خیر
@@ -80,7 +93,7 @@ export function ProductFilesEditor({
             type="radio"
             name="product-has-files"
             checked={enabled}
-            onChange={() => setValue("has_files", true, { shouldDirty: true })}
+            onChange={() => handleHasFilesChange(true)}
             className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500"
           />
           بله

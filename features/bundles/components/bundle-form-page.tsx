@@ -12,6 +12,7 @@ import type { BomItem, BomProduct } from "../types/bundle.types";
 import { BundleForm } from "./bundle-form";
 import { useBundleCategories } from "@/features/bundle-categories/hooks/use-bundle-categories";
 import { useBundleTags } from "@/features/reference-data/hooks/use-reference-data";
+import { treeToOptions } from "@/lib/tree-options";
 import type { ProductOption } from "./bom-item-modal";
 
 function getErrorMessage(error: unknown) {
@@ -31,11 +32,11 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
   const { data: bundle, isLoading: isLoadingBundle } = useBundle(bundleId ?? 0);
   const { data: productOptionsData, isLoading: isLoadingProductOptions } =
     useBundleProductOptions({ per_page: 1000 });
-  const { data: categoriesData } = useBundleCategories();
+  const { data: categoriesData } = useBundleCategories({ tree: true });
   const { data: tagsData } = useBundleTags();
 
   const categoryOptions = useMemo(
-    () => (categoriesData?.data ?? []).map((c) => ({ value: c.id, label: c.name })),
+    () => treeToOptions(categoriesData?.data ?? []),
     [categoriesData]
   );
   const tagOptions = useMemo(

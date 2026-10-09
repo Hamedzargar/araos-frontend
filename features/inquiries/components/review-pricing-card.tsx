@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { formatPrice } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
 import { InquirySupplier } from "../types";
 import { SupplierStatusBadge } from "./supplier-status-badge";
 
@@ -39,8 +39,16 @@ export function ReviewPricingCard({
   const leadTimeRanges = pricing?.lead_time_ranges ?? [];
   const notSuppliable = pricing?.can_supply === false;
 
-  return (
-    <div className="rounded-xl border border-gray-200 bg-white">
+  const cardClassName = cn(
+    "block rounded-xl border transition-colors",
+    selectable && (selectDisabled ? "cursor-not-allowed" : "cursor-pointer"),
+    selected
+      ? "border-main-500 bg-main-50 ring-1 ring-main-500"
+      : "border-gray-200 bg-white"
+  );
+
+  const body = (
+    <>
       <div className="flex items-center justify-between gap-3 px-4 py-3.5">
         <div className="flex items-center gap-3">
           {selectable && (
@@ -111,6 +119,13 @@ export function ReviewPricingCard({
           </p>
         )}
       </div>
-    </div>
+    </>
   );
+
+  // When selectable, the whole card is a label so clicking anywhere selects it.
+  if (selectable) {
+    return <label className={cardClassName}>{body}</label>;
+  }
+
+  return <div className={cardClassName}>{body}</div>;
 }
