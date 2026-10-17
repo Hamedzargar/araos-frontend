@@ -10,13 +10,22 @@ interface DrawerProps {
   title: string;
   children: React.ReactNode;
   size?: "md" | "lg";
+  /** Edge the panel docks to. "end" is the left edge in RTL. Defaults to "start". */
+  side?: "start" | "end";
 }
 
 /**
- * Right-side sliding panel (RTL: swipes in from the left edge of the screen).
+ * Sliding side panel, docked to the inline start edge by default (RTL: right).
  * General-purpose alternative to Modal for detail/context panels.
  */
-export function Drawer({ open, onClose, title, children, size = "md" }: DrawerProps) {
+export function Drawer({
+  open,
+  onClose,
+  title,
+  children,
+  size = "md",
+  side = "start",
+}: DrawerProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -39,7 +48,8 @@ export function Drawer({ open, onClose, title, children, size = "md" }: DrawerPr
         role="dialog"
         aria-modal="true"
         className={cn(
-          "absolute inset-y-0 right-0 flex max-w-full flex-col bg-white shadow-xl",
+          "absolute inset-y-0 flex max-w-full flex-col bg-white shadow-xl",
+          side === "start" ? "start-0" : "end-0",
           size === "md" ? "w-full max-w-md" : "w-full max-w-xl"
         )}
       >

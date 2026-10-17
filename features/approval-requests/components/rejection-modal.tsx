@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
-import { RejectionReason } from "../types/approval-request.types";
+import { RejectionReasonOption } from "../types/approval-request.types";
 
 interface RejectionModalProps {
   open: boolean;
   onClose: () => void;
-  reasons: RejectionReason[];
+  reasons: RejectionReasonOption[];
   onSubmit: (reasonId: number, notes: string) => void;
   isLoading?: boolean;
   /** Override the default "رد کردن تامین‌کننده" title (e.g. "رد کردن تامین‌کننده‌ها"). */

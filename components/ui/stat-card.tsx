@@ -1,0 +1,43 @@
+import * as React from "react";
+import { cn } from "@/lib/utils";
+
+type StatTone = "default" | "green" | "amber" | "red" | "blue";
+
+const TONE_CLASSES: Record<StatTone, string> = {
+  default: "border-gray-200 bg-white",
+  green: "border-green-200 bg-green-50",
+  amber: "border-amber-200 bg-amber-50",
+  red: "border-red-200 bg-red-50",
+  blue: "border-blue-200 bg-blue-50",
+};
+
+interface StatCardProps {
+  label: string;
+  value: React.ReactNode;
+  hint?: string;
+  tone?: StatTone;
+  className?: string;
+}
+
+/** Compact metric card used across dashboards and cartables. */
+export function StatCard({
+  label,
+  value,
+  hint,
+  tone = "default",
+  className,
+}: StatCardProps) {
+  return (
+    <div
+      className={cn(
+        "flex-1 rounded-xl border px-4 py-3",
+        TONE_CLASSES[tone],
+        className
+      )}
+    >
+      <p className="text-xs text-gray-500">{label}</p>
+      <p className="mt-1 text-xl font-bold text-gray-900">{value}</p>
+      {hint && <p className="mt-0.5 text-xs text-gray-400">{hint}</p>}
+    </div>
+  );
+}

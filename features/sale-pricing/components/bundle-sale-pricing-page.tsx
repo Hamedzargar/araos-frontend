@@ -11,7 +11,7 @@ import { BundleIdentityHeader } from "@/components/layout/bundle-identity-header
 import { useSalePricingBundle } from "../hooks/use-sale-pricing";
 import {
   MIN_PROFIT_MARGIN,
-  type BundleSalePricingProduct,
+  type SalePricingNode,
   type SalePricingProductRow,
 } from "../types";
 import { ProfitMargin } from "./profit-margin";
@@ -32,21 +32,8 @@ function formatDate(value: string | null | undefined) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("fa-IR");
 }
 
-function productName(item: BundleSalePricingProduct) {
-  return (
-    item.name ??
-    item.product?.display_name ??
-    item.product?.name ??
-    `کالا #${item.product_id}`
-  );
-}
-
-function productUnit(item: BundleSalePricingProduct) {
-  return (
-    item.product?.unit_of_measure?.symbol ??
-    item.product?.unit_of_measure?.name ??
-    ""
-  );
+function nodeName(node: SalePricingNode) {
+  return node.name ?? `کالا #${node.product_id}`;
 }
 
 function StatBox({
@@ -89,15 +76,17 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
 
   if (!bundle) return null;
 
-  const productLines = bundle.products.filter((p) => !p.is_service);
-  const serviceLines = bundle.products.filter((p) => p.is_service);
+  const nodes = bundle.nodes ?? [];
+  // `alternative` rows are informational only — they never affect the totals.
+  const costNodes = nodes.filter((n) => n.type !== "alternative");
+  const alternativeNodes = nodes.filter((n) => n.type === "alternative");
 
-  const itemsSupplyToman = productLines.reduce(
-    (sum, p) => sum + (p.supply_price.toman ?? 0) * p.quantity,
+  const itemsSupplyToman = costNodes.reduce(
+    (sum, n) => sum + (n.supply_price?.toman ?? 0) * n.quantity,
     0
   );
-  const itemsSaleToman = productLines.reduce(
-    (sum, p) => sum + (p.sale_price.toman ?? 0) * p.quantity,
+  const itemsSaleToman = costNodes.reduce(
+    (sum, n) => sum + (n.sale_price?.toman ?? 0) * n.quantity,
     0
   );
 
@@ -109,21 +98,27 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
 
   const isSellable = bundle.is_sellable === true;
   const description =
-    bundle.site_description ?? bundle.sale_description ?? bundle.brief_description;
-  const showDerivedService = serviceLines.length === 0 && feesSupplyToman > 0;
-  const serviceRowCount = serviceLines.length + (showDerivedService ? 1 : 0);
-  const totalRowNumber = productLines.length + serviceRowCount + 1;
+    bundle.description ??
+    bundle.site_description ??
+    bundle.sale_description ??
+    bundle.brief_description;
+  const showDerivedService = feePercent > 0 && feesSupplyToman > 0;
+  const totalRowNumber =
+    costNodes.length +
+    alternativeNodes.length +
+    (showDerivedService ? 1 : 0) +
+    1;
 
-  const openPriceModal = (item: BundleSalePricingProduct) => {
-    if (item.inquiry_id == null) return;
+  const openPriceModal = (node: SalePricingNode) => {
+    if (node.inquiry_id == null) return;
     setModalRow({
-      inquiry_id: item.inquiry_id,
-      product_id: item.product_id,
-      product: item.product,
-      supply_price: item.supply_price,
-      sale_price: item.sale_price,
-      profit_margin: item.profit_margin,
-      bundles_count: item.bundles_count,
+      inquiry_id: node.inquiry_id,
+      product_id: node.product_id,
+      product: { id: node.product_id, name: nodeName(node) },
+      supply_price: node.supply_price,
+      sale_price: node.sale_price,
+      profit_margin: node.profit_margin,
+      bundles_count: node.bundles_count,
     });
     setModalOpen(true);
   };
@@ -157,7 +152,7 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
 
       {/* Details summary */}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <StatBox title="تعداد اجزای BOM" value={`${bundle.products.length} قلم`} />
+        <StatBox title="تعداد اجزای BOM" value={`${costNodes.length} قلم`} />
         <StatBox
           title="وضعیت محصول"
           value={isSellable ? "قابل فروش" : "غیرقابل فروش"}
@@ -171,17 +166,25 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
       {/* Financial summary */}
       <div className="flex flex-col gap-3 sm:flex-row">
         <StatBox title="جمع اقلام تامین" value={formatToman(itemsSupplyToman)} />
-        <StatBox title="هزینه خدمات و آماده‌سازی" value={formatToman(feesSupplyToman)} />
+        <StatBox
+          title="هزینه خدمات و آماده‌سازی"
+          value={formatToman(feesSupplyToman)}
+        />
         <StatBox title="قیمت خالص" value={formatToman(netToman)} />
         <StatBox title="قیمت فروش" value={formatToman(saleToman)} />
       </div>
 
       {/* Cost breakdown table */}
       <div className="rounded-xl border border-gray-200">
-        <div className="border-b border-gray-100 px-4 py-3">
+        <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
           <h2 className="text-sm font-semibold text-gray-900">
             اجزای محصول و جزییات هزینه
           </h2>
+          {alternativeNodes.length > 0 && (
+            <span className="text-xs text-gray-400">
+              ردیف‌های «جایگزین» در جمع هزینه‌ها لحاظ نمی‌شوند.
+            </span>
+          )}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-right text-sm">
@@ -196,28 +199,44 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {productLines.map((item, index) => (
-                <tr key={item.bom_item_id}>
+              {costNodes.length === 0 && alternativeNodes.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-4 py-6 text-center text-sm text-gray-400"
+                  >
+                    جزئی برای این محصول ثبت نشده است.
+                  </td>
+                </tr>
+              ) : null}
+
+              {costNodes.map((node, index) => (
+                <tr key={`${node.type}-${node.id}`}>
                   <td className="px-4 py-2 text-gray-500">{index + 1}</td>
-                  <td className="px-4 py-2 font-medium text-gray-900">
-                    {productName(item)}
+                  <td className="px-4 py-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-gray-900">
+                        {nodeName(node)}
+                      </span>
+                      {node.type === "branding" && (
+                        <Badge tone="blue">برندینگ</Badge>
+                      )}
+                    </div>
                   </td>
-                  <td className="px-4 py-2 text-gray-600">
-                    {item.quantity} {productUnit(item)}
+                  <td className="px-4 py-2 text-gray-600">{node.quantity}</td>
+                  <td className="px-4 py-2 text-gray-700">
+                    {formatRial(node.supply_price?.toman)}
                   </td>
                   <td className="px-4 py-2 text-gray-700">
-                    {formatRial(item.supply_price.toman)}
-                  </td>
-                  <td className="px-4 py-2 text-gray-700">
-                    {formatRial(item.sale_price.toman)}
+                    {formatRial(node.sale_price?.toman)}
                   </td>
                   <td className="px-4 py-2">
-                    {item.inquiry_id != null ? (
+                    {node.inquiry_id != null ? (
                       <Button
                         variant="ghost"
                         size="sm"
                         className="border border-gray-300"
-                        onClick={() => openPriceModal(item)}
+                        onClick={() => openPriceModal(node)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         قیمت کالا
@@ -229,20 +248,25 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
                 </tr>
               ))}
 
-              {serviceLines.map((item, index) => (
-                <tr key={item.bom_item_id}>
+              {alternativeNodes.map((node, index) => (
+                <tr key={`alt-${node.id}`} className="bg-amber-50/40">
                   <td className="px-4 py-2 text-gray-500">
-                    {productLines.length + index + 1}
+                    {costNodes.length + index + 1}
                   </td>
-                  <td className="px-4 py-2 font-medium text-gray-900">
-                    {productName(item)}
+                  <td className="px-4 py-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-gray-900">
+                        {nodeName(node)}
+                      </span>
+                      <Badge tone="amber">جایگزین</Badge>
+                    </div>
                   </td>
-                  <td className="px-4 py-2 text-gray-600">-</td>
+                  <td className="px-4 py-2 text-gray-600">{node.quantity}</td>
                   <td className="px-4 py-2 text-gray-700">
-                    {formatRial(item.supply_price.toman)}
+                    {formatRial(node.supply_price?.toman)}
                   </td>
                   <td className="px-4 py-2 text-gray-700">
-                    {formatRial(item.sale_price.toman)}
+                    {formatRial(node.sale_price?.toman)}
                   </td>
                   <td className="px-4 py-2 text-gray-400">—</td>
                 </tr>
@@ -251,7 +275,7 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
               {showDerivedService && (
                 <tr>
                   <td className="px-4 py-2 text-gray-500">
-                    {productLines.length + serviceLines.length + 1}
+                    {costNodes.length + alternativeNodes.length + 1}
                   </td>
                   <td className="px-4 py-2 font-medium text-gray-900">خدمات</td>
                   <td className="px-4 py-2 text-gray-600">-</td>

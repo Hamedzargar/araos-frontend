@@ -1,0 +1,15 @@
+{
+  "cookies": [
+    {
+      "name": "araos_admin_token",
+      "value": "3|RRQmPJdYO9eo0PnuGtHvjvHtjdsmgtQ8gb7AygOTff50440c",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1794816881,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

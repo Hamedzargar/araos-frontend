@@ -25,6 +25,9 @@ export interface RejectionReason {
   updated_at?: string;
 }
 
+/** Minimal shape needed to render a rejection reason option in `RejectionModal`. */
+export type RejectionReasonOption = Pick<RejectionReason, "id" | "title">;
+
 export type StepDecisionAction = "approve" | "reject";
 
 export interface StepDecision {

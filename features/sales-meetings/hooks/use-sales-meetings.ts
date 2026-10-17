@@ -1,0 +1,65 @@
+// features/sales-meetings/hooks/use-sales-meetings.ts
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type { DataTableQueryParams } from "@/features/data-table/types";
+import { salesMeetingService } from "../services/sales-meeting.service";
+
+export const SALES_MEETING_QUERY_KEYS = ["sales-meetings"] as const;
+export const SALES_MEETING_STATS_KEY = ["sales-meetings", "stats"] as const;
+
+export function useSalesMeetings(params?: DataTableQueryParams) {
+  return useQuery({
+    queryKey: [...SALES_MEETING_QUERY_KEYS, "list", params],
+    queryFn: () => salesMeetingService.getList(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Meetings assigned to the acting expert (GET /admin/sales-meetings/my). */
+export function useMySalesMeetings(params?: DataTableQueryParams) {
+  return useQuery({
+    queryKey: [...SALES_MEETING_QUERY_KEYS, "my", params],
+    queryFn: () => salesMeetingService.getMy(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSalesMeetingStats() {
+  return useQuery({
+    queryKey: SALES_MEETING_STATS_KEY,
+    queryFn: salesMeetingService.getStats,
+  });
+}
+
+export function useSalesMeetingMutations() {
+  const queryClient = useQueryClient();
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: SALES_MEETING_QUERY_KEYS });
+    queryClient.invalidateQueries({ queryKey: SALES_MEETING_STATS_KEY });
+  };
+
+  const request = useMutation({
+    mutationFn: () => salesMeetingService.request(),
+    onSuccess: invalidate,
+  });
+
+  const noShow = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: { reason?: string; notes?: string };
+    }) => salesMeetingService.noShow(id, payload),
+    onSuccess: invalidate,
+  });
+
+  return {
+    requestMeeting: request,
+    noShowMeeting: noShow,
+  };
+}

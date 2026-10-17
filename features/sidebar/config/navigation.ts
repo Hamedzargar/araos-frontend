@@ -99,12 +99,82 @@ export const navigationData: MenuGroup[] = [
     ],
   },
   {
+    groupLabel: 'واحد مارکتینگ',
+    items: [
+      {
+        title: 'مدیریت لیدها',
+        href: '/dashboard/marketing/leads',
+        icon: ClipboardCheck,
+      },
+      {
+        title: 'کارتابل مارکتینگ',
+        href: '/dashboard/marketing/cartable',
+        icon: ClipboardCheck,
+      },
+      {
+        title: 'کانال‌های ورودی',
+        href: '/dashboard/marketing/input-sources',
+        icon: MessageSquare,
+      },
+      {
+        title: 'ارزیابی لیدها',
+        href: '/dashboard/marketing/input-requests',
+        icon: ScrollText,
+      },
+      {
+        title: 'اسلات‌های شوروم',
+        href: '/dashboard/marketing/showroom-slots',
+        icon: Boxes,
+      },
+      {
+        title: 'تنظیمات شوروم',
+        href: '/dashboard/marketing/showroom-settings',
+        icon: Boxes,
+      },
+      {
+        title: 'Pool lead',
+        href: '/dashboard/marketing/pool',
+        icon: Boxes,
+      },
+      {
+        title: 'Cold pool',
+        href: '/dashboard/marketing/cold-pool',
+        icon: Boxes,
+      },
+      {
+        title: 'Death pool',
+        href: '/dashboard/marketing/death-pool',
+        icon: Boxes,
+      },
+    ],
+  },
+  {
     groupLabel: 'واحد فروش',
     items: [
+      {
+        title: 'ملاقات با مشتری',
+        href: '/dashboard/sales/meetings',
+        icon: UsersIcon,
+      },
       {
         title: 'قیمت‌گذاری',
         href: '/dashboard/sale-pricing',
         icon: Receipt,
+      },
+    ],
+  },
+  {
+    groupLabel: 'واحد CRM',
+    items: [
+      {
+        title: 'همه مشتریان',
+        href: '/dashboard/crm/customers',
+        icon: UsersIcon,
+      },
+      {
+        title: 'CRM تنظیمات',
+        href: '/dashboard/crm/settings',
+        icon: ClipboardCheck,
       },
     ],
   },

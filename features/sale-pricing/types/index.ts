@@ -42,23 +42,21 @@ export interface SalePricingProductQueryParams extends DataTableQueryParams {
   priced_only?: boolean;
 }
 
-/** Product line inside the bundle sale-pricing page. */
-export interface BundleSalePricingProduct {
-  bom_item_id: number;
+export type SalePricingNodeType = "bom" | "branding" | "alternative";
+
+/** A node of the bundle pricing breakdown (GET /sale-pricing/bundles/{id}). */
+export interface SalePricingNode {
+  type: SalePricingNodeType;
+  id: number;
+  parent_id?: number | null;
   product_id: number;
-  /** Display name provided by the API (falls back to product.display_name). */
+  inquiry_id?: number | null;
   name?: string | null;
-  /** Inquiry backing this product — required to open the sale-price modal. */
-  inquiry_id?: number;
-  product: SalePricingProductRef | null;
   quantity: number;
+  bundles_count?: number;
   supply_price: MoneyValue;
   sale_price: MoneyValue;
   profit_margin: number | null;
-  /** Number of bundles this product is used in (shown in the modal). */
-  bundles_count?: number;
-  /** True for the services / extra-fees line. */
-  is_service?: boolean;
 }
 
 /** Bundle sale-pricing detail (GET /admin/sale-pricing/bundles/{bundle}). */
@@ -74,11 +72,14 @@ export interface BundleSalePricing {
   is_sellable?: boolean;
   /** Identity card (BundleResource fields; may be omitted by the detail endpoint). */
   featured_image?: string | null;
+  description?: string | null;
   site_description?: string | null;
   sale_description?: string | null;
   brief_description?: string | null;
   supply_price: MoneyValue;
   sale_price: MoneyValue;
+  /** Bundle (supply-side) price snapshot. */
+  bundle_price?: MoneyValue;
   profit_margin: number | null;
   /** Relative label from the API (e.g. "26 دقیقه پیش"). */
   price_computed_at?: string | null;
@@ -90,7 +91,8 @@ export interface BundleSalePricing {
   extra_fees?: number | null;
   /** Fee portion of the customer price (null until a sale price exists). */
   extra_fees_amount?: number | null;
-  products: BundleSalePricingProduct[];
+  /** Cost/branding/alternative rows. `alternative` rows are excluded from totals. */
+  nodes?: SalePricingNode[];
 }
 
 /** Bundle pricing snapshot used by the preview's current/after comparison. */
