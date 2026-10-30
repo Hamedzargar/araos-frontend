@@ -95,9 +95,10 @@ export interface LeadStats {
   base_pool?: number;
   assigned_to_admin?: number;
   reached_to_sale?: number;
-  showroom_meeting?: number;
+  sale_assigned?: number;
   sale_manager?: number;
-  invoice?: number;
+  pre_invoice?: number;
+  invoiced?: number;
   cold_pool?: number;
   death_pool?: number;
   total?: number;

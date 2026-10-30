@@ -16,6 +16,19 @@ interface DateFieldProps {
   className?: string;
   /** Display/output format. Defaults to the Jalali `YYYY/MM/DD` used by the API. */
   format?: string;
+  /** Earliest selectable Jalali date (`YYYY/MM/DD`); earlier days are disabled. */
+  minDate?: string | null;
+}
+
+/** Parses a Jalali `YYYY/MM/DD` string into a Persian `DateObject`. */
+function toPersianDate(value?: string | null): DateObject | undefined {
+  if (!value) return undefined;
+  const parsed = new DateObject({
+    date: value,
+    calendar: persian,
+    locale: persian_fa,
+  });
+  return parsed.isValid ? parsed : undefined;
 }
 
 /**
@@ -30,16 +43,10 @@ export function DateField({
   id,
   className,
   format = "YYYY/MM/DD",
+  minDate,
 }: DateFieldProps) {
-  const dateValue = useMemo(() => {
-    if (!value) return undefined;
-    const parsed = new DateObject({
-      date: value,
-      calendar: persian,
-      locale: persian_fa,
-    });
-    return parsed.isValid ? parsed : undefined;
-  }, [value]);
+  const dateValue = useMemo(() => toPersianDate(value), [value]);
+  const minDateValue = useMemo(() => toPersianDate(minDate), [minDate]);
 
   return (
     <DatePicker
@@ -49,6 +56,7 @@ export function DateField({
       calendar={persian}
       locale={persian_fa}
       format={format}
+      minDate={minDateValue}
       calendarPosition="bottom-start"
       disabled={disabled}
       placeholder={placeholder}

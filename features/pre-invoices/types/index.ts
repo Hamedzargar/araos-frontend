@@ -1,0 +1,563 @@
+// features/pre-invoices/types/index.ts
+import type { EnumOption } from "@/lib/enums";
+import type { BundleType } from "@/features/bundles/types/bundle.types";
+import type { CustomerAddress } from "@/features/customers/types";
+import type {
+  DataTableQueryParams,
+  PaginatedResponse,
+  PaginationMeta,
+} from "@/features/data-table/types";
+
+export type DeliveryMethod = "ship_to_address" | "customer_pickup";
+export type DeliveryMode = "consolidated" | "split";
+export type DeliveryTiming = "normal" | "vip";
+export type SaleMethod = "online" | "broker" | "internal";
+export type PaymentMode = "full" | "advance";
+export type PaymentMethod = "cash" | "bank_transfer" | "check";
+export type PaymentRole = "advance" | "settlement";
+export type SelectionType = "alternative" | "custom_design" | "branding";
+
+export type InvoiceStatus =
+  | "pre_invoice"
+  | "finance_approved"
+  | "supply"
+  | "production"
+  | "ready_for_delivery"
+  | "completed"
+  | "cancelled";
+
+export const DELIVERY_METHODS: readonly EnumOption<DeliveryMethod>[] = [
+  { value: "ship_to_address", label: "ارسال به آدرس" },
+  { value: "customer_pickup", label: "تحویل حضوری" },
+];
+
+export const DELIVERY_MODES: readonly EnumOption<DeliveryMode>[] = [
+  { value: "consolidated", label: "یکجا" },
+  { value: "split", label: "تفکیکی" },
+];
+
+export const DELIVERY_TIMINGS: readonly EnumOption<DeliveryTiming>[] = [
+  { value: "normal", label: "عادی" },
+  { value: "vip", label: "ویژه" },
+];
+
+export const SALE_METHODS: readonly EnumOption<SaleMethod>[] = [
+  { value: "online", label: "آنلاین (۴٪)" },
+  { value: "broker", label: "کارگزار (۸٪)" },
+  { value: "internal", label: "داخلی (۱۰٪)" },
+];
+
+export const PAYMENT_MODES: readonly EnumOption<PaymentMode>[] = [
+  { value: "full", label: "پرداخت کامل" },
+  { value: "advance", label: "علی‌الحساب" },
+];
+
+export const PAYMENT_METHODS: readonly EnumOption<PaymentMethod>[] = [
+  { value: "cash", label: "نقدی" },
+  { value: "bank_transfer", label: "انتقال بانکی" },
+  { value: "check", label: "چک" },
+];
+
+export const PAYMENT_ROLES: readonly EnumOption<PaymentRole>[] = [
+  { value: "advance", label: "علی‌الحساب" },
+  { value: "settlement", label: "تسویه" },
+];
+
+export const INVOICE_STATUSES: readonly EnumOption<InvoiceStatus>[] = [
+  { value: "pre_invoice", label: "پیش‌فاکتور" },
+  { value: "finance_approved", label: "تایید مالی" },
+  { value: "supply", label: "تامین" },
+  { value: "production", label: "تولید" },
+  { value: "ready_for_delivery", label: "آماده تحویل" },
+  { value: "completed", label: "تکمیل شده" },
+  { value: "cancelled", label: "لغو شده" },
+];
+
+/** Stage filter for the control-center + invoices listings (see pre-invoice.md §10.1). */
+export type PreInvoiceStage =
+  | "all"
+  | "customer_approved"
+  | "receipt_registered"
+  | "finance_approved"
+  | "ready_for_operations"
+  | "supply"
+  | "design"
+  | "production"
+  | "ready_for_delivery"
+  | "completed"
+  | "cancelled"
+  | "expired";
+
+/** Sale-side control-center pills (pre-invoice.md §10.1, `type=pre_invoice`). */
+export const PRE_INVOICE_STAGES: readonly EnumOption<PreInvoiceStage>[] = [
+  { value: "all", label: "همه" },
+  { value: "customer_approved", label: "تایید مشتری" },
+  { value: "receipt_registered", label: "ثبت فیش" },
+  { value: "expired", label: "مقضی شده" },
+  { value: "cancelled", label: "لغو شده" },
+];
+
+/** Operations-stage pills for the invoices listing (`type=invoice`). */
+export const INVOICE_STAGES: readonly EnumOption<PreInvoiceStage>[] = [
+  { value: "all", label: "همه" },
+  { value: "finance_approved", label: "تایید مالی" },
+  { value: "supply", label: "تامین" },
+  { value: "design", label: "طراحی" },
+  { value: "production", label: "تولید" },
+  { value: "ready_for_delivery", label: "آماده تحویل" },
+  { value: "completed", label: "تحویل شده" },
+  { value: "cancelled", label: "لغو شده" },
+];
+
+/** Per-stage tallies returned in the list `meta.stages`. */
+export type PreInvoiceStageCounts = Partial<Record<PreInvoiceStage, number>>;
+
+export interface AlternativeSelection {
+  bundle_bom_item_id: number;
+  product_id: number;
+}
+
+export interface CustomDesignSelection {
+  bundle_bom_item_id: number;
+  needed: boolean;
+}
+
+export interface BrandingSelection {
+  bundle_branding_id: number;
+  needed: boolean;
+}
+
+export interface ItemSelections {
+  alternatives: AlternativeSelection[];
+  custom_design: CustomDesignSelection[];
+  branding: BrandingSelection[];
+}
+
+/** A cart line as sent to preview (no delivery date yet). */
+export interface PreviewItemInput {
+  bundle_id: number;
+  quantity: number;
+  delivery_timing: DeliveryTiming;
+  selections: ItemSelections;
+}
+
+/** A cart line as sent to create (delivery date required). */
+export interface PreInvoiceItemInput extends PreviewItemInput {
+  delivery_date: string;
+}
+
+export type UnavailableReason = "no_slots" | "capacity_exhausted";
+
+export interface CapacityShortfall {
+  product_id: number;
+  required: number;
+  available: number;
+}
+
+export interface PreviewItemResult {
+  bundle_id: number;
+  quantity: number;
+  delivery_timing: DeliveryTiming;
+  unit_price: number;
+  line_total: number;
+  required_moq: number;
+  below_moq: boolean;
+  missing_pricing: boolean;
+  exceeds_capacity: boolean;
+  capacity_shortfalls: CapacityShortfall[];
+  missing_lead_time: boolean;
+  missing_process_time: boolean;
+  normal_days: number;
+  vip_days: number;
+  /** Jalali date; null when `over_horizon`. */
+  material_ready_date: string | null;
+  production_ready_date: string | null;
+  earliest_date: string | null;
+  over_horizon: boolean;
+  /** Why no date was produced (only set when `over_horizon`). */
+  unavailable_reason: UnavailableReason | null;
+}
+
+/**
+ * Progressive cart totals. Fields fill in as the required inputs become
+ * available: `items_subtotal`/`vip_amount` as soon as lines exist; the rate
+ * dependent fields once `sale_method` (and optionally `payment_mode`) are sent.
+ */
+export interface PreviewTotals {
+  items_subtotal: number | null;
+  vip_amount: number | null;
+  sale_method_amount: number | null;
+  tax_amount: number | null;
+  total: number | null;
+  advance_amount: number | null;
+  remaining_amount: number | null;
+  complete: boolean;
+}
+
+export interface PreviewRequest {
+  items: PreviewItemInput[];
+  sale_method?: SaleMethod;
+  payment_mode?: PaymentMode;
+}
+
+export interface PreviewResponse {
+  items: PreviewItemResult[];
+  totals: PreviewTotals;
+}
+
+
+export interface PaymentInput {
+  method: PaymentMethod;
+  /**
+   * Advance pre-payment amount. Omit for a full payment — the server uses the
+   * whole `total`. `role` is derived server-side and never sent.
+   */
+  amount?: number | null;
+  /** Required for every payment (all methods); the uploaded media id. */
+  receipt_media_id: number | null;
+  /** Optional Jalali date the payment was made. */
+  payment_date?: string | null;
+  /** Optional company account id (see §9.5); the backend resolves `bank_name`. */
+  bank_account_id?: string | null;
+  bank_name?: string | null;
+  check_number?: string | null;
+  check_due_date?: string | null;
+  transfer_reference?: string | null;
+}
+
+/** Body of `POST /admin/pre-invoices/{invoice}/payments` (sales add-payment). */
+export interface AddPaymentPayload {
+  amount: number;
+  method: PaymentMethod;
+  /** Required for every payment (all methods); the uploaded media id. */
+  receipt_media_id: number | null;
+  /** Optional; defaults to `settlement` server-side. */
+  role?: PaymentRole;
+  /** Optional Jalali date the payment was made. */
+  payment_date?: string | null;
+  /** Optional company account id (see §9.5). */
+  bank_account_id?: string | null;
+  bank_name?: string | null;
+  check_number?: string | null;
+  check_due_date?: string | null;
+  transfer_reference?: string | null;
+}
+
+/** A company bank account for the payment "destination bank" select (§9.5). */
+export interface BankAccount {
+  id: string;
+  bank: string;
+  title: string;
+  number: string;
+  /** Pre-composed label, e.g. «بانک ملت - حساب شرکت آراهنر». */
+  label: string;
+}
+
+/** Shared state for the multi-step checkout (persisted across steps/reloads). */
+export interface CheckoutDraft {
+  code: string;
+  deliveryMethod: DeliveryMethod;
+  deliveryAddressId: number | null;
+  deliveryMode: DeliveryMode;
+  /** Per cart line (lineId) Jalali delivery date. */
+  deliveryDates: Record<string, string>;
+  saleMethod: SaleMethod;
+  paymentMode: PaymentMode;
+  payment: PaymentDraft;
+  notes: string;
+}
+
+/** Method-specific fields shared by the checkout editor and the add-payment form. */
+export interface PaymentMethodFields {
+  method: PaymentMethod;
+  /** Chosen company bank account id (see §9.5). */
+  bank_account_id: string | null;
+  /** Jalali date the payment was made. */
+  payment_date: string;
+  check_number: string;
+  check_due_date: string;
+  transfer_reference: string;
+  receipt_media_id: number | null;
+  /** Local preview only; never sent (the wire payload uses `receipt_media_id`). */
+  receipt_url: string | null;
+}
+
+/** Client-side payment held by the checkout editor (exactly one per order). */
+export interface PaymentDraft extends PaymentMethodFields {
+  /** Advance pre-payment percentage (0–100); ignored for a full payment. */
+  percentage: number;
+}
+
+export interface CreatePreInvoicePayload {
+  pre_invoice_code: string;
+  delivery_method: DeliveryMethod;
+  delivery_address_id?: number | null;
+  delivery_mode: DeliveryMode;
+  sale_method: SaleMethod;
+  payment_mode: PaymentMode;
+  notes?: string | null;
+  items: PreInvoiceItemInput[];
+  payments: PaymentInput[];
+}
+
+/** Bundle suggestion returned by the resolve-lead bridge. */
+export interface LeadResolveBundle {
+  bundle_id: number;
+  name: string;
+  quantity: number;
+  /** Jalali date (`1405/08/10`). */
+  bundle_needed_date?: string | null;
+}
+
+export interface ResolvedLead {
+  id: number;
+  pre_invoice_code: string;
+  stage?: string | null;
+  stage_label?: string | null;
+}
+
+export interface ResolvedCustomer {
+  id: number;
+  legal_name: string;
+  national_id?: string | null;
+  economic_code?: string | null;
+  trade_name?: string | null;
+}
+
+export interface ResolvedCustomerUser {
+  id: number;
+  full_name?: string | null;
+  organizational_unit?: string | null;
+  organizational_position?: string | null;
+}
+
+export interface ResolveLeadResponse {
+  lead: ResolvedLead;
+  customer: ResolvedCustomer | null;
+  customer_user: ResolvedCustomerUser | null;
+  bundles: LeadResolveBundle[];
+  already_invoiced: boolean;
+}
+
+/** Read-only selection as returned inside a stored invoice item. */
+export interface InvoiceSelection {
+  id: number;
+  type: SelectionType;
+  type_label?: string;
+  bundle_bom_item_id?: number | null;
+  bundle_branding_id?: number | null;
+  selected_product_id?: number | null;
+  needed?: boolean | null;
+}
+
+export interface InvoiceItem {
+  id: number;
+  bundle_id: number;
+  bundle?: {
+    id: number;
+    name: string;
+    slug?: string;
+    bundle_type?: BundleType | null;
+  } | null;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+  delivery_timing: DeliveryTiming;
+  delivery_timing_label?: string;
+  /** Jalali date (`1405/08/15`). */
+  delivery_date?: string | null;
+  selections?: InvoiceSelection[];
+}
+
+export interface InvoicePayment {
+  id: number;
+  role: PaymentRole;
+  role_label?: string;
+  method: PaymentMethod;
+  method_label?: string;
+  amount: number;
+  status?: string;
+  bank_name?: string | null;
+  check_number?: string | null;
+  check_due_date?: string | null;
+  transfer_reference?: string | null;
+  /** Jalali date the payment was made. */
+  payment_date?: string | null;
+  /** Chosen company bank account id (see §9.5). */
+  bank_account_id?: string | null;
+  /** Finance extras - URL of the payment's receipt file, else null. */
+  receipt_url?: string | null;
+  /** The uploaded receipt's media id. */
+  receipt_media_id?: number | null;
+  /** Finance extras — rejection details (set on reject). */
+  rejection_reason_id?: number | null;
+  rejection_reason_title?: string | null;
+  rejection_notes?: string | null;
+  /** Jalali display string; set when the payment is marked paid. */
+  paid_at?: string | null;
+}
+
+/** Sale-side tracking block returned by the show endpoint (pre-invoice.md §10). */
+export interface PreInvoiceTracking {
+  sla_uploaded: boolean;
+  customer_approved: boolean;
+  paid_amount: number;
+  paid_percent: number;
+  threshold_percent: number;
+  finance_approved: boolean;
+}
+
+/** Body of `POST /admin/pre-invoices/{invoice}/sla`. */
+export interface UploadSlaPayload {
+  media_id: number;
+}
+
+/** Body of `POST /admin/pre-invoices/{invoice}/cancel`. */
+export interface CancelPreInvoicePayload {
+  rejection_reason_id: number;
+  rejection_notes?: string;
+}
+
+export interface PreInvoice {
+  id: number;
+  pre_invoice_code: string;
+  status: InvoiceStatus;
+  status_label?: string;
+  is_invoice: boolean;
+  customer?: { id: number; legal_name: string } | null;
+  customer_user?: { id: number; full_name?: string | null } | null;
+  delivery_method: DeliveryMethod;
+  delivery_mode: DeliveryMode;
+  delivery_address?: { id: number; address_name: string } | null;
+  sale_method: SaleMethod;
+  sale_method_rate?: number;
+  payment_mode: PaymentMode;
+  items_subtotal: number;
+  vip_amount: number;
+  sale_method_amount: number;
+  tax_amount: number;
+  total: number;
+  advance_amount: number;
+  remaining_amount: number;
+  notes?: string | null;
+  issued_at?: string;
+  items: InvoiceItem[];
+  payments: InvoicePayment[];
+  created_at?: string;
+  updated_at?: string;
+  /** Boolean flag — customer approval (set by the sales SLA upload). Not a status. */
+  customer_approved?: boolean;
+  /** Signed SLA file — set by the sales SLA upload. */
+  sla_media_id?: number | null;
+  sla_url?: string | null;
+  sla_uploaded_at?: string | null;
+  /** Cancellation details (set on cancel). */
+  rejection_reason_id?: number | null;
+  rejection_reason_title?: string | null;
+  rejection_notes?: string | null;
+  /** Sale-side tracking block (see pre-invoice.md §10). */
+  tracking?: PreInvoiceTracking;
+  /** Finance extras — joined bundle names of the items (e.g. «پک یلدا، پک نوروز»). */
+  order_name?: string | null;
+  /** Finance extras — Σ the invoice's `paid` payments. */
+  paid_amount?: number;
+  /** Finance extras — `paid_amount / total × 100` (0–100). */
+  paid_percent?: number;
+  /** Finance extras — the conversion threshold (0–100, default 70). */
+  invoice_threshold_percent?: number;
+  /** Finance extras — amount of the pending payment awaiting approval, else null. */
+  current_payment?: number | null;
+}
+
+/** A line inside a control-center card (pre-invoice.md §10.1). */
+export interface PreInvoiceCardItem {
+  id: number;
+  /** Derived from the parent invoice: `invoice` when `is_invoice`, else `pre_invoice`. */
+  type: "pre_invoice" | "invoice";
+  bundle_id: number;
+  bundle?: {
+    id: number;
+    name: string;
+    slug?: string;
+    bundle_type?: BundleType | null;
+    featured_image?: string | null;
+    description?: string | null;
+  } | null;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+  delivery_timing: DeliveryTiming;
+  delivery_timing_label?: string;
+  /** Jalali date (`1405/08/15`). */
+  delivery_date?: string | null;
+}
+
+/** One order card in the sale-side control-center list. */
+export interface PreInvoiceCard {
+  id: number;
+  order_number: number;
+  pre_invoice_code: string;
+  status: InvoiceStatus;
+  status_label?: string;
+  is_invoice: boolean;
+  /** Server-derived furthest stage reached (drives the header pill). */
+  stage: string;
+  stage_label: string;
+  customer_approved: boolean;
+  /** Σ the invoice's `paid` payments. */
+  paid_amount: number;
+  total: number;
+  expired: boolean;
+  /** Operations-phase flags (parallel); drive the supply → production advance. */
+  supply_done?: boolean;
+  design_done?: boolean;
+  /** Jalali datetime (`1405/08/01 13:05`). */
+  valid_until?: string | null;
+  issued_at?: string | null;
+  customer?: { id: number; legal_name: string } | null;
+  items: PreInvoiceCardItem[];
+}
+
+export interface PreInvoiceCardQueryParams extends DataTableQueryParams {
+  /** `pre_invoice` | `invoice` | omitted = all (pre-invoice.md §10.1). */
+  type?: "pre_invoice" | "invoice";
+  stage?: PreInvoiceStage;
+}
+
+/** List response with the per-stage tallies in `meta.stages`. */
+export interface PreInvoiceListResponse
+  extends PaginatedResponse<PreInvoiceCard> {
+  meta?: PaginationMeta & {
+    stages?: PreInvoiceStageCounts;
+    /** Echoes the `type` filter. */
+    type?: "pre_invoice" | "invoice";
+  };
+}
+
+/**
+ * Client-side cart line. Kept in the shop CartProvider until checkout; the
+ * `selections` object maps 1:1 to the API `items[].selections` shape.
+ */
+export interface CartItem {
+  lineId: string;
+  bundleId: number;
+  bundleName: string;
+  bundleType?: BundleType | null;
+  /** Bundle short description (display only). */
+  bundleDescription?: string | null;
+  /** Bundle featured image url (display only). */
+  bundleImage?: string | null;
+  quantity: number;
+  deliveryTiming: DeliveryTiming;
+  selections: ItemSelections;
+  /** Human-readable labels of the chosen options (display only). */
+  selectionSummary?: string[];
+}
+
+/** Resolved delivery address list source for the checkout address select. */
+export type DeliveryAddress = Pick<
+  CustomerAddress,
+  "id" | "address_name" | "address_detail"
+>;
+
+export type { CustomerAddress };

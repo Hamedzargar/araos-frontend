@@ -1,0 +1,210 @@
+// features/supply-orders/types/index.ts
+import type {
+  DataTableQueryParams,
+  PaginatedResponse,
+  PaginationMeta,
+} from "@/features/data-table/types";
+
+export type SupplyOrderStatus = "draft" | "ordered" | "delivered" | "cancelled";
+
+/** The 5 workflow stages seeded on creation (production-warehouse.md §16.6). */
+export type SupplyStageKey =
+  | "buying"
+  | "warehouse_delivery"
+  | "warehouse_approval"
+  | "invoice_upload"
+  | "final_settlement";
+
+export type SupplyStageStatus = "pending" | "in_progress" | "done" | "rejected";
+
+export interface SupplyOrderStage {
+  key: SupplyStageKey | string;
+  label: string;
+  status: SupplyStageStatus;
+  status_label?: string;
+  started_at?: string | null;
+  completed_at?: string | null;
+  rejected_at?: string | null;
+  notes?: string | null;
+}
+
+export interface SupplyOrderFile {
+  id: number;
+  url: string;
+  file_name?: string | null;
+  title?: string | null;
+}
+
+export interface SupplyOrderItemSnapshots {
+  files?: SupplyOrderFile[];
+  custom_print?: {
+    box_dimensions?: string | null;
+    box_material?: string | null;
+    item_type?: string | null;
+  } | null;
+  branding?: {
+    mockup_url?: string | null;
+    width?: number | null;
+    height?: number | null;
+    description?: string | null;
+  } | null;
+}
+
+/** A supply order line — an `invoice_item_components` row (shared with design). */
+export interface SupplyOrderItem {
+  id: number;
+  supply_order_id?: number;
+  product_id: number;
+  product?: {
+    id: number;
+    name: string;
+    sku?: string | null;
+    category?: { id: number; name: string } | null;
+    category_path?: string | null;
+    image?: string | null;
+  } | null;
+  product_name?: string | null;
+  quantity: number;
+  ordered_quantity?: number;
+  delivered_quantity: number;
+  // Specs grid (production-warehouse.md §16.4b)
+  net_need?: number | null;
+  claimed_price?: number | null;
+  lead_time_normal?: number | null;
+  lead_time_vip?: number | null;
+  delivery_date?: string | null;
+  customer_payment_status?: "approved" | "pending" | null;
+  is_bom?: boolean;
+  is_branding?: boolean;
+  is_custom_print?: boolean;
+  is_cloud?: boolean;
+  kinds?: string[];
+  design_sync_needed?: boolean;
+  design_review_needed?: boolean;
+  supplier_design_approved?: boolean | null;
+  supplier_approved?: boolean | null;
+  snapshots?: SupplyOrderItemSnapshots | null;
+  files?: SupplyOrderFile[];
+  rejection_reason_id?: number | null;
+  rejection_notes?: string | null;
+  rejection_context?: string | null;
+}
+
+export type SettlementMethod = "cash" | "credit";
+export type InvoiceType = "official" | "unofficial";
+export type PaymentExecution = "bank_transfer" | "check";
+
+export interface SupplyOrder {
+  id: number;
+  supplier_id: number;
+  supplier?: {
+    id: number;
+    name: string;
+    legal_name?: string | null;
+    national_id?: string | null;
+    account_holder?: string | null;
+    account_number?: string | null;
+    card_number?: string | null;
+    sheba_number?: string | null;
+  } | null;
+  supplier_name?: string | null;
+  warehouse_id: number | null;
+  warehouse?: { id: number; name: string } | null;
+  warehouse_name?: string | null;
+  invoice_id?: number | null;
+  status: SupplyOrderStatus;
+  status_label?: string | null;
+  ordered_at?: string | null;
+  delivered_at?: string | null;
+  items?: SupplyOrderItem[];
+  items_count?: number;
+  /** Distinct product names (list row, production-warehouse.md §16.4b). */
+  products?: string[];
+  /** Σ `ordered_quantity` (list row). */
+  total_quantity?: number;
+  stages?: SupplyOrderStage[];
+  stages_progress?: { done: number; total: number };
+  // Settlement & credit (production-warehouse.md §16.7)
+  settlement_method?: SettlementMethod | null;
+  invoice_type?: InvoiceType | null;
+  net_total?: number | null;
+  tax_amount?: number | null;
+  final_amount?: number | null;
+  requested_amount?: number | null;
+  payment_execution?: PaymentExecution | null;
+  bank_account?: string | null;
+  check_beneficiary?: string | null;
+  check_national_id?: string | null;
+  check_due_date?: string | null;
+  check_description?: string | null;
+  invoice_media_id?: number | null;
+  invoice_media?: SupplyOrderFile | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupplyOrderQueryParams extends DataTableQueryParams {
+  status?: SupplyOrderStatus;
+  supplier_id?: number;
+  warehouse_id?: number;
+  invoice_id?: number;
+}
+
+/** Cartable metrics (production-warehouse.md §16.4b). */
+export interface SupplyOrderMetrics {
+  new: number;
+  in_progress: number;
+  awaiting_supplier: number;
+  completed: number;
+}
+
+export interface SupplyOrderListResponse
+  extends PaginatedResponse<SupplyOrder> {
+  meta?: PaginationMeta & { metrics?: SupplyOrderMetrics };
+}
+
+export interface SupplyOrderItemPayload {
+  product_id: number;
+  quantity: number;
+}
+
+export interface CreateSupplyOrderPayload {
+  supplier_id: number;
+  warehouse_id?: number;
+  items: SupplyOrderItemPayload[];
+}
+
+/** Omit `items` for a full delivery; send per-item quantities for a partial one. */
+export interface DeliverSupplyOrderPayload {
+  items?: { id: number; delivered_quantity: number }[];
+}
+
+/** Body of the two supplier-approval steps (production-warehouse.md §16.5). */
+export interface ComponentApprovalPayload {
+  approved: boolean;
+  rejection_reason_id?: number | null;
+  notes?: string | null;
+}
+
+/** Body of `PUT /admin/supply-orders/{id}` — settlement & credit (§16.7). */
+export interface SettlementPayload {
+  settlement_method?: SettlementMethod;
+  invoice_type?: InvoiceType;
+  net_total?: number;
+  tax_amount?: number;
+  final_amount?: number;
+  requested_amount?: number;
+  payment_execution?: PaymentExecution;
+  bank_account?: string;
+  check_beneficiary?: string;
+  check_national_id?: string;
+  check_due_date?: string;
+  check_description?: string;
+  invoice_media_id?: number;
+}
+
+/** Body of `POST /admin/supply-orders/{id}/stages/{stage}` (§16.6). */
+export interface StageUpdatePayload {
+  status: SupplyStageStatus;
+  notes?: string | null;
+}

@@ -15,6 +15,8 @@ import {
   MessageSquare,
   ScrollText,
   ClipboardCheck,
+  ShoppingCart,
+  Wallet,
 } from 'lucide-react';
 
 export const navigationData: MenuGroup[] = [
@@ -60,6 +62,7 @@ export const navigationData: MenuGroup[] = [
           { title: 'استعلام قیمت', href: '/dashboard/inquiries' },
           { title: 'قیمت‌گذاری', href: '/dashboard/inquiries' },
           { title: 'خرید کالا', href: '/dashboard/inquiries' },
+          { title: 'سفارش‌های تامین', href: '/dashboard/supply-orders' },
           { title: 'تنظیمات تامین', href: '/dashboard/suppliers/settings' },
           { title: 'درخواست‌های تایید', href: '/dashboard/approval-requests' },
         ],
@@ -84,7 +87,7 @@ export const navigationData: MenuGroup[] = [
         title: 'تولید',
         icon: ProductsIcon,
         subItems: [
-          { title: 'ظرفیت شیفت‌ها', href: '/dashboard/products' },
+          { title: 'ظرفیت شیفت‌ها', href: '/dashboard/production/slots' },
           { title: 'مانیتورینگ کارگاه', href: '/dashboard/products/settings' },
           { title: 'اسمبل و تحویل', href: '/dashboard/products/settings' },
         ],
@@ -152,6 +155,21 @@ export const navigationData: MenuGroup[] = [
     groupLabel: 'واحد فروش',
     items: [
       {
+        title: 'فروشگاه',
+        href: '/shop',
+        icon: ShoppingCart,
+      },
+      {
+        title: 'پیش‌فاکتورها/فاکتورها',
+        href: '/dashboard/pre-invoices',
+        icon: Receipt,
+      },
+      {
+        title: 'سفارش‌ها',
+        href: '/dashboard/invoices',
+        icon: ClipboardCheck,
+      },
+      {
         title: 'ملاقات با مشتری',
         href: '/dashboard/sales/meetings',
         icon: UsersIcon,
@@ -160,6 +178,16 @@ export const navigationData: MenuGroup[] = [
         title: 'قیمت‌گذاری',
         href: '/dashboard/sale-pricing',
         icon: Receipt,
+      },
+    ],
+  },
+  {
+    groupLabel: 'واحد مالی',
+    items: [
+      {
+        title: 'تایید مالی',
+        href: '/dashboard/finance/pre-invoices',
+        icon: Wallet,
       },
     ],
   },

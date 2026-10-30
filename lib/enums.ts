@@ -80,14 +80,22 @@ export const SHOWROOM_SLOT_STATUSES: readonly EnumOption[] = [
   { value: "closed", label: "بسته" },
 ];
 
+export const SUPPLY_ORDER_STATUSES: readonly EnumOption[] = [
+  { value: "draft", label: "پیش‌نویس" },
+  { value: "ordered", label: "سفارش شده" },
+  { value: "delivered", label: "تحویل شده" },
+  { value: "cancelled", label: "لغو شده" },
+];
+
 export const LEAD_STAGES: readonly EnumOption[] = [
   { value: "lead", label: "لید" },
   { value: "base_pool", label: "استخر پایه" },
   { value: "assigned_to_admin", label: "تخصیص‌یافته به ادمین" },
   { value: "reached_to_sale", label: "رسیده به واحد فروش" },
-  { value: "showroom_meeting", label: "شوروم/ملاقات" },
+  { value: "sale_assigned", label: "تخصیص به فروش" },
   { value: "sale_manager", label: "مدیر فروش" },
-  { value: "invoice", label: "فاکتور شده" },
+  { value: "pre_invoice", label: "پیش‌فاکتور" },
+  { value: "invoiced", label: "فاکتور شده" },
   { value: "cold_pool", label: "استخر سرد" },
   { value: "death_pool", label: "استخر مرگ" },
 ];

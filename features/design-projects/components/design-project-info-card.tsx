@@ -1,0 +1,72 @@
+"use client";
+
+// features/design-projects/components/design-project-info-card.tsx
+import { Image as ImageIcon } from "lucide-react";
+import { InfoTile } from "@/components/ui/info-tile";
+import { MediaImage } from "@/components/ui/media-image";
+import { Progress } from "@/components/ui/progress";
+import type { DesignProjectDetail } from "../types";
+
+/** Product/order summary card shared by the project detail and its part views. */
+export function DesignProjectInfoCard({
+  project,
+}: {
+  project: DesignProjectDetail;
+}) {
+  const { approved, total } = project.progress;
+  const percent = total > 0 ? (approved / total) * 100 : 0;
+
+  return (
+    <div className="flex flex-col gap-6 rounded-xl border border-gray-200 bg-white p-6">
+      <div className="flex items-start justify-between gap-4 border-b border-gray-200 pb-5">
+        <div className="flex flex-col gap-1.5 text-right">
+          <h1 className="text-lg font-bold text-gray-900">
+            {project.product_name}
+          </h1>
+          {project.description && (
+            <p className="text-xs text-gray-500">{project.description}</p>
+          )}
+        </div>
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-gray-400">
+          {project.image ? (
+            <div className="relative h-full w-full">
+              <MediaImage
+                src={project.image}
+                alt={project.product_name}
+                fill
+                sizes="64px"
+                className="object-cover"
+              />
+            </div>
+          ) : (
+            <ImageIcon className="h-6 w-6" />
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <InfoTile
+          label="نوع محصول"
+          value={<span dir="ltr">{project.product_type?.toUpperCase()}</span>}
+        />
+        <InfoTile label="مشتری" value={project.customer_name} />
+        <InfoTile label="تعداد سفارش" value={`${project.order_quantity} عدد`} />
+        <InfoTile
+          label="تعداد اجزای BOM"
+          value={`${project.bom_item_count} قلم`}
+        />
+        <InfoTile label="تاریخ تحویل" value={project.delivery_date} />
+      </div>
+
+      <div className="mt-2 flex flex-col gap-2">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-bold text-gray-800">پیشرفت طراحی</span>
+          <span className="text-gray-500">
+            {approved} از {total} مرحله
+          </span>
+        </div>
+        <Progress value={percent} tone="blue" />
+      </div>
+    </div>
+  );
+}

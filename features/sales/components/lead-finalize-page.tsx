@@ -106,9 +106,14 @@ export function LeadFinalizePage({ leadId }: { leadId: number }) {
 
   const handleFinalize = () => {
     finalizeLead.mutate(leadId, {
-      onSuccess: () => {
+      onSuccess: (updated) => {
         toast.success("فروش نهایی شد");
-        router.push(`/dashboard/sales/leads/${leadId}`);
+        const code = updated?.pre_invoice_code;
+        router.push(
+          code
+            ? `/dashboard/sales/meetings?code=${encodeURIComponent(code)}`
+            : "/dashboard/sales/meetings"
+        );
       },
       onError: () => toast.error("اطلاعات ناقص است یا خطایی رخ داد"),
     });

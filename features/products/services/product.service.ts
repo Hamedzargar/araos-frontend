@@ -84,6 +84,15 @@ export interface VariationPayload {
 export const productService = {
   ...baseProductService,
 
+  /** GET /admin/products?search= — server-side product search for pickers. */
+  async search(search: string): Promise<Product[]> {
+    const { data } = await adminApiClient.get<{ data: Product[] }>(
+      `${ADMIN_API_PREFIX}/products`,
+      { params: { search: search || undefined, per_page: 20 } }
+    );
+    return data.data;
+  },
+
   /** POST /admin/products/{id}/archive — archive a product. */
   async archive(id: number): Promise<void> {
     await adminApiClient.post(`${ADMIN_API_PREFIX}/products/${id}/archive`);

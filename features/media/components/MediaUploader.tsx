@@ -1,10 +1,35 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Loader2, Plus, X } from "lucide-react";
+import { FileText, Image as ImageIcon, Loader2, Plus, X } from "lucide-react";
+import { toast } from "react-toastify";
 import { MediaItem } from "../types";
 import { mediaService } from "../services/media.service";
 import { MediaImage } from "@/components/ui/media-image";
+
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
+
+/** Whether a media record should render as an image thumbnail (vs a file chip). */
+function isImage(item: MediaItem) {
+  if (item.mime_type) return item.mime_type.startsWith("image/");
+  return IMAGE_EXT.test(item.file_name ?? item.url);
+}
+
+/** Client-side check of a file against an `accept` list (mime or `.ext`). */
+function isAllowed(file: File, accept: string) {
+  const parts = accept
+    .split(",")
+    .map((part) => part.trim().toLowerCase())
+    .filter(Boolean);
+  if (parts.length === 0 || parts.includes("*") || parts.includes("*/*")) {
+    return true;
+  }
+  return parts.some((part) => {
+    if (part.startsWith(".")) return file.name.toLowerCase().endsWith(part);
+    if (part.endsWith("/*")) return file.type.startsWith(part.slice(0, -1));
+    return file.type === part;
+  });
+}
 
 interface MediaUploaderProps {
   mode?: "single" | "multiple";
@@ -12,6 +37,14 @@ interface MediaUploaderProps {
   value?: MediaItem | MediaItem[] | null;
   onSuccess: (data: MediaItem | MediaItem[]) => void;
   onRemove?: (id: number) => void;
+  /** "grid" (default) = small square tiles; "dropzone" = one large drop area. */
+  variant?: "grid" | "dropzone";
+  /** Dropzone headline (dropzone variant only). */
+  dropzoneTitle?: string;
+  /** Helper text under the dropzone headline (dropzone variant only). */
+  hint?: string;
+  /** Client-side max file size (MB). The API allows up to 100 MB. */
+  maxSizeMb?: number;
 }
 
 export function MediaUploader({
@@ -20,6 +53,10 @@ export function MediaUploader({
   value,
   onSuccess,
   onRemove,
+  variant = "grid",
+  dropzoneTitle = "بارگذاری فایل",
+  hint,
+  maxSizeMb,
 }: MediaUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -36,11 +73,23 @@ export function MediaUploader({
 
   const upload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
+    const incoming = Array.from(files).filter((file) => {
+      if (!isAllowed(file, accept)) {
+        toast.error(`فرمت فایل مجاز نیست (${accept}).`);
+        return false;
+      }
+      if (maxSizeMb && file.size > maxSizeMb * 1024 * 1024) {
+        toast.error(`حجم فایل نباید بیشتر از ${maxSizeMb} مگابایت باشد.`);
+        return false;
+      }
+      return true;
+    });
+    if (incoming.length === 0) return;
     setIsUploading(true);
     try {
       // Upload-first flow: one request per file so each gets its own id.
       const uploaded: MediaItem[] = [];
-      for (const file of Array.from(files)) {
+      for (const file of incoming) {
         const item = await mediaService.upload(file);
         uploaded.push(item);
       }
@@ -51,6 +100,97 @@ export function MediaUploader({
     }
   };
 
+  const fileInput = (
+    <input
+      ref={inputRef}
+      type="file"
+      accept={accept}
+      multiple={mode === "multiple"}
+      hidden
+      onChange={(e) => upload(e.target.files)}
+    />
+  );
+
+  if (variant === "dropzone") {
+    return (
+      <div className="flex flex-col gap-3">
+        {items.map((item) => (
+          <div
+            key={item.id}
+            className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 p-4"
+          >
+            <div className="flex items-center gap-3">
+              {isImage(item) ? (
+                <div className="relative h-12 w-12 overflow-hidden rounded-lg border border-gray-200">
+                  <MediaImage
+                    src={item.url}
+                    alt={item.file_name || "media"}
+                    fill
+                    sizes="48px"
+                    className="object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gray-100">
+                  <FileText className="h-5 w-5 text-gray-400" />
+                </div>
+              )}
+              <span className="text-sm text-gray-800" dir="auto">
+                {item.file_name || "فایل"}
+              </span>
+            </div>
+            {onRemove && (
+              <button
+                type="button"
+                onClick={() => onRemove(item.id)}
+                aria-label="حذف فایل"
+                className="rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        ))}
+
+        {canAddMore && (
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              upload(e.dataTransfer.files);
+            }}
+            disabled={isUploading}
+            className={`flex w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors disabled:opacity-50 ${
+              isDragging
+                ? "border-main-500 bg-main-50"
+                : "border-gray-300 bg-[#f8f9fa] hover:bg-gray-50"
+            }`}
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gray-200 text-gray-500">
+              {isUploading ? (
+                <Loader2 className="h-6 w-6 animate-spin" />
+              ) : (
+                <ImageIcon className="h-6 w-6" />
+              )}
+            </div>
+            <span className="text-sm font-bold text-gray-800">
+              {dropzoneTitle}
+            </span>
+            {hint && <span className="text-[11px] text-gray-500">{hint}</span>}
+          </button>
+        )}
+        {fileInput}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
@@ -59,13 +199,22 @@ export function MediaUploader({
             key={item.id}
             className="group relative h-20 w-20 overflow-hidden rounded-md border border-zinc-200"
           >
-            <MediaImage
-              src={item.url}
-              alt={item.file_name || "media"}
-              fill
-              sizes="80px"
-              className="object-cover"
-            />
+            {isImage(item) ? (
+              <MediaImage
+                src={item.url}
+                alt={item.file_name || "media"}
+                fill
+                sizes="80px"
+                className="object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gray-50 p-1 text-center">
+                <FileText className="h-6 w-6 text-gray-400" />
+                <span className="line-clamp-2 break-all text-[9px] leading-tight text-gray-500">
+                  {item.file_name || "فایل"}
+                </span>
+              </div>
+            )}
             {onRemove && (
               <button
                 type="button"
@@ -112,14 +261,7 @@ export function MediaUploader({
         )}
       </div>
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        multiple={mode === "multiple"}
-        hidden
-        onChange={(e) => upload(e.target.files)}
-      />
+      {fileInput}
     </div>
   );
 }

@@ -17,10 +17,15 @@ export type BomChangeType = "alternative" | "custom_design" | null;
 export interface BomProduct {
   id: number;
   name: string;
+  slug?: string | null;
   product_type?: string | null;
+  category?: { id: number; name: string; slug?: string; parent_id?: number | null } | null;
+  category_path?: string | null;
   unit_of_measure?: { id: number; name: string; symbol?: string } | null;
   can_be_branded?: boolean;
   is_customizable?: boolean;
+  /** True when the variation has product-files; gates the `custom_design` option. */
+  has_files?: boolean;
   featured_image?: string | null;
   featured_image_id?: number | null;
 }
@@ -80,6 +85,10 @@ export interface Bundle {
   name: string;
   slug?: string;
   bundle_type?: BundleType | null;
+  /** Human label for `bundle_type` (e.g. "OEM"). */
+  bundle_type_label?: string | null;
+  short_description?: string | null;
+  long_description?: string | null;
   site_description?: string | null;
   sale_description?: string | null;
   is_active?: boolean;
@@ -95,6 +104,11 @@ export interface Bundle {
   /** Sale price in toman (snapshot of the last human-entered value). */
   sale_price?: number | string | null;
   sale_price_dollar?: number | null;
+  /** Customer-facing bundle price in toman (includes operations extra fees). */
+  bundle_price?: number | string | null;
+  bundle_price_dollar?: number | null;
+  /** Operations extra-fee percentage applied to the items subtotal (e.g. 12 = 12%). */
+  extra_fees?: number | null;
   /** Markup on cost: (sale − supply) / supply × 100. Null when supply is 0/missing. */
   profit_margin?: number | null;
   /** Number of products in the bundle (sale-pricing listing). */
@@ -102,7 +116,12 @@ export interface Bundle {
   /** True when a product's supply price changed and the bundle needs sale review. */
   need_sale_review?: boolean;
   category_id?: number | null;
-  category?: { id: number; name: string } | null;
+  category?: {
+    id: number;
+    name: string;
+    slug?: string;
+    parent_id?: number | null;
+  } | null;
   bundle_tags?: Array<{ id: number; name: string }>;
   bundle_badges?: Array<{ id: number; name: string }>;
   tags?: Array<{ id: number; name: string }>;
@@ -157,6 +176,8 @@ export interface BundleProductOption {
   unit_of_measure?: { id: number; name: string; symbol?: string } | null;
   can_be_branded?: boolean;
   is_customizable?: boolean;
+  /** True when the variation has any `product-files` (die-cut, template, …). */
+  has_files?: boolean;
   featured_image?: string | null;
   featured_image_id?: number | null;
 }

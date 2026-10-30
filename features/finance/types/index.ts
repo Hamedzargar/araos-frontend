@@ -1,0 +1,66 @@
+// features/finance/types/index.ts
+import type { EnumOption } from "@/lib/enums";
+import type { DataTableQueryParams } from "@/features/data-table/types";
+import type { PreInvoice } from "@/features/pre-invoices/types";
+
+/** Payment status used by the finance listing filter (see pre-invoice.md §15.1). */
+export type FinancePaymentStatus = "pending" | "paid" | "bounced" | "overdue";
+
+export const FINANCE_PAYMENT_STATUSES: readonly EnumOption<FinancePaymentStatus>[] =
+  [
+    { value: "pending", label: "در انتظار" },
+    { value: "paid", label: "پرداخت شده" },
+    { value: "bounced", label: "برگشتی" },
+    { value: "overdue", label: "معوق" },
+  ];
+
+/**
+ * One row of the payment-centric finance listing: an order with N payments
+ * appears as N rows, each carrying its order context.
+ */
+export interface FinancePaymentRow {
+  /** The payment row id (used by approve/reject). */
+  id: number;
+  /** The invoice id (same across that order's payment rows). */
+  order_number: number;
+  pre_invoice_code: string;
+  customer: { id: number; legal_name: string } | null;
+  /** This payment row's amount. */
+  current_payment: number;
+  /** The order's total paid (Σ its `paid` payments). */
+  total_paid: number;
+  status: FinancePaymentStatus;
+  status_label: string;
+  invoice_status: string;
+  invoice_status_label: string;
+  created_at: string;
+}
+
+export interface FinancePreInvoiceQueryParams extends DataTableQueryParams {
+  /** Payment status. */
+  status?: FinancePaymentStatus;
+  /** Parent invoice status. */
+  invoice_status?: string;
+}
+
+/**
+ * Finance detail: the standard pre-invoice shape plus the finance extras
+ * (see pre-invoice.md §15.2). `remaining_amount` here is `total − paid`.
+ */
+export interface FinancePreInvoiceDetail extends PreInvoice {
+  order_name?: string | null;
+  customer_approved: boolean;
+  paid_amount: number;
+  paid_percent: number;
+  invoice_threshold_percent: number;
+  /** Amount of the pending payment awaiting approval, else null. */
+  current_payment: number | null;
+}
+
+export interface RejectPaymentPayload {
+  rejection_reason_id: number;
+  rejection_notes?: string;
+}
+
+/** Body of `POST /admin/finance/pre-invoices/{invoice}/reject` (pre-invoice.md §15.4). */
+export type RejectInvoicePayload = RejectPaymentPayload;

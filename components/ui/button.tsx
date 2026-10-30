@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-type ButtonVariant = "default" | "primary" | "ghost" | "danger";
+type ButtonVariant = "default" | "primary" | "ghost" | "danger" | "outline";
 type ButtonSize = "default" | "sm" | "lg";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
@@ -9,6 +9,7 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-main-600 text-white shadow-sm hover:bg-main-700 focus:ring-main-600",
   ghost: "text-zinc-700 hover:bg-zinc-100",
   danger: "border border-red-200 bg-white text-red-600 hover:bg-red-50",
+  outline: "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50",
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {

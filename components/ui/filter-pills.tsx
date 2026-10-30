@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 export interface FilterPillOption<T extends string = string> {
   value: T;
   label: string;
+  /** Optional count rendered next to the label (e.g. a stage tally). */
+  count?: number;
 }
 
 interface FilterPillsProps<T extends string> {
@@ -22,7 +24,7 @@ export function FilterPills<T extends string>({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-1",
+        "inline-flex flex-wrap items-center gap-1 rounded-lg border border-gray-200 bg-white p-1",
         className
       )}
     >
@@ -42,6 +44,16 @@ export function FilterPills<T extends string>({
             )}
           >
             {option.label}
+            {option.count != null && (
+              <span
+                className={cn(
+                  "mr-1.5 tabular-nums",
+                  active ? "text-white/80" : "text-gray-400"
+                )}
+              >
+                {option.count}
+              </span>
+            )}
           </button>
         );
       })}

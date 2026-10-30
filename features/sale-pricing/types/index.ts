@@ -95,13 +95,14 @@ export interface BundleSalePricing {
   nodes?: SalePricingNode[];
 }
 
-/** Bundle pricing snapshot used by the preview's current/after comparison. */
+/**
+ * Bundle pricing snapshot used by the preview's current/after comparison.
+ * The preview bypasses the completeness gate, so both values are never null.
+ */
 export interface BundlePricingSnapshot {
-  supply_price_dollar: number | null;
-  sale_price_dollar: number | null;
   profit_margin: number | null;
-  supply_price_toman: number | null;
-  sale_price_toman: number | null;
+  /** Bundle total price (toman) before/after the proposed sale price. */
+  bundle_price_toman: number | null;
 }
 
 export interface SalePricePreviewBundle {

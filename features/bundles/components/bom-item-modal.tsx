@@ -28,11 +28,13 @@ interface BomItemModalProps {
   initial?: BomItem | null;
 }
 
-const boxClass = (active: boolean) =>
+const boxClass = (active: boolean, disabled = false) =>
   `w-full rounded-lg border px-4 py-3 text-right transition-colors ${
-    active
-      ? "border-main-600 bg-main-50"
-      : "border-gray-200 hover:border-gray-300"
+    disabled
+      ? "cursor-not-allowed border-gray-100 bg-gray-50 opacity-60"
+      : active
+        ? "border-main-600 bg-main-50"
+        : "border-gray-200 hover:border-gray-300"
   }`;
 
 export function BomItemModal({
@@ -215,21 +217,33 @@ export function BomItemModal({
                       { value: "alternative", label: "کالای جایگزین" },
                       { value: "custom_design", label: "طراحی اختصاصی" },
                     ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        setChangeType(opt.value);
-                        if (opt.value === "custom_design") setAlternatives([]);
-                      }}
-                      className={boxClass(changeType === opt.value)}
-                    >
-                      <span className="text-sm font-medium text-gray-900">
-                        {opt.label}
-                      </span>
-                    </button>
-                  ))}
+                  ).map((opt) => {
+                    const disabled =
+                      opt.value === "custom_design" &&
+                      selectedProduct?.has_files === false;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        disabled={disabled}
+                        title={
+                          disabled
+                            ? "این محصول فایل طراحی ندارد."
+                            : undefined
+                        }
+                        onClick={() => {
+                          if (disabled) return;
+                          setChangeType(opt.value);
+                          if (opt.value === "custom_design") setAlternatives([]);
+                        }}
+                        className={boxClass(changeType === opt.value, disabled)}
+                      >
+                        <span className="text-sm font-medium text-gray-900">
+                          {opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </FormField>
             )}

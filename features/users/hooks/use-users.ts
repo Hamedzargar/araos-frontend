@@ -18,6 +18,15 @@ export function useAdmins(params: AdminQueryParams) {
   });
 }
 
+/** Server-side admin search for pickers (e.g. assigning a warehouse user). */
+export async function searchAdmins(search: string): Promise<Admin[]> {
+  const { data } = await adminApiClient.get<{ data: Admin[] }>(
+    `${ADMIN_API_PREFIX}/admins`,
+    { params: { search: search || undefined, per_page: 20 } }
+  );
+  return data.data;
+}
+
 export function useAdmin(id: number) {
   return useQuery({
     queryKey: ["admins", id],

@@ -31,3 +31,25 @@ export function formatPrice(value: string | number | null | undefined) {
   const digits = parsePrice(String(value))
   return digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""
 }
+
+/** Last path segment of a URL, used as a fallback file name. */
+export function fileNameFromUrl(url?: string | null) {
+  if (!url) return ""
+  const segment = url.split("?")[0].split("#")[0].split("/").pop() ?? ""
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
+}
+
+/** Extracts the backend validation message from an axios error. */
+export function getApiErrorMessage(
+  error: unknown,
+  fallback = "خطایی رخ داد. دوباره تلاش کنید."
+) {
+  return (
+    (error as { response?: { data?: { message?: string } } })?.response?.data
+      ?.message || fallback
+  )
+}

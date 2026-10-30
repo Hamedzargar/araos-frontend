@@ -56,6 +56,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
           unit_of_measure: p.unit_of_measure ?? null,
           can_be_branded: !!(p.can_be_branded ?? p.is_customizable),
           is_customizable: !!(p.is_customizable ?? p.can_be_branded),
+          has_files: p.has_files,
           featured_image: p.featured_image ?? null,
           featured_image_id: p.featured_image_id ?? null,
         },

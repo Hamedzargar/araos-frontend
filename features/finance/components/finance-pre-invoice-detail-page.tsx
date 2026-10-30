@@ -1,0 +1,442 @@
+"use client";
+
+// features/finance/components/finance-pre-invoice-detail-page.tsx
+import { useState } from "react";
+import { isAxiosError } from "axios";
+import { toast } from "react-toastify";
+import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DocumentCard } from "@/components/ui/document-card";
+import { InfoTile } from "@/components/ui/info-tile";
+import { SectionCard } from "@/components/ui/section-card";
+import { enumLabel } from "@/lib/enums";
+import { fileNameFromUrl, formatPrice } from "@/lib/utils";
+import { resolveMediaUrl } from "@/features/media/services/media.service";
+import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
+import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import {
+  PAYMENT_METHODS,
+  PAYMENT_MODES,
+  SALE_METHODS,
+} from "@/features/pre-invoices/types";
+import { useFinancePreInvoice, useFinancePaymentMutations } from "../hooks/use-finance-pre-invoices";
+import { FinancePaymentProgress } from "./finance-payment-progress";
+
+function money(value: number | null | undefined) {
+  return value != null ? `${formatPrice(value)} تومان` : "—";
+}
+
+function paymentTone(status?: string): "green" | "amber" | "red" | "gray" {
+  if (status === "paid") return "green";
+  if (status === "pending") return "amber";
+  if (status === "rejected" || status === "bounced" || status === "overdue")
+    return "red";
+  return "gray";
+}
+
+function apiErrorMessage(error: unknown, fallback: string): string {
+  if (isAxiosError(error)) {
+    const data = error.response?.data as
+      | { error?: { message?: string }; message?: string }
+      | undefined;
+    return data?.error?.message ?? data?.message ?? fallback;
+  }
+  return fallback;
+}
+
+export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
+  const { data: invoice, isLoading } = useFinancePreInvoice(id);
+  const { approve, reject, approveInvoice, rejectInvoice } =
+    useFinancePaymentMutations(id);
+  const { data: paymentReasons } = useRejectionReasons("payment");
+  const { data: invoiceReasons } = useRejectionReasons("pre_invoice");
+  const [rejectTarget, setRejectTarget] = useState<
+    { kind: "payment"; id: number } | { kind: "invoice" } | null
+  >(null);
+
+  if (isLoading) {
+    return <p className="text-sm text-gray-500">در حال دریافت سفارش...</p>;
+  }
+  if (!invoice) {
+    return <p className="text-sm text-gray-500">سفارش یافت نشد.</p>;
+  }
+
+  const pendingPayment = invoice.payments.find((p) => p.status === "pending");
+  const canDecide = Boolean(pendingPayment);
+  const isPreInvoice = invoice.status === "pre_invoice";
+
+  const methodLabels = Array.from(
+    new Set(
+      invoice.payments.map((p) =>
+        p.method_label ?? enumLabel(PAYMENT_METHODS, p.method)
+      )
+    )
+  ).join("، ");
+
+  const deliveryDate = invoice.items[0]?.delivery_date;
+
+  const handleApprove = (paymentId: number) => {
+    approve.mutate(paymentId, {
+      onSuccess: () => toast.success("پرداخت تایید شد"),
+      onError: (error) =>
+        toast.error(apiErrorMessage(error, "خطا در تایید پرداخت")),
+    });
+  };
+
+  const handleReject = (reasonId: number, notes: string) => {
+    if (!rejectTarget) return;
+    const payload = {
+      rejection_reason_id: reasonId,
+      rejection_notes: notes || undefined,
+    };
+    const onSuccess = () => {
+      toast.success("رد ثبت شد");
+      setRejectTarget(null);
+    };
+    const onError = (error: unknown) =>
+      toast.error(apiErrorMessage(error, "خطا در رد"));
+
+    if (rejectTarget.kind === "payment") {
+      reject.mutate(
+        { paymentId: rejectTarget.id, payload },
+        { onSuccess, onError }
+      );
+    } else {
+      rejectInvoice.mutate(payload, { onSuccess, onError });
+    }
+  };
+
+  return (
+    <div className="w-full space-y-5">
+      <PageHeader
+        title={`سفارش ${invoice.id} – ${invoice.order_name ?? ""}`}
+        description={invoice.customer?.legal_name ?? undefined}
+      >
+        <Badge tone={isPreInvoice ? "gray" : "blue"}>
+          {invoice.status_label ?? (isPreInvoice ? "در انتظار تایید" : "تایید شده")}
+        </Badge>
+      </PageHeader>
+
+      <SectionCard title="اطلاعات سفارش" headerStyle="bar">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <InfoTile label="مشتری" value={invoice.customer?.legal_name} />
+          <InfoTile label="شماره سفارش" value={invoice.id} />
+          <InfoTile label="نام سفارش" value={invoice.order_name} />
+          <InfoTile
+            label="مدل فروش"
+            value={enumLabel(SALE_METHODS, invoice.sale_method)}
+          />
+          <InfoTile label="شماره پیش‌فاکتور" value={invoice.pre_invoice_code} />
+          <InfoTile label="تاریخ ثبت" value={invoice.created_at} />
+          <InfoTile label="تاریخ تحویل" value={deliveryDate} />
+        </div>
+      </SectionCard>
+
+      <SectionCard title="اسناد مرتبط" headerStyle="bar">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <DocumentCard
+            title="فاکتور سفارش"
+            subtitle={`شماره ${invoice.id} – صادرشده برای ${invoice.customer?.legal_name ?? "—"}`}
+            actionLabel="مشاهده سند"
+            href={`/dashboard/pre-invoices/${invoice.id}/document`}
+          />
+          {invoice.sla_url && (
+            <DocumentCard
+              title="فرم سفارش محصول (SLA سفارش)"
+              subtitle={fileNameFromUrl(invoice.sla_url) || "تایید مشتری"}
+              actionLabel="مشاهده سند"
+              href={resolveMediaUrl(invoice.sla_url)}
+            />
+          )}
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        title="اقلام سفارش"
+        headerStyle="bar"
+        contentClassName="p-0"
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-right text-sm">
+            <thead>
+              <tr className="border-b border-gray-200 bg-white">
+                <th className="whitespace-nowrap p-3 font-bold text-gray-900">
+                  محصول
+                </th>
+                <th className="whitespace-nowrap p-3 text-center font-bold text-gray-900">
+                  تعداد
+                </th>
+                <th className="whitespace-nowrap p-3 text-center font-bold text-gray-900">
+                  قیمت واحد
+                </th>
+                <th className="whitespace-nowrap p-3 text-center font-bold text-gray-900">
+                  قیمت مجموع
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {invoice.items.map((item) => (
+                <tr key={item.id} className="border-b border-gray-100">
+                  <td className="p-3 text-gray-800">
+                    {item.bundle?.name ?? `باندل #${item.bundle_id}`}
+                  </td>
+                  <td className="p-3 text-center text-gray-600">
+                    {item.quantity}
+                  </td>
+                  <td className="p-3 text-center text-gray-600">
+                    {money(item.unit_price)}
+                  </td>
+                  <td className="p-3 text-center text-gray-800">
+                    {money(item.line_total)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-gray-200 bg-[#f8f9fa] p-4 text-sm">
+          <div className="flex items-center justify-between text-gray-700">
+            <span>جمع اقلام</span>
+            <span>{money(invoice.items_subtotal)}</span>
+          </div>
+          {invoice.vip_amount > 0 && (
+            <div className="flex items-center justify-between text-gray-700">
+              <span>هزینه تحویل ویژه</span>
+              <span>{money(invoice.vip_amount)}</span>
+            </div>
+          )}
+          {invoice.sale_method_amount > 0 && (
+            <div className="flex items-center justify-between text-gray-700">
+              <span>هزینه روش فروش</span>
+              <span>{money(invoice.sale_method_amount)}</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between text-gray-700">
+            <span>مالیات و عوارض</span>
+            <span>{money(invoice.tax_amount)}</span>
+          </div>
+          <div className="mt-2 flex items-center justify-between border-t border-dashed border-gray-200 pt-2 text-base font-bold">
+            <span>جمع کل سفارش</span>
+            <span>{money(invoice.total)}</span>
+          </div>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="صورت کامل مالی خرید" headerStyle="bar">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <InfoTile label="کل مبلغ سفارش" value={money(invoice.total)} />
+          <InfoTile
+            label="مجموع پرداخت قبلی"
+            value={money(invoice.paid_amount)}
+          />
+          <InfoTile
+            label="پرداخت فعلی"
+            value={money(invoice.current_payment)}
+          />
+          <InfoTile
+            label="روش پرداخت"
+            value={
+              [
+                enumLabel(PAYMENT_MODES, invoice.payment_mode),
+                methodLabels,
+              ]
+                .filter(Boolean)
+                .join(" - ") || "—"
+            }
+          />
+          <InfoTile
+            label="مجموع درصد پرداخت"
+            value={`${Math.round(invoice.paid_percent)}٪`}
+          />
+          <InfoTile
+            label="مبلغ تسویه باقی‌مانده"
+            value={money(invoice.remaining_amount)}
+          />
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        title="پرداخت‌های قبلی"
+        headerStyle="bar"
+        contentClassName="p-0"
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-right text-sm">
+            <thead>
+              <tr className="border-b border-gray-200 bg-white">
+                <th className="w-20 whitespace-nowrap p-3 text-center font-bold text-gray-900">
+                  مشاهده
+                </th>
+                <th className="w-24 whitespace-nowrap p-3 text-center font-bold text-gray-900">
+                  وضعیت
+                </th>
+                <th className="whitespace-nowrap p-3 font-bold text-gray-900">
+                  سند پرداخت
+                </th>
+                <th className="whitespace-nowrap p-3 font-bold text-gray-900">
+                  روش پرداخت
+                </th>
+                <th className="whitespace-nowrap p-3 font-bold text-gray-900">
+                  مبلغ
+                </th>
+                <th className="whitespace-nowrap p-3 font-bold text-gray-900">
+                  تاریخ
+                </th>
+                <th className="whitespace-nowrap p-3 text-center font-bold text-gray-900">
+                  عملیات
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {invoice.payments.map((payment) => (
+                <tr key={payment.id} className="border-b border-gray-100">
+                  <td className="p-3 text-center">
+                    {payment.receipt_url ? (
+                      <a
+                        href={resolveMediaUrl(payment.receipt_url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-md border border-gray-300 bg-white px-3 py-1 text-[10px] text-gray-700 transition-colors hover:bg-gray-50"
+                      >
+                        مشاهده
+                      </a>
+                    ) : (
+                      <span className="text-[10px] text-gray-400">—</span>
+                    )}
+                  </td>
+                  <td className="p-3 text-center">
+                    <Badge tone={paymentTone(payment.status)}>
+                      {payment.status ?? "—"}
+                    </Badge>
+                  </td>
+                  <td className="p-3 text-center text-gray-600" dir="ltr">
+                    {fileNameFromUrl(payment.receipt_url) || "—"}
+                  </td>
+                  <td className="p-3 text-center text-gray-600">
+                    {payment.method_label ??
+                      enumLabel(PAYMENT_METHODS, payment.method)}
+                  </td>
+                  <td className="p-3 text-center text-gray-800">
+                    {money(payment.amount)}
+                  </td>
+                  <td className="p-3 text-center text-gray-600">
+                    {payment.paid_at ?? payment.check_due_date ?? "—"}
+                  </td>
+                  <td className="p-3 text-center">
+                    {payment.status === "pending" ? (
+                      <div className="flex items-center justify-center gap-2">
+                        <Button
+                          variant="default"
+                          size="sm"
+                          disabled={approve.isPending}
+                          onClick={() => handleApprove(payment.id)}
+                        >
+                          تایید
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={reject.isPending}
+                          onClick={() =>
+                            setRejectTarget({ kind: "payment", id: payment.id })
+                          }
+                        >
+                          رد
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="text-[10px] text-gray-400">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="وضعیت پرداخت سفارش" headerStyle="bar">
+        <FinancePaymentProgress
+          paidPercent={invoice.paid_percent}
+          thresholdPercent={invoice.invoice_threshold_percent}
+          remainingAmount={invoice.remaining_amount}
+          total={invoice.total}
+          isPreInvoice={isPreInvoice}
+        />
+      </SectionCard>
+
+      {pendingPayment?.receipt_url && (
+        <SectionCard title="اسناد پرداخت" headerStyle="bar">
+          <div className="w-full sm:w-1/2">
+            <DocumentCard
+              title="فیش / رسید پرداخت مشتری"
+              subtitle={fileNameFromUrl(pendingPayment.receipt_url)}
+              actionLabel="مشاهده فیش"
+              href={resolveMediaUrl(pendingPayment.receipt_url)}
+            />
+          </div>
+        </SectionCard>
+      )}
+
+      {canDecide && pendingPayment && (
+        <div className="flex justify-end gap-3 pb-4">
+          <Button
+            variant="outline"
+            onClick={() =>
+              setRejectTarget({ kind: "payment", id: pendingPayment.id })
+            }
+            disabled={reject.isPending}
+          >
+            رد پرداخت
+          </Button>
+          <Button
+            variant="default"
+            onClick={() => handleApprove(pendingPayment.id)}
+            disabled={approve.isPending}
+          >
+            {approve.isPending ? "در حال ثبت..." : "تایید پرداخت"}
+          </Button>
+        </div>
+      )}
+
+      {isPreInvoice && !pendingPayment && (
+        <div className="flex justify-end gap-3 pb-4">
+          <Button
+            variant="outline"
+            onClick={() => setRejectTarget({ kind: "invoice" })}
+            disabled={rejectInvoice.isPending}
+          >
+            رد فاکتور
+          </Button>
+          <Button
+            variant="default"
+            onClick={() =>
+              approveInvoice.mutate(undefined, {
+                onSuccess: () => toast.success("فاکتور تایید شد"),
+                onError: (error) =>
+                  toast.error(apiErrorMessage(error, "خطا در تایید فاکتور")),
+              })
+            }
+            disabled={approveInvoice.isPending}
+          >
+            {approveInvoice.isPending ? "در حال ثبت..." : "تایید فاکتور"}
+          </Button>
+        </div>
+      )}
+
+      <RejectionModal
+        open={rejectTarget != null}
+        onClose={() => setRejectTarget(null)}
+        reasons={
+          (rejectTarget?.kind === "invoice" ? invoiceReasons : paymentReasons) ??
+          []
+        }
+        onSubmit={handleReject}
+        isLoading={reject.isPending || rejectInvoice.isPending}
+        title={rejectTarget?.kind === "invoice" ? "رد فاکتور" : "رد پرداخت"}
+      />
+    </div>
+  );
+}

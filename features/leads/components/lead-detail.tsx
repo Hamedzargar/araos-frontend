@@ -34,11 +34,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
 
   const stage = lead.stage ?? "";
   const canReturnToPool = stage === "assigned_to_admin";
-  const canInvoice = [
-    "reached_to_sale",
-    "showroom_meeting",
-    "sale_manager",
-  ].includes(stage);
+  const canFinalize = ["sale_assigned", "sale_manager"].includes(stage);
 
   const handleReturnToPool = () => {
     returnLeadToPool.mutate(leadId, {
@@ -49,8 +45,8 @@ export function LeadDetail({ leadId }: { leadId: number }) {
 
   const handleInvoice = () => {
     invoiceLead.mutate(leadId, {
-      onSuccess: () => toast.success("فاکتور صادر شد"),
-      onError: () => toast.error("خطا در صدور فاکتور"),
+      onSuccess: () => toast.success("لید نهایی شد"),
+      onError: () => toast.error("خطا در نهایی‌سازی لید"),
     });
   };
 
@@ -70,13 +66,13 @@ export function LeadDetail({ leadId }: { leadId: number }) {
             بازگردانی به استخر
           </Button>
         )}
-        {canInvoice && (
+        {canFinalize && (
           <Button
             variant="primary"
             onClick={handleInvoice}
             disabled={invoiceLead.isPending}
           >
-            صدور فاکتور
+            نهایی‌سازی
           </Button>
         )}
         <Link

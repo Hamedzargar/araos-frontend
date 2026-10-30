@@ -128,7 +128,7 @@ export const leadService = {
     return unwrap<Lead>(data);
   },
 
-  /** POST /admin/leads/{id}/invoice — move to invoice (generates pre_invoice_code). */
+  /** POST /admin/leads/{id}/invoice — finalize (→ pre_invoice, generates pre_invoice_code). */
   async invoice(id: number): Promise<Lead> {
     const { data } = await adminApiClient.post(
       `${ADMIN_API_PREFIX}/leads/${id}/invoice`

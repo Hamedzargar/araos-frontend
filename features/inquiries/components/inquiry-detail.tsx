@@ -3,18 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Ban, Check, Loader2 } from "lucide-react";
+import { Ban, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
-import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checklist } from "@/components/ui/checklist";
 import { useInquiry, useInquiryMutations } from "../hooks/use-inquiries";
 import {
   EMPTY_CHECKLIST,
   INQUIRY_STEPS,
   INQUIRY_STEP_ROUTES,
-  InquiryChecklistStepStatus,
   InquiryStatus,
 } from "../types";
 import { InquiryStatusBadge } from "./inquiry-status-badge";
@@ -34,16 +32,6 @@ const CANCELLABLE_STATUSES: InquiryStatus[] = [
   "pricing",
   "pending",
 ];
-
-const STEP_STATUS_META: Record<
-  InquiryChecklistStepStatus,
-  { tone: "amber" | "green" | "red" | "gray" | "blue"; label: string }
-> = {
-  done: { tone: "green", label: "انجام شده" },
-  current: { tone: "blue", label: "در جریان" },
-  pending: { tone: "gray", label: "در انتظار" },
-  rejected: { tone: "red", label: "رد شده" },
-};
 
 /**
  * Inquiry detail — product identity card + the ۳-مرحله خرید کالا checklist.
@@ -131,65 +119,29 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
         </div>
       )}
 
-      <div className="rounded-xl border border-gray-200">
-        <div className="flex justify-end px-4 py-3">
-          <h2 className="text-sm font-semibold text-gray-900">
-            چک‌لیست خرید کالا ({checklist.done} از {checklist.total} انجام شده)
-          </h2>
-        </div>
-
-        <div className="space-y-3 px-4 py-3">
-          {INQUIRY_STEPS.map((step) => {
-            const meta = stepMeta.get(step.key);
-            const done = meta?.done ?? false;
-            const status = meta?.status ?? "pending";
-            const statusMeta = STEP_STATUS_META[status];
-            const href = `/dashboard/inquiries/${inquiry.id}/${INQUIRY_STEP_ROUTES[step.key]}`;
-            return (
-              <div
-                key={step.key}
-                className={cn(
-                  "flex items-center justify-between gap-3 rounded-lg border px-3 py-3",
-                  status === "current"
-                    ? "border-main-400 bg-main-50"
-                    : "border-gray-100"
-                )}
+      <Checklist
+        title="چک‌لیست خرید کالا"
+        done={checklist.done}
+        total={checklist.total}
+        steps={INQUIRY_STEPS.map((step) => {
+          const meta = stepMeta.get(step.key);
+          return {
+            key: step.key,
+            title: step.title,
+            description: step.description,
+            done: meta?.done ?? false,
+            status: meta?.status ?? "pending",
+            action: (
+              <Link
+                href={`/dashboard/inquiries/${inquiry.id}/${INQUIRY_STEP_ROUTES[step.key]}`}
+                className="inline-flex items-center rounded-lg border border-zinc-900 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-900 transition-colors hover:bg-zinc-100"
               >
-                <div className="flex items-center gap-2">
-                  <span
-                    className={cn(
-                      "flex h-5 w-5 items-center justify-center rounded-full",
-                      done
-                        ? "bg-green-100 text-green-700"
-                        : "bg-gray-100 text-gray-400"
-                    )}
-                  >
-                    {done ? (
-                      <Check className="h-3.5 w-3.5" />
-                    ) : (
-                      <span className="h-2 w-2 rounded-full bg-gray-300" />
-                    )}
-                  </span>
-                  <div className="flex flex-col items-start gap-0.5">
-                    <p className="text-sm font-medium text-gray-900">{step.title}</p>
-                    <p className="text-xs text-gray-500">{step.description}</p>
-                  </div>
-                  <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <Link
-                    href={href}
-                    className="inline-flex items-center rounded-lg border border-zinc-900 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-900 transition-colors hover:bg-zinc-100"
-                  >
-                    {step.actionLabel}
-                  </Link>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+                {step.actionLabel}
+              </Link>
+            ),
+          };
+        })}
+      />
 
       <ProductDetailsDrawer
         open={detailsOpen}

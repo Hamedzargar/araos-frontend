@@ -62,12 +62,13 @@ export function LeadSection() {
           tone="green"
         />
         <StatCard
-          label="شوروم/ملاقات"
-          value={stats?.showroom_meeting ?? 0}
+          label="تخصیص به فروش"
+          value={stats?.sale_assigned ?? 0}
           tone="blue"
         />
         <StatCard label="مدیر فروش" value={stats?.sale_manager ?? 0} tone="amber" />
-        <StatCard label="فاکتور شده" value={stats?.invoice ?? 0} tone="green" />
+        <StatCard label="پیش‌فاکتور" value={stats?.pre_invoice ?? 0} tone="blue" />
+        <StatCard label="فاکتور شده" value={stats?.invoiced ?? 0} tone="green" />
         <StatCard label="استخر سرد" value={stats?.cold_pool ?? 0} tone="blue" />
         <StatCard label="استخر مرگ" value={stats?.death_pool ?? 0} tone="red" />
       </div>

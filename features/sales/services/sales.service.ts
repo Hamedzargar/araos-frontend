@@ -59,7 +59,7 @@ export const salesService = {
     return unwrap<MeetingSchedule>(data);
   },
 
-  /** POST /admin/leads/{id}/schedule — submit time (→ showroom_meeting). */
+  /** POST /admin/leads/{id}/schedule — records the interaction type (no stage change). */
   async submitSchedule(
     leadId: number,
     payload: Omit<MeetingSchedule, "lead_id">
@@ -95,7 +95,7 @@ export const salesService = {
     return unwrap<Lead>(data);
   },
 
-  /** POST /admin/sales/leads/{lead}/finalize — records visit, generates code, → invoice. */
+  /** POST /admin/sales/leads/{lead}/finalize — records visit, generates code, → pre_invoice. */
   async finalize(leadId: number): Promise<Lead> {
     const { data } = await adminApiClient.post(
       `${ADMIN_API_PREFIX}/sales/leads/${leadId}/finalize`

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Copy, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { useDataTableParams, DataTableSearch } from "@/features/data-table";
@@ -25,6 +25,8 @@ const FINALIZED_STATUSES = ["completed", "customer_no_show", "expert_no_show"];
 
 export function SalesMeetingsCartable() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const codeParam = searchParams.get("code");
   const { page, perPage, searchQuery, searchTerm, setSearchTerm } =
     useDataTableParams({ defaultSortBy: "id" });
 
@@ -45,11 +47,18 @@ export function SalesMeetingsCartable() {
 
   const meetings = data?.data ?? [];
 
+  // Opened from a meeting card, or auto-opened after the finalize redirect (?code=).
+  const codeModal = preInvoiceTarget?.lead?.pre_invoice_code ?? codeParam;
+
+  const closeCodeModal = () => {
+    setPreInvoiceTarget(null);
+    if (codeParam) router.replace("/dashboard/sales/meetings");
+  };
+
   const handleCopyPreInvoice = async () => {
-    const code = preInvoiceTarget?.lead?.pre_invoice_code;
-    if (!code) return;
+    if (!codeModal) return;
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(codeModal);
       toast.success("کد پیش‌فاکتور کپی شد");
     } catch {
       toast.error("کپی ناموفق بود");
@@ -231,8 +240,8 @@ export function SalesMeetingsCartable() {
       />
 
       <Modal
-        open={!!preInvoiceTarget}
-        onClose={() => setPreInvoiceTarget(null)}
+        open={!!codeModal}
+        onClose={closeCodeModal}
         title="کد یک بار مصرف"
         size="lg"
       >
@@ -243,14 +252,14 @@ export function SalesMeetingsCartable() {
           <button
             type="button"
             onClick={handleCopyPreInvoice}
-            disabled={!preInvoiceTarget?.lead?.pre_invoice_code}
+            disabled={!codeModal}
             className="group mx-auto flex w-fit items-center justify-center gap-4 rounded-xl bg-gray-100 px-8 py-10 transition-colors hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <code
               dir="ltr"
               className="text-2xl font-bold tracking-[0.3em] text-gray-900"
             >
-              {preInvoiceTarget?.lead?.pre_invoice_code ?? "—"}
+              {codeModal ?? "—"}
             </code>
             <Copy className="h-5 w-5 text-gray-500 transition-colors group-hover:text-gray-700" />
           </button>

@@ -240,10 +240,10 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
                         {bundle.bundle_name}
                       </td>
                       <td className="px-4 py-2 text-gray-700">
-                        {rialLine(bundle.current.sale_price_toman)}
+                        {rialLine(bundle.current.bundle_price_toman)}
                       </td>
                       <td className="px-4 py-2 text-gray-700">
-                        {rialLine(bundle.after.sale_price_toman)}
+                        {rialLine(bundle.after.bundle_price_toman)}
                       </td>
                       <td className="px-4 py-2">
                         <MarginChange
