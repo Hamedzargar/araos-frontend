@@ -94,6 +94,53 @@ export type SettlementMethod = "cash" | "credit";
 export type InvoiceType = "official" | "unofficial";
 export type PaymentExecution = "bank_transfer" | "check";
 
+export type SupplyRequestStatus = "pending" | "approved" | "rejected";
+
+/** A supplier request: the uploaded invoice + the amount asked for (§16.9). */
+export interface SupplyRequest {
+  id: number;
+  status: SupplyRequestStatus;
+  status_label?: string;
+  invoice_media_id?: number | null;
+  invoice_media?: SupplyOrderFile | null;
+  document_amount?: number | null;
+  requested_amount?: number | null;
+  bank_account_holder?: string | null;
+  bank_account_number?: string | null;
+  bank_card_number?: string | null;
+  bank_sheba_number?: string | null;
+  notes?: string | null;
+  rejection_reason_id?: number | null;
+  rejection_notes?: string | null;
+  created_at?: string;
+}
+
+/** A finance payment recorded against a supply order (§16.9). */
+export interface SupplyPayment {
+  id: number;
+  amount: number;
+  method: string;
+  method_label?: string;
+  paid_at?: string | null;
+  reference?: string | null;
+  bank_snapshot?: string | null;
+  notes?: string | null;
+  status?: string;
+  created_at?: string;
+}
+
+/** A supplier rejection logged at a stage (§16.9). */
+export interface SupplyRejection {
+  id: number;
+  stage: string;
+  stage_label?: string;
+  state?: string;
+  rejection_reason_id?: number | null;
+  rejection_reason_title?: string | null;
+  notes?: string | null;
+  created_at?: string;
+}
+
 export interface SupplyOrder {
   id: number;
   supplier_id: number;
@@ -116,7 +163,8 @@ export interface SupplyOrder {
   status_label?: string | null;
   ordered_at?: string | null;
   delivered_at?: string | null;
-  items?: SupplyOrderItem[];
+  /** The order's single component (orders are per product, §16.9). */
+  component?: SupplyOrderItem | null;
   items_count?: number;
   /** Distinct product names (list row, production-warehouse.md §16.4b). */
   products?: string[];
@@ -124,6 +172,16 @@ export interface SupplyOrder {
   total_quantity?: number;
   stages?: SupplyOrderStage[];
   stages_progress?: { done: number; total: number };
+  // Supplier request & finance (production-warehouse.md §16.9)
+  supplier_accepted_at?: string | null;
+  system_amount?: number | null;
+  document_amount?: number | null;
+  paid_amount?: number | null;
+  /** Latest request. */
+  request?: SupplyRequest | null;
+  requests?: SupplyRequest[];
+  payments?: SupplyPayment[];
+  rejections?: SupplyRejection[];
   // Settlement & credit (production-warehouse.md §16.7)
   settlement_method?: SettlementMethod | null;
   invoice_type?: InvoiceType | null;
@@ -206,5 +264,33 @@ export interface SettlementPayload {
 /** Body of `POST /admin/supply-orders/{id}/stages/{stage}` (§16.6). */
 export interface StageUpdatePayload {
   status: SupplyStageStatus;
+  notes?: string | null;
+}
+
+/** Body of `POST /admin/supply-orders/{id}/requests` (§16.9). */
+export interface SupplyRequestPayload {
+  invoice_media_id: number;
+  document_amount: number;
+  requested_amount: number;
+  bank_account_holder?: string | null;
+  bank_account_number?: string | null;
+  bank_card_number?: string | null;
+  bank_sheba_number?: string | null;
+  notes?: string | null;
+}
+
+/** Body of `POST /admin/supply-orders/{id}/payments` (§16.9). */
+export interface SupplyPaymentPayload {
+  amount: number;
+  method: string;
+  paid_at?: string | null;
+  reference?: string | null;
+  bank_snapshot?: string | null;
+  notes?: string | null;
+}
+
+/** Body of `POST /admin/supply-orders/{id}/stages/{stage}/reject` (§16.9). */
+export interface StageRejectPayload {
+  rejection_reason_id: number;
   notes?: string | null;
 }

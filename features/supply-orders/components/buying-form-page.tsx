@@ -1,7 +1,7 @@
 "use client";
 
 // features/supply-orders/components/buying-form-page.tsx
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -145,19 +145,17 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   const { data: designReasons } = useRejectionReasons("supply_order_design");
   const { data: orderReasons } = useRejectionReasons("supply_order");
 
-  const items = order?.items ?? [];
+  const component = order?.component;
+  const items = component ? [component] : [];
   const fileItems = items.filter((item) => item.design_sync_needed);
 
-  const steps = useMemo(() => {
-    const list: { value: StepKey; label: string }[] = [];
-    if (fileItems.length > 0) {
-      list.push({ value: "files", label: STEP_LABELS.files });
-    }
-    list.push({ value: "feasibility", label: STEP_LABELS.feasibility });
-    list.push({ value: "settlement", label: STEP_LABELS.settlement });
-    list.push({ value: "review", label: STEP_LABELS.review });
-    return list;
-  }, [fileItems.length]);
+  const steps: { value: StepKey; label: string }[] = [];
+  if (fileItems.length > 0) {
+    steps.push({ value: "files", label: STEP_LABELS.files });
+  }
+  steps.push({ value: "feasibility", label: STEP_LABELS.feasibility });
+  steps.push({ value: "settlement", label: STEP_LABELS.settlement });
+  steps.push({ value: "review", label: STEP_LABELS.review });
 
   if (isLoading) {
     return (

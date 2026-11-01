@@ -6,10 +6,13 @@ import type {
   CreateSupplyOrderPayload,
   DeliverSupplyOrderPayload,
   SettlementPayload,
+  StageRejectPayload,
   StageUpdatePayload,
   SupplyOrder,
   SupplyOrderListResponse,
   SupplyOrderQueryParams,
+  SupplyPaymentPayload,
+  SupplyRequestPayload,
 } from "../types";
 
 const BASE = `${ADMIN_API_PREFIX}/supply-orders`;
@@ -96,6 +99,70 @@ export const supplyOrderService = {
   ): Promise<SupplyOrder> {
     const { data } = await adminApiClient.post(
       `${BASE}/${id}/stages/${stage}`,
+      payload
+    );
+    return unwrapOrder(data);
+  },
+
+  /** POST .../{id}/accept — supplier accepts the order (§16.9). */
+  async accept(id: number): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(`${BASE}/${id}/accept`);
+    return unwrapOrder(data);
+  },
+
+  /** POST .../{id}/requests — supplier submits the invoice + amount (§16.9). */
+  async createRequest(
+    id: number,
+    payload: SupplyRequestPayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/requests`,
+      payload
+    );
+    return unwrapOrder(data);
+  },
+
+  /** POST .../{id}/requests/{request}/approve — finance approves (§16.9). */
+  async approveRequest(id: number, requestId: number): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/requests/${requestId}/approve`
+    );
+    return unwrapOrder(data);
+  },
+
+  /** POST .../{id}/requests/{request}/reject — finance rejects (§16.9). */
+  async rejectRequest(
+    id: number,
+    requestId: number,
+    payload: StageRejectPayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/requests/${requestId}/reject`,
+      payload
+    );
+    return unwrapOrder(data);
+  },
+
+  /** POST .../{id}/payments — finance records a payment (§16.9). */
+  async addPayment(
+    id: number,
+    payload: SupplyPaymentPayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/payments`,
+      payload
+    );
+    return unwrapOrder(data);
+  },
+
+  /** POST .../{id}/stages/{stage}/reject — supplier rejects at a stage (§16.9). */
+  async rejectStage(
+    id: number,
+    stage: string,
+    payload: StageRejectPayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/stages/${stage}/reject`,
       payload
     );
     return unwrapOrder(data);

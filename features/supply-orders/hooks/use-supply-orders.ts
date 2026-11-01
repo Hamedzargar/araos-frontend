@@ -14,8 +14,11 @@ import type {
   CreateSupplyOrderPayload,
   DeliverSupplyOrderPayload,
   SettlementPayload,
+  StageRejectPayload,
   StageUpdatePayload,
   SupplyOrderQueryParams,
+  SupplyPaymentPayload,
+  SupplyRequestPayload,
 } from "../types";
 
 export const SUPPLY_ORDER_QUERY_KEYS =
@@ -126,6 +129,95 @@ export function useSupplyOrderMutations() {
     },
   });
 
+  const accept = useMutation({
+    mutationFn: (id: number) => supplyOrderService.accept(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(id),
+      });
+      invalidate();
+    },
+  });
+
+  const createRequest = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: SupplyRequestPayload;
+    }) => supplyOrderService.createRequest(id, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  const approveRequest = useMutation({
+    mutationFn: ({ id, requestId }: { id: number; requestId: number }) =>
+      supplyOrderService.approveRequest(id, requestId),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  const rejectRequest = useMutation({
+    mutationFn: ({
+      id,
+      requestId,
+      payload,
+    }: {
+      id: number;
+      requestId: number;
+      payload: StageRejectPayload;
+    }) => supplyOrderService.rejectRequest(id, requestId, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  const addPayment = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: SupplyPaymentPayload;
+    }) => supplyOrderService.addPayment(id, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  const rejectStage = useMutation({
+    mutationFn: ({
+      id,
+      stage,
+      payload,
+    }: {
+      id: number;
+      stage: string;
+      payload: StageRejectPayload;
+    }) => supplyOrderService.rejectStage(id, stage, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
   return {
     create,
     deliver,
@@ -133,5 +225,11 @@ export function useSupplyOrderMutations() {
     approveComponent,
     updateSettlement,
     updateStage,
+    accept,
+    createRequest,
+    approveRequest,
+    rejectRequest,
+    addPayment,
+    rejectStage,
   };
 }
