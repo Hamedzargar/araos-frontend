@@ -88,8 +88,11 @@ export const navigationData: MenuGroup[] = [
         icon: ProductsIcon,
         subItems: [
           { title: 'ظرفیت شیفت‌ها', href: '/dashboard/production/slots' },
-          { title: 'مانیتورینگ کارگاه', href: '/dashboard/products/settings' },
-          { title: 'اسمبل و تحویل', href: '/dashboard/products/settings' },
+          { title: 'مرکز عملیات تولید', href: '/dashboard/production/operations' },
+          { title: 'مانیتورینگ کارگاه', href: '/dashboard/production/monitoring' },
+          { title: 'اسمبل و تحویل', href: '/dashboard/production/batches' },
+          { title: 'گزارش تکمیل و تحویل', href: '/dashboard/production/finalized' },
+          { title: 'گزارش بارکد', href: '/dashboard/production/barcode-report' },
         ],
       },
       {
@@ -179,6 +182,16 @@ export const navigationData: MenuGroup[] = [
         href: '/dashboard/sale-pricing',
         icon: Receipt,
       },
+      {
+        title: 'تخفیف‌ها',
+        href: '/dashboard/sales/coupons',
+        icon: Receipt,
+      },
+      {
+        title: 'اعتبارات سفارش',
+        href: '/dashboard/sales/credits',
+        icon: Receipt,
+      },
     ],
   },
   {
@@ -187,6 +200,31 @@ export const navigationData: MenuGroup[] = [
       {
         title: 'تایید مالی',
         href: '/dashboard/finance/pre-invoices',
+        icon: Wallet,
+      },
+      {
+        title: 'بودجه تخفیف فروش',
+        href: '/dashboard/finance/coupon-budgets',
+        icon: Wallet,
+      },
+      {
+        title: 'اعتبارهای سفارش',
+        href: '/dashboard/finance/credits',
+        icon: Wallet,
+      },
+      {
+        title: 'بدهی‌های مشتریان',
+        href: '/dashboard/finance/payments',
+        icon: Wallet,
+      },
+      {
+        title: 'درخواست‌های پرداخت تامین',
+        href: '/dashboard/finance/supply-order-payment-requests',
+        icon: Wallet,
+      },
+      {
+        title: 'دستورهای پرداخت',
+        href: '/dashboard/finance/supply-order-payment-orders',
         icon: Wallet,
       },
     ],

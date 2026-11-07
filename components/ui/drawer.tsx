@@ -7,8 +7,10 @@ import { cn } from "@/lib/utils";
 interface DrawerProps {
   open: boolean;
   onClose: () => void;
-  title: string;
+  title: React.ReactNode;
   children: React.ReactNode;
+  /** Fixed footer rendered below the scrollable body. */
+  footer?: React.ReactNode;
   size?: "md" | "lg";
   /** Edge the panel docks to. "end" is the left edge in RTL. Defaults to "start". */
   side?: "start" | "end";
@@ -23,6 +25,7 @@ export function Drawer({
   onClose,
   title,
   children,
+  footer,
   size = "md",
   side = "start",
 }: DrawerProps) {
@@ -65,6 +68,9 @@ export function Drawer({
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {footer && (
+          <div className="border-t border-gray-200 px-5 py-4">{footer}</div>
+        )}
       </div>
     </div>
   );

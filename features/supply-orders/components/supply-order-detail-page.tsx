@@ -89,6 +89,10 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const openStage = (stage: SupplyOrderStage) => {
     if (stage.key === "buying") {
       router.push(`/dashboard/supply-orders/${orderId}/buying`);
+    } else if (stage.key === "warehouse_delivery") {
+      router.push(`/dashboard/supply-orders/${orderId}/delivery`);
+    } else if (stage.key === "warehouse_approval") {
+      router.push(`/dashboard/supply-orders/${orderId}/warehouse-approval`);
     } else {
       toast.info("این بخش به‌زودی اضافه می‌شود.");
     }

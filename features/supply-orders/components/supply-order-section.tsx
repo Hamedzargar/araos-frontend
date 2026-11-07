@@ -19,7 +19,6 @@ import { useSuppliers } from "@/features/reference-data/hooks/use-reference-data
 import { useWarehouses } from "@/features/warehouses/hooks/use-warehouses";
 import { useSupplyOrders } from "../hooks/use-supply-orders";
 import type { SupplyOrder, SupplyOrderStatus } from "../types";
-import { DeliverSupplyOrderModal } from "./deliver-supply-order-modal";
 
 const columnHelper = createServerColumnHelper<SupplyOrder>();
 
@@ -35,7 +34,6 @@ export function SupplyOrderSection() {
   const [status, setStatus] = useState<string>();
   const [supplierId, setSupplierId] = useState<number>();
   const [warehouseId, setWarehouseId] = useState<number>();
-  const [delivering, setDelivering] = useState<SupplyOrder | null>(null);
 
   const {
     page,
@@ -136,7 +134,11 @@ export function SupplyOrderSection() {
                     icon={PackageCheck}
                     label="تحویل"
                     tone="green"
-                    onClick={() => setDelivering(row.original)}
+                    onClick={() =>
+                      router.push(
+                        `/dashboard/supply-orders/${row.original.id}/delivery`
+                      )
+                    }
                   />
                 )}
             </div>
@@ -245,11 +247,6 @@ export function SupplyOrderSection() {
         isLoading={isLoading}
         loadingMessage="در حال دریافت سفارش‌ها..."
         emptyMessage="سفارشی یافت نشد."
-      />
-
-      <DeliverSupplyOrderModal
-        order={delivering}
-        onClose={() => setDelivering(null)}
       />
     </div>
   );

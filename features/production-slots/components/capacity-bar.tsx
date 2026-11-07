@@ -10,12 +10,15 @@ interface CapacityBarProps {
   critical: number;
   /** Share of the total kept as critical reserve (e.g. 0.3). */
   criticalRate: number;
+  /** Capacity manual (admin) batches may consume (`= total_capacity`). */
+  manualCeiling?: number;
 }
 
 const LEGEND_TONE_CLASSES = {
   dark: "bg-gray-800",
   green: "bg-green-500",
   red: "bg-red-500",
+  gray: "bg-gray-400",
 } as const;
 
 function LegendItem({
@@ -39,6 +42,7 @@ export function CapacityBar({
   remaining,
   critical,
   criticalRate,
+  manualCeiling,
 }: CapacityBarProps) {
   const free = Math.max(0, remaining - critical);
 
@@ -64,6 +68,12 @@ export function CapacityBar({
           tone="red"
           label={`ذخیره احتیاطی — (${Math.round(criticalRate * 100)}٪) ${formatPrice(critical)} دقیقه`}
         />
+        {manualCeiling != null && (
+          <LegendItem
+            tone="gray"
+            label={`سقف دستی (۱۰۰٪) — ${formatPrice(manualCeiling)} دقیقه`}
+          />
+        )}
       </div>
     </div>
   );

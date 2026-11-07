@@ -4,7 +4,12 @@ import { ADMIN_API_PREFIX } from "@/lib/api-paths";
 import type {
   ComponentApprovalPayload,
   CreateSupplyOrderPayload,
-  DeliverSupplyOrderPayload,
+  DecideIssuePayload,
+  DelayPayload,
+  DeliverPayload,
+  PaymentRequestPayload,
+  PaymentRequestReceiptPayload,
+  PaymentRequirementPayload,
   SettlementPayload,
   StageRejectPayload,
   StageUpdatePayload,
@@ -13,6 +18,7 @@ import type {
   SupplyOrderQueryParams,
   SupplyPaymentPayload,
   SupplyRequestPayload,
+  WarehouseApprovePayload,
 } from "../types";
 
 const BASE = `${ADMIN_API_PREFIX}/supply-orders`;
@@ -47,16 +53,16 @@ export const supplyOrderService = {
     return unwrapOrder(data);
   },
 
-  /** POST /admin/supply-orders/{id}/deliver — full (no body) or partial. */
-  async deliver(
-    id: number,
-    payload?: DeliverSupplyOrderPayload
-  ): Promise<void> {
-    if (payload) {
-      await adminApiClient.post(`${BASE}/${id}/deliver`, payload);
-    } else {
-      await adminApiClient.post(`${BASE}/${id}/deliver`);
-    }
+  /** POST /admin/supply-orders/{id}/deliver — record a warehouse delivery (§16.10). */
+  async deliver(id: number, payload: DeliverPayload): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(`${BASE}/${id}/deliver`, payload);
+    return unwrapOrder(data);
+  },
+
+  /** POST /admin/supply-orders/{id}/delay — announce a delay (§16.10). */
+  async delay(id: number, payload: DelayPayload): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(`${BASE}/${id}/delay`, payload);
+    return unwrapOrder(data);
   },
 
   /** POST .../components/{component}/design-approve — supplier step 1 (design files). */
@@ -110,13 +116,50 @@ export const supplyOrderService = {
     return unwrapOrder(data);
   },
 
-  /** POST .../{id}/requests — supplier submits the invoice + amount (§16.9). */
+  /** POST .../{id}/requests — supplier submits the invoice + amount (§16.9 legacy). */
   async createRequest(
     id: number,
     payload: SupplyRequestPayload
   ): Promise<SupplyOrder> {
     const { data } = await adminApiClient.post(
       `${BASE}/${id}/requests`,
+      payload
+    );
+    return unwrapOrder(data);
+  },
+
+  /** PATCH .../{id}/payment-requirement — set the finance gate. */
+  async setPaymentRequirement(
+    id: number,
+    payload: PaymentRequirementPayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.patch(
+      `${BASE}/${id}/payment-requirement`,
+      payload
+    );
+    return unwrapOrder(data);
+  },
+
+  /** POST .../{id}/payment-requests — create the gated payment request. */
+  async createPaymentRequest(
+    id: number,
+    payload: PaymentRequestPayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/payment-requests`,
+      payload
+    );
+    return unwrapOrder(data);
+  },
+
+  /** PUT .../{id}/payment-requests/{request}/receipt — late receipt (no-gate). */
+  async updatePaymentRequestReceipt(
+    id: number,
+    requestId: number,
+    payload: PaymentRequestReceiptPayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.put(
+      `${BASE}/${id}/payment-requests/${requestId}/receipt`,
       payload
     );
     return unwrapOrder(data);
@@ -163,6 +206,30 @@ export const supplyOrderService = {
   ): Promise<SupplyOrder> {
     const { data } = await adminApiClient.post(
       `${BASE}/${id}/stages/${stage}/reject`,
+      payload
+    );
+    return unwrapOrder(data);
+  },
+
+  /** POST .../{id}/warehouse-approve — warehouse receipts the goods (§16.11). */
+  async warehouseApprove(
+    id: number,
+    payload: WarehouseApprovePayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/warehouse-approve`,
+      payload
+    );
+    return unwrapOrder(data);
+  },
+
+  /** POST .../{id}/decide-issue — split or resource after the buffer (§16.11). */
+  async decideIssue(
+    id: number,
+    payload: DecideIssuePayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/decide-issue`,
       payload
     );
     return unwrapOrder(data);

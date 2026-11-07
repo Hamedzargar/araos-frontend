@@ -1,0 +1,222 @@
+// features/supply-order-finance/components/pay-payment-order-page.tsx
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
+import { toast } from "react-toastify";
+import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-field";
+import { FormField } from "@/components/ui/form-field";
+import { InfoTile } from "@/components/ui/info-tile";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { MediaUploader } from "@/features/media/components/MediaUploader";
+import type { MediaItem } from "@/features/media/types";
+import { formatPrice, getApiErrorMessage } from "@/lib/utils";
+import {
+  usePaySupplyPaymentOrder,
+  useSupplyPaymentOrder,
+} from "../hooks/use-supply-order-finance";
+import {
+  SUPPLY_PAYMENT_METHOD_LABELS,
+  type SupplyPaymentMethod,
+} from "../types";
+
+export function PayPaymentOrderPage({
+  paymentOrderId,
+}: {
+  paymentOrderId: number;
+}) {
+  const router = useRouter();
+  const { data: order, isLoading } = useSupplyPaymentOrder(paymentOrderId);
+  const payPaymentOrder = usePaySupplyPaymentOrder();
+  const [paymentDate, setPaymentDate] = useState("");
+  const [reference, setReference] = useState("");
+  const [notes, setNotes] = useState("");
+  const [receipt, setReceipt] = useState<MediaItem | null>(null);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-main-500" />
+      </div>
+    );
+  }
+
+  if (!order) return null;
+
+  const method = order.method as SupplyPaymentMethod;
+  const methodLabel =
+    order.method_label ??
+    SUPPLY_PAYMENT_METHOD_LABELS[method] ??
+    order.method;
+  const supplierName =
+    order.supply_order?.supplier?.name ?? order.supplier?.name ?? "—";
+
+  const handleSubmit = () => {
+    if (!paymentDate) {
+      toast.error("تاریخ پرداخت را انتخاب کنید.");
+      return;
+    }
+    if (!reference.trim()) {
+      toast.error("شماره پیگیری / شناسه چک را وارد کنید.");
+      return;
+    }
+    payPaymentOrder.mutate(
+      {
+        paymentOrderId,
+        payload: {
+          method,
+          payment_date: paymentDate,
+          reference: reference.trim(),
+          receipt_media_id:
+            method === "bank_transfer" ? (receipt?.id ?? null) : null,
+          cheque_media_id:
+            method === "check" ? (receipt?.id ?? null) : null,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success("پرداخت ثبت شد.");
+          router.push("/dashboard/finance/supply-order-payment-orders");
+        },
+        onError: (error) =>
+          toast.error(getApiErrorMessage(error, "ثبت پرداخت ناموفق بود.")),
+      }
+    );
+  };
+
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <div className="border-b border-gray-200 pb-5">
+        <h1 className="text-right text-xl font-bold text-gray-900">
+          پرداخت خرید کالا
+        </h1>
+      </div>
+
+      <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-5">
+        <h2 className="border-b border-gray-100 pb-3 text-right text-sm font-bold text-gray-900">
+          دستور پرداخت مالی
+        </h2>
+
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <InfoTile
+            label="شماره فاکتور"
+            value={
+              <span className="font-mono" dir="ltr">
+                {order.supply_order?.invoice_number ?? "—"}
+              </span>
+            }
+          />
+          <InfoTile
+            label="کالا"
+            value={order.supply_order?.product?.name ?? "—"}
+          />
+          <InfoTile
+            label="مبلغ قابل پرداخت"
+            value={`${formatPrice(order.amount)} تومان`}
+          />
+          <InfoTile label="روش پرداخت" value={methodLabel} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <InfoTile label="ذی‌نفع" value={supplierName} />
+          <InfoTile
+            label="شناسه ملی ذی‌نفع"
+            value={
+              <span className="font-mono" dir="ltr">
+                —
+              </span>
+            }
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-5">
+        <h2 className="border-b border-gray-100 pb-3 text-right text-sm font-bold text-gray-900">
+          {method === "check" ? "صدور چک" : "انتقال بانکی"}
+        </h2>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <InfoTile
+            label="مبلغ پرداخت"
+            value={`${formatPrice(order.amount)} تومان`}
+            className="flex-row items-center justify-between rounded-lg bg-[#f8f9fa] p-4 text-right"
+          />
+          <FormField label="تاریخ پرداخت *">
+            <DateField
+              value={paymentDate || order.due_date}
+              onChange={setPaymentDate}
+            />
+          </FormField>
+        </div>
+
+        <FormField
+          label={
+            method === "check"
+              ? "شماره / شناسه چک *"
+              : "شماره پیگیری *"
+          }
+        >
+          <Input
+            value={reference}
+            onChange={(event) => setReference(event.target.value)}
+            placeholder={method === "check" ? "شناسه چک" : "شماره پیگیری"}
+          />
+        </FormField>
+
+        <FormField
+          label={
+            method === "check"
+              ? "بارگذاری تصویر چک صیادی"
+              : "بارگذاری تصویر فیش پرداختی"
+          }
+        >
+          <MediaUploader
+            mode="single"
+            accept="image/*,application/pdf"
+            value={receipt}
+            onSuccess={(data) =>
+              setReceipt(Array.isArray(data) ? (data[0] ?? null) : data)
+            }
+            onRemove={() => setReceipt(null)}
+            dropzoneTitle="انتخاب فایل"
+          />
+        </FormField>
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-xl border border-gray-200 p-5">
+        <label className="text-right text-xs font-bold text-gray-800">
+          شرح پرداخت
+        </label>
+        <Textarea
+          rows={4}
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          placeholder="توضیحات پرداخت"
+        />
+      </div>
+
+      <div className="flex items-center gap-3 border-t border-gray-200 pt-4">
+        <Button
+          variant="default"
+          onClick={handleSubmit}
+          disabled={payPaymentOrder.isPending}
+        >
+          {payPaymentOrder.isPending ? "در حال ثبت..." : "ثبت پرداخت"}
+        </Button>
+        <Button
+          variant="outline"
+          className="border-gray-800 text-gray-900"
+          onClick={() =>
+            router.push("/dashboard/finance/supply-order-payment-orders")
+          }
+          disabled={payPaymentOrder.isPending}
+        >
+          انصراف
+        </Button>
+      </div>
+    </div>
+  );
+}

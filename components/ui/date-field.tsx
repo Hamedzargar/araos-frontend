@@ -18,6 +18,8 @@ interface DateFieldProps {
   format?: string;
   /** Earliest selectable Jalali date (`YYYY/MM/DD`); earlier days are disabled. */
   minDate?: string | null;
+  /** Latest selectable Jalali date (`YYYY/MM/DD`); later days are disabled. */
+  maxDate?: string | null;
 }
 
 /** Parses a Jalali `YYYY/MM/DD` string into a Persian `DateObject`. */
@@ -44,9 +46,11 @@ export function DateField({
   className,
   format = "YYYY/MM/DD",
   minDate,
+  maxDate,
 }: DateFieldProps) {
   const dateValue = useMemo(() => toPersianDate(value), [value]);
   const minDateValue = useMemo(() => toPersianDate(minDate), [minDate]);
+  const maxDateValue = useMemo(() => toPersianDate(maxDate), [maxDate]);
 
   return (
     <DatePicker
@@ -57,6 +61,7 @@ export function DateField({
       locale={persian_fa}
       format={format}
       minDate={minDateValue}
+      maxDate={maxDateValue}
       calendarPosition="bottom-start"
       disabled={disabled}
       placeholder={placeholder}

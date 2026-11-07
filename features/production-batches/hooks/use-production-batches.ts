@@ -1,0 +1,93 @@
+"use client";
+
+// features/production-batches/hooks/use-production-batches.ts
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { createResourceKeys } from "@/features/data-table";
+import { productionBatchService } from "../services/production-batch.service";
+import type {
+  ApproveBatchItemsPayload,
+  ProductionBatchQueryParams,
+} from "../types";
+
+export const PRODUCTION_BATCH_QUERY_KEYS =
+  createResourceKeys<ProductionBatchQueryParams>("production-batches");
+
+export function useProductionBatches(params?: ProductionBatchQueryParams) {
+  return useQuery({
+    queryKey: PRODUCTION_BATCH_QUERY_KEYS.list(params),
+    queryFn: () => productionBatchService.getList(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useProductionBatch(id: number) {
+  return useQuery({
+    queryKey: PRODUCTION_BATCH_QUERY_KEYS.detail(id),
+    queryFn: () => productionBatchService.getById(id),
+    enabled: !!id,
+  });
+}
+
+/** Approve the batch's BOM items (§14b.1). */
+export function useApproveBatchItems() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: ApproveBatchItemsPayload;
+    }) => productionBatchService.approveItems(id, payload),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({
+        queryKey: PRODUCTION_BATCH_QUERY_KEYS.detail(id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: PRODUCTION_BATCH_QUERY_KEYS.all,
+      });
+    },
+  });
+}
+
+/** Fetch the package barcode PDF and open it in a new tab (§14b). */
+export function useBatchBarcodes() {
+  return useMutation({
+    mutationFn: (id: number) => productionBatchService.getBarcodes(id),
+    onSuccess: (blob) => {
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank", "noopener,noreferrer");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    },
+  });
+}
+
+/** Assign the production line (§14b). */
+export function useAssignBatchLine() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      productionLine,
+    }: {
+      id: number;
+      productionLine: number;
+    }) =>
+      productionBatchService.assignLine(id, {
+        production_line: productionLine,
+      }),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({
+        queryKey: PRODUCTION_BATCH_QUERY_KEYS.detail(id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: PRODUCTION_BATCH_QUERY_KEYS.all,
+      });
+    },
+  });
+}

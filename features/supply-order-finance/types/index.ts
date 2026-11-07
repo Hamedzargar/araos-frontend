@@ -1,0 +1,208 @@
+// features/supply-order-finance/types/index.ts
+import type { DataTableQueryParams } from "@/features/data-table/types";
+
+export type SupplyPaymentRequestStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "not_required";
+
+export type SupplyPaymentOrderStatus = "pending" | "paid" | "cancelled";
+
+export type SupplyPaymentMethod = "bank_transfer" | "check";
+
+export const SUPPLY_PAYMENT_REQUEST_STATUS_LABELS: Record<
+  SupplyPaymentRequestStatus,
+  string
+> = {
+  pending: "در انتظار تایید",
+  approved: "تایید شده",
+  rejected: "رد شده",
+  not_required: "تایید خودکار",
+};
+
+export const SUPPLY_PAYMENT_METHOD_LABELS: Record<
+  SupplyPaymentMethod,
+  string
+> = {
+  bank_transfer: "انتقال بانکی",
+  check: "چک صیادی",
+};
+
+export interface SupplyPaymentRequestSupplier {
+  id: number;
+  name: string;
+  legal_name?: string | null;
+  national_id?: string | null;
+  economic_code?: string | null;
+  account_holder?: string | null;
+  account_number?: string | null;
+  card_number?: string | null;
+  sheba_number?: string | null;
+}
+
+export interface SupplyPaymentRequestOrder {
+  id: number;
+  invoice_number?: string | null;
+  invoice_type?: string | null;
+  invoice_type_label?: string | null;
+  net_total?: number | null;
+  tax_amount?: number | null;
+  final_amount?: number | null;
+  payment_execution?: string | null;
+  payment_execution_label?: string | null;
+  delivery_date?: string | null;
+  lead_time_normal?: number | null;
+  net_need?: number | null;
+  claimed_price?: number | null;
+  reference_invoice_number?: string | null;
+  reference_invoice_amount?: number | null;
+  product?: {
+    id: number;
+    name: string;
+    sku?: string | null;
+  } | null;
+  invoice_media?: {
+    id: number;
+    url: string;
+    file_name?: string | null;
+  } | null;
+}
+
+export interface SupplyPaymentOrder {
+  id: number;
+  supply_order_id: number;
+  supply_order_request_id: number;
+  amount: number;
+  due_date: string;
+  method: SupplyPaymentMethod | string;
+  method_label?: string;
+  status: SupplyPaymentOrderStatus;
+  status_label: string;
+  paid_at?: string | null;
+  payment_date?: string | null;
+  reference?: string | null;
+  notes?: string | null;
+  receipt_media_id?: number | null;
+  receipt_url?: string | null;
+  cheque_media_id?: number | null;
+  cheque_url?: string | null;
+  mismatch_type?: string | null;
+  mismatch_acknowledged?: boolean;
+  created_at?: string;
+  supply_order?: {
+    id: number;
+    invoice_number?: string | null;
+    product?: { id: number; name: string; sku?: string | null } | null;
+    supplier?: { id: number; name: string } | null;
+  } | null;
+  supplier?: { id: number; name: string } | null;
+}
+
+export interface SupplyPaymentRequestPayment {
+  id: number;
+  amount: number;
+  method: string;
+  method_label?: string;
+  paid_at?: string | null;
+  reference?: string | null;
+  receipt_url?: string | null;
+  created_at?: string;
+}
+
+export interface SupplyPaymentRequest {
+  id: number;
+  status: SupplyPaymentRequestStatus;
+  status_label: string;
+  approval_mode?: "manual" | "automatic";
+  system_amount?: number | null;
+  document_amount?: number | null;
+  requested_amount?: number | null;
+  paid_amount?: number | null;
+  remaining_amount?: number | null;
+  payment_orders_total?: number | null;
+  payment_orders_count?: number | null;
+  created_at: string;
+  supplier?: SupplyPaymentRequestSupplier | null;
+  supply_order?: SupplyPaymentRequestOrder | null;
+  payment_orders?: SupplyPaymentOrder[];
+  payments?: SupplyPaymentRequestPayment[];
+  invoice_media?: {
+    id: number;
+    url: string;
+    file_name?: string | null;
+  } | null;
+  rejection_reason_title?: string | null;
+  rejection_notes?: string | null;
+}
+
+export interface SupplyPaymentRequestMetrics {
+  pending: number;
+  pending_amount: number;
+  approved: number;
+  approved_amount: number;
+  rejected: number;
+  rejected_amount: number;
+  not_required: number;
+  not_required_amount: number;
+  total: number;
+  total_system_amount: number;
+  total_requested_amount: number;
+  payment_orders_count: number;
+  payment_orders_amount: number;
+  mismatch: number;
+  mismatch_amount: number;
+}
+
+export interface SupplyPaymentOrderMetrics {
+  pending: number;
+  pending_amount: number;
+  paid: number;
+  paid_amount: number;
+  cancelled: number;
+  cancelled_amount: number;
+  total: number;
+  total_amount: number;
+}
+
+export interface SupplyPaymentOrderQueryParams extends DataTableQueryParams {
+  status?: SupplyPaymentOrderStatus;
+  supply_order_id?: number;
+  supply_order_request_id?: number;
+  supplier_id?: number;
+  due_from?: string;
+  due_to?: string;
+}
+
+export interface SupplyPaymentRequestQueryParams extends DataTableQueryParams {
+  status?: SupplyPaymentRequestStatus;
+  finance_status?: string;
+  supplier_id?: number;
+  supply_order_id?: number;
+}
+
+export interface CreatePaymentOrderItem {
+  amount: number;
+  due_date: string;
+  method: SupplyPaymentMethod;
+  notes?: string | null;
+  mismatch_type?: string | null;
+  mismatch_acknowledged?: boolean;
+}
+
+export interface CreatePaymentOrdersPayload {
+  orders: CreatePaymentOrderItem[];
+}
+
+export interface PayPaymentOrderPayload {
+  method?: SupplyPaymentMethod;
+  payment_date?: string | null;
+  reference?: string | null;
+  receipt_media_id?: number | null;
+  cheque_media_id?: number | null;
+}
+
+export interface LateReceiptPayload {
+  receipt_media_id: number;
+  document_amount: number;
+}

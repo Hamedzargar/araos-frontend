@@ -179,6 +179,7 @@ export function ShiftCard({
           remaining={remaining}
           critical={critical}
           criticalRate={criticalRate}
+          manualCeiling={slot?.manual_ceiling ?? total}
         />
       </div>
     </div>

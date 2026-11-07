@@ -1,0 +1,114 @@
+// features/production-monitoring/components/production-monitoring-page.tsx
+"use client";
+
+import { useState } from "react";
+import { Info, Loader2 } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
+import { Tabs } from "@/components/ui/tabs";
+import { getApiErrorMessage } from "@/lib/utils";
+import { useProductionMonitoring } from "../hooks/use-production-monitoring";
+import { CurrentOrderCard } from "./current-order-card";
+import { EventsPanel } from "./events-panel";
+import { LineBatchCard } from "./line-batch-card";
+import { ShiftSummaryCard } from "./shift-summary-card";
+
+const LINE_TABS = [
+  ...[1, 2, 3, 4, 5, 6].map((line) => ({
+    key: String(line),
+    label: `لاین ${line}`,
+  })),
+  { key: "all", label: "همه" },
+];
+
+export function ProductionMonitoringPage() {
+  const [line, setLine] = useState("all");
+  const productionLine = line === "all" ? undefined : Number(line);
+  const { data, isLoading, isError, error } = useProductionMonitoring({
+    production_line: productionLine,
+  });
+
+  const shift = data?.shift ?? null;
+  const summary = data?.summary ?? null;
+  const lines = data?.lines ?? [];
+  const currentOrder = data?.current_order ?? null;
+  const events = data?.events ?? [];
+
+  const batches = lines.flatMap((line) =>
+    line.batches.map((batch) => ({ line, batch }))
+  );
+  const currentBatch = currentOrder
+    ? batches.find(({ batch }) => batch.id === currentOrder.id)?.batch ?? null
+    : null;
+
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <div className="flex flex-col gap-2 border-b border-gray-200 pb-5 text-right">
+        <div className="flex items-center justify-end gap-2">
+          <h1 className="text-xl font-bold text-gray-900">
+            مانیتورینگ زنده خط اسمبل
+          </h1>
+          <Info className="h-5 w-5 text-gray-800" />
+        </div>
+        <p className="text-xs text-gray-500">
+          نمایش سفارش جاری، تایمر واقعی، ثبت بسته سالم/ضایعات و توقف‌ها
+        </p>
+      </div>
+
+      {isLoading ? (
+        <div className="flex h-64 items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-main-500" />
+        </div>
+      ) : isError ? (
+        <Alert tone="danger" title="خطا در دریافت اطلاعات مانیتورینگ">
+          {getApiErrorMessage(error, "دریافت اطلاعات مانیتورینگ ناموفق بود.")}
+        </Alert>
+      ) : !shift || !summary ? (
+        <Alert tone="info" title="شیفتی برای نمایش وجود ندارد">
+          برای این تاریخ شیفتی باز نشده است. ابتدا از صفحه ظرفیت شیفت‌ها، شیفت
+          را باز کنید.
+        </Alert>
+      ) : (
+        <>
+          <ShiftSummaryCard shift={shift} summary={summary} />
+
+          <div className="flex flex-col gap-6 rounded-xl border border-gray-200 p-6">
+            <div className="border-b border-gray-100 pb-4 text-right">
+              <h2 className="text-base font-bold text-gray-900">
+                لاین‌های فعال در {shift.shift_label}
+              </h2>
+            </div>
+
+            <Tabs
+              items={LINE_TABS}
+              value={line}
+              onChange={setLine}
+              variant="content"
+              className="justify-end"
+            />
+
+            {batches.length === 0 ? (
+              <p className="py-10 text-center text-sm text-gray-400">
+                در این شیفت بچ تولیدی ثبت نشده است.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {batches.map(({ line: batchLine, batch }) => (
+                  <LineBatchCard
+                    key={batch.id}
+                    line={batchLine}
+                    batch={batch}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <EventsPanel events={events} />
+            <CurrentOrderCard order={currentOrder} batch={currentBatch} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

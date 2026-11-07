@@ -12,13 +12,19 @@ import { supplyOrderService } from "../services/supply-order.service";
 import type {
   ComponentApprovalPayload,
   CreateSupplyOrderPayload,
-  DeliverSupplyOrderPayload,
+  DecideIssuePayload,
+  DelayPayload,
+  DeliverPayload,
+  PaymentRequestPayload,
+  PaymentRequestReceiptPayload,
+  PaymentRequirementPayload,
   SettlementPayload,
   StageRejectPayload,
   StageUpdatePayload,
   SupplyOrderQueryParams,
   SupplyPaymentPayload,
   SupplyRequestPayload,
+  WarehouseApprovePayload,
 } from "../types";
 
 export const SUPPLY_ORDER_QUERY_KEYS =
@@ -52,13 +58,19 @@ export function useSupplyOrderMutations() {
   });
 
   const deliver = useMutation({
-    mutationFn: ({
-      id,
-      payload,
-    }: {
-      id: number;
-      payload?: DeliverSupplyOrderPayload;
-    }) => supplyOrderService.deliver(id, payload),
+    mutationFn: ({ id, payload }: { id: number; payload: DeliverPayload }) =>
+      supplyOrderService.deliver(id, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  const delay = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: DelayPayload }) =>
+      supplyOrderService.delay(id, payload),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
         queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
@@ -155,6 +167,56 @@ export function useSupplyOrderMutations() {
     },
   });
 
+  const setPaymentRequirement = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: PaymentRequirementPayload;
+    }) => supplyOrderService.setPaymentRequirement(id, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  const createPaymentRequest = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: PaymentRequestPayload;
+    }) => supplyOrderService.createPaymentRequest(id, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  const updatePaymentRequestReceipt = useMutation({
+    mutationFn: ({
+      id,
+      requestId,
+      payload,
+    }: {
+      id: number;
+      requestId: number;
+      payload: PaymentRequestReceiptPayload;
+    }) => supplyOrderService.updatePaymentRequestReceipt(id, requestId, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
   const approveRequest = useMutation({
     mutationFn: ({ id, requestId }: { id: number; requestId: number }) =>
       supplyOrderService.approveRequest(id, requestId),
@@ -218,18 +280,56 @@ export function useSupplyOrderMutations() {
     },
   });
 
+  const warehouseApprove = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: WarehouseApprovePayload;
+    }) => supplyOrderService.warehouseApprove(id, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  const decideIssue = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: DecideIssuePayload;
+    }) => supplyOrderService.decideIssue(id, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
   return {
     create,
     deliver,
+    delay,
     approveComponentDesign,
     approveComponent,
     updateSettlement,
     updateStage,
     accept,
     createRequest,
+    setPaymentRequirement,
+    createPaymentRequest,
+    updatePaymentRequestReceipt,
     approveRequest,
     rejectRequest,
     addPayment,
     rejectStage,
+    warehouseApprove,
+    decideIssue,
   };
 }

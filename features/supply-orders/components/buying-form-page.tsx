@@ -23,10 +23,12 @@ import {
   SupplyComponentHeader,
   SupplyComponentSpecs,
 } from "./supply-component-info";
-import type {
-  PaymentExecution,
-  SettlementPayload,
-  SupplyOrderItem,
+import {
+  FINANCE_STATUS_LABELS,
+  type FinanceStatus,
+  type PaymentExecution,
+  type SettlementPayload,
+  type SupplyOrderItem,
 } from "../types";
 
 type StepKey = "files" | "feasibility" | "settlement" | "review";
@@ -129,7 +131,8 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
     approveComponentDesign,
     approveComponent,
     updateSettlement,
-    updateStage,
+    setPaymentRequirement,
+    createPaymentRequest,
   } = useSupplyOrderMutations();
 
   const [step, setStep] = useState<StepKey>("files");
@@ -141,6 +144,11 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   >({});
   const [settlement, setSettlement] = useState<SettlementPayload>({});
   const [invoiceFile, setInvoiceFile] = useState<MediaItem | null>(null);
+  const [requiresFinanceApproval, setRequiresFinanceApproval] = useState<
+    boolean | undefined
+  >();
+  const [documentAmount, setDocumentAmount] = useState("");
+  const [requestedAmount, setRequestedAmount] = useState("");
 
   const { data: designReasons } = useRejectionReasons("supply_order_design");
   const { data: orderReasons } = useRejectionReasons("supply_order");
@@ -177,6 +185,18 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   const taxAmount = isOfficial ? Math.round(netTotal * 0.1) : 0;
   const finalAmount = netTotal + taxAmount;
 
+  const effectiveRequiresFinanceApproval =
+    requiresFinanceApproval ?? order.requires_finance_approval ?? true;
+  const effectiveDocumentAmount =
+    documentAmount || String(order.document_amount ?? finalAmount);
+  const effectiveRequestedAmount = isCredit
+    ? String(finalAmount)
+    : requestedAmount || String(order.requested_amount ?? finalAmount);
+  const financeStatus = order.finance_status as FinanceStatus | null | undefined;
+  const financeStatusLabel =
+    order.finance_status_label ??
+    (financeStatus ? FINANCE_STATUS_LABELS[financeStatus] : null);
+
   // Prefill the settlement bank/check fields from the supplier block (§16.4b).
   const supplier = order.supplier;
   const bankAccountValue =
@@ -196,7 +216,8 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
     approveComponentDesign.isPending ||
     approveComponent.isPending ||
     updateSettlement.isPending ||
-    updateStage.isPending;
+    setPaymentRequirement.isPending ||
+    createPaymentRequest.isPending;
 
   const currentIndex = steps.findIndex((entry) => entry.value === step);
 
@@ -246,7 +267,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             final_amount: finalAmount,
             requested_amount: isCredit
               ? finalAmount
-              : settlement.requested_amount,
+              : Number(effectiveRequestedAmount),
             bank_account: isCredit ? undefined : bankAccountValue,
             check_beneficiary: isCredit ? undefined : beneficiaryValue,
             check_national_id: isCredit ? undefined : nationalIdValue,
@@ -264,16 +285,52 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   };
 
   const publish = async () => {
+    if (effectiveRequiresFinanceApproval && !isCredit && !invoiceFile) {
+      toast.error("ابتدا فاکتور خرید را بارگذاری کنید");
+      return;
+    }
+    if (
+      effectiveRequiresFinanceApproval &&
+      !isCredit &&
+      Number(effectiveDocumentAmount) < 1
+    ) {
+      toast.error("مبلغ کل فاکتور را وارد کنید");
+      return;
+    }
+    if (
+      effectiveRequiresFinanceApproval &&
+      Number(effectiveRequestedAmount) < 1
+    ) {
+      toast.error("مبلغ درخواستی را وارد کنید");
+      return;
+    }
     try {
-      await updateStage.mutateAsync({
+      await setPaymentRequirement.mutateAsync({
         id: orderId,
-        stage: "buying",
-        payload: { status: "done" },
+        payload: {
+          requires_finance_approval: effectiveRequiresFinanceApproval,
+        },
       });
-      toast.success("خریداری کالا ثبت شد");
+      if (effectiveRequiresFinanceApproval) {
+        await createPaymentRequest.mutateAsync({
+          id: orderId,
+          payload: {
+            receipt_media_id: isCredit ? null : (invoiceFile?.id ?? null),
+            document_amount: isCredit
+              ? null
+              : Number(effectiveDocumentAmount),
+            requested_amount: Number(effectiveRequestedAmount),
+          },
+        });
+      }
+      toast.success(
+        effectiveRequiresFinanceApproval
+          ? "درخواست پرداخت برای تایید مالی ارسال شد"
+          : "درخواست تامین ارسال شد"
+      );
       router.push(`/dashboard/supply-orders/${orderId}`);
     } catch {
-      toast.error("ثبت ناموفق بود");
+      toast.error("ثبت درخواست ناموفق بود");
     }
   };
 
@@ -345,9 +402,13 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
               </div>
             </div>
             <div className="rounded-lg border border-gray-200 p-4 text-center">
-              <div className="text-[11px] text-gray-500">مبلغ نهایی فاکتور</div>
+              <div className="text-[11px] text-gray-500">
+                {isCredit
+                  ? "اعتبار گرفته شده"
+                  : "بدهی آراهنر به تامین کننده"}
+              </div>
               <div className="text-sm font-bold">
-                {formatPrice(finalAmount)} ریال
+                {formatPrice(order.system_amount ?? finalAmount)} ریال
               </div>
             </div>
           </div>
@@ -430,25 +491,79 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-gray-800">
+                مبلغ نهایی فاکتور
+              </span>
+              <Input readOnly value={`${formatPrice(finalAmount)} ریال`} />
+              <span className="mt-1 text-center text-[10px] text-gray-500">
+                مبلغ نهایی فاکتور = مبلغ خالص + ۱۰٪ مالیات بر ارزش افزوده
+              </span>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {!isCredit && (
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-gray-800">
+                  مبلغ کل فاکتور ارسالی
+                </span>
+                <Input
+                  type="number"
+                  placeholder="مبلغ کل فاکتور"
+                  value={effectiveDocumentAmount}
+                  onChange={(e) => setDocumentAmount(e.target.value)}
+                />
+              </label>
+            )}
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-gray-800">
                 مبلغ درخواستی
               </span>
               <Input
                 type="number"
                 readOnly={isCredit}
                 placeholder="مبلغ درخواستی"
-                value={
-                  isCredit ? finalAmount : (settlement.requested_amount ?? "")
-                }
-                onChange={(e) =>
-                  setSettlement((prev) => ({
-                    ...prev,
-                    requested_amount: e.target.value
-                      ? Number(e.target.value)
-                      : undefined,
-                  }))
-                }
+                value={effectiveRequestedAmount}
+                onChange={(e) => setRequestedAmount(e.target.value)}
               />
             </label>
+          </div>
+
+          <div className="flex flex-col gap-4 rounded-xl border border-gray-100 bg-gray-50 p-5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-right text-sm font-bold text-gray-800">
+                نیاز به تایید مالی
+              </span>
+              <SegmentedControl
+                options={[
+                  { value: "yes", label: "بله" },
+                  { value: "no", label: "خیر" },
+                ]}
+                value={effectiveRequiresFinanceApproval ? "yes" : "no"}
+                onChange={(value) =>
+                  setRequiresFinanceApproval(value === "yes")
+                }
+              />
+            </div>
+
+            {financeStatus && (
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-gray-500">وضعیت مالی</span>
+                <span className="font-bold text-gray-800">
+                  {financeStatusLabel}
+                </span>
+              </div>
+            )}
+
+            {effectiveRequiresFinanceApproval ? (
+              <div className="rounded-lg border border-gray-200 bg-white p-3 text-right text-xs text-gray-800">
+                درخواست پرداخت برای تأیید و واریز به مالی ارسال می‌شود.
+              </div>
+            ) : (
+              <div className="rounded-lg border border-gray-200 bg-white p-3 text-right text-xs text-gray-800">
+                بدون نیاز به تایید مالی — درخواست پرداخت خودکار ثبت می‌شود و در
+                لیست مالی نمایش داده می‌شود.
+              </div>
+            )}
           </div>
 
           {!isCredit && (
@@ -595,6 +710,21 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             },
             { label: "قیمت خالص کل", value: `${formatPrice(netTotal)} ریال` },
             { label: "مبلغ نهایی فاکتور", value: `${formatPrice(finalAmount)} ریال` },
+            {
+              label: "نیاز به تایید مالی",
+              value: effectiveRequiresFinanceApproval ? "بله" : "خیر",
+            },
+            { label: "وضعیت مالی", value: financeStatusLabel ?? "—" },
+            {
+              label: "مبلغ کل فاکتور ارسالی",
+              value: isCredit
+                ? "—"
+                : `${formatPrice(Number(effectiveDocumentAmount))} ریال`,
+            },
+            {
+              label: "مبلغ درخواستی",
+              value: `${formatPrice(Number(effectiveRequestedAmount))} ریال`,
+            },
           ].map((row) => (
             <div
               key={row.label}
@@ -620,7 +750,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
           {pending
             ? "در حال ذخیره..."
             : step === "review"
-              ? "ثبت نهایی"
+              ? "ارسال درخواست"
               : "مرحله بعد"}
         </Button>
         <Button

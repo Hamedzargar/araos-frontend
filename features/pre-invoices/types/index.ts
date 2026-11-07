@@ -358,6 +358,8 @@ export interface InvoiceItem {
     name: string;
     slug?: string;
     bundle_type?: BundleType | null;
+    description?: string | null;
+    featured_image?: string | null;
   } | null;
   quantity: number;
   unit_price: number;
@@ -467,6 +469,10 @@ export interface PreInvoice {
   invoice_threshold_percent?: number;
   /** Finance extras — amount of the pending payment awaiting approval, else null. */
   current_payment?: number | null;
+  /** Latest credit request (credits.md §5). */
+  credit?: PreInvoiceCardCredit | null;
+  /** All credit requests for this pre-invoice (when returned by the API). */
+  credits?: PreInvoiceCardCredit[];
 }
 
 /** A line inside a control-center card (pre-invoice.md §10.1). */
@@ -490,6 +496,19 @@ export interface PreInvoiceCardItem {
   delivery_timing_label?: string;
   /** Jalali date (`1405/08/15`). */
   delivery_date?: string | null;
+}
+
+/** Credit block attached to a pre-invoice card (credits.md §5). */
+export interface PreInvoiceCardCredit {
+  id: number;
+  status: string;
+  status_label: string;
+  requested_amount: number;
+  approved_amount: number | null;
+  due_date: string;
+  credit_code: string | null;
+  action: "request" | "view";
+  can_request: boolean;
 }
 
 /** One order card in the sale-side control-center list. */
@@ -516,6 +535,8 @@ export interface PreInvoiceCard {
   issued_at?: string | null;
   customer?: { id: number; legal_name: string } | null;
   items: PreInvoiceCardItem[];
+  /** Latest credit request for this pre-invoice (credits.md §5). */
+  credit?: PreInvoiceCardCredit | null;
 }
 
 export interface PreInvoiceCardQueryParams extends DataTableQueryParams {

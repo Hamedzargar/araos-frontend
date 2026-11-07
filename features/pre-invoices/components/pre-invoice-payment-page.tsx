@@ -13,6 +13,7 @@ import { PriceInput } from "@/components/ui/price-input";
 import { Select } from "@/components/ui/select";
 import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
+import { useCreditMutations } from "@/features/credits/hooks/use-credits";
 import { useAddInvoicePayment, usePreInvoice } from "../hooks/use-pre-invoices";
 import { addPaymentSchema } from "../schemas/pre-invoice.schema";
 import type {
@@ -50,6 +51,7 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
   const router = useRouter();
   const { data: invoice, isLoading } = usePreInvoice(id);
   const addPayment = useAddInvoicePayment(id);
+  const { consume } = useCreditMutations();
   const [amount, setAmount] = useState("");
   const [fields, setFields] = useState<PaymentMethodFieldsValue>(emptyFields);
 
@@ -70,10 +72,27 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
   const paidPercent = invoice.tracking?.paid_percent ?? 0;
   const thresholdPercent = invoice.tracking?.threshold_percent ?? 70;
 
+  const credits = invoice.credits ?? (invoice.credit ? [invoice.credit] : []);
+  const creditAmount = credits
+    .filter(
+      (credit) => credit.status === "consumed" || credit.status === "paid"
+    )
+    .reduce((sum, credit) => sum + (credit.approved_amount ?? 0), 0);
+
   const parsedAmount = Number(amount || 0);
   const newPaidPercent =
-    total > 0 ? ((paidAmount + parsedAmount) / total) * 100 : 0;
+    total > 0
+      ? ((paidAmount + creditAmount + parsedAmount) / total) * 100
+      : 0;
   const belowThreshold = newPaidPercent < thresholdPercent;
+
+  const handleConsume = (creditId: number) => {
+    consume.mutate(creditId, {
+      onSuccess: () => toast.success("کد اعتبار اعمال شد."),
+      onError: (error) =>
+        toast.error(apiErrorMessage(error, "اعمال کد اعتبار ناموفق بود.")),
+    });
+  };
 
   const handleSubmit = () => {
     const payload = {
@@ -210,44 +229,66 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
           />
         </div>
 
-        {/* Credit code — static placeholder for now */}
+        {/* Credit codes */}
         <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-5">
           <h3 className="text-right text-sm font-bold text-gray-900">
             استفاده از کد اعتبار
           </h3>
 
-          <div className="flex flex-col gap-3">
-            {["Dtyrfg112", "Dtyrfg322"].map((code, index) => (
-              <div key={code} className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled
-                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 font-bold text-gray-600"
-                  >
-                    {index === 0 ? "-" : "+"}
-                  </button>
-                  <Input
-                    dir="ltr"
-                    readOnly
-                    value={code}
-                    className="flex-1 text-left text-xs"
-                  />
-                  <Button variant="default" size="sm" disabled>
-                    اعمال کد
-                  </Button>
-                </div>
-                <span className="pr-10 text-right text-[11px] text-gray-500">
-                  کد اعتبار
-                </span>
-              </div>
-            ))}
-          </div>
+          {credits.length === 0 ? (
+            <p className="text-right text-xs text-gray-500">
+              کد اعتبار تاییدشده‌ای برای این سفارش وجود ندارد.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {credits.map((credit) => {
+                const canConsume = credit.status === "approved";
+                const consumed =
+                  credit.status === "consumed" || credit.status === "paid";
+                return (
+                  <div key={credit.id} className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        disabled={!canConsume || consume.isPending}
+                        onClick={() => handleConsume(credit.id)}
+                      >
+                        {consumed ? "-" : "+"}
+                      </Button>
+                      <Input
+                        dir="ltr"
+                        readOnly
+                        value={credit.credit_code ?? "—"}
+                        className="flex-1 text-left text-xs"
+                      />
+                      <Button
+                        variant="default"
+                        size="sm"
+                        disabled={!canConsume || consume.isPending}
+                        onClick={() => handleConsume(credit.id)}
+                      >
+                        {consumed ? "مصرف شده" : "اعمال کد"}
+                      </Button>
+                    </div>
+                    <span className="pr-10 text-right text-[11px] text-gray-500">
+                      {credit.status_label} — مبلغ:{" "}
+                      {formatPrice(
+                        credit.approved_amount ?? credit.requested_amount
+                      )}{" "}
+                      تومان
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           <FormField label="مبلغ پرداخت شده از طریق اعتبار">
             <Input
               readOnly
-              value="۰ ریال"
+              value={`${formatPrice(creditAmount)} تومان`}
               className="bg-gray-50 text-center"
             />
           </FormField>
@@ -268,12 +309,14 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
             </div>
             <div className="flex items-center justify-between border-b border-gray-200 bg-white p-3">
               <span className="text-gray-600">پرداخت اعتباری</span>
-              <span className="font-bold text-gray-900">۰ ریال</span>
+              <span className="font-bold text-gray-900">
+                {formatPrice(creditAmount)} تومان
+              </span>
             </div>
             <div className="flex items-center justify-between bg-green-50 p-3">
               <span className="font-bold text-gray-800">مجموع پرداخت‌ها</span>
               <span className="font-bold text-gray-900">
-                {formatPrice(parsedAmount)} ریال
+                {formatPrice(parsedAmount + creditAmount)} تومان
               </span>
             </div>
           </div>

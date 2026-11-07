@@ -94,7 +94,28 @@ export type SettlementMethod = "cash" | "credit";
 export type InvoiceType = "official" | "unofficial";
 export type PaymentExecution = "bank_transfer" | "check";
 
-export type SupplyRequestStatus = "pending" | "approved" | "rejected";
+export type FinanceStatus =
+  | "pending_requirement"
+  | "pending_payment_request"
+  | "pending_finance"
+  | "pending_payment_orders"
+  | "approved"
+  | "rejected";
+
+export const FINANCE_STATUS_LABELS: Record<FinanceStatus, string> = {
+  pending_requirement: "در انتظار تعیین نیاز",
+  pending_payment_request: "در انتظار ثبت درخواست پرداخت",
+  pending_finance: "در انتظار تایید مالی",
+  pending_payment_orders: "در انتظار دستور پرداخت",
+  approved: "تایید شده",
+  rejected: "رد شده",
+};
+
+export type SupplyRequestStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "not_required";
 
 /** A supplier request: the uploaded invoice + the amount asked for (§16.9). */
 export interface SupplyRequest {
@@ -103,8 +124,11 @@ export interface SupplyRequest {
   status_label?: string;
   invoice_media_id?: number | null;
   invoice_media?: SupplyOrderFile | null;
+  system_amount?: number | null;
   document_amount?: number | null;
   requested_amount?: number | null;
+  approval_mode?: "manual" | "automatic";
+  created_by?: number | null;
   bank_account_holder?: string | null;
   bank_account_number?: string | null;
   bank_card_number?: string | null;
@@ -138,6 +162,47 @@ export interface SupplyRejection {
   rejection_reason_id?: number | null;
   rejection_reason_title?: string | null;
   notes?: string | null;
+  created_at?: string;
+}
+
+/** A recorded warehouse delivery (§16.10). */
+export interface SupplyDelivery {
+  id: number;
+  delivered_quantity?: number | null;
+  delivered_date?: string | null;
+  deliverer_name?: string | null;
+  description?: string | null;
+  created_at?: string;
+}
+
+/** An announced delay (§16.10). */
+export interface SupplyDelay {
+  id: number;
+  reason_id?: number | null;
+  reason_title?: string | null;
+  description?: string | null;
+  announced_date?: string | null;
+  system_date?: string | null;
+  created_at?: string;
+}
+
+/** Warehouse approval outcome (§16.11). */
+export type WarehouseStatus = "accepted" | "accepted_with_issues" | "rejected";
+
+/** A missing/scrap record — polymorphic on `source` (§16.12). */
+export interface SupplyScrap {
+  id: number;
+  /** Full class name, e.g. `App\Models\SupplyOrder` | `App\Models\ProductionBatch`. */
+  source_type: string;
+  source_id: number;
+  product_id: number;
+  product?: { id: number; name: string } | null;
+  unit_id?: number | null;
+  quantity: number;
+  type: "missing" | "scrap";
+  type_label?: string;
+  reason?: string | null;
+  created_by?: number | null;
   created_at?: string;
 }
 
@@ -182,6 +247,30 @@ export interface SupplyOrder {
   requests?: SupplyRequest[];
   payments?: SupplyPayment[];
   rejections?: SupplyRejection[];
+  // Finance gate (supply-order-finance.md)
+  requires_finance_approval?: boolean | null;
+  finance_status?: FinanceStatus | null;
+  finance_status_label?: string | null;
+  finance_requirement_set_at?: string | null;
+  finance_requirement_set_by?: { id: number; name: string } | null;
+  finance_approved_at?: string | null;
+  finance_approved_by?: { id: number; name: string } | null;
+  // Warehouse delivery (production-warehouse.md §16.10)
+  /** `ordered_at + supplier lead time`. */
+  expected_date?: string | null;
+  is_overdue?: boolean;
+  deliveries?: SupplyDelivery[];
+  delays?: SupplyDelay[];
+  // Warehouse approval (production-warehouse.md §16.11)
+  warehouse_status?: WarehouseStatus | null;
+  warehouse_status_label?: string | null;
+  accepted_quantity?: number | null;
+  missing_quantity?: number | null;
+  damaged_quantity?: number | null;
+  warehouse_approved_at?: string | null;
+  /** Jalali datetime the issue may be decided after (`now + warehouse_buffer_days`). */
+  decide_after?: string | null;
+  scraps?: SupplyScrap[];
   // Settlement & credit (production-warehouse.md §16.7)
   settlement_method?: SettlementMethod | null;
   invoice_type?: InvoiceType | null;
@@ -267,7 +356,7 @@ export interface StageUpdatePayload {
   notes?: string | null;
 }
 
-/** Body of `POST /admin/supply-orders/{id}/requests` (§16.9). */
+/** Body of `POST /admin/supply-orders/{id}/requests` (§16.9 legacy). */
 export interface SupplyRequestPayload {
   invoice_media_id: number;
   document_amount: number;
@@ -277,6 +366,24 @@ export interface SupplyRequestPayload {
   bank_card_number?: string | null;
   bank_sheba_number?: string | null;
   notes?: string | null;
+}
+
+/** Body of `PATCH /admin/supply-orders/{id}/payment-requirement`. */
+export interface PaymentRequirementPayload {
+  requires_finance_approval: boolean;
+}
+
+/** Body of `POST /admin/supply-orders/{id}/payment-requests`. */
+export interface PaymentRequestPayload {
+  receipt_media_id?: number | null;
+  document_amount?: number | null;
+  requested_amount?: number | null;
+}
+
+/** Body of `PUT /admin/supply-orders/{id}/payment-requests/{request}/receipt`. */
+export interface PaymentRequestReceiptPayload {
+  receipt_media_id: number;
+  document_amount: number;
 }
 
 /** Body of `POST /admin/supply-orders/{id}/payments` (§16.9). */
@@ -293,4 +400,36 @@ export interface SupplyPaymentPayload {
 export interface StageRejectPayload {
   rejection_reason_id: number;
   notes?: string | null;
+}
+
+/** Body of `POST /admin/supply-orders/{id}/deliver` (§16.10). */
+export interface DeliverPayload {
+  delivered_quantity?: number | null;
+  delivered_date: string;
+  deliverer_name?: string | null;
+  description?: string | null;
+}
+
+/** Body of `POST /admin/supply-orders/{id}/delay` (§16.10). */
+export interface DelayPayload {
+  reason_id: number;
+  description?: string | null;
+  announced_date: string;
+}
+
+/** Body of `POST /admin/supply-orders/{id}/warehouse-approve` (§16.11). */
+export interface WarehouseApprovePayload {
+  status: WarehouseStatus;
+  accepted_quantity?: number | null;
+  missing_quantity?: number | null;
+  damaged_quantity?: number | null;
+  rejection_reason_id?: number | null;
+  notes?: string | null;
+}
+
+/** Body of `POST /admin/supply-orders/{id}/decide-issue` (§16.11). */
+export interface DecideIssuePayload {
+  action: "split" | "resource";
+  supplier_id: number;
+  expected_date: string;
 }

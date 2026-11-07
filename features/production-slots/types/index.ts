@@ -20,8 +20,10 @@ export interface ProductionSlot {
   total_capacity: number;
   /** Reserved for manual/critical batches (30% of total). */
   critical_capacity: number;
-  /** Capacity available to auto batches (total − critical). */
+  /** Capacity available to auto batches (total − critical, ≤ 70%). */
   auto_ceiling: number;
+  /** Capacity available to manual/admin batches (the whole slot). */
+  manual_ceiling?: number;
   /** Employee-minutes already committed by production actions. */
   consumed_capacity: number;
   /** `total_capacity − consumed_capacity`. */

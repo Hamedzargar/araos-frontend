@@ -2,10 +2,10 @@
   "cookies": [
     {
       "name": "araos_admin_token",
-      "value": "3|7yj8LTGOfJllT1U2wRztNIgik47FHeAUpBUzraaM6979731d",
+      "value": "3|M5II2sEaJKRu30llvlSpkGC7Iyv6TtPwIXFGIhyfb39d9449",
       "domain": "localhost",
       "path": "/",
-      "expires": 1795965337,
+      "expires": 1796367395,
       "httpOnly": false,
       "secure": false,
       "sameSite": "Lax"
