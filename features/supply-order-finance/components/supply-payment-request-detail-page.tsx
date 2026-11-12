@@ -21,7 +21,7 @@ import { LateReceiptModal } from "./late-receipt-modal";
 export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
   const router = useRouter();
   const { data: request, isLoading } = useSupplyPaymentRequest(id);
-  const { approve, reject } = useSupplyPaymentRequestMutations();
+  const { reject } = useSupplyPaymentRequestMutations();
   const { data: reasons = [] } = useSupplyPaymentRequestRejectionReasons();
   const [rejectOpen, setRejectOpen] = useState(false);
   const [lateReceiptOpen, setLateReceiptOpen] = useState(false);
@@ -48,14 +48,6 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
     request.system_amount != null &&
     request.document_amount !== request.system_amount;
   const difference = Math.abs(documentAmount - systemAmount);
-
-  const handleApprove = () => {
-    approve.mutate(id, {
-      onSuccess: () => toast.success("درخواست پرداخت تایید شد."),
-      onError: (error) =>
-        toast.error(getApiErrorMessage(error, "تایید درخواست ناموفق بود.")),
-    });
-  };
 
   const handleReject = (reasonId: number, notes: string) => {
     reject.mutate(
@@ -381,26 +373,18 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
       {/* Footer actions */}
       <div className="flex flex-wrap items-center gap-3 border-t border-gray-200 pt-4">
         {request.status === "pending" && (
-          <>
-            <Button
-              variant="default"
-              onClick={handleApprove}
-              disabled={approve.isPending}
-            >
-              {approve.isPending ? "در حال تایید..." : "تایید درخواست"}
-            </Button>
-            <Button
-              variant="outline"
-              className="border-gray-800 text-gray-900"
-              onClick={() => setRejectOpen(true)}
-              disabled={reject.isPending}
-            >
-              رد درخواست
-            </Button>
-          </>
+          <Button
+            variant="outline"
+            className="border-gray-800 text-gray-900"
+            onClick={() => setRejectOpen(true)}
+            disabled={reject.isPending}
+          >
+            رد درخواست
+          </Button>
         )}
 
-        {(request.status === "approved" ||
+        {(request.status === "pending" ||
+          request.status === "approved" ||
           request.status === "not_required") && (
           <Button
             variant="default"

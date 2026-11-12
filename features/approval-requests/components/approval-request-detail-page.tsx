@@ -148,9 +148,6 @@ export function ApprovalRequestDetailPage({ id }: { id: number }) {
       )}
 
       <div className="flex items-center justify-end gap-3">
-        <Button variant="default" disabled={!canDecide} onClick={handleConfirm}>
-          تایید موارد انتخابی
-        </Button>
         <Button
           variant="ghost"
           className="border border-zinc-900 bg-white text-zinc-900"
@@ -158,6 +155,9 @@ export function ApprovalRequestDetailPage({ id }: { id: number }) {
           onClick={() => setRejectOpen(true)}
         >
           رد موارد انتخابی
+        </Button>
+        <Button variant="default" disabled={!canDecide} onClick={handleConfirm}>
+          تایید موارد انتخابی
         </Button>
       </div>
 

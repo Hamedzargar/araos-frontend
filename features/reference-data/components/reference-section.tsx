@@ -14,6 +14,7 @@ import { Modal } from "@/components/ui/modal";
 import { ReferenceTable } from "./reference-table";
 import { ReferenceForm, ReferenceField, ReferenceOption } from "./reference-form";
 import type { ReferenceQueryParams, ReferenceRow } from "../types";
+import { formatApiError } from "@/lib/api-error";
 
 type ReferenceRowLike = ReferenceRow;
 
@@ -23,13 +24,6 @@ export interface MutateLike {
     variables: unknown,
     options?: { onSuccess?: () => void; onError?: (error: unknown) => void }
   ) => void;
-}
-
-function getErrorMessage(error: unknown) {
-  return (
-    (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-    "خطایی رخ داد. دوباره تلاش کنید."
-  );
 }
 
 export interface ReferenceSectionConfig {
@@ -62,7 +56,12 @@ export interface ReferenceSectionConfig {
     isLoading?: boolean;
   };
   useMutations: () => {
-    delete?: { mutate: (id: number) => void };
+    delete?: {
+      mutate: (
+        id: number,
+        options?: { onError?: (error: unknown) => void }
+      ) => void;
+    };
     create?: MutateLike;
     update?: MutateLike;
   };
@@ -153,7 +152,9 @@ export function ReferenceSection({
 
   const handleDelete = (id: number) => {
     if (confirm(`آیا از حذف این مورد اطمینان دارید؟`)) {
-      mutations.delete?.mutate(id);
+      mutations.delete?.mutate(id, {
+        onError: (e) => toast.error(formatApiError(e)),
+      });
     }
   };
 
@@ -166,7 +167,7 @@ export function ReferenceSection({
             toast.success("با موفقیت بروزرسانی شد");
             refresh();
           },
-          onError: (e) => toast.error(getErrorMessage(e)),
+          onError: (e) => toast.error(formatApiError(e)),
         }
       );
     } else {
@@ -175,7 +176,7 @@ export function ReferenceSection({
           toast.success("با موفقیت ایجاد شد");
           refresh();
         },
-        onError: (e) => toast.error(getErrorMessage(e)),
+        onError: (e) => toast.error(formatApiError(e)),
       });
     }
   };

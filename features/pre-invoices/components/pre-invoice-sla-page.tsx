@@ -74,9 +74,6 @@ export function PreInvoiceSlaPage({ id }: { id: number }) {
       </div>
 
       <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4">
-        <h2 className="text-sm font-bold text-gray-800">
-          آپلود فرم سفارش محصول (SLA سفارش)
-        </h2>
         <button
           type="button"
           onClick={back}
@@ -85,6 +82,9 @@ export function PreInvoiceSlaPage({ id }: { id: number }) {
         >
           <ArrowRight className="h-4 w-4" />
         </button>
+        <h2 className="text-sm font-bold text-gray-800">
+          آپلود فرم سفارش محصول (SLA سفارش)
+        </h2>
       </div>
 
       <div className="flex flex-col gap-6 rounded-xl border border-gray-200 bg-white p-6">
@@ -125,15 +125,15 @@ export function PreInvoiceSlaPage({ id }: { id: number }) {
         </p>
 
         <div className="mt-2 flex gap-3">
+          <Button variant="outline" onClick={back}>
+            انصراف
+          </Button>
           <Button
             variant="default"
             onClick={handleSubmit}
             disabled={!media || uploadSla.isPending}
           >
             {uploadSla.isPending ? "در حال ثبت..." : "ثبت SLA به مشتری"}
-          </Button>
-          <Button variant="outline" onClick={back}>
-            انصراف
           </Button>
         </div>
       </div>

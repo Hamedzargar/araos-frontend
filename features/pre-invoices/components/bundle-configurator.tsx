@@ -16,7 +16,7 @@ import type { BomItem } from "@/features/bundles/types/bundle.types";
 import { cn, formatPrice } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 import { useCartPreview } from "../hooks/use-pre-invoices";
-import { isPreviewBlocked, previewBlockMessage } from "../lib/preview";
+import { isPreviewBlocked, previewBlockMessages } from "../lib/preview";
 import type { ItemSelections, PreviewItemInput } from "../types";
 
 interface ChangeableNodes {
@@ -213,7 +213,7 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
   const requiredMoq =
     result?.required_moq ?? bundle.moq?.level_one ?? bundle.minimum_order_quantity ?? null;
   const blocked = !isSellable || isPreviewBlocked(result);
-  const blockMessage = previewBlockMessage(result);
+  const blockMessages = previewBlockMessages(result);
 
   const levelLabel = personalization
     ? "اختصاصی‌سازی و چاپ"
@@ -377,9 +377,11 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
             </span>
           </div>
 
-          {blockMessage && (
-            <p className="text-xs text-red-600">{blockMessage}</p>
-          )}
+          {blockMessages.map((message, i) => (
+            <p key={i} className="text-xs text-red-600">
+              {message}
+            </p>
+          ))}
 
           <Button
             variant="default"

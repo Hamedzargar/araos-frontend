@@ -11,6 +11,8 @@ import {
 } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
 import type { ProductQueryParams } from "../types/product.types";
+import { formatApiError } from "@/lib/api-error";
+import { toast } from "react-toastify";
 
 export function ProductSection() {
   const {
@@ -48,13 +50,17 @@ export function ProductSection() {
 
   const handleArchive = (id: number) => {
     if (confirm("آیا از بایگانی این محصول اطمینان دارید؟")) {
-      archiveMutation.mutate(id);
+      archiveMutation.mutate(id, {
+        onError: (e) => toast.error(formatApiError(e)),
+      });
     }
   };
 
   const handleDelete = (id: number) => {
     if (confirm("آیا از حذف این محصول اطمینان دارید؟")) {
-      deleteMutation.mutate(id);
+      deleteMutation.mutate(id, {
+        onError: (e) => toast.error(formatApiError(e)),
+      });
     }
   };
 

@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import {
   useInquiry,
@@ -18,7 +19,6 @@ import {
   isSupplierApprovable,
 } from "../types";
 import { StepBanner } from "./step-banner";
-import { ProductSpecsCard } from "./product-specs-card";
 import { ProductDetailsDrawer } from "./product-details-drawer";
 import { ReviewPricingCard } from "./review-pricing-card";
 import { PendingBanner } from "./pending-banner";
@@ -171,6 +171,15 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
         )}
         <Button
           type="button"
+          variant="ghost"
+          className="border border-red-200 bg-white text-red-600"
+          disabled={!canReject || rejectAllSuppliers.isPending}
+          onClick={() => setRejectOpen(true)}
+        >
+          رد کردن همه
+        </Button>
+        <Button
+          type="button"
           variant="primary"
           disabled={!canApprove || !selectedId || approveSupplier.isPending}
           onClick={handleApprove}
@@ -178,15 +187,6 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
           {approveSupplier.isPending
             ? "در حال تایید..."
             : `تایید ${selected?.supplier?.name ?? ""}`}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          className="border border-red-200 bg-white text-red-600"
-          disabled={!canReject || rejectAllSuppliers.isPending}
-          onClick={() => setRejectOpen(true)}
-        >
-          رد کردن همه
         </Button>
       </div>
 

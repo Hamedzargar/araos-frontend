@@ -5,10 +5,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
 import { InfoTile } from "@/components/ui/info-tile";
+import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { SectionCard } from "@/components/ui/section-card";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
@@ -17,25 +19,10 @@ import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
-import {
-  SupplyComponentHeader,
-  SupplyComponentSpecs,
-} from "./supply-component-info";
-import { SupplyRequestModal } from "./supply-request-modal";
-import { SupplyPaymentModal } from "./supply-payment-modal";
-import type { SupplyOrderStage, SupplyStageStatus } from "../types";
+import { SupplyComponentSpecs } from "./supply-component-info";
+import type { SupplyOrderStage } from "../types";
 
-const STAGE_META: Record<
-  SupplyStageStatus,
-  Pick<ChecklistStep, "status" | "statusTone" | "done">
-> = {
-  pending: { status: "pending", statusTone: "gray", done: false },
-  in_progress: { status: "current", statusTone: "blue", done: false },
-  done: { status: "done", statusTone: "green", done: true },
-  rejected: { status: "rejected", statusTone: "red", done: false },
-};
-
-const STAGE_ACTION: Record<SupplyStageStatus, string> = {
+const STAGE_ACTION: Record<string, string> = {
   pending: "باز کردن",
   in_progress: "ادامه",
   done: "نمایش",
@@ -48,6 +35,26 @@ const REQUEST_TONE: Record<string, "gray" | "green" | "red"> = {
   rejected: "red",
 };
 
+const PART_LABELS: Record<string, string> = {
+  needs_file: "فایل مورد نیاز",
+  mandatory: "فایل مورد نیاز",
+  custom_design: "دیزاین اختصاصی",
+  branding: "برندینگ",
+  brief: "بریف",
+};
+
+const SNAPSHOT_STATUS_TONE: Record<string, "green" | "amber" | "red"> = {
+  approved: "green",
+  draft: "amber",
+  rejected: "red",
+};
+
+const SNAPSHOT_STATUS_LABELS: Record<string, string> = {
+  approved: "تایید شده",
+  draft: "پیش‌نویس",
+  rejected: "رد شده",
+};
+
 function money(value: number | null | undefined) {
   return value != null ? `${formatPrice(value)} ریال` : "—";
 }
@@ -55,10 +62,8 @@ function money(value: number | null | undefined) {
 export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
-  const { accept, approveRequest, rejectRequest } = useSupplyOrderMutations();
+  const { rejectRequest, updateStage } = useSupplyOrderMutations();
   const { data: reasons } = useRejectionReasons("supply_order");
-  const [requestOpen, setRequestOpen] = useState(false);
-  const [paymentOpen, setPaymentOpen] = useState(false);
   const [rejectRequestId, setRejectRequestId] = useState<number | null>(null);
 
   if (isLoading) {
@@ -75,56 +80,216 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
 
   const component = order.component;
   const stages = order.stages ?? [];
+  const snapshotParts = (order.design_snapshot?.parts ?? []).filter(
+    (part) => part.applicable !== false && part.status !== "not_applicable"
+  );
   const doneCount =
     order.stages_progress?.done ??
     stages.filter((stage) => stage.status === "done").length;
   const supplierName = order.supplier?.name ?? order.supplier_name;
   const request = order.request;
-  const canAccept = !order.supplier_accepted_at;
-  const canRequest =
-    Boolean(order.supplier_accepted_at) &&
-    (!request || request.status === "rejected");
   const canDecideRequest = request?.status === "pending";
+
+  const completeStage = (stage: string) => {
+    updateStage.mutate(
+      { id: orderId, stage, payload: { status: "done" } },
+      {
+        onSuccess: () => toast.success("مرحله تکمیل شد"),
+        onError: () => toast.error("خطا در تکمیل مرحله"),
+      }
+    );
+  };
 
   const openStage = (stage: SupplyOrderStage) => {
     if (stage.key === "buying") {
       router.push(`/dashboard/supply-orders/${orderId}/buying`);
     } else if (stage.key === "warehouse_delivery") {
       router.push(`/dashboard/supply-orders/${orderId}/delivery`);
-    } else if (stage.key === "warehouse_approval") {
-      router.push(`/dashboard/supply-orders/${orderId}/warehouse-approval`);
+    } else if (stage.key === "invoice_upload") {
+      if (stage.status === "done") {
+        toast.info("بارگذاری فاکتور قبلاً تکمیل شده است.");
+        return;
+      }
+      if (!order.invoice_media_id) {
+        toast.error("ابتدا فاکتور را بارگذاری کنید.");
+        return;
+      }
+      if (confirm("تایید بارگذاری فاکتور و تکمیل مرحله؟")) {
+        completeStage("invoice_upload");
+      }
+    } else if (stage.key === "final_settlement") {
+      if (stage.status === "done") {
+        toast.info("تسویه نهایی قبلاً تکمیل شده است.");
+        return;
+      }
+      if (confirm("تایید تسویه نهایی سفارش؟")) {
+        completeStage("final_settlement");
+      }
     } else {
       toast.info("این بخش به‌زودی اضافه می‌شود.");
     }
   };
 
-  const steps: ChecklistStep[] = stages.map((stage) => {
-    const meta = STAGE_META[stage.status] ?? STAGE_META.pending;
+  const firstIncompleteIndex = stages.findIndex(
+    (stage) => stage.status !== "done"
+  );
+  const steps: ChecklistStep[] = stages.map((stage, index) => {
+    const isDone = stage.status === "done";
+    const isRejected = stage.status === "rejected";
+    const disabled =
+      !isDone && firstIncompleteIndex !== -1 && index > firstIncompleteIndex;
+    const isCurrent =
+      !isDone && !isRejected && index === firstIncompleteIndex;
+    const status: ChecklistStep["status"] = isDone
+      ? "done"
+      : isRejected
+        ? "rejected"
+        : isCurrent
+          ? "current"
+          : "pending";
+    const statusTone: ChecklistStep["statusTone"] = isDone
+      ? "green"
+      : isRejected
+        ? "red"
+        : isCurrent
+          ? "blue"
+          : "gray";
+
     return {
       key: stage.key,
       title: stage.label,
       description: stage.notes ?? undefined,
-      ...meta,
+      status,
+      statusTone,
+      done: isDone,
       statusLabel: stage.status_label,
-      action: (
-        <Button variant="outline" size="sm" onClick={() => openStage(stage)}>
-          {STAGE_ACTION[stage.status] ?? "باز کردن"}
-        </Button>
-      ),
+      disabled,
+      action:
+        stage.key === "warehouse_approval" ? undefined : (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={() => openStage(stage)}
+          >
+            {STAGE_ACTION[stage.status] ?? "باز کردن"}
+          </Button>
+        ),
     };
   });
 
   return (
     <div className="flex w-full flex-col gap-4">
+      {component?.design_review_needed && (
+        <Alert tone="warning" title="فایل توسط تامین رد شده است">
+          واحد دیزاین باید نسخه جدید فایل را آپلود کند و سپس تامین دوباره بررسی
+          می‌کند.
+        </Alert>
+      )}
+
       {component && (
-        <SectionCard contentClassName="flex flex-col gap-6 p-6">
-          <SupplyComponentHeader
-            item={component}
-            onDetails={() =>
+        <div className="flex flex-col gap-4">
+          <ProductSpecsCard
+            product={
+              component.product ?? { name: component.product_name ?? "—" }
+            }
+            onDetailsClick={() =>
               router.push(`/dashboard/products/${component.product_id}`)
             }
           />
-          <SupplyComponentSpecs item={component} supplierName={supplierName} />
+          <SectionCard contentClassName="p-4">
+            <SupplyComponentSpecs
+              item={component}
+              supplierName={supplierName}
+            />
+          </SectionCard>
+        </div>
+      )}
+
+      {order.design_snapshot && snapshotParts.length > 0 && (
+        <SectionCard title="نسخه طراحی سفارش" headerStyle="bar">
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <Badge
+                tone={
+                  SNAPSHOT_STATUS_TONE[order.design_snapshot.status] ?? "gray"
+                }
+              >
+                {SNAPSHOT_STATUS_LABELS[order.design_snapshot.status] ??
+                  order.design_snapshot.status}
+              </Badge>
+              <span className="text-sm font-bold text-gray-900">
+                نسخه {order.design_snapshot.version}
+              </span>
+            </div>
+
+            {snapshotParts.map((part) => (
+              <div
+                key={part.id}
+                className="rounded-lg border border-gray-200 p-3"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-gray-500">
+                    {part.approved_at
+                      ? `تایید طراحی: ${part.approved_at}`
+                      : "در انتظار تایید طراحی"}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {part.supplier_rejected_at ? (
+                      <Badge tone="red">رد شده توسط تامین</Badge>
+                    ) : part.supplier_approved_at ? (
+                      <Badge tone="green">تایید تامین</Badge>
+                    ) : part.approved_at ? (
+                      <Badge tone="blue">تایید طراحی</Badge>
+                    ) : (
+                      <Badge tone="gray">در انتظار</Badge>
+                    )}
+                    {part.first_touch && (
+                      <Badge
+                        tone={
+                          part.first_touch === "design" ? "blue" : "amber"
+                        }
+                      >
+                        {part.first_touch === "design"
+                          ? "منتظر اقدام دیزاین"
+                          : "منتظر اقدام تامین"}
+                      </Badge>
+                    )}
+                    <span className="text-sm font-bold text-gray-900">
+                      {PART_LABELS[part.part] ?? part.part}
+                    </span>
+                  </div>
+                </div>
+                {part.description && (
+                  <p className="mt-1 text-xs text-gray-600">
+                    {part.description}
+                  </p>
+                )}
+                {part.files?.length ? (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {part.files.map((file) => (
+                      <a
+                        key={file.id}
+                        href={file.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs text-blue-600 hover:underline"
+                      >
+                        {file.file_name ?? file.title ?? "فایل"}
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
+                {(part.supplier_approved_at || part.supplier_rejected_at) && (
+                  <p className="mt-2 text-[11px] text-gray-500">
+                    {part.supplier_approved_at
+                      ? `تایید تامین‌کننده: ${part.supplier_approved_at}`
+                      : `رد تامین‌کننده: ${part.supplier_rejected_at}`}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
         </SectionCard>
       )}
 
@@ -137,6 +302,10 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
             value={money(order.requested_amount)}
           />
           <InfoTile label="پرداخت شده" value={money(order.paid_amount)} />
+          <InfoTile
+            label="پرداخت دستورها"
+            value={money(order.paid_order_amount)}
+          />
         </div>
       </SectionCard>
 
@@ -181,21 +350,6 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                   onClick={() => setRejectRequestId(request.id)}
                 >
                   رد درخواست
-                </Button>
-                <Button
-                  variant="default"
-                  disabled={approveRequest.isPending}
-                  onClick={() =>
-                    approveRequest.mutate(
-                      { id: orderId, requestId: request.id },
-                      {
-                        onSuccess: () => toast.success("درخواست تایید شد"),
-                        onError: () => toast.error("تایید ناموفق بود"),
-                      }
-                    )
-                  }
-                >
-                  {approveRequest.isPending ? "در حال ثبت..." : "تایید درخواست"}
                 </Button>
               </div>
             )}
@@ -253,6 +407,64 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         </div>
       </SectionCard>
 
+      {order.payment_orders?.length ? (
+        <SectionCard
+          title="دستورهای پرداخت"
+          headerStyle="bar"
+          contentClassName="p-0"
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-sm">
+              <thead>
+                <tr className="border-b border-gray-200 bg-white">
+                  <th className="p-3 font-bold text-gray-900">وضعیت</th>
+                  <th className="p-3 text-center font-bold text-gray-900">
+                    مبلغ
+                  </th>
+                  <th className="p-3 text-center font-bold text-gray-900">
+                    روش
+                  </th>
+                  <th className="p-3 text-center font-bold text-gray-900">
+                    سررسید
+                  </th>
+                  <th className="p-3 text-center font-bold text-gray-900">
+                    تاریخ پرداخت
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {order.payment_orders.map((paymentOrder) => (
+                  <tr
+                    key={paymentOrder.id}
+                    className="border-b border-gray-100"
+                  >
+                    <td className="p-3 text-gray-800">
+                      {paymentOrder.status_label ??
+                        paymentOrder.status ??
+                        "—"}
+                    </td>
+                    <td className="p-3 text-center text-gray-800">
+                      {money(paymentOrder.amount)}
+                    </td>
+                    <td className="p-3 text-center text-gray-600">
+                      {paymentOrder.method_label ??
+                        paymentOrder.method ??
+                        "—"}
+                    </td>
+                    <td className="p-3 text-center text-gray-600">
+                      {paymentOrder.due_date ?? "—"}
+                    </td>
+                    <td className="p-3 text-center text-gray-600">
+                      {paymentOrder.paid_at ?? "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </SectionCard>
+      ) : null}
+
       {(order.rejections ?? []).length > 0 && (
         <SectionCard title="ردها" headerStyle="bar">
           <div className="flex flex-col gap-2">
@@ -279,42 +491,6 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         total={stages.length}
         steps={steps}
         className="bg-white"
-      />
-
-      <div className="flex justify-end gap-2 pb-4">
-        {canAccept && (
-          <Button
-            variant="default"
-            disabled={accept.isPending}
-            onClick={() =>
-              accept.mutate(orderId, {
-                onSuccess: () => toast.success("سفارش پذیرفته شد"),
-                onError: () => toast.error("پذیرش ناموفق بود"),
-              })
-            }
-          >
-            {accept.isPending ? "در حال ثبت..." : "پذیرش سفارش"}
-          </Button>
-        )}
-        {canRequest && (
-          <Button variant="default" onClick={() => setRequestOpen(true)}>
-            ثبت درخواست
-          </Button>
-        )}
-        <Button variant="outline" onClick={() => setPaymentOpen(true)}>
-          ثبت پرداخت
-        </Button>
-      </div>
-
-      <SupplyRequestModal
-        order={order}
-        open={requestOpen}
-        onClose={() => setRequestOpen(false)}
-      />
-      <SupplyPaymentModal
-        order={order}
-        open={paymentOpen}
-        onClose={() => setPaymentOpen(false)}
       />
 
       <RejectionModal

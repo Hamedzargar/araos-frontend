@@ -32,14 +32,6 @@ export function createResourceHooks<
       enabled,
     });
 
-  const useTrashedList = (params?: TParams, enabled = true) =>
-    useQuery({
-      queryKey: keys.trashed(params),
-      queryFn: () => service.getTrashedList(params),
-      placeholderData: keepPreviousData,
-      enabled,
-    });
-
   const useDetail = (id: number) =>
     useQuery({
       queryKey: keys.detail(id),
@@ -72,18 +64,8 @@ export function createResourceHooks<
       onSuccess: invalidateAll,
     });
 
-    const restore = useMutation({
-      mutationFn: (id: number) => service.restore(id),
-      onSuccess: invalidateAll,
-    });
-
-    const forceDelete = useMutation({
-      mutationFn: (id: number) => service.forceDelete(id),
-      onSuccess: invalidateAll,
-    });
-
-    return { create, update, remove, restore, forceDelete };
+    return { create, update, remove };
   };
 
-  return { useList, useTrashedList, useDetail, useMutations };
+  return { useList, useDetail, useMutations };
 }

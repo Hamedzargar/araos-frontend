@@ -13,7 +13,14 @@ export type DeliveryMode = "consolidated" | "split";
 export type DeliveryTiming = "normal" | "vip";
 export type SaleMethod = "online" | "broker" | "internal";
 export type PaymentMode = "full" | "advance";
-export type PaymentMethod = "cash" | "bank_transfer" | "check";
+export type PaymentMethod =
+  | "cash"
+  | "bank_transfer"
+  | "check"
+  | "wallet"
+  | "coupon"
+  | "credit"
+  | "undetermined";
 export type PaymentRole = "advance" | "settlement";
 export type SelectionType = "alternative" | "custom_design" | "branding";
 
@@ -56,7 +63,20 @@ export const PAYMENT_METHODS: readonly EnumOption<PaymentMethod>[] = [
   { value: "cash", label: "نقدی" },
   { value: "bank_transfer", label: "انتقال بانکی" },
   { value: "check", label: "چک" },
+  { value: "wallet", label: "کیف پول" },
+  { value: "coupon", label: "کد تخفیف" },
+  { value: "credit", label: "اعتباری" },
+  { value: "undetermined", label: "نامشخص" },
 ];
+
+/** Methods a sales user can add manually (coupons/credits are system-created). */
+export const ADDABLE_PAYMENT_METHODS: readonly EnumOption<PaymentMethod>[] =
+  PAYMENT_METHODS.filter(
+    (option) =>
+      option.value !== "coupon" &&
+      option.value !== "credit" &&
+      option.value !== "undetermined"
+  );
 
 export const PAYMENT_ROLES: readonly EnumOption<PaymentRole>[] = [
   { value: "advance", label: "علی‌الحساب" },
@@ -146,10 +166,11 @@ export interface PreInvoiceItemInput extends PreviewItemInput {
   delivery_date: string;
 }
 
-export type UnavailableReason = "no_slots" | "capacity_exhausted";
+export type UnavailableReason = string;
 
 export interface CapacityShortfall {
   product_id: number;
+  product_name?: string;
   required: number;
   available: number;
 }
@@ -160,6 +181,8 @@ export interface PreviewItemResult {
   delivery_timing: DeliveryTiming;
   unit_price: number;
   line_total: number;
+  extra_fees_percent?: number | null;
+  extra_fees_amount?: number | null;
   required_moq: number;
   below_moq: boolean;
   missing_pricing: boolean;
@@ -174,34 +197,47 @@ export interface PreviewItemResult {
   production_ready_date: string | null;
   earliest_date: string | null;
   over_horizon: boolean;
-  /** Why no date was produced (only set when `over_horizon`). */
-  unavailable_reason: UnavailableReason | null;
+  /** Human-readable reasons why no date was produced. */
+  unavailable_reason: string[];
 }
 
 /**
  * Progressive cart totals. Fields fill in as the required inputs become
- * available: `items_subtotal`/`vip_amount` as soon as lines exist; the rate
- * dependent fields once `sale_method` (and optionally `payment_mode`) are sent.
+ * available: `items_subtotal`/`vip_amount`/`discount_amount` as soon as lines
+ * exist; the rate dependent fields once `sale_method` is sent.
  */
 export interface PreviewTotals {
   items_subtotal: number | null;
   vip_amount: number | null;
   sale_method_amount: number | null;
   tax_amount: number | null;
+  discount_amount: number | null;
+  extra_fees_amount: number | null;
   total: number | null;
+  remaining_after_coupons: number | null;
+  wallet_amount: number | null;
+  remaining_after_wallet: number | null;
   advance_amount: number | null;
   remaining_amount: number | null;
   complete: boolean;
 }
 
+export interface PreviewCoupon {
+  id: number;
+  code: string;
+  amount: number;
+}
+
 export interface PreviewRequest {
   items: PreviewItemInput[];
   sale_method?: SaleMethod;
-  payment_mode?: PaymentMode;
+  coupon_codes?: string[];
+  wallet_amount?: number;
 }
 
 export interface PreviewResponse {
   items: PreviewItemResult[];
+  coupons: PreviewCoupon[];
   totals: PreviewTotals;
 }
 
@@ -262,8 +298,9 @@ export interface CheckoutDraft {
   /** Per cart line (lineId) Jalali delivery date. */
   deliveryDates: Record<string, string>;
   saleMethod: SaleMethod;
-  paymentMode: PaymentMode;
-  payment: PaymentDraft;
+  couponCodes: string[];
+  walletMode: "max" | "custom";
+  walletAmount: number | null;
   notes: string;
 }
 
@@ -294,10 +331,10 @@ export interface CreatePreInvoicePayload {
   delivery_address_id?: number | null;
   delivery_mode: DeliveryMode;
   sale_method: SaleMethod;
-  payment_mode: PaymentMode;
+  coupon_codes?: string[];
+  wallet_amount?: number;
   notes?: string | null;
   items: PreInvoiceItemInput[];
-  payments: PaymentInput[];
 }
 
 /** Bundle suggestion returned by the resolve-lead bridge. */
@@ -335,6 +372,7 @@ export interface ResolveLeadResponse {
   lead: ResolvedLead;
   customer: ResolvedCustomer | null;
   customer_user: ResolvedCustomerUser | null;
+  wallet: { balance: number };
   bundles: LeadResolveBundle[];
   already_invoiced: boolean;
 }
@@ -348,6 +386,29 @@ export interface InvoiceSelection {
   bundle_branding_id?: number | null;
   selected_product_id?: number | null;
   needed?: boolean | null;
+}
+
+/** Materialized component of a stored invoice item. */
+export interface InvoiceItemComponent {
+  id: number;
+  product_id: number;
+  product?: {
+    id: number;
+    name: string;
+    sku?: string | null;
+    category_path?: string | null;
+    image?: string | null;
+  } | null;
+  quantity: number;
+  ordered_quantity: number;
+  is_bom: boolean;
+  is_branding: boolean;
+  is_custom_print: boolean;
+  is_cloud: boolean;
+  kinds: string[];
+  design_sync_needed: boolean;
+  design_review_needed: boolean;
+  design_control_status?: string | null;
 }
 
 export interface InvoiceItem {
@@ -364,10 +425,13 @@ export interface InvoiceItem {
   quantity: number;
   unit_price: number;
   line_total: number;
+  extra_fees_percent?: number | null;
+  extra_fees_amount?: number | null;
   delivery_timing: DeliveryTiming;
   delivery_timing_label?: string;
   /** Jalali date (`1405/08/15`). */
   delivery_date?: string | null;
+  components?: InvoiceItemComponent[];
   selections?: InvoiceSelection[];
 }
 
@@ -379,12 +443,17 @@ export interface InvoicePayment {
   method_label?: string;
   amount: number;
   status?: string;
+  source?: string | null;
+  source_label?: string | null;
   bank_name?: string | null;
   check_number?: string | null;
   check_due_date?: string | null;
   transfer_reference?: string | null;
   /** Jalali date the payment was made. */
   payment_date?: string | null;
+  /** Jalali due date for due/remaining payments. */
+  due_date?: string | null;
+  notes?: string | null;
   /** Chosen company bank account id (see §9.5). */
   bank_account_id?: string | null;
   /** Finance extras - URL of the payment's receipt file, else null. */
@@ -404,6 +473,8 @@ export interface PreInvoiceTracking {
   sla_uploaded: boolean;
   customer_approved: boolean;
   paid_amount: number;
+  credited_amount: number;
+  conversion_paid_amount: number;
   paid_percent: number;
   threshold_percent: number;
   finance_approved: boolean;
@@ -418,6 +489,11 @@ export interface UploadSlaPayload {
 export interface CancelPreInvoicePayload {
   rejection_reason_id: number;
   rejection_notes?: string;
+}
+
+/** Body of `POST /admin/pre-invoices/{invoice}/status`. */
+export interface TransitionPreInvoiceStatusPayload {
+  status: InvoiceStatus;
 }
 
 export interface PreInvoice {
@@ -438,13 +514,17 @@ export interface PreInvoice {
   vip_amount: number;
   sale_method_amount: number;
   tax_amount: number;
+  discount_amount: number;
+  extra_fees_amount: number;
   total: number;
   advance_amount: number;
   remaining_amount: number;
   notes?: string | null;
   issued_at?: string;
+  valid_until?: string | null;
   items: InvoiceItem[];
   payments: InvoicePayment[];
+  coupons?: PreviewCoupon[];
   created_at?: string;
   updated_at?: string;
   /** Boolean flag — customer approval (set by the sales SLA upload). Not a status. */

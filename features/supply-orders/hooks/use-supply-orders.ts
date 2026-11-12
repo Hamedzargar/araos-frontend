@@ -14,7 +14,7 @@ import type {
   CreateSupplyOrderPayload,
   DecideIssuePayload,
   DelayPayload,
-  DeliverPayload,
+  DeliveryDatePayload,
   PaymentRequestPayload,
   PaymentRequestReceiptPayload,
   PaymentRequirementPayload,
@@ -57,9 +57,14 @@ export function useSupplyOrderMutations() {
     onSuccess: invalidate,
   });
 
-  const deliver = useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: DeliverPayload }) =>
-      supplyOrderService.deliver(id, payload),
+  const setDeliveryDate = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: DeliveryDatePayload;
+    }) => supplyOrderService.setDeliveryDate(id, payload),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
         queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
@@ -93,6 +98,7 @@ export function useSupplyOrderMutations() {
       queryClient.invalidateQueries({
         queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
       });
+      invalidate();
     },
   });
 
@@ -110,6 +116,7 @@ export function useSupplyOrderMutations() {
       queryClient.invalidateQueries({
         queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
       });
+      invalidate();
     },
   });
 
@@ -120,6 +127,7 @@ export function useSupplyOrderMutations() {
       queryClient.invalidateQueries({
         queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
       });
+      invalidate();
     },
   });
 
@@ -217,17 +225,6 @@ export function useSupplyOrderMutations() {
     },
   });
 
-  const approveRequest = useMutation({
-    mutationFn: ({ id, requestId }: { id: number; requestId: number }) =>
-      supplyOrderService.approveRequest(id, requestId),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
-      });
-      invalidate();
-    },
-  });
-
   const rejectRequest = useMutation({
     mutationFn: ({
       id,
@@ -314,7 +311,7 @@ export function useSupplyOrderMutations() {
 
   return {
     create,
-    deliver,
+    setDeliveryDate,
     delay,
     approveComponentDesign,
     approveComponent,
@@ -325,7 +322,6 @@ export function useSupplyOrderMutations() {
     setPaymentRequirement,
     createPaymentRequest,
     updatePaymentRequestReceipt,
-    approveRequest,
     rejectRequest,
     addPayment,
     rejectStage,

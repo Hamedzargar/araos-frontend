@@ -87,11 +87,6 @@ function useInvalidate() {
 export function useSupplyPaymentRequestMutations() {
   const invalidate = useInvalidate();
 
-  const approve = useMutation({
-    mutationFn: (id: number) => supplyOrderFinanceService.approveRequest(id),
-    onSuccess: invalidate,
-  });
-
   const reject = useMutation({
     mutationFn: ({
       id,
@@ -127,7 +122,7 @@ export function useSupplyPaymentRequestMutations() {
     onSuccess: invalidate,
   });
 
-  return { approve, reject, createOrders, lateReceipt };
+  return { reject, createOrders, lateReceipt };
 }
 
 export function usePaySupplyPaymentOrder() {

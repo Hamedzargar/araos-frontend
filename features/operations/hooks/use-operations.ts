@@ -39,8 +39,7 @@ export function useOperationGroups() {
 
 export function useOperationMutations() {
   const queryClient = useQueryClient();
-  const { create, update, remove, restore, forceDelete } =
-    operationHooks.useMutations();
+  const { create, update, remove } = operationHooks.useMutations();
 
   const invalidateGroups = () =>
     queryClient.invalidateQueries({ queryKey: OPERATION_GROUP_QUERY_KEYS });
@@ -79,8 +78,6 @@ export function useOperationMutations() {
     createOperation: create,
     updateOperation: update,
     deleteOperation: remove,
-    restoreOperation: restore,
-    forceDeleteOperation: forceDelete,
     createOperationGroup: createGroup,
     bulkUpdatePrice: bulkPrice,
     deactivateOperationGroup: deactivateGroup,

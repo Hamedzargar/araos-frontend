@@ -15,8 +15,7 @@ export const bomAlternativeSchema = z.object({
         .object({ id: z.number(), name: z.string(), symbol: z.string().optional() })
         .nullable()
         .optional(),
-      can_be_branded: z.boolean().optional(),
-      is_customizable: z.boolean().optional(),
+      is_brandable: z.boolean().optional(),
       featured_image: z.string().nullable().optional(),
       featured_image_id: z.number().nullable().optional(),
     })
@@ -61,7 +60,7 @@ export const bundleFormSchema = z.object({
   // اطلاعات پایه
   name: z.string().min(1, "نام باندل الزامی است"),
   slug: z.string().optional(),
-  category_id: requiredNumber("دسته‌بندی الزامی است"),
+  bundle_category_id: requiredNumber("دسته‌بندی الزامی است"),
   bundle_tag_ids: z.array(z.number()).min(1, "حداقل یک برچسب الزامی است"),
   bundle_type: z.enum(["odm", "oem"]),
   minimum_order_quantity: requiredNumber("حداقل مقدار سفارش الزامی است"),

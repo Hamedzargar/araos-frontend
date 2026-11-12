@@ -7,6 +7,56 @@ import type {
 
 export type SupplyOrderStatus = "draft" | "ordered" | "delivered" | "cancelled";
 
+export type DesignSnapshotStatus = "draft" | "approved" | "rejected";
+
+export interface DesignSnapshotPart {
+  id: number;
+  /** `needs_file` | `custom_design` | `branding` | `brief` */
+  part: string;
+  component_id?: number | null;
+  /** Backend-derived: `not_applicable` parts should be hidden. */
+  status?: string | null;
+  applicable?: boolean;
+  /** Which team acts first for this part. */
+  first_touch?: "design" | "supply";
+  files?: SupplyOrderFile[];
+  description?: string | null;
+  approved_at?: string | null;
+  supplier_approved_at?: string | null;
+  supplier_rejected_at?: string | null;
+}
+
+export interface DesignSnapshot {
+  id: number;
+  version: number;
+  status: DesignSnapshotStatus;
+  parts: DesignSnapshotPart[];
+}
+
+export interface SupplyOrderPaymentOrder {
+  id: number;
+  supply_order_id: number;
+  supply_order_request_id?: number | null;
+  amount: number;
+  due_date?: string | null;
+  method?: string | null;
+  method_label?: string | null;
+  receipt_media_id?: number | null;
+  receipt_url?: string | null;
+  cheque_media_id?: number | null;
+  cheque_url?: string | null;
+  status?: string | null;
+  status_label?: string | null;
+  paid_at?: string | null;
+  payment_date?: string | null;
+  reference?: string | null;
+  bank_snapshot?: string | null;
+  notes?: string | null;
+  mismatch_type?: string | null;
+  mismatch_acknowledged?: boolean;
+  created_at?: string | null;
+}
+
 /** The 5 workflow stages seeded on creation (production-warehouse.md §16.6). */
 export type SupplyStageKey =
   | "buying"
@@ -67,6 +117,8 @@ export interface SupplyOrderItem {
   quantity: number;
   ordered_quantity?: number;
   delivered_quantity: number;
+  /** Which team acts first for this line. */
+  first_touch?: "design" | "supply";
   // Specs grid (production-warehouse.md §16.4b)
   net_need?: number | null;
   claimed_price?: number | null;
@@ -224,6 +276,8 @@ export interface SupplyOrder {
   warehouse?: { id: number; name: string } | null;
   warehouse_name?: string | null;
   invoice_id?: number | null;
+  design_snapshot_id?: number | null;
+  design_snapshot?: DesignSnapshot | null;
   status: SupplyOrderStatus;
   status_label?: string | null;
   ordered_at?: string | null;
@@ -246,6 +300,8 @@ export interface SupplyOrder {
   request?: SupplyRequest | null;
   requests?: SupplyRequest[];
   payments?: SupplyPayment[];
+  payment_orders?: SupplyOrderPaymentOrder[];
+  paid_order_amount?: number | null;
   rejections?: SupplyRejection[];
   // Finance gate (supply-order-finance.md)
   requires_finance_approval?: boolean | null;
@@ -258,6 +314,12 @@ export interface SupplyOrder {
   // Warehouse delivery (production-warehouse.md §16.10)
   /** `ordered_at + supplier lead time`. */
   expected_date?: string | null;
+  /** Supplier-announced delivery date (promise, not the actual receipt). */
+  promised_delivery_date?: string | null;
+  /** Supplier-announced deliverer name. */
+  deliverer_name?: string | null;
+  /** Optional delivery description. */
+  delivery_description?: string | null;
   is_overdue?: boolean;
   deliveries?: SupplyDelivery[];
   delays?: SupplyDelay[];
@@ -295,6 +357,9 @@ export interface SupplyOrderQueryParams extends DataTableQueryParams {
   supplier_id?: number;
   warehouse_id?: number;
   invoice_id?: number;
+  stage?: SupplyStageKey;
+  stage_status?: SupplyStageStatus;
+  awaiting_warehouse_approval?: 1;
 }
 
 /** Cartable metrics (production-warehouse.md §16.4b). */
@@ -302,6 +367,7 @@ export interface SupplyOrderMetrics {
   new: number;
   in_progress: number;
   awaiting_supplier: number;
+  awaiting_warehouse_approval: number;
   completed: number;
 }
 
@@ -402,12 +468,11 @@ export interface StageRejectPayload {
   notes?: string | null;
 }
 
-/** Body of `POST /admin/supply-orders/{id}/deliver` (§16.10). */
-export interface DeliverPayload {
-  delivered_quantity?: number | null;
-  delivered_date: string;
-  deliverer_name?: string | null;
-  description?: string | null;
+/** Body of `POST /admin/supply-orders/{id}/delivery-date` (§16.10). */
+export interface DeliveryDatePayload {
+  promised_delivery_date: string;
+  deliverer_name: string;
+  delivery_description?: string | null;
 }
 
 /** Body of `POST /admin/supply-orders/{id}/delay` (§16.10). */
@@ -420,6 +485,7 @@ export interface DelayPayload {
 /** Body of `POST /admin/supply-orders/{id}/warehouse-approve` (§16.11). */
 export interface WarehouseApprovePayload {
   status: WarehouseStatus;
+  delivered_quantity?: number | null;
   accepted_quantity?: number | null;
   missing_quantity?: number | null;
   damaged_quantity?: number | null;

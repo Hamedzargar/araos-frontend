@@ -37,7 +37,7 @@ export function useBundleFormState(initialData?: Bundle | null) {
       ? {
           name: initialData.name ?? "",
           slug: initialData.slug ?? "",
-          category_id: initialData.category?.id ?? initialData.category_id ?? 0,
+          bundle_category_id: initialData.bundle_category?.id ?? initialData.bundle_category_id ?? 0,
           bundle_tag_ids: initialData.tags?.map((t) => t.id) ?? [],
           bundle_type: initialData.bundle_type ?? "odm",
           minimum_order_quantity: initialData.minimum_order_quantity ?? 1,
@@ -75,7 +75,7 @@ export function useBundleFormState(initialData?: Bundle | null) {
       : {
           name: "",
           slug: "",
-          category_id: 0,
+          bundle_category_id: 0,
           bundle_tag_ids: [],
           bundle_type: "odm",
           minimum_order_quantity: 1,

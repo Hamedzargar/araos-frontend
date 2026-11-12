@@ -14,11 +14,11 @@ import type {
   AddPaymentPayload,
   CancelPreInvoicePayload,
   CreatePreInvoicePayload,
-  PaymentMode,
   PreInvoiceCardQueryParams,
   PreviewItemInput,
   PreviewRequest,
   SaleMethod,
+  TransitionPreInvoiceStatusPayload,
   UploadSlaPayload,
 } from "../types";
 
@@ -129,15 +129,33 @@ export function useCancelPreInvoice(invoiceId: number) {
   });
 }
 
+/** Advance the stored invoice status (finance_approved → supply → …). */
+export function useTransitionPreInvoiceStatus(invoiceId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: TransitionPreInvoiceStatusPayload) =>
+      preInvoiceService.transitionStatus(invoiceId, payload),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: PRE_INVOICE_QUERY_KEYS.detail(invoiceId),
+      }),
+  });
+}
+
 /**
  * Debounced cart preview. Fires `POST /pre-invoices/preview` on every change
  * (nothing is persisted). The returned mutation's `data.items` is aligned by
  * index with the supplied `items`, so callers must keep the same order.
- * Pass `sale_method`/`payment_mode` to receive the full `totals` breakdown.
+ * Pass `sale_method`/`coupon_codes`/`wallet_amount` to receive the full
+ * `totals` breakdown.
  */
 export function useCartPreview(
   items: PreviewItemInput[],
-  options?: { sale_method?: SaleMethod; payment_mode?: PaymentMode }
+  options?: {
+    sale_method?: SaleMethod;
+    coupon_codes?: string[];
+    wallet_amount?: number;
+  }
 ) {
   const serialized = JSON.stringify({ items, ...options });
   const debounced = useDebouncedValue(serialized, 500);

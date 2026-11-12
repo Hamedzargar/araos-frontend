@@ -72,7 +72,8 @@ export interface Product {
   is_variation?: boolean;
   is_active?: boolean;
   is_archived?: boolean;
-  is_customizable?: boolean;
+  is_brandable?: boolean;
+  has_files?: boolean;
   metadata?: Record<string, unknown> | null;
   color_id?: number | null;
   color?: ProductColor | null;
@@ -87,7 +88,6 @@ export interface Product {
   unit_of_measure?: { id: number; name: string; symbol?: string } | null;
   // Printed-specific (چاپی)
   material?: string | null;
-  material_uom_id?: number | null;
   has_fixed_size?: boolean;
   size_type?: "boxed" | "unboxed" | null;
   box_length?: number | null;
@@ -101,8 +101,11 @@ export interface Product {
   variations?: Array<{
     id: number;
     name: string;
+    display_name?: string | null;
+    sku?: string | null;
     color_id?: number | null;
     color?: ProductColor | null;
+    is_active?: boolean;
   }>;
   // Read-only pricing — products are only sold inside bundles.
   lowest_valid_price?: number | string | null;

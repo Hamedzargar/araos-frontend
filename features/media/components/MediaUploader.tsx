@@ -39,6 +39,10 @@ interface MediaUploaderProps {
   onRemove?: (id: number) => void;
   /** "grid" (default) = small square tiles; "dropzone" = one large drop area. */
   variant?: "grid" | "dropzone";
+  /** Dropzone variant only: hide the uploaded item list (render it elsewhere). */
+  showItems?: boolean;
+  /** Maximum number of files (multiple mode). */
+  maxItems?: number;
   /** Dropzone headline (dropzone variant only). */
   dropzoneTitle?: string;
   /** Helper text under the dropzone headline (dropzone variant only). */
@@ -54,6 +58,8 @@ export function MediaUploader({
   onSuccess,
   onRemove,
   variant = "grid",
+  showItems = true,
+  maxItems,
   dropzoneTitle = "بارگذاری فایل",
   hint,
   maxSizeMb,
@@ -69,7 +75,9 @@ export function MediaUploader({
     : [];
 
   // In single mode an existing item can only be removed or replaced, never added to.
-  const canAddMore = mode === "multiple" || items.length === 0;
+  const canAddMore =
+    (mode === "multiple" || items.length === 0) &&
+    (!maxItems || items.length < maxItems);
 
   const upload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -85,11 +93,19 @@ export function MediaUploader({
       return true;
     });
     if (incoming.length === 0) return;
+    const remaining = maxItems
+      ? Math.max(0, maxItems - items.length)
+      : incoming.length;
+    if (maxItems && incoming.length > remaining) {
+      toast.error(`حداکثر ${maxItems} فایل مجاز است.`);
+    }
+    const accepted = incoming.slice(0, remaining);
+    if (accepted.length === 0) return;
     setIsUploading(true);
     try {
       // Upload-first flow: one request per file so each gets its own id.
       const uploaded: MediaItem[] = [];
-      for (const file of incoming) {
+      for (const file of accepted) {
         const item = await mediaService.upload(file);
         uploaded.push(item);
       }
@@ -114,43 +130,44 @@ export function MediaUploader({
   if (variant === "dropzone") {
     return (
       <div className="flex flex-col gap-3">
-        {items.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 p-4"
-          >
-            <div className="flex items-center gap-3">
-              {isImage(item) ? (
-                <div className="relative h-12 w-12 overflow-hidden rounded-lg border border-gray-200">
-                  <MediaImage
-                    src={item.url}
-                    alt={item.file_name || "media"}
-                    fill
-                    sizes="48px"
-                    className="object-cover"
-                  />
-                </div>
-              ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gray-100">
-                  <FileText className="h-5 w-5 text-gray-400" />
-                </div>
+        {showItems &&
+          items.map((item) => (
+            <div
+              key={item.id}
+              className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 p-4"
+            >
+              <div className="flex items-center gap-3">
+                {isImage(item) ? (
+                  <div className="relative h-12 w-12 overflow-hidden rounded-lg border border-gray-200">
+                    <MediaImage
+                      src={item.url}
+                      alt={item.file_name || "media"}
+                      fill
+                      sizes="48px"
+                      className="object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gray-100">
+                    <FileText className="h-5 w-5 text-gray-400" />
+                  </div>
+                )}
+                <span className="text-sm text-gray-800" dir="auto">
+                  {item.file_name || "فایل"}
+                </span>
+              </div>
+              {onRemove && (
+                <button
+                  type="button"
+                  onClick={() => onRemove(item.id)}
+                  aria-label="حذف فایل"
+                  className="rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               )}
-              <span className="text-sm text-gray-800" dir="auto">
-                {item.file_name || "فایل"}
-              </span>
             </div>
-            {onRemove && (
-              <button
-                type="button"
-                onClick={() => onRemove(item.id)}
-                aria-label="حذف فایل"
-                className="rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        ))}
+          ))}
 
         {canAddMore && (
           <button

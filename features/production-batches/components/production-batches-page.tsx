@@ -113,6 +113,14 @@ function BatchActions({
       return (
         <>
           <Button
+            variant="outline"
+            size="sm"
+            className="flex-1 md:flex-none"
+            onClick={onOpen}
+          >
+            جزییات
+          </Button>
+          <Button
             variant="default"
             size="sm"
             className="flex-1 md:flex-none"
@@ -120,6 +128,11 @@ function BatchActions({
           >
             تایید اقلام BOM
           </Button>
+        </>
+      );
+    case "waiting_for_production_line":
+      return (
+        <>
           <Button
             variant="outline"
             size="sm"
@@ -128,11 +141,6 @@ function BatchActions({
           >
             جزییات
           </Button>
-        </>
-      );
-    case "waiting_for_production_line":
-      return (
-        <>
           <Button
             variant="default"
             size="sm"
@@ -141,27 +149,11 @@ function BatchActions({
           >
             تخصیص خط تولید
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1 md:flex-none"
-            onClick={onOpen}
-          >
-            جزییات
-          </Button>
         </>
       );
     case "waiting_for_assemble":
       return (
         <>
-          <Button
-            variant="default"
-            size="sm"
-            className="flex-1 md:flex-none"
-            onClick={onOpenOperations}
-          >
-            شروع کار
-          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -170,6 +162,14 @@ function BatchActions({
           >
             جزییات محصول
           </Button>
+          <Button
+            variant="default"
+            size="sm"
+            className="flex-1 md:flex-none"
+            onClick={onOpenOperations}
+          >
+            شروع کار
+          </Button>
           {printLabel}
         </>
       );
@@ -177,20 +177,20 @@ function BatchActions({
       return (
         <>
           <Button
-            variant="default"
-            size="sm"
-            className="flex-1 md:flex-none"
-            onClick={onOpenOperations}
-          >
-            مرکز عملیات تولید
-          </Button>
-          <Button
             variant="outline"
             size="sm"
             className="flex-1 md:flex-none"
             onClick={onOpenMonitor}
           >
             باز کردن مانیتور
+          </Button>
+          <Button
+            variant="default"
+            size="sm"
+            className="flex-1 md:flex-none"
+            onClick={onOpenOperations}
+          >
+            مرکز عملیات تولید
           </Button>
           {printLabel}
         </>

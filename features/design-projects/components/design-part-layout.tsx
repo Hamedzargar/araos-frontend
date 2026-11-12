@@ -32,13 +32,7 @@ export function DesignPartLayout({
       <DesignProjectInfoCard project={project} />
 
       <div className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4">
-        <Badge tone={PART_STATUS_TONE[part?.status ?? "not_started"]}>
-          {part?.status_label ?? "در انتظار"}
-        </Badge>
         <div className="flex items-center gap-3">
-          <h2 className="text-sm font-bold text-gray-900">
-            {title ?? part?.label ?? ""}
-          </h2>
           <Button
             variant="ghost"
             size="sm"
@@ -47,7 +41,13 @@ export function DesignPartLayout({
           >
             <ArrowRight className="h-4 w-4" />
           </Button>
+          <h2 className="text-sm font-bold text-gray-900">
+            {title ?? part?.label ?? ""}
+          </h2>
         </div>
+        <Badge tone={PART_STATUS_TONE[part?.status ?? "not_started"]}>
+          {part?.status_label ?? "در انتظار"}
+        </Badge>
       </div>
 
       {children}

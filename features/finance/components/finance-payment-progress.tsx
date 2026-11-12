@@ -2,7 +2,8 @@
 
 // features/finance/components/finance-payment-progress.tsx
 import { Alert } from "@/components/ui/alert";
-import { formatPrice } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
+import { conversionProgressColor } from "@/lib/conversion-progress";
 
 interface FinancePaymentProgressProps {
   paidPercent: number;
@@ -62,7 +63,7 @@ export function FinancePaymentProgress({
 
         <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-gray-300">
           <div
-            className="h-full bg-red-600"
+            className={cn("h-full", conversionProgressColor(paid, threshold))}
             style={{ width: `${paid}%` }}
           />
         </div>

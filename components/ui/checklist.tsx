@@ -28,6 +28,8 @@ export interface ChecklistStep {
   statusLabel?: string;
   /** Override the default status badge tone. */
   statusTone?: ChecklistTone;
+  /** Disables the row and its action (used for stepped checklists). */
+  disabled?: boolean;
   /** Optional trailing action (link/button). */
   action?: React.ReactNode;
 }
@@ -72,11 +74,13 @@ export function Checklist({
           return (
             <div
               key={step.key}
+              aria-disabled={step.disabled || undefined}
               className={cn(
                 "flex items-center justify-between gap-3 rounded-lg border px-3 py-3",
                 step.status === "current"
                   ? "border-main-400 bg-main-50"
-                  : "border-gray-100"
+                  : "border-gray-100",
+                step.disabled && "opacity-60"
               )}
             >
               <div className="flex items-center gap-2">
@@ -108,7 +112,14 @@ export function Checklist({
               </div>
 
               {step.action && (
-                <div className="flex items-center gap-3">{step.action}</div>
+                <div
+                  className={cn(
+                    "flex items-center gap-3",
+                    step.disabled && "pointer-events-none"
+                  )}
+                >
+                  {step.action}
+                </div>
               )}
             </div>
           );

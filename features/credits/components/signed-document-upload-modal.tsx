@@ -138,6 +138,14 @@ export function SignedDocumentUploadModal({
 
           <div className="flex items-center gap-3">
             <Button
+              variant="outline"
+              className="border-gray-800 text-gray-900"
+              onClick={handleClose}
+              disabled={uploadSignedDocument.isPending}
+            >
+              انصراف
+            </Button>
+            <Button
               variant="default"
               onClick={handleSubmit}
               disabled={uploadSignedDocument.isPending || !media}
@@ -145,14 +153,6 @@ export function SignedDocumentUploadModal({
               {uploadSignedDocument.isPending
                 ? "در حال ارسال..."
                 : "تایید و ارسال به مالی"}
-            </Button>
-            <Button
-              variant="outline"
-              className="border-gray-800 text-gray-900"
-              onClick={handleClose}
-              disabled={uploadSignedDocument.isPending}
-            >
-              انصراف
             </Button>
           </div>
         </div>

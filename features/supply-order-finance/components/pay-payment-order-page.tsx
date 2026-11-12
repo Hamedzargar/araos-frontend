@@ -200,13 +200,6 @@ export function PayPaymentOrderPage({
 
       <div className="flex items-center gap-3 border-t border-gray-200 pt-4">
         <Button
-          variant="default"
-          onClick={handleSubmit}
-          disabled={payPaymentOrder.isPending}
-        >
-          {payPaymentOrder.isPending ? "در حال ثبت..." : "ثبت پرداخت"}
-        </Button>
-        <Button
           variant="outline"
           className="border-gray-800 text-gray-900"
           onClick={() =>
@@ -215,6 +208,13 @@ export function PayPaymentOrderPage({
           disabled={payPaymentOrder.isPending}
         >
           انصراف
+        </Button>
+        <Button
+          variant="default"
+          onClick={handleSubmit}
+          disabled={payPaymentOrder.isPending}
+        >
+          {payPaymentOrder.isPending ? "در حال ثبت..." : "ثبت پرداخت"}
         </Button>
       </div>
     </div>

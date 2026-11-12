@@ -42,13 +42,13 @@ export function FilePreviewModal({
           )}
         </div>
 
-        <div className="flex items-center gap-3">
-          <Button variant="default" onClick={onClose}>
+        <div className="flex items-center justify-end gap-3">
+          <Button variant="outline" onClick={onClose}>
             بستن
           </Button>
           {file?.url && (
             <a href={file.url} target="_blank" rel="noreferrer" download>
-              <Button variant="outline">دانلود</Button>
+              <Button variant="default">دانلود</Button>
             </a>
           )}
         </div>

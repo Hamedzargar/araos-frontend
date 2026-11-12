@@ -19,13 +19,7 @@ import type { BundleCategoryFormValues } from "../schemas/bundle-category.schema
 import type { BundleCategory } from "../types";
 import { BundleCategoryTable } from "./bundle-category-table";
 import { BundleCategoryForm } from "./bundle-category-form";
-
-function getErrorMessage(error: unknown) {
-  return (
-    (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-    "خطایی رخ داد. دوباره تلاش کنید."
-  );
-}
+import { formatApiError } from "@/lib/api-error";
 
 export function BundleCategorySection() {
   const {
@@ -82,7 +76,9 @@ export function BundleCategorySection() {
 
   const handleDelete = (id: number) => {
     if (confirm("آیا از حذف این دسته‌بندی اطمینان دارید؟")) {
-      deleteMutation.mutate(id);
+      deleteMutation.mutate(id, {
+        onError: (e) => toast.error(formatApiError(e)),
+      });
     }
   };
 
@@ -95,7 +91,7 @@ export function BundleCategorySection() {
             toast.success("دسته‌بندی با موفقیت بروزرسانی شد");
             refresh();
           },
-          onError: (e) => toast.error(getErrorMessage(e)),
+          onError: (e) => toast.error(formatApiError(e)),
         }
       );
     } else {
@@ -104,7 +100,7 @@ export function BundleCategorySection() {
           toast.success("دسته‌بندی با موفقیت ایجاد شد");
           refresh();
         },
-        onError: (e) => toast.error(getErrorMessage(e)),
+        onError: (e) => toast.error(formatApiError(e)),
       });
     }
   };

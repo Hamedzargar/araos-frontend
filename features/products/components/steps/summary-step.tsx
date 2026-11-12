@@ -35,7 +35,6 @@ export function SummaryStep({
   const categoryLabel = categories.find((c) => c.value === v.category_id)?.label;
   const brandLabel = brands.find((b) => b.value === v.brand_id)?.label;
   const uomLabel = unitOfMeasures.find((u) => u.value === v.unit_of_measure_id)?.label;
-  const materialUomLabel = unitOfMeasures.find((u) => u.value === v.material_uom_id)?.label;
   const colorLabel = (colorId?: number) =>
     colors.find((c) => c.value === colorId)?.label ?? "—";
 
@@ -67,8 +66,8 @@ export function SummaryStep({
 
         {isPrinted ? (
           <>
+            <Row label="واحد اندازه‌گیری محصول" value={uomLabel} />
             <Row label="جنس" value={v.material} />
-            <Row label="واحد جنس" value={materialUomLabel} />
             <Row label="سایز مشخص" value={v.has_fixed_size ? (v.size_type === "boxed" ? "جعبه" : "غیر جعبه") : "خیر"} />
             {v.has_fixed_size && v.size_type === "boxed" && (
               <Row

@@ -28,8 +28,7 @@ export function useProduct(id: number) {
 
 export function useProductMutations() {
   const queryClient = useQueryClient();
-  const { create, update, remove, restore, forceDelete } =
-    productHooks.useMutations();
+  const { create, update, remove } = productHooks.useMutations();
 
   const invalidateAll = () =>
     queryClient.invalidateQueries({ queryKey: PRODUCT_QUERY_KEYS.all });
@@ -54,8 +53,6 @@ export function useProductMutations() {
     createProduct: create,
     updateProduct: update,
     deleteProduct: remove,
-    restoreProduct: restore,
-    forceDeleteProduct: forceDelete,
     archiveProduct: archive,
     setSupplierInquiryPreference,
   };

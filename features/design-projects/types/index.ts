@@ -65,6 +65,7 @@ export interface DesignProjectListResponse
 
 /** Server-derived part status (design-operation.md §4). Do not re-derive client-side. */
 export type DesignPartStatus =
+  | "not_applicable"
   | "supplier_rejected"
   | "supplier_approved"
   | "awaiting_supplier"
@@ -77,13 +78,14 @@ export interface DesignPartAction {
   label: string;
 }
 
-/** The 5 checklist parts (design-operation.md §4). */
+/** The 4 checklist parts (design-operation.md §4). */
 export type DesignPartKey =
-  | "bom_review"
-  | "mandatory"
+  | "needs_file"
   | "custom_print"
   | "branding"
   | "final_brief";
+
+export type DesignFirstTouch = "design" | "supply";
 
 /** One rolled-up checklist row on the detail page (design-operation.md §4). */
 export interface DesignProjectPart {
@@ -93,6 +95,10 @@ export interface DesignProjectPart {
   progress: DesignProjectProgress;
   /** Server-derived; optional only so a lagging backend cannot crash the page. */
   status?: DesignPartStatus;
+  /** False when the part has no matching rows (backend `not_applicable`). */
+  applicable?: boolean;
+  /** Which team acts first for this part. */
+  first_touch?: DesignFirstTouch;
   status_label?: string;
   /** Terminal-only: the checklist header sums `parts.filter(p => p.done)`. */
   done?: boolean;
@@ -144,6 +150,8 @@ export interface DesignProjectItem {
   unit_of_measure?: { id: number; name: string; symbol?: string } | null;
   /** From the BOM node (`normal` | `mandatory`). */
   check_mode?: "normal" | "mandatory";
+  /** Which team acts first for this row/part. */
+  first_touch?: DesignFirstTouch;
   quantity?: number;
   ordered_quantity?: number;
   delivered_quantity?: number;
@@ -217,7 +225,5 @@ export interface DesignProjectDetail {
   parts: DesignProjectPart[];
   items: DesignProjectItem[];
   final_brief?: DesignFinalBrief | null;
-  /** Set when the BOM check part is approved (design-operation.md §2). */
-  bom_approved_at?: string | null;
   approved_at?: string | null;
 }

@@ -16,7 +16,7 @@ import { useCartPreview, useCreatePreInvoice } from "../hooks/use-pre-invoices";
 import {
   deliveryDateError,
   isPreviewBlocked,
-  previewBlockMessage,
+  previewBlockMessages,
 } from "../lib/preview";
 import { preInvoiceSchema } from "../schemas/pre-invoice.schema";
 import type { PreviewItemInput } from "../types";
@@ -24,12 +24,9 @@ import {
   DELIVERY_METHODS,
   DELIVERY_MODES,
   DELIVERY_TIMINGS,
-  PAYMENT_METHODS,
-  PAYMENT_MODES,
   SALE_METHODS,
 } from "../types";
 import { CheckoutSummary } from "./checkout-summary";
-import { toPaymentInput } from "./payments-editor";
 
 function apiErrorMessage(error: unknown, fallback: string): string {
   if (isAxiosError(error)) {
@@ -57,17 +54,34 @@ export function CheckoutReviewStep() {
       })),
     [items]
   );
+
+  const walletBalance = resolved?.wallet.balance ?? 0;
+  const basePreview = useCartPreview(previewItems, {
+    sale_method: draft.saleMethod,
+    coupon_codes: draft.couponCodes,
+  });
+  const payableAfterCoupons =
+    basePreview.data?.totals?.remaining_after_coupons ?? null;
+  const walletAmount =
+    draft.walletMode === "max"
+      ? Math.min(walletBalance, payableAfterCoupons ?? 0)
+      : Math.max(
+          0,
+          Math.min(
+            draft.walletAmount ?? 0,
+            walletBalance,
+            payableAfterCoupons ?? 0
+          )
+        );
+
   const preview = useCartPreview(previewItems, {
     sale_method: draft.saleMethod,
-    payment_mode: draft.paymentMode,
+    coupon_codes: draft.couponCodes,
+    wallet_amount: walletAmount,
   });
-  const results = preview.data?.items ?? [];
-  const totals = preview.data?.totals;
-
-  const paymentInput = toPaymentInput(draft.payment, {
-    paymentMode: draft.paymentMode,
-    total: totals?.total ?? null,
-  });
+  const results = preview.data?.items ?? basePreview.data?.items ?? [];
+  const totals = preview.data?.totals ?? basePreview.data?.totals;
+  const coupons = preview.data?.coupons ?? basePreview.data?.coupons ?? [];
 
   const hasBlockedLine = items.some((_, index) =>
     isPreviewBlocked(results[index])
@@ -77,23 +91,13 @@ export function CheckoutReviewStep() {
     Boolean(deliveryDateError(results[index], draft.deliveryDates[item.lineId]))
   );
 
-  const advanceValid =
-    draft.paymentMode !== "advance" ||
-    (paymentInput.amount != null &&
-      paymentInput.amount > 0 &&
-      totals?.total != null &&
-      paymentInput.amount <= totals.total);
-
-  const hasReceipt = paymentInput.receipt_media_id != null;
-
   const canCreate =
     !!resolved &&
     !resolved.already_invoiced &&
     items.length > 0 &&
     !hasBlockedLine &&
     !hasInvalidDeliveryDate &&
-    advanceValid &&
-    hasReceipt &&
+    !!totals?.complete &&
     items.every((item) => !!draft.deliveryDates[item.lineId]);
 
   const handleCreate = () => {
@@ -108,7 +112,8 @@ export function CheckoutReviewStep() {
           : null,
       delivery_mode: draft.deliveryMode,
       sale_method: draft.saleMethod,
-      payment_mode: draft.paymentMode,
+      coupon_codes: draft.couponCodes,
+      wallet_amount: walletAmount,
       notes: draft.notes.trim() || null,
       items: items.map((item) => ({
         bundle_id: item.bundleId,
@@ -117,7 +122,6 @@ export function CheckoutReviewStep() {
         delivery_date: draft.deliveryDates[item.lineId] ?? "",
         selections: item.selections,
       })),
-      payments: [paymentInput],
     };
 
     const parsed = preInvoiceSchema.safeParse(payload);
@@ -163,17 +167,13 @@ export function CheckoutReviewStep() {
             label="روش فروش"
             value={enumLabel(SALE_METHODS, draft.saleMethod)}
           />
-          <InfoRow
-            label="حالت پرداخت"
-            value={enumLabel(PAYMENT_MODES, draft.paymentMode)}
-          />
         </SectionCard>
 
         <SectionCard title="اقلام">
           <div className="space-y-3">
             {items.map((item, index) => {
               const result = results[index];
-              const blockMessage = previewBlockMessage(result);
+              const blockMessages = previewBlockMessages(result);
               const dateError = deliveryDateError(
                 result,
                 draft.deliveryDates[item.lineId]
@@ -194,11 +194,11 @@ export function CheckoutReviewStep() {
                         ? ` · تحویل: ${draft.deliveryDates[item.lineId]}`
                         : ""}
                     </p>
-                    {blockMessage && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {blockMessage}
+                    {blockMessages.map((message, i) => (
+                      <p key={i} className="mt-1 text-xs text-red-600">
+                        {message}
                       </p>
-                    )}
+                    ))}
                     {dateError && (
                       <p className="mt-1 text-xs text-red-600">{dateError}</p>
                     )}
@@ -214,21 +214,35 @@ export function CheckoutReviewStep() {
           </div>
         </SectionCard>
 
-        <SectionCard title="پرداخت">
-          <InfoRow
-            label="حالت پرداخت"
-            value={enumLabel(PAYMENT_MODES, draft.paymentMode)}
-          />
-          <InfoRow
-            label="روش پرداخت"
-            value={enumLabel(PAYMENT_METHODS, draft.payment.method)}
-          />
-          {draft.paymentMode === "advance" && paymentInput.amount != null && (
+        {coupons.length > 0 && (
+          <SectionCard title="کدهای تخفیف">
+            {coupons.map((coupon) => (
+              <InfoRow
+                key={coupon.id}
+                label={coupon.code}
+                value={`${formatPrice(coupon.amount)} ریال`}
+              />
+            ))}
             <InfoRow
-              label="مبلغ پیش‌پرداخت"
-              value={`${formatPrice(paymentInput.amount)} تومان`}
+              label="مجموع تخفیف"
+              value={`${formatPrice(totals?.discount_amount ?? 0)} ریال`}
             />
-          )}
+          </SectionCard>
+        )}
+
+        <SectionCard title="کیف پول">
+          <InfoRow
+            label="موجودی کیف پول"
+            value={`${formatPrice(walletBalance)} ریال`}
+          />
+          <InfoRow
+            label="پرداخت از کیف پول"
+            value={`${formatPrice(walletAmount)} ریال`}
+          />
+          <InfoRow
+            label="مانده قابل پرداخت"
+            value={`${formatPrice(totals?.remaining_after_wallet ?? 0)} ریال`}
+          />
         </SectionCard>
 
         {draft.notes && (
@@ -240,7 +254,12 @@ export function CheckoutReviewStep() {
         <Button
           variant="default"
           onClick={handleCreate}
-          disabled={!canCreate || create.isPending}
+          disabled={
+            !canCreate ||
+            create.isPending ||
+            preview.isPending ||
+            basePreview.isPending
+          }
           className="w-full py-3.5"
         >
           ثبت سفارش

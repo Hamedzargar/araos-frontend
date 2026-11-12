@@ -22,8 +22,7 @@ export interface BomProduct {
   category?: { id: number; name: string; slug?: string; parent_id?: number | null } | null;
   category_path?: string | null;
   unit_of_measure?: { id: number; name: string; symbol?: string } | null;
-  can_be_branded?: boolean;
-  is_customizable?: boolean;
+  is_brandable?: boolean;
   /** True when the variation has product-files; gates the `custom_design` option. */
   has_files?: boolean;
   featured_image?: string | null;
@@ -115,8 +114,8 @@ export interface Bundle {
   products_count?: number;
   /** True when a product's supply price changed and the bundle needs sale review. */
   need_sale_review?: boolean;
-  category_id?: number | null;
-  category?: {
+  bundle_category_id?: number | null;
+  bundle_category?: {
     id: number;
     name: string;
     slug?: string;
@@ -146,7 +145,7 @@ export interface Bundle {
 }
 
 export interface BundleQueryParams extends DataTableQueryParams {
-  category_id?: number;
+  bundle_category_id?: number;
   archived?: boolean;
   include_sub_bundles?: boolean;
   sort_by?: "id" | "name" | "price" | "created_at";
@@ -174,8 +173,7 @@ export interface BundleProductOption {
   // Optional extras consumed by the BOM/branding UI when the API provides them.
   product_type?: string | null;
   unit_of_measure?: { id: number; name: string; symbol?: string } | null;
-  can_be_branded?: boolean;
-  is_customizable?: boolean;
+  is_brandable?: boolean;
   /** True when the variation has any `product-files` (die-cut, template, …). */
   has_files?: boolean;
   featured_image?: string | null;
@@ -185,8 +183,8 @@ export interface BundleProductOption {
 export interface BundleProductOptionQueryParams extends DataTableQueryParams {
   parent_id?: number;
   is_active?: boolean;
-  /** Filter to products that support branding (backend `is_customizable`). */
-  is_customizable?: boolean;
+  /** Filter to products that support branding (backend `is_brandable`). */
+  is_brandable?: boolean;
 }
 
 /** Builds the nested BOM tree from a flat pivot list (defensive). */

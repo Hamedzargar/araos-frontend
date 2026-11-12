@@ -93,11 +93,11 @@ export function CustomerDetail({ customerId }: { customerId: number }) {
       </SectionCard>
 
       <SectionCard title="روابط مشتری">
-        {!customer.relations?.length ? (
+        {!(customer.customer_users ?? customer.relations)?.length ? (
           <p className="text-sm text-gray-500">رابطی ثبت نشده است.</p>
         ) : (
           <div className="space-y-3">
-            {customer.relations.map((relation, i) => (
+            {(customer.customer_users ?? customer.relations ?? []).map((relation, i) => (
               <div
                 key={relation.id ?? i}
                 className="rounded-lg border border-gray-100 p-3"

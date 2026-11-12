@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
-import { SectionCard } from "@/components/ui/section-card";
+import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import type { MediaItem } from "@/features/media/types";
@@ -15,6 +15,8 @@ import {
 } from "../hooks/use-design-projects";
 import { DesignPartLayout } from "./design-part-layout";
 import { FilePreviewModal, type PreviewFile } from "./file-preview-modal";
+
+const MAX_FILES = 5;
 
 /** `final_brief` part — frozen brief + new execution files + notes. */
 export function FinalBriefPartPage({ id }: { id: number }) {
@@ -35,6 +37,11 @@ export function FinalBriefPartPage({ id }: { id: number }) {
   if (!project) return null;
 
   const brief = project.final_brief;
+  const briefPart = project.parts.find((part) => part.key === "final_brief");
+  const briefLocked =
+    Boolean(briefPart?.done) ||
+    briefPart?.status === "design_approved" ||
+    briefPart?.status === "supplier_approved";
   const gallery = brief?.snapshots?.brief_gallery ?? [];
   const briefDescription = brief?.snapshots?.brief_description;
 
@@ -56,7 +63,7 @@ export function FinalBriefPartPage({ id }: { id: number }) {
 
   return (
     <DesignPartLayout project={project} partKey="final_brief">
-      <SectionCard contentClassName="flex flex-col gap-6 p-6">
+      <div className="space-y-6 rounded-xl border border-gray-200 bg-white p-6">
         <h3 className="text-right text-sm font-bold text-gray-900">
           بریف محصول
         </h3>
@@ -65,6 +72,7 @@ export function FinalBriefPartPage({ id }: { id: number }) {
           <h4 className="text-right text-xs font-bold text-gray-800">
             فایل‌های ثبت‌شده در پرونده محصول
           </h4>
+
           <div className="flex flex-col gap-3">
             {gallery.length > 0 && (
               <div className="flex items-center justify-between gap-2 rounded-lg border border-gray-200 p-3">
@@ -86,6 +94,7 @@ export function FinalBriefPartPage({ id }: { id: number }) {
                 </Button>
               </div>
             )}
+
             {briefDescription && (
               <div className="rounded-lg border border-gray-200 bg-gray-50/50 p-3">
                 <span className="text-xs font-bold text-gray-800">
@@ -96,52 +105,60 @@ export function FinalBriefPartPage({ id }: { id: number }) {
                 </p>
               </div>
             )}
+
+            {gallery.length === 0 && !briefDescription && (
+              <p className="text-xs text-gray-500">
+                فایل یا توضیحی در پرونده محصول ثبت نشده است.
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-col gap-4">
-          <h4 className="text-right text-xs font-bold text-gray-800">
-            فایل‌های بریف اجرای جدید
-          </h4>
-          <MediaUploader
-            mode="multiple"
-            accept="image/*"
-            variant="dropzone"
-            dropzoneTitle="فایل‌های بریف جدید را بارگذاری کنید"
-            hint="فرمت‌های مجاز: JPG, PNG | حداکثر ۵ تصویر"
-            value={files}
-            onSuccess={(data) =>
-              setFiles((prev) => [
-                ...prev,
-                ...(Array.isArray(data) ? data : [data]),
-              ])
-            }
-            onRemove={(mediaId) =>
-              setFiles((prev) => prev.filter((item) => item.id !== mediaId))
-            }
-          />
-        </div>
+        <FormField
+          label="فایل‌های بریف اجرای جدید"
+          htmlFor="design-brief-gallery"
+        >
+          <div className="grid grid-cols-4 gap-2">
+            <MediaUploader
+              mode="multiple"
+              accept="image/*"
+              maxItems={MAX_FILES}
+              value={files}
+              onSuccess={(data) =>
+                setFiles((prev) =>
+                  [...prev, ...(Array.isArray(data) ? data : [data])].slice(
+                    0,
+                    MAX_FILES
+                  )
+                )
+              }
+              onRemove={(mediaId) =>
+                setFiles((prev) => prev.filter((item) => item.id !== mediaId))
+              }
+            />
+          </div>
+        </FormField>
 
-        <div className="flex flex-col gap-2">
-          <h4 className="text-right text-xs font-bold text-gray-800">توضیحات</h4>
+        <FormField label="توضیحات تکمیلی بریف" htmlFor="design-brief-notes">
           <Textarea
-            rows={5}
-            placeholder="توضیحات تکمیلی"
+            id="design-brief-notes"
+            rows={6}
+            placeholder="جزئیات بریف، نیازمندی‌ها و توضیحات تکمیلی..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
-        </div>
+        </FormField>
 
         <div>
           <Button
             variant="default"
             onClick={handleApprove}
-            disabled={updateFinalBrief.isPending}
+            disabled={updateFinalBrief.isPending || briefLocked}
           >
             {updateFinalBrief.isPending ? "در حال ارسال..." : "تایید بریف و ارسال"}
           </Button>
         </div>
-      </SectionCard>
+      </div>
 
       <FilePreviewModal file={preview} onClose={() => setPreview(null)} />
     </DesignPartLayout>

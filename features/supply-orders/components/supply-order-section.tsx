@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, PackageCheck, Plus } from "lucide-react";
+import { Eye, Plus } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
@@ -99,13 +99,20 @@ export function SupplyOrderSection() {
           cell: ({ row }) =>
             row.original.warehouse?.name ?? row.original.warehouse_name ?? "—",
         }),
-        columnHelper.accessor("status", {
+        columnHelper.display({
+          id: "status",
           header: "وضعیت",
-          cell: (info) => (
-            <Badge tone={statusTone(info.getValue())}>
-              {enumLabel(SUPPLY_ORDER_STATUSES, info.getValue())}
-            </Badge>
-          ),
+          cell: ({ row }) => {
+            const order = row.original;
+            if (order.component?.design_review_needed) {
+              return <Badge tone="red">رد شده — منتظر دیزاین</Badge>;
+            }
+            return (
+              <Badge tone={statusTone(order.status)}>
+                {enumLabel(SUPPLY_ORDER_STATUSES, order.status)}
+              </Badge>
+            );
+          },
         }),
         columnHelper.accessor("items_count", {
           header: "اقلام",
@@ -128,19 +135,6 @@ export function SupplyOrderSection() {
                   router.push(`/dashboard/supply-orders/${row.original.id}`)
                 }
               />
-              {row.original.status !== "delivered" &&
-                row.original.status !== "cancelled" && (
-                  <ActionIcon
-                    icon={PackageCheck}
-                    label="تحویل"
-                    tone="green"
-                    onClick={() =>
-                      router.push(
-                        `/dashboard/supply-orders/${row.original.id}/delivery`
-                      )
-                    }
-                  />
-                )}
             </div>
           ),
         }),

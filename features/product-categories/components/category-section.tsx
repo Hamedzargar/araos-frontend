@@ -19,13 +19,7 @@ import type { ProductCategoryFormValues } from "../schemas/product-category.sche
 import type { ProductCategory } from "../types";
 import { CategoryTable } from "./category-table";
 import { CategoryForm } from "./category-form";
-
-function getErrorMessage(error: unknown) {
-  return (
-    (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-    "خطایی رخ داد. دوباره تلاش کنید."
-  );
-}
+import { formatApiError } from "@/lib/api-error";
 
 export function CategorySection() {
   const { createCategory, updateCategory, deleteCategory: deleteMutation } =
@@ -79,7 +73,9 @@ export function CategorySection() {
 
   const handleDelete = (id: number) => {
     if (confirm("آیا از حذف این دسته‌بندی اطمینان دارید؟")) {
-      deleteMutation.mutate(id);
+      deleteMutation.mutate(id, {
+        onError: (e) => toast.error(formatApiError(e)),
+      });
     }
   };
 
@@ -92,7 +88,7 @@ export function CategorySection() {
             toast.success("دسته‌بندی با موفقیت بروزرسانی شد");
             refresh();
           },
-          onError: (e) => toast.error(getErrorMessage(e)),
+          onError: (e) => toast.error(formatApiError(e)),
         }
       );
     } else {
@@ -101,7 +97,7 @@ export function CategorySection() {
           toast.success("دسته‌بندی با موفقیت ایجاد شد");
           refresh();
         },
-        onError: (e) => toast.error(getErrorMessage(e)),
+        onError: (e) => toast.error(formatApiError(e)),
       });
     }
   };

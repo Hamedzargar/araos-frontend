@@ -49,8 +49,7 @@ export function useBundle(id: number) {
 
 export function useBundleMutations() {
   const queryClient = useQueryClient();
-  const { create, update, remove, restore, forceDelete } =
-    bundleHooks.useMutations();
+  const { create, update, remove } = bundleHooks.useMutations();
 
   const invalidateAll = () =>
     queryClient.invalidateQueries({ queryKey: BUNDLE_QUERY_KEYS.all });
@@ -79,8 +78,6 @@ export function useBundleMutations() {
     createBundle: create,
     updateBundle: update,
     deleteBundle: remove,
-    restoreBundle: restore,
-    forceDeleteBundle: forceDelete,
     recalculateBundle: recalculate,
     archiveBundle: archive,
   };

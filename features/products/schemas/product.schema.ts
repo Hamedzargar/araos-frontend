@@ -4,6 +4,7 @@ export const productVariationItemSchema = z.object({
   id: z.number().optional(),
   name: z.string().min(1, "نام مدل الزامی است"),
   color_id: z.number().min(1, "رنگ الزامی است"),
+  is_active: z.boolean(),
 });
 
 export const productFileItemSchema = z.object({
@@ -50,7 +51,6 @@ export const productFormSchema = z.object({
 
   // Printed specs
   material: z.string().optional(),
-  material_uom_id: z.number().nullable().optional(),
   has_fixed_size: z.boolean(),
   size_type: z.enum(["boxed", "unboxed"]).nullable().optional(),
   box_length: z.number().nullable().optional(),
@@ -69,7 +69,6 @@ export const productFormSchema = z.object({
 
   // Backend bookkeeping
   is_active: z.boolean(),
-  is_customizable: z.boolean(),
 }).superRefine((val, ctx) => {
   const isPrinted = val.product_type === "printed";
   const missingNumber = (n?: number | null) =>
@@ -114,13 +113,6 @@ export const productFormSchema = z.object({
   if (isPrinted) {
     if (!val.material || !val.material.trim()) {
       ctx.addIssue({ code: "custom", path: ["material"], message: "جنس الزامی است" });
-    }
-    if (!val.material_uom_id) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["material_uom_id"],
-        message: "واحد جنس الزامی است",
-      });
     }
     if (val.has_fixed_size) {
       if (!val.size_type) {

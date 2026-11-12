@@ -37,7 +37,6 @@ export interface ResourceQueryKeys<TParams = unknown> {
   all: readonly string[];
   lists: () => readonly [...readonly string[], "list"];
   list: (params?: TParams) => readonly unknown[];
-  trashed: (params?: TParams) => readonly unknown[];
   details: () => readonly [...readonly string[], "detail"];
   detail: (id: number) => readonly unknown[];
 }

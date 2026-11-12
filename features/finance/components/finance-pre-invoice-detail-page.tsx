@@ -3,6 +3,7 @@
 // features/finance/components/finance-pre-invoice-detail-page.tsx
 import { useState } from "react";
 import { isAxiosError } from "axios";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +21,12 @@ import {
   PAYMENT_MODES,
   SALE_METHODS,
 } from "@/features/pre-invoices/types";
-import { useFinancePreInvoice, useFinancePaymentMutations } from "../hooks/use-finance-pre-invoices";
+import {
+  FINANCE_PRE_INVOICE_QUERY_KEYS,
+  useFinancePreInvoice,
+  useFinancePaymentMutations,
+} from "../hooks/use-finance-pre-invoices";
+import { useTransitionPreInvoiceStatus } from "@/features/pre-invoices/hooks/use-pre-invoices";
 import { FinancePaymentProgress } from "./finance-payment-progress";
 
 function money(value: number | null | undefined) {
@@ -47,8 +53,10 @@ function apiErrorMessage(error: unknown, fallback: string): string {
 
 export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
   const { data: invoice, isLoading } = useFinancePreInvoice(id);
+  const queryClient = useQueryClient();
   const { approve, reject, approveInvoice, rejectInvoice } =
     useFinancePaymentMutations(id);
+  const transition = useTransitionPreInvoiceStatus(id);
   const { data: paymentReasons } = useRejectionReasons("payment");
   const { data: invoiceReasons } = useRejectionReasons("pre_invoice");
   const [rejectTarget, setRejectTarget] = useState<
@@ -232,6 +240,14 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
             value={money(invoice.paid_amount)}
           />
           <InfoTile
+            label="پرداخت اعتباری"
+            value={money(invoice.credited_amount)}
+          />
+          <InfoTile
+            label="مبلغ موثر برای تبدیل"
+            value={money(invoice.conversion_paid_amount)}
+          />
+          <InfoTile
             label="پرداخت فعلی"
             value={money(invoice.current_payment)}
           />
@@ -328,14 +344,6 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
                     {payment.status === "pending" ? (
                       <div className="flex items-center justify-center gap-2">
                         <Button
-                          variant="default"
-                          size="sm"
-                          disabled={approve.isPending}
-                          onClick={() => handleApprove(payment.id)}
-                        >
-                          تایید
-                        </Button>
-                        <Button
                           variant="outline"
                           size="sm"
                           disabled={reject.isPending}
@@ -344,6 +352,14 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
                           }
                         >
                           رد
+                        </Button>
+                        <Button
+                          variant="default"
+                          size="sm"
+                          disabled={approve.isPending}
+                          onClick={() => handleApprove(payment.id)}
+                        >
+                          تایید
                         </Button>
                       </div>
                     ) : (
@@ -422,6 +438,45 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
             disabled={approveInvoice.isPending}
           >
             {approveInvoice.isPending ? "در حال ثبت..." : "تایید فاکتور"}
+          </Button>
+        </div>
+      )}
+
+      {(invoice.status === "finance_approved" ||
+        invoice.status === "ready_for_delivery") && (
+        <div className="flex justify-end gap-3 pb-4">
+          <Button
+            variant="default"
+            onClick={() =>
+              transition.mutate(
+                {
+                  status:
+                    invoice.status === "finance_approved"
+                      ? "supply"
+                      : "completed",
+                },
+                {
+                  onSuccess: () => {
+                    toast.success("وضعیت سفارش به‌روزرسانی شد");
+                    queryClient.invalidateQueries({
+                      queryKey: FINANCE_PRE_INVOICE_QUERY_KEYS.detail(id),
+                    });
+                    queryClient.invalidateQueries({
+                      queryKey: FINANCE_PRE_INVOICE_QUERY_KEYS.all,
+                    });
+                  },
+                  onError: (error) =>
+                    toast.error(apiErrorMessage(error, "خطا در تغییر وضعیت")),
+                }
+              )
+            }
+            disabled={transition.isPending}
+          >
+            {transition.isPending
+              ? "در حال ثبت..."
+              : invoice.status === "finance_approved"
+                ? "شروع تامین"
+                : "تکمیل سفارش"}
           </Button>
         </div>
       )}

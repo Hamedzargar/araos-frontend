@@ -37,9 +37,9 @@ export function MandatoryPartPage({ id }: { id: number }) {
 
   const rows = (project.items ?? []).filter(
     (item) =>
-      item.check_mode === "mandatory" ||
       item.is_cloud ||
-      item.design_control_status !== "unchanged"
+      item.design_control_status !== "unchanged" ||
+      item.design_review_needed
   );
   const flagged = (project.items ?? []).filter(
     (item) => item.design_control_status !== "unchanged"
@@ -59,7 +59,7 @@ export function MandatoryPartPage({ id }: { id: number }) {
             })
           )
       );
-      await approvePart.mutateAsync({ projectId: id, part: "mandatory" });
+      await approvePart.mutateAsync({ projectId: id, part: "needs_file" });
       toast.success("فایل اصلاحی تایید شد");
     } catch {
       toast.error("تایید ناموفق بود");
@@ -67,7 +67,7 @@ export function MandatoryPartPage({ id }: { id: number }) {
   };
 
   return (
-    <DesignPartLayout project={project} partKey="mandatory">
+    <DesignPartLayout project={project} partKey="needs_file">
       <SectionCard contentClassName="flex flex-col gap-5 p-6">
         {flagged.length > 0 && (
           <Alert tone="warning">

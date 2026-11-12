@@ -83,6 +83,20 @@ export interface Credit {
   customer_phone?: string | null;
   signed_media_id?: number | null;
   signed_document_url?: string | null;
+  /** Signed document object as returned by the API. */
+  signed_document?: {
+    id: number;
+    url: string;
+    file_name: string;
+  } | null;
+  requested_by?: { id: number; name: string } | null;
+  approved_by?: { id: number; name: string } | null;
+  rejected_by?: { id: number; name: string } | null;
+  rejection?: {
+    reason_id: number | null;
+    reason_title: string | null;
+    notes: string | null;
+  } | null;
   customer_confirmed_at?: string | null;
   document_uploaded_at?: string | null;
   approved_at?: string | null;
@@ -92,6 +106,7 @@ export interface Credit {
   rejection_notes?: string | null;
   consumed_at?: string | null;
   paid_at?: string | null;
+  cancelled_at?: string | null;
   created_at: string;
   invoice?: CreditInvoice | null;
   customer?: CreditCustomer | null;

@@ -109,7 +109,7 @@ export function VariationEditor({ formMethods, colors }: VariationEditorProps) {
 
         <button
           type="button"
-          onClick={() => append({ name: "", color_id: 0 })}
+          onClick={() => append({ name: "", color_id: 0, is_active: true })}
           className="w-full border-2 border-dashed border-gray-300 rounded-xl py-3 flex items-center justify-center gap-2 text-sm font-bold text-gray-700 hover:bg-gray-50 transition-colors"
         >
           <Plus className="w-4 h-4" />

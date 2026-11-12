@@ -1,19 +1,26 @@
 "use client";
 
 // features/pre-invoices/components/pre-invoice-checklist-page.tsx
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
+import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
+import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
-import { usePreInvoice } from "../hooks/use-pre-invoices";
+import { formatApiError } from "@/lib/api-error";
+import { useCancelPreInvoice, usePreInvoice } from "../hooks/use-pre-invoices";
 import { PreInvoiceConversionProgress } from "./pre-invoice-conversion-progress";
 
 export function PreInvoiceChecklistPage({ id }: { id: number }) {
   const router = useRouter();
   const { data: invoice, isLoading } = usePreInvoice(id);
+  const cancel = useCancelPreInvoice(id);
+  const { data: reasons } = useRejectionReasons("pre_invoice");
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -28,13 +35,30 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
   const tracking = invoice.tracking;
   const slaUploaded =
     tracking?.sla_uploaded ?? invoice.customer_approved ?? false;
-  const paidAmount = tracking?.paid_amount ?? 0;
   const paidPercent = tracking?.paid_percent ?? 0;
   const thresholdPercent = tracking?.threshold_percent ?? 70;
+  const paymentReachedThreshold = paidPercent >= thresholdPercent;
   const financeApproved = tracking?.finance_approved ?? invoice.is_invoice;
 
   const openDocument = () =>
     router.push(`/dashboard/pre-invoices/${id}/document`);
+
+  const handleCancel = (reasonId: number, notes: string) => {
+    cancel.mutate(
+      {
+        rejection_reason_id: reasonId,
+        rejection_notes: notes || undefined,
+      },
+      {
+        onSuccess: () => {
+          toast.success("سفارش لغو شد");
+          setCancelOpen(false);
+        },
+        onError: (error) =>
+          toast.error(formatApiError(error, "خطا در لغو سفارش")),
+      }
+    );
+  };
 
   const steps: ChecklistStep[] = [
     {
@@ -82,10 +106,10 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
       key: "payment",
       title: "ثبت پرداخت",
       description: "درگاه آنلاین یا بارگذاری فیش",
-      done: paidAmount > 0,
-      status: paidAmount > 0 ? "done" : "pending",
-      statusLabel: paidAmount > 0 ? undefined : "در انتظار ثبت",
-      statusTone: paidAmount > 0 ? undefined : "amber",
+      done: paymentReachedThreshold,
+      status: paymentReachedThreshold ? "done" : "pending",
+      statusLabel: paymentReachedThreshold ? undefined : "در انتظار پرداخت",
+      statusTone: paymentReachedThreshold ? undefined : "amber",
       action: (
         <Button
           variant="outline"
@@ -143,11 +167,21 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => toast.info("این عملیات به‌زودی اضافه می‌شود.")}
+            disabled={invoice.status !== "pre_invoice" || cancel.isPending}
+            onClick={() => setCancelOpen(true)}
           >
             درخواست لغو سفارش
           </Button>
         }
+      />
+
+      <RejectionModal
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title="درخواست لغو سفارش"
+        reasons={reasons ?? []}
+        onSubmit={handleCancel}
+        isLoading={cancel.isPending}
       />
     </div>
   );

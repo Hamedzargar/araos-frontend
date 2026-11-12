@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 import { useCheckout } from "../hooks/use-checkout";
 import { useCartPreview, useResolveLead } from "../hooks/use-pre-invoices";
-import { isPreviewBlocked, previewBlockMessage, deliveryDateError, usableEarliestDate } from "../lib/preview";
+import { isPreviewBlocked, previewBlockMessages, deliveryDateError, usableEarliestDate } from "../lib/preview";
 import type { DeliveryMethod, PreviewItemInput } from "../types";
 import { DELIVERY_MODES, DELIVERY_TIMINGS } from "../types";
 import { CheckoutSummary } from "./checkout-summary";
@@ -89,7 +89,6 @@ export function CheckoutDeliveryStep() {
   );
   const preview = useCartPreview(previewItems, {
     sale_method: draft.saleMethod,
-    payment_mode: draft.paymentMode,
   });
   const results = preview.data?.items ?? [];
   const totals = preview.data?.totals;
@@ -172,7 +171,7 @@ export function CheckoutDeliveryStep() {
           {/* One-time code */}
           <div className="flex flex-col gap-2">
             <label className="text-right text-sm font-medium text-gray-900">
-              وارد کردن کد یک بار مصرف فید
+              وارد کردن کد یک بار مصرف لید
             </label>
             <div className="flex gap-2">
               <Input
@@ -321,7 +320,7 @@ export function CheckoutDeliveryStep() {
             </h3>
             {items.map((item, index) => {
               const result = results[index];
-              const blockMessage = previewBlockMessage(result);
+              const blockMessages = previewBlockMessages(result);
               const earliest = usableEarliestDate(result);
               const dateError = deliveryDateError(
                 result,
@@ -425,11 +424,11 @@ export function CheckoutDeliveryStep() {
                           }}
                         />
                       </FormField>
-                      {blockMessage && (
-                        <p className="mt-2 text-xs text-red-600">
-                          {blockMessage}
+                      {blockMessages.map((message, i) => (
+                        <p key={i} className="mt-2 text-xs text-red-600">
+                          {message}
                         </p>
-                      )}
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -477,7 +476,7 @@ export function CheckoutDeliveryStep() {
             disabled={!canProceed}
             className="w-full py-3.5"
           >
-            انتخاب زمان ارسال
+            برو به اطلاعات مالی
           </Button>
         </div>
       </div>

@@ -15,25 +15,16 @@ export function useProductCategories(params?: ProductCategoryQueryParams) {
   return categoryHooks.useList(params);
 }
 
-export function useTrashedProductCategories(
-  params?: ProductCategoryQueryParams
-) {
-  return categoryHooks.useTrashedList(params);
-}
-
 export function useProductCategory(id: number) {
   return categoryHooks.useDetail(id);
 }
 
 export function useProductCategoryMutations() {
-  const { create, update, remove, restore, forceDelete } =
-    categoryHooks.useMutations();
+  const { create, update, remove } = categoryHooks.useMutations();
 
   return {
     createCategory: create,
     updateCategory: update,
     deleteCategory: remove,
-    restoreCategory: restore,
-    forceDeleteCategory: forceDelete,
   };
 }

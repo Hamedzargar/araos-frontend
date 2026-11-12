@@ -6,10 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
-import { PRODUCT_QUERY_KEYS, useProduct, useProducts, useProductMutations } from "../hooks/use-products";
-import { productService } from "../services/product.service";
+import { PRODUCT_QUERY_KEYS, useProduct, useProductMutations } from "../hooks/use-products";
 import type { ProductFormValues } from "../schemas/product.schema";
-import { Product } from "../types/product.types";
 import { ProductForm } from "./product-form";
 import { ProductTypeModal } from "./product-type-modal";
 import { useProductCategories } from "@/features/product-categories/hooks/use-product-categories";
@@ -40,10 +38,6 @@ export function ProductFormPage({ productId }: { productId?: number }) {
 
   const { data: product, isLoading: isLoadingProduct } = useProduct(
     productId ?? 0
-  );
-  const { data: variationsData, isLoading: isLoadingVariations } = useProducts(
-    isEditMode ? { parent_id: productId!, per_page: 1000 } : undefined,
-    isEditMode
   );
   const { data: categoriesData } = useProductCategories({ tree: true });
   const { data: brandsData } = useBrands({ tree: true });
@@ -77,49 +71,14 @@ export function ProductFormPage({ productId }: { productId?: number }) {
     router.push("/dashboard/products");
   };
 
-  /** Syncs the products-with-parent-id variations after the main product saved. */
-  const syncVariations = async (mainId: number, values: ProductFormValues) => {
-    if (!values.has_variations) return;
-    const asNumber = (id: unknown) => (id == null ? NaN : Number(id));
-    const original = (variationsData?.data ?? [])
-      .map((v) => asNumber(v.id))
-      .filter((id) => !Number.isNaN(id));
-    const submitted = values.variations ?? [];
-    const submittedIds = submitted
-      .map((v) => asNumber(v.id))
-      .filter((id) => !Number.isNaN(id));
-
-    // Remove variations that were deleted in the form.
-    await Promise.all(
-      original
-        .filter((id) => !submittedIds.includes(id))
-        .map((id) => productService.deleteVariation(id).catch(() => undefined))
-    );
-
-    // Create new + update existing.
-    await Promise.all(
-      submitted.map((v) => {
-        const id = asNumber(v.id);
-        return Number.isNaN(id)
-          ? productService.createVariation(mainId, { name: v.name, color_id: v.color_id }).catch((e) => {
-              toast.error(`ایجاد مدل «${v.name}» ناموفق بود: ${getErrorMessage(e)}`);
-            })
-          : productService.updateVariation(id, { name: v.name, color_id: v.color_id }).catch((e) => {
-              toast.error(`بروزرسانی مدل «${v.name}» ناموفق بود: ${getErrorMessage(e)}`);
-            });
-      })
-    );
-  };
-
-  const handleSubmit = async (values: ProductFormValues) => {
+  const handleSubmit = (values: ProductFormValues) => {
     const mainPayload = { ...values, is_active: true };
     if (isEditMode) {
       updateMutation.mutate(
         { id: productId!, payload: mainPayload },
         {
-          onSuccess: async (updated) => {
+          onSuccess: () => {
             toast.success("محصول با موفقیت بروزرسانی شد");
-            await syncVariations((updated as Product)?.id ?? productId!, values);
             afterSaved();
           },
           onError: (error) => toast.error(getErrorMessage(error)),
@@ -127,10 +86,8 @@ export function ProductFormPage({ productId }: { productId?: number }) {
       );
     } else {
       createMutation.mutate(mainPayload, {
-        onSuccess: async (created) => {
+        onSuccess: () => {
           toast.success("محصول با موفقیت ایجاد شد");
-          const newId = (created as Product)?.id ?? 0;
-          await syncVariations(newId, values);
           afterSaved();
         },
         onError: (error) => toast.error(getErrorMessage(error)),
@@ -138,7 +95,7 @@ export function ProductFormPage({ productId }: { productId?: number }) {
     }
   };
 
-  if (isEditMode && (isLoadingProduct || isLoadingVariations)) {
+  if (isEditMode && isLoadingProduct) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-main-500" />
@@ -182,7 +139,6 @@ export function ProductFormPage({ productId }: { productId?: number }) {
         <ProductForm
           initialData={isEditMode ? (product ?? null) : null}
           initialProductType={isEditMode ? undefined : (selectedType ?? "general")}
-          initialVariations={variationsData?.data ?? []}
           categories={categoryOptions}
           brands={brandOptions}
           unitOfMeasures={uomOptions}

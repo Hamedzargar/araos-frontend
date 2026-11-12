@@ -12,47 +12,60 @@ function compareJalali(a: string, b: string): number {
 }
 
 /**
+ * Blocking messages for a preview line. Prefers the backend's specific
+ * `unavailable_reason[]` entries; falls back to generic flag messages only when
+ * the backend did not provide reasons.
+ */
+export function previewBlockMessages(
+  result: PreviewItemResult | undefined
+): string[] {
+  if (!result) return [];
+
+  // The backend's `unavailable_reason[]` is the authoritative, one-row-per-issue
+  // list. Only fall back to generic flag messages when it is empty.
+  if (result.unavailable_reason?.length) {
+    return result.unavailable_reason;
+  }
+
+  const messages: string[] = [];
+
+  if (result.below_moq) {
+    messages.push(`تعداد کمتر از حداقل سفارش (${result.required_moq}) است.`);
+  }
+  if (result.missing_pricing) {
+    messages.push("قیمت فروش برخی اقلام ثبت نشده است.");
+  }
+  if (result.missing_process_time) {
+    messages.push("زمان مونتاژ این محصول ثبت نشده است.");
+  }
+  if (result.exceeds_capacity) {
+    messages.push("ظرفیت تأمین‌کننده برای این تعداد کافی نیست.");
+  }
+  if (result.missing_lead_time) {
+    messages.push("هیچ سطح تأمینی از این تعداد پشتیبانی نمی‌کند.");
+  }
+  if (result.over_horizon) {
+    messages.push("تاریخ تولید در بازهٔ پیش‌بینی ممکن نیست.");
+  }
+
+  return messages;
+}
+
+/**
  * Blocking message for a preview line, or `null` when the line is clear.
  * Mirrors the backend's block-checkout rule (see the preview contract).
  */
 export function previewBlockMessage(
   result: PreviewItemResult | undefined
 ): string | null {
-  if (!result) return null;
-
-  if (result.below_moq) {
-    return `تعداد کمتر از حداقل سفارش (${result.required_moq}) است.`;
-  }
-  if (result.missing_pricing) {
-    return "قیمت فروش برخی اقلام ثبت نشده است.";
-  }
-  if (result.exceeds_capacity) {
-    return "ظرفیت تأمین‌کننده برای این تعداد کافی نیست.";
-  }
-  if (result.missing_lead_time) {
-    return "هیچ سطح تأمینی از این تعداد پشتیبانی نمی‌کند.";
-  }
-  if (result.missing_process_time) {
-    return "زمان مونتاژ این محصول ثبت نشده است.";
-  }
-  if (result.over_horizon && result.unavailable_reason === "no_slots") {
-    return "هیچ شیفت تولیدی باز نشده است.";
-  }
-  if (result.over_horizon && result.unavailable_reason === "capacity_exhausted") {
-    return "ظرفیت تولید در بازهٔ پیش‌بینی تکمیل است.";
-  }
-  if (result.over_horizon) {
-    return "تاریخ تولید در بازهٔ پیش‌بینی ممکن نیست.";
-  }
-
-  return null;
+  return previewBlockMessages(result)[0] ?? null;
 }
 
 /** A line blocks checkout when it's missing or carries any blocking flag. */
 export function isPreviewBlocked(
   result: PreviewItemResult | undefined
 ): boolean {
-  return !result || previewBlockMessage(result) !== null;
+  return !result || previewBlockMessages(result).length > 0;
 }
 
 /**

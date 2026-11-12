@@ -45,7 +45,7 @@ export function BasicStep({
   }, [moqValue, setValue]);
 
   const singleSelect = (
-    name: "category_id",
+    name: "bundle_category_id",
     instanceId: string,
     placeholder: string,
     options: { value: number; label: string; depth?: number }[]
@@ -91,9 +91,9 @@ export function BasicStep({
         <FormField
           label="دسته‌بندی باندل *"
           htmlFor="bundle-category"
-          error={formMethods.formState.errors.category_id?.message}
+          error={formMethods.formState.errors.bundle_category_id?.message}
         >
-          {singleSelect("category_id", "bundle-category", "انتخاب دسته‌بندی...", categories)}
+          {singleSelect("bundle_category_id", "bundle-category", "انتخاب دسته‌بندی...", categories)}
         </FormField>
         <FormField
           label="برچسب‌ها *"

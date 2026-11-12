@@ -25,13 +25,6 @@ export function CheckoutSummary({
   totals,
   onQuantityChange,
 }: CheckoutSummaryProps) {
-  const interimTotal =
-    totals?.items_subtotal != null
-      ? totals.items_subtotal +
-        (totals.vip_amount ?? 0) +
-        (totals.sale_method_amount ?? 0)
-      : null;
-
   return (
     <div className="flex flex-col gap-5 rounded-xl border border-gray-200 bg-white p-6 lg:order-2 lg:sticky lg:top-5">
       <div className="flex items-center justify-between border-b border-gray-200 pb-4">
@@ -110,27 +103,46 @@ export function CheckoutSummary({
         />
         <SummaryRow
           label="هزینه خدمات"
+          value={money(totals?.extra_fees_amount)}
+        />
+        <SummaryRow
+          label="هزینه روش فروش"
           value={money(totals?.sale_method_amount)}
         />
-        <SummaryRow label="جمع کل:" value={money(interimTotal)} bold />
+        <SummaryRow
+          label="هزینه تحویل ویژه"
+          value={money(totals?.vip_amount)}
+        />
       </div>
 
       <div className="flex flex-col gap-3 border-b border-dashed border-gray-200 pb-4 text-sm">
         <SummaryRow label="مالیات و عوارض" value={money(totals?.tax_amount)} />
+        <SummaryRow label="جمع کل:" value={money(totals?.total)} bold />
+      </div>
+
+      <div className="flex flex-col gap-3 border-b border-dashed border-gray-200 pb-4 text-sm">
         <SummaryRow
-          label="جمع کل پس از مالیات:"
-          value={money(totals?.total)}
+          label="پرداخت با کد تخفیف"
+          value={money(totals?.discount_amount)}
+        />
+        <SummaryRow
+          label="مانده پس از کد تخفیف:"
+          value={money(totals?.remaining_after_coupons ?? totals?.total)}
+        />
+        <SummaryRow
+          label="پرداخت کیف پول مشتری"
+          value={money(totals?.wallet_amount)}
+        />
+        <SummaryRow
+          label="مانده قابل پرداخت:"
+          value={money(
+            totals?.remaining_after_wallet ??
+              totals?.remaining_after_coupons ??
+              totals?.total
+          )}
           bold
         />
       </div>
-
-      <div className="flex items-center justify-between rounded-lg bg-gray-100 p-4">
-        <span className="font-bold text-gray-800">قابل پرداخت:</span>
-        <span className="text-base font-bold text-gray-900">
-          {money(totals?.total ?? interimTotal)}
-        </span>
-      </div>
-
     </div>
   );
 }

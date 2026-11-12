@@ -7,7 +7,6 @@ import {
   type CheckoutContextValue,
 } from "../hooks/use-checkout";
 import type { CheckoutDraft, ResolveLeadResponse } from "../types";
-import { defaultPayment } from "./payments-editor";
 
 const STORAGE_KEY = "araos.shop-checkout";
 
@@ -19,8 +18,9 @@ function defaultDraft(): CheckoutDraft {
     deliveryMode: "consolidated",
     deliveryDates: {},
     saleMethod: "online",
-    paymentMode: "full",
-    payment: defaultPayment(),
+    couponCodes: [],
+    walletMode: "max",
+    walletAmount: null,
     notes: "",
   };
 }

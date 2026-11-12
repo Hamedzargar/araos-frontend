@@ -8,8 +8,12 @@ const deliveryMethodSchema = z.enum([
 const deliveryModeSchema = z.enum(["consolidated", "split"]);
 const deliveryTimingSchema = z.enum(["normal", "vip"]);
 const saleMethodSchema = z.enum(["online", "broker", "internal"]);
-const paymentModeSchema = z.enum(["full", "advance"]);
-const paymentMethodSchema = z.enum(["cash", "bank_transfer", "check"]);
+const paymentMethodSchema = z.enum([
+  "cash",
+  "bank_transfer",
+  "check",
+  "wallet",
+]);
 
 const selectionsSchema = z.object({
   alternatives: z.array(
@@ -63,7 +67,7 @@ function refinePaymentMethod(
   },
   ctx: z.RefinementCtx
 ) {
-  if (payment.receipt_media_id == null) {
+  if (payment.method !== "wallet" && payment.receipt_media_id == null) {
     ctx.addIssue({
       code: "custom",
       message: "رسید پرداخت الزامی است",
@@ -95,14 +99,6 @@ function refinePaymentMethod(
   }
 }
 
-const paymentSchema = z
-  .object({
-    ...paymentMethodShape,
-    /** Advance pre-payment amount; omitted for a full payment. */
-    amount: z.number().nullish(),
-  })
-  .superRefine(refinePaymentMethod);
-
 export const preInvoiceSchema = z
   .object({
     pre_invoice_code: z.string().min(1, "کد پیش‌فاکتور الزامی است"),
@@ -110,10 +106,10 @@ export const preInvoiceSchema = z
     delivery_address_id: z.number().nullish(),
     delivery_mode: deliveryModeSchema,
     sale_method: saleMethodSchema,
-    payment_mode: paymentModeSchema,
+    coupon_codes: z.array(z.string()).optional(),
+    wallet_amount: z.number().min(0).optional(),
     notes: z.string().nullish(),
     items: z.array(itemSchema).min(1, "سبد خرید خالی است"),
-    payments: z.array(paymentSchema).length(1, "اطلاعات پرداخت الزامی است"),
   })
   .superRefine((value, ctx) => {
     if (
@@ -125,17 +121,6 @@ export const preInvoiceSchema = z
         message: "انتخاب آدرس تحویل الزامی است",
         path: ["delivery_address_id"],
       });
-    }
-
-    if (value.payment_mode === "advance") {
-      const amount = value.payments[0]?.amount;
-      if (amount == null || amount <= 0) {
-        ctx.addIssue({
-          code: "custom",
-          message: "مبلغ پیش‌پرداخت باید بزرگ‌تر از صفر باشد",
-          path: ["payments", 0, "amount"],
-        });
-      }
     }
   });
 

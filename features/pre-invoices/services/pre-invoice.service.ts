@@ -12,6 +12,7 @@ import type {
   PreviewRequest,
   PreviewResponse,
   ResolveLeadResponse,
+  TransitionPreInvoiceStatusPayload,
   UploadSlaPayload,
 } from "../types";
 
@@ -116,6 +117,18 @@ export const preInvoiceService = {
   ): Promise<PreInvoice> {
     const { data } = await adminApiClient.post(
       `${BASE}/${invoiceId}/cancel`,
+      payload
+    );
+    return unwrap<{ invoice: PreInvoice }>(data).invoice;
+  },
+
+  /** POST /admin/pre-invoices/{invoice}/status — advance the stored status. */
+  async transitionStatus(
+    invoiceId: number,
+    payload: TransitionPreInvoiceStatusPayload
+  ): Promise<PreInvoice> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${invoiceId}/status`,
       payload
     );
     return unwrap<{ invoice: PreInvoice }>(data).invoice;

@@ -1,6 +1,9 @@
 "use client";
 
 // features/pre-invoices/components/pre-invoice-conversion-progress.tsx
+import { cn } from "@/lib/utils";
+import { conversionProgressColor } from "@/lib/conversion-progress";
+
 interface PreInvoiceConversionProgressProps {
   paidPercent: number;
   thresholdPercent: number;
@@ -54,7 +57,10 @@ export function PreInvoiceConversionProgress({
 
         <div className="relative h-1.5 w-full rounded-full bg-gray-300">
           <div
-            className="absolute right-0 top-0 h-full rounded-full bg-gray-400"
+            className={cn(
+              "absolute right-0 top-0 h-full rounded-full",
+              conversionProgressColor(paid, threshold)
+            )}
             style={{ width: `${paid}%` }}
           />
         </div>

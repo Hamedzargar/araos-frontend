@@ -12,7 +12,7 @@ import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
 import { usePreInvoice } from "../hooks/use-pre-invoices";
-import type { InvoiceStatus, SelectionType } from "../types";
+import type { InvoiceStatus } from "../types";
 import {
   DELIVERY_METHODS,
   DELIVERY_MODES,
@@ -40,10 +40,11 @@ function statusTone(
   }
 }
 
-const SELECTION_LABELS: Record<SelectionType, string> = {
-  alternative: "جایگزین",
-  custom_design: "طراحی اختصاصی",
+const COMPONENT_KIND_LABELS: Record<string, string> = {
+  bom: "BOM",
   branding: "برندینگ",
+  custom_print: "چاپ اختصاصی",
+  cloud: "ابر",
 };
 
 function money(value: number | null | undefined) {
@@ -146,13 +147,17 @@ export function PreInvoiceDocument({ id }: { id: number }) {
                 </div>
               </div>
 
-              {item.selections?.length ? (
+              {item.components?.length ? (
                 <div className="flex flex-wrap gap-2 pt-1">
-                  {item.selections.map((selection) => (
-                    <Badge key={selection.id} tone="gray">
-                      {selection.type_label ?? SELECTION_LABELS[selection.type]}
-                      {selection.type !== "alternative" &&
-                        `: ${selection.needed ? "دارد" : "ندارد"}`}
+                  {item.components.map((component) => (
+                    <Badge key={component.id} tone="gray">
+                      {component.product?.name ??
+                        `محصول #${component.product_id}`}
+                      {component.kinds?.length
+                        ? ` · ${component.kinds
+                            .map((kind) => COMPONENT_KIND_LABELS[kind] ?? kind)
+                            .join("، ")}`
+                        : ""}
                     </Badge>
                   ))}
                 </div>
@@ -178,6 +183,19 @@ export function PreInvoiceDocument({ id }: { id: number }) {
                     enumLabel(PAYMENT_METHODS, payment.method)}
                   {payment.status ? ` · ${payment.status}` : ""}
                 </p>
+                {payment.source_label && (
+                  <p className="text-xs text-gray-500">
+                    منبع: {payment.source_label}
+                  </p>
+                )}
+                {payment.due_date && (
+                  <p className="text-xs text-gray-500">
+                    سررسید: {payment.due_date}
+                  </p>
+                )}
+                {payment.notes && (
+                  <p className="text-xs text-gray-500">{payment.notes}</p>
+                )}
                 {payment.check_number && (
                   <p className="text-xs text-gray-500">
                     چک {payment.check_number}
@@ -215,8 +233,16 @@ export function PreInvoiceDocument({ id }: { id: number }) {
           label="هزینه روش فروش"
           value={money(invoice.sale_method_amount)}
         />
+        <InfoRow label="هزینه خدمات" value={money(invoice.extra_fees_amount)} />
         <InfoRow label="مالیات" value={money(invoice.tax_amount)} />
         <InfoRow label="مبلغ کل" value={money(invoice.total)} />
+        <InfoRow
+          label="پرداخت با کد تخفیف"
+          value={money(invoice.discount_amount)}
+        />
+        {invoice.valid_until && (
+          <InfoRow label="اعتبار تا" value={invoice.valid_until} />
+        )}
         {invoice.payment_mode === "advance" && (
           <>
             <InfoRow label="علی‌الحساب" value={money(invoice.advance_amount)} />
@@ -224,6 +250,18 @@ export function PreInvoiceDocument({ id }: { id: number }) {
           </>
         )}
       </SectionCard>
+
+      {invoice.coupons?.length ? (
+        <SectionCard title="کدهای تخفیف">
+          {invoice.coupons.map((coupon) => (
+            <InfoRow
+              key={coupon.id}
+              label={coupon.code}
+              value={money(coupon.amount)}
+            />
+          ))}
+        </SectionCard>
+      ) : null}
 
       {invoice.notes && (
         <SectionCard title="توضیحات">

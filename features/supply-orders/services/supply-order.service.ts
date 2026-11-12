@@ -6,7 +6,7 @@ import type {
   CreateSupplyOrderPayload,
   DecideIssuePayload,
   DelayPayload,
-  DeliverPayload,
+  DeliveryDatePayload,
   PaymentRequestPayload,
   PaymentRequestReceiptPayload,
   PaymentRequirementPayload,
@@ -53,9 +53,15 @@ export const supplyOrderService = {
     return unwrapOrder(data);
   },
 
-  /** POST /admin/supply-orders/{id}/deliver — record a warehouse delivery (§16.10). */
-  async deliver(id: number, payload: DeliverPayload): Promise<SupplyOrder> {
-    const { data } = await adminApiClient.post(`${BASE}/${id}/deliver`, payload);
+  /** POST /admin/supply-orders/{id}/delivery-date — supplier announces the promised date (§16.10). */
+  async setDeliveryDate(
+    id: number,
+    payload: DeliveryDatePayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/delivery-date`,
+      payload
+    );
     return unwrapOrder(data);
   },
 
@@ -161,14 +167,6 @@ export const supplyOrderService = {
     const { data } = await adminApiClient.put(
       `${BASE}/${id}/payment-requests/${requestId}/receipt`,
       payload
-    );
-    return unwrapOrder(data);
-  },
-
-  /** POST .../{id}/requests/{request}/approve — finance approves (§16.9). */
-  async approveRequest(id: number, requestId: number): Promise<SupplyOrder> {
-    const { data } = await adminApiClient.post(
-      `${BASE}/${id}/requests/${requestId}/approve`
     );
     return unwrapOrder(data);
   },

@@ -148,13 +148,6 @@ export function SaleCreditRequestPage({ invoiceId }: { invoiceId: number }) {
 
         <div className="flex items-center gap-3 border-t border-gray-200 pt-4">
           <Button
-            type="submit"
-            variant="default"
-            disabled={requestCredit.isPending}
-          >
-            {requestCredit.isPending ? "در حال ثبت..." : "تایید"}
-          </Button>
-          <Button
             type="button"
             variant="outline"
             className="border-gray-800 text-gray-900"
@@ -162,6 +155,13 @@ export function SaleCreditRequestPage({ invoiceId }: { invoiceId: number }) {
             disabled={requestCredit.isPending}
           >
             انصراف
+          </Button>
+          <Button
+            type="submit"
+            variant="default"
+            disabled={requestCredit.isPending}
+          >
+            {requestCredit.isPending ? "در حال ثبت..." : "تایید"}
           </Button>
         </div>
       </form>

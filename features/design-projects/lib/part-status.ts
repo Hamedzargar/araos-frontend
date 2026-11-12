@@ -6,6 +6,7 @@ export const PART_STATUS_TONE: Record<
   DesignPartStatus,
   "gray" | "green" | "amber" | "red"
 > = {
+  not_applicable: "gray",
   not_started: "gray",
   design_approved: "green",
   awaiting_supplier: "amber",

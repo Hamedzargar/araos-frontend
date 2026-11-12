@@ -31,7 +31,7 @@ export function SpecsStep({
 }: SpecsStepProps) {
   const { control, register, setValue, watch } = formMethods;
 
-  const uomSelect = (name: "unit_of_measure_id" | "material_uom_id", instanceId: string, placeholder: string) => (
+  const uomSelect = (name: "unit_of_measure_id", instanceId: string, placeholder: string) => (
     <Controller
       control={control}
       name={name}
@@ -178,11 +178,11 @@ export function SpecsStep({
           />
         </FormField>
         <FormField
-          label="واحد جنس *"
-          htmlFor="product-material-uom"
-          error={formMethods.formState.errors.material_uom_id?.message}
+          label="واحد اندازه‌گیری محصول"
+          htmlFor="product-uom"
+          error={formMethods.formState.errors.unit_of_measure_id?.message}
         >
-          {uomSelect("material_uom_id", "product-material-uom", "انتخاب واحد متریال...")}
+          {uomSelect("unit_of_measure_id", "product-uom", "انتخاب واحد...")}
         </FormField>
       </div>
 

@@ -7,6 +7,7 @@ import { Download, Filter, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
+import { FilterPills } from "@/components/ui/filter-pills";
 import { DataTableSearch, useDataTableParams } from "@/features/data-table";
 import { usePreInvoiceList } from "@/features/pre-invoices/hooks/use-pre-invoices";
 import type { PreInvoiceCard } from "@/features/pre-invoices/types";
@@ -19,6 +20,21 @@ const BREADCRUMBS = [
   { label: "واحد عملیات" },
   { label: "واحد فروش" },
   { label: "اعتبارات سفارش مشتریان" },
+];
+
+type StatusFilter = CreditStatus | "all" | "none";
+
+const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+  { value: "all", label: "همه" },
+  { value: "requested", label: "در انتظار تایید مشتری" },
+  { value: "customer_confirmed", label: "تایید مشتری" },
+  { value: "signed_document_uploaded", label: "در انتظار تایید مالی" },
+  { value: "approved", label: "تایید شده" },
+  { value: "rejected", label: "رد شده" },
+  { value: "consumed", label: "مصرف شده" },
+  { value: "paid", label: "پرداخت شده" },
+  { value: "cancelled", label: "لغو شده" },
+  { value: "none", label: "بدون اعتبار" },
 ];
 
 function exportCardsCsv(cards: PreInvoiceCard[]) {
@@ -59,6 +75,7 @@ function exportCardsCsv(cards: PreInvoiceCard[]) {
 export function SaleCreditListingPage() {
   const router = useRouter();
   const [showFilter, setShowFilter] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const {
     page,
     perPage,
@@ -79,6 +96,12 @@ export function SaleCreditListingPage() {
   const cards = data?.data ?? [];
   const meta = data?.meta;
   const lastPage = meta?.last_page ?? 1;
+
+  const filteredCards = cards.filter((card) => {
+    if (statusFilter === "all") return true;
+    if (statusFilter === "none") return !card.credit?.status;
+    return card.credit?.status === statusFilter;
+  });
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -104,8 +127,8 @@ export function SaleCreditListingPage() {
               variant="outline"
               size="sm"
               className="h-8 w-8 p-0"
-              onClick={() => exportCardsCsv(cards)}
-              disabled={cards.length === 0}
+              onClick={() => exportCardsCsv(filteredCards)}
+              disabled={filteredCards.length === 0}
               aria-label="خروجی اکسل"
             >
               <Download className="h-4 w-4" />
@@ -122,6 +145,14 @@ export function SaleCreditListingPage() {
           </div>
         </div>
 
+        <div className="flex flex-wrap justify-end gap-2 border-b border-gray-200 bg-white p-3">
+          <FilterPills
+            options={STATUS_FILTERS}
+            value={statusFilter}
+            onChange={(value) => setStatusFilter(value as StatusFilter)}
+          />
+        </div>
+
         {showFilter && (
           <div className="border-b border-gray-200 bg-white p-3">
             <DataTableSearch
@@ -136,7 +167,7 @@ export function SaleCreditListingPage() {
           <div className="flex h-40 items-center justify-center">
             <Loader2 className="h-6 w-6 animate-spin text-main-500" />
           </div>
-        ) : cards.length === 0 ? (
+        ) : filteredCards.length === 0 ? (
           <p className="py-16 text-center text-sm text-gray-400">
             موردی یافت نشد.
           </p>
@@ -169,7 +200,7 @@ export function SaleCreditListingPage() {
                 </tr>
               </thead>
               <tbody>
-                {cards.map((card) => {
+                {filteredCards.map((card) => {
                   const credit = card.credit;
                   const canRequest = !credit || credit.can_request;
                   return (

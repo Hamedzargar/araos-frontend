@@ -424,15 +424,6 @@ export function SaleCreditCustomerConfirmationPage({
 
         <div className="flex items-center gap-3">
           <Button
-            type="submit"
-            variant="default"
-            disabled={confirmCustomer.isPending}
-          >
-            {confirmCustomer.isPending
-              ? "در حال ارسال..."
-              : "ارسال فرم تایید برای مشتری"}
-          </Button>
-          <Button
             type="button"
             variant="outline"
             className="border-gray-800 text-gray-900"
@@ -440,6 +431,15 @@ export function SaleCreditCustomerConfirmationPage({
             disabled={confirmCustomer.isPending}
           >
             انصراف
+          </Button>
+          <Button
+            type="submit"
+            variant="default"
+            disabled={confirmCustomer.isPending}
+          >
+            {confirmCustomer.isPending
+              ? "در حال ارسال..."
+              : "ارسال فرم تایید برای مشتری"}
           </Button>
         </div>
       </form>

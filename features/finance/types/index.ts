@@ -4,12 +4,18 @@ import type { DataTableQueryParams } from "@/features/data-table/types";
 import type { PreInvoice } from "@/features/pre-invoices/types";
 
 /** Payment status used by the finance listing filter (see pre-invoice.md §15.1). */
-export type FinancePaymentStatus = "pending" | "paid" | "bounced" | "overdue";
+export type FinancePaymentStatus =
+  | "pending"
+  | "paid"
+  | "rejected"
+  | "bounced"
+  | "overdue";
 
 export const FINANCE_PAYMENT_STATUSES: readonly EnumOption<FinancePaymentStatus>[] =
   [
     { value: "pending", label: "در انتظار" },
     { value: "paid", label: "پرداخت شده" },
+    { value: "rejected", label: "رد شده" },
     { value: "bounced", label: "برگشتی" },
     { value: "overdue", label: "معوق" },
   ];
@@ -51,6 +57,8 @@ export interface FinancePreInvoiceDetail extends PreInvoice {
   order_name?: string | null;
   customer_approved: boolean;
   paid_amount: number;
+  credited_amount: number;
+  conversion_paid_amount: number;
   paid_percent: number;
   invoice_threshold_percent: number;
   /** Amount of the pending payment awaiting approval, else null. */

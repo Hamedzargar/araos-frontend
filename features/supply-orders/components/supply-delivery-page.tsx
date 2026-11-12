@@ -3,17 +3,19 @@
 // features/supply-orders/components/supply-delivery-page.tsx
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { DateObject } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import { toast } from "react-toastify";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
+import { FormField } from "@/components/ui/form-field";
 import { InfoTile } from "@/components/ui/info-tile";
 import { Input } from "@/components/ui/input";
-import { SectionCard } from "@/components/ui/section-card";
+import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { Select } from "@/components/ui/select";
+import { Stepper } from "@/components/ui/stepper";
 import { Textarea } from "@/components/ui/textarea";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { formatPrice, toEnglishDigits } from "@/lib/utils";
@@ -21,10 +23,19 @@ import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
-import { SupplyComponentHeader } from "./supply-component-info";
+import { SupplyComponentSpecs } from "./supply-component-info";
 import type { SupplyOrder } from "../types";
 
-type Step = "confirm" | "delivered" | "couldnt" | "delay";
+type Step = "confirm" | "promised" | "couldnt" | "delay";
+
+const DELIVERY_STEPS: { key: Step; label: string }[] = [
+  { key: "confirm", label: "تایید تامین" },
+  { key: "promised", label: "اعلام تاریخ تحویل" },
+  { key: "couldnt", label: "عدم تامین" },
+  { key: "delay", label: "تاخیر" },
+];
+
+const NO_COMPLETED_STEPS = new Set<string>();
 
 function money(value: number | null | undefined) {
   return value != null ? `${formatPrice(value)} ریال` : "—";
@@ -63,12 +74,13 @@ function settlementLabel(order: SupplyOrder) {
 export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
-  const { deliver, delay, rejectStage } = useSupplyOrderMutations();
+  const { setDeliveryDate, delay, rejectStage } = useSupplyOrderMutations();
   const { data: reasons } = useRejectionReasons("supply_order");
 
   const [step, setStep] = useState<Step>("confirm");
-  const [deliveredDate, setDeliveredDate] = useState("");
+  const [promisedDate, setPromisedDate] = useState("");
   const [delivererName, setDelivererName] = useState("");
+  const [deliveryDescription, setDeliveryDescription] = useState("");
   const [description, setDescription] = useState("");
   const [reasonId, setReasonId] = useState<number | null>(null);
   const [announcedDate, setAnnouncedDate] = useState("");
@@ -91,39 +103,48 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
     label: reason.title,
   }));
   const pending =
-    deliver.isPending || delay.isPending || rejectStage.isPending;
+    setDeliveryDate.isPending || delay.isPending || rejectStage.isPending;
   const remaining = remainingLabel(order.expected_date);
   const overdue = Boolean(order.is_overdue);
   const today = toEnglishDigits(
     new DateObject({ calendar: persian }).format("YYYY/MM/DD")
   );
+  const stepIndex = DELIVERY_STEPS.findIndex((entry) => entry.key === step);
+  const promisedDateValue = promisedDate || order.promised_delivery_date || "";
+  const delivererNameValue = delivererName || order.deliverer_name || "";
+  const deliveryDescriptionValue =
+    deliveryDescription || order.delivery_description || "";
 
   const back = () => router.push(`/dashboard/supply-orders/${orderId}`);
 
-  const handleDeliver = () => {
+  const handleAnnounceDate = () => {
     if (overdue) {
       toast.error("سفارش معوق است؛ تاخیر ثبت کنید یا عدم تامین را اعلام کنید");
       return;
     }
-    if (!deliveredDate || !delivererName) {
-      toast.error("تاریخ ورود و نام تحویل‌دهنده الزامی است");
+    if (!promisedDateValue) {
+      toast.error("تاریخ تحویل اعلامی الزامی است");
       return;
     }
-    deliver.mutate(
+    if (!delivererNameValue) {
+      toast.error("نام تحویل‌دهنده الزامی است");
+      return;
+    }
+    setDeliveryDate.mutate(
       {
         id: orderId,
         payload: {
-          delivered_date: deliveredDate,
-          deliverer_name: delivererName,
-          description: description || null,
+          promised_delivery_date: promisedDateValue,
+          deliverer_name: delivererNameValue,
+          delivery_description: deliveryDescriptionValue || null,
         },
       },
       {
         onSuccess: () => {
-          toast.success("تحویل کالا به انبار اعلام شد");
+          toast.success("تاریخ تحویل اعلام شد");
           back();
         },
-        onError: () => toast.error("ثبت تحویل ناموفق بود"),
+        onError: () => toast.error("ثبت تاریخ تحویل ناموفق بود"),
       }
     );
   };
@@ -175,160 +196,211 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <div className="rounded-xl bg-[#7a828a] p-4">
-        <h1 className="text-xl font-bold text-white">پیگیری خرید کالا</h1>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <h2 className="text-lg font-bold text-gray-900">
-          ثبت خرید و هماهنگی تحویل به انبار
-        </h2>
-        <p className="text-xs text-gray-500">
-          مشخصات مورد نیاز برای تحویل کالا را ثبت کنید تا انبار برای دریافت کالا
-          آماده باشد.
-        </p>
-      </div>
-
-      <div className="h-px w-full bg-gray-200" />
-
-      <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-4">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col space-y-4 rounded-xl border border-gray-200 p-5 shadow-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-gray-200 pb-5">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="sm" aria-label="بازگشت" onClick={back}>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+            <div className="text-right">
+              <h1 className="text-xl font-bold text-gray-900">
+                پیگیری خرید کالا
+              </h1>
+              <p className="text-xs text-gray-500">
+                ثبت خرید و هماهنگی تحویل به انبار
+              </p>
+            </div>
+          </div>
           <Badge tone={order.is_overdue ? "red" : "gray"}>
             {order.is_overdue ? "معوق" : "در موعد"}
           </Badge>
+        </div>
+
+        <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-4">
           <span className="text-xs text-gray-600">
             موعد تحویل مورد انتظار: {order.expected_date ?? "—"}
           </span>
+          <span className="text-sm font-bold text-gray-900">
+            {remaining ?? "—"}
+          </span>
         </div>
-        <span className="text-sm font-bold text-gray-900">
-          {remaining ?? "—"}
-        </span>
+
+        {order.promised_delivery_date && (
+          <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-4">
+            <span className="text-xs text-gray-600">تاریخ تحویل اعلامی</span>
+            <span className="text-sm font-bold text-gray-900">
+              {order.promised_delivery_date}
+            </span>
+          </div>
+        )}
+
+        {order.deliverer_name && (
+          <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-4">
+            <span className="text-xs text-gray-600">تحویل‌دهنده</span>
+            <span className="text-sm font-bold text-gray-900">
+              {order.deliverer_name}
+            </span>
+          </div>
+        )}
+
+        {order.delivery_description && (
+          <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-xs text-gray-600">
+            {order.delivery_description}
+          </div>
+        )}
+      </div>
+
+      <Stepper
+        steps={DELIVERY_STEPS}
+        current={stepIndex}
+        completed={NO_COMPLETED_STEPS}
+        disableFuture={false}
+        onStepClick={(index) => setStep(DELIVERY_STEPS[index].key)}
+      />
+
+      {component && (
+        <div className="flex flex-col gap-4">
+          <ProductSpecsCard
+            product={
+              component.product ?? { name: component.product_name ?? "—" }
+            }
+            onDetailsClick={() =>
+              router.push(`/dashboard/products/${component.product_id}`)
+            }
+          />
+          <div className="rounded-xl border border-gray-200 p-5">
+            <SupplyComponentSpecs
+              item={component}
+              supplierName={supplierName}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-col space-y-4 rounded-xl border border-gray-200 p-5">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+          <InfoTile label="تامین‌کننده" value={supplierName} />
+          <InfoTile label="کارشناس مسئول" value={undefined} />
+          <InfoTile
+            label="زمان آماده‌سازی (Lead time)"
+            value={
+              component?.lead_time_normal != null
+                ? `عادی: ${component.lead_time_normal} روز`
+                : undefined
+            }
+          />
+          <InfoTile label="موعد تحویل پروژه" value={component?.delivery_date} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <InfoTile
+            label="نیاز خالص"
+            value={
+              component?.net_need != null
+                ? `${component.net_need} عدد`
+                : undefined
+            }
+          />
+          <InfoTile
+            label="قیمت ادعایی"
+            value={money(component?.claimed_price)}
+          />
+          <InfoTile label="قیمت خالص کل" value={money(order.net_total)} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+          <InfoTile
+            label="مالیات بر ارزش افزوده"
+            value={money(order.tax_amount)}
+          />
+          <InfoTile
+            label="قیمت نهایی فاکتور"
+            value={money(order.final_amount)}
+          />
+          <InfoTile label="مبلغ پرداخت‌شده" value={money(order.paid_amount)} />
+          <InfoTile label="روش پرداخت" value={settlementLabel(order)} />
+        </div>
       </div>
 
       {step === "confirm" && (
-        <SectionCard contentClassName="flex flex-col gap-6 p-6">
-          <h3 className="border-b border-gray-100 pb-4 text-base font-bold text-gray-900">
-            اطلاعات خرید و تعهد تامین
-          </h3>
-
-          {component && <SupplyComponentHeader item={component} />}
-
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-            <InfoTile label="تامین‌کننده" value={supplierName} />
-            <InfoTile label="کارشناس مسئول" value={undefined} />
-            <InfoTile
-              label="زمان آماده‌سازی (Lead time)"
-              value={
-                component?.lead_time_normal != null
-                  ? `عادی: ${component.lead_time_normal} روز`
-                  : undefined
-              }
-            />
-            <InfoTile label="موعد تحویل پروژه" value={component?.delivery_date} />
+        <div className="flex flex-col space-y-4 rounded-xl border border-gray-200 p-5 shadow-sm">
+          <div className="pb-5">
+            <h2 className="text-xl font-bold text-gray-900">
+              اطلاعات خرید و تعهد تامین
+            </h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <InfoTile
-              label="نیاز خالص"
-              value={
-                component?.net_need != null
-                  ? `${component.net_need} عدد`
-                  : undefined
-              }
-            />
-            <InfoTile
-              label="قیمت ادعایی"
-              value={money(component?.claimed_price)}
-            />
-            <InfoTile label="قیمت خالص کل" value={money(order.net_total)} />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-            <InfoTile label="مالیات بر ارزش افزوده" value={money(order.tax_amount)} />
-            <InfoTile label="قیمت نهایی فاکتور" value={money(order.final_amount)} />
-            <InfoTile label="مبلغ پرداخت‌شده" value={money(order.paid_amount)} />
-            <InfoTile label="روش پرداخت" value={settlementLabel(order)} />
-          </div>
-
-          <div className="flex items-center justify-end gap-4">
+          <div className="flex flex-col gap-4">
             <span className="text-sm font-medium text-gray-800">
               آیا محصول قابل تامین است؟
             </span>
-            <label className="flex items-center gap-1.5 text-sm">
-              <input
-                type="radio"
-                name="supplyable"
-                checked={supplyable === true}
-                disabled={overdue}
-                onChange={() => setSupplyable(true)}
-              />
-              بله
-            </label>
-            <label className="flex items-center gap-1.5 text-sm">
-              <input
-                type="radio"
-                name="supplyable"
-                checked={supplyable === false}
-                onChange={() => setSupplyable(false)}
-              />
-              خیر
-            </label>
+            <div className="flex gap-6">
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                <input
+                  type="radio"
+                  name="supplyable"
+                  checked={supplyable === true}
+                  disabled={overdue}
+                  onChange={() => setSupplyable(true)}
+                  className="h-5 w-5 accent-black"
+                />
+                بله
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                <input
+                  type="radio"
+                  name="supplyable"
+                  checked={supplyable === false}
+                  onChange={() => setSupplyable(false)}
+                  className="h-5 w-5 accent-black"
+                />
+                خیر
+              </label>
+            </div>
           </div>
-        </SectionCard>
+        </div>
       )}
 
-      {step === "delivered" && (
-        <SectionCard contentClassName="flex flex-col gap-6 p-6">
-          <h3 className="border-b border-gray-100 pb-4 text-base font-bold text-gray-900">
-            ثبت اطلاعات ورود کالا به انبار
-          </h3>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-gray-800">
-                تاریخ ورود *
-              </span>
-              <DateField
-                value={deliveredDate}
-                onChange={setDeliveredDate}
-                placeholder="مثال: ۱۴۰۵/۰۲/۱۲"
-                minDate={today}
-                maxDate={order.expected_date}
-              />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-gray-800">
-                نام تحویل دهنده *
-              </span>
-              <Input
-                placeholder="نام و نام خانوادگی"
-                value={delivererName}
-                onChange={(e) => setDelivererName(e.target.value)}
-              />
-            </label>
+      {step === "promised" && (
+        <div className="flex flex-col space-y-4 rounded-xl border border-gray-200 p-5 shadow-sm">
+          <div className="border-b border-gray-200 pb-5">
+            <h2 className="text-xl font-bold text-gray-900">
+              اعلام تاریخ تحویل
+            </h2>
           </div>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-gray-800">
-              توضیحات تحویل
-            </span>
-            <Textarea
-              rows={5}
-              placeholder="توضیحات تکمیلی تحویل کالا"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+          <FormField label="تاریخ تحویل اعلامی *">
+            <DateField
+              value={promisedDateValue}
+              onChange={setPromisedDate}
+              placeholder="مثال: ۱۴۰۵/۰۲/۱۲"
+              minDate={today}
+              maxDate={order.expected_date}
             />
-          </label>
-        </SectionCard>
+          </FormField>
+          <FormField label="نام تحویل‌دهنده *">
+            <Input
+              placeholder="نام و نام خانوادگی"
+              value={delivererNameValue}
+              onChange={(e) => setDelivererName(e.target.value)}
+            />
+          </FormField>
+          <FormField label="توضیحات تحویل">
+            <Textarea
+              rows={4}
+              placeholder="توضیحات تکمیلی تحویل کالا"
+              value={deliveryDescriptionValue}
+              onChange={(e) => setDeliveryDescription(e.target.value)}
+            />
+          </FormField>
+        </div>
       )}
 
       {step === "couldnt" && (
-        <SectionCard contentClassName="flex flex-col gap-6 p-6">
-          <h3 className="border-b border-gray-100 pb-4 text-base font-bold text-gray-900">
-            عدم تامین کالا
-          </h3>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-gray-800">
-              دلیل عدم تامین *
-            </span>
+        <div className="flex flex-col space-y-4 rounded-xl border border-gray-200 p-5 shadow-sm">
+          <div className="border-b border-gray-200 pb-5">
+            <h2 className="text-xl font-bold text-gray-900">عدم تامین کالا</h2>
+          </div>
+          <FormField label="دلیل عدم تامین *">
             <Select
               instanceId="couldnt-reason"
               placeholder="انتخاب کنید..."
@@ -340,25 +412,23 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
                 setReasonId(option ? Number(option.value) : null)
               }
             />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-gray-800">توضیحات</span>
+          </FormField>
+          <FormField label="توضیحات">
             <Textarea
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
-          </label>
-        </SectionCard>
+          </FormField>
+        </div>
       )}
 
       {step === "delay" && (
-        <SectionCard contentClassName="flex flex-col gap-6 p-6">
-          <h3 className="border-b border-gray-100 pb-4 text-base font-bold text-gray-900">
-            ثبت تاخیر
-          </h3>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-gray-800">دلیل تاخیر *</span>
+        <div className="flex flex-col space-y-4 rounded-xl border border-gray-200 p-5 shadow-sm">
+          <div className="border-b border-gray-200 pb-5">
+            <h2 className="text-xl font-bold text-gray-900">ثبت تاخیر</h2>
+          </div>
+          <FormField label="دلیل تاخیر *">
             <Select
               instanceId="delay-reason"
               placeholder="انتخاب کنید..."
@@ -370,47 +440,49 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
                 setReasonId(option ? Number(option.value) : null)
               }
             />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-gray-800">
-              تاریخ اعلامی جدید *
-            </span>
+          </FormField>
+          <FormField label="تاریخ اعلامی جدید *">
             <DateField
               value={announcedDate}
               onChange={setAnnouncedDate}
               placeholder="مثال: ۱۴۰۵/۰۲/۱۲"
             />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-gray-800">توضیحات</span>
+          </FormField>
+          <FormField label="توضیحات">
             <Textarea
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
-          </label>
-        </SectionCard>
+          </FormField>
+        </div>
       )}
 
-      <div className="flex justify-end gap-3 border-t border-gray-200 pt-4">
-        {step !== "delay" && (
+      <div className="flex items-center justify-between border-t border-gray-200 pt-4">
+        {step !== "delay" ? (
           <Button variant="outline" onClick={() => setStep("delay")}>
             ثبت تاخیر
           </Button>
+        ) : (
+          <span />
         )}
         {step === "confirm" && (
           <Button
             variant="default"
             onClick={() =>
-              setStep(overdue || supplyable === false ? "couldnt" : "delivered")
+              setStep(overdue || supplyable === false ? "couldnt" : "promised")
             }
           >
             مرحله بعد
           </Button>
         )}
-        {step === "delivered" && (
-          <Button variant="default" onClick={handleDeliver} disabled={pending}>
-            {deliver.isPending ? "در حال ثبت..." : "اعلام تحویل کالا به انبار"}
+        {step === "promised" && (
+          <Button
+            variant="default"
+            onClick={handleAnnounceDate}
+            disabled={pending}
+          >
+            {setDeliveryDate.isPending ? "در حال ثبت..." : "ثبت تاریخ تحویل"}
           </Button>
         )}
         {step === "couldnt" && (

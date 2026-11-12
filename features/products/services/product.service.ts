@@ -18,12 +18,11 @@ function transformPayload(payload: ProductFormValues) {
     gallery_media_ids: payload.gallery_media_ids ?? [],
 
     // Physical (non-printed)
-    unit_of_measure_id: isPrinted ? null : (payload.unit_of_measure_id ?? null),
+    unit_of_measure_id: payload.unit_of_measure_id ?? null,
     weight: payload.weight_enabled ? (payload.weight_kg ?? null) : null,
 
     // Printed specs
     material: isPrinted ? (payload.material || null) : null,
-    material_uom_id: isPrinted ? (payload.material_uom_id ?? null) : null,
     has_fixed_size: isPrinted ? payload.has_fixed_size : false,
     size_type: isPrinted ? (payload.size_type ?? null) : null,
     box_length: isPrinted && payload.size_type === "boxed" ? (payload.box_length ?? null) : null,
@@ -54,7 +53,7 @@ function transformPayload(payload: ProductFormValues) {
     storage_info: payload.storage_info ?? null,
     has_expiration: payload.has_expiration,
     needs_serial: payload.needs_serial,
-    is_customizable: payload.can_be_branded,
+    is_brandable: payload.can_be_branded,
     is_active: payload.is_active,
 
     // Files (upload-first, attach by id)
@@ -62,6 +61,14 @@ function transformPayload(payload: ProductFormValues) {
       media_id: f.media_id,
       title: f.title,
       reupload_on_replacement: f.reupload_on_replacement,
+    })),
+
+    // Variations are written inline (create/update replaces the set).
+    variations: (payload.variations ?? []).map((v) => ({
+      ...(v.id ? { id: v.id } : {}),
+      name: v.name,
+      color_id: v.color_id,
+      is_active: v.is_active,
     })),
   };
 }
@@ -74,11 +81,6 @@ const baseProductService = createResourceService<Product, ProductFormValues>(
 export interface SupplierInquiryPreferencePayload {
   supplier_id: number;
   inquiries_enabled: boolean;
-}
-
-export interface VariationPayload {
-  name: string;
-  color_id?: number | null;
 }
 
 export const productService = {
@@ -96,37 +98,6 @@ export const productService = {
   /** POST /admin/products/{id}/archive — archive a product. */
   async archive(id: number): Promise<void> {
     await adminApiClient.post(`${ADMIN_API_PREFIX}/products/${id}/archive`);
-  },
-
-  /** POST /admin/products — create a variation product (parent_id = main product). */
-  async createVariation(parentId: number, payload: VariationPayload): Promise<Product> {
-    const { data } = await adminApiClient.post<{ data: Product }>(
-      `${ADMIN_API_PREFIX}/products`,
-      {
-        name: payload.name,
-        parent_id: parentId,
-        is_variation: true,
-        color_id: payload.color_id ?? null,
-      }
-    );
-    return data.data ?? data;
-  },
-
-  /** PUT /admin/products/{id} — update a variation. */
-  async updateVariation(id: number, payload: VariationPayload): Promise<Product> {
-    const { data } = await adminApiClient.put<{ data: Product }>(
-      `${ADMIN_API_PREFIX}/products/${id}`,
-      {
-        name: payload.name,
-        color_id: payload.color_id ?? null,
-      }
-    );
-    return data.data ?? data;
-  },
-
-  /** DELETE /admin/products/{id} — remove a variation. */
-  async deleteVariation(id: number): Promise<void> {
-    await adminApiClient.delete(`${ADMIN_API_PREFIX}/products/${id}`);
   },
 
   /** POST /admin/products/{id}/supplier-inquiry-preference */

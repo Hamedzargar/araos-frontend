@@ -7,10 +7,10 @@ import { Info, Loader2, Plus, Trash2, UserRound } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { useInquiry, useInquiryMutations } from "../hooks/use-inquiries";
 import { SupplierBankEntry } from "../types";
 import { StepBanner } from "./step-banner";
-import { ProductSpecsCard } from "./product-specs-card";
 import { ProductDetailsDrawer } from "./product-details-drawer";
 import { SupplierSelectModal } from "./supplier-select-modal";
 

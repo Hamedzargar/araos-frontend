@@ -72,6 +72,7 @@ export const navigationData: MenuGroup[] = [
         icon: ProductsIcon,
         subItems: [
           { title: 'انبارها', href: '/dashboard/warehouses' },
+          { title: 'ورود کالا از تامین', href: '/dashboard/warehouses/incoming' },
           { title: 'عملیات انبار', href: '/dashboard/warehouses/operations' },
           { title: 'محصولات مرجوع شده', href: '/dashboard/warehouses/rejects' },
         ],

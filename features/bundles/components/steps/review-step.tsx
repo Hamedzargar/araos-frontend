@@ -28,7 +28,7 @@ export function ReviewStep({ formMethods, categories }: ReviewStepProps) {
   const [tab, setTab] = useState<"data" | "products">("data");
   const v = formMethods.watch();
   const products = flatProducts(v.bom ?? []);
-  const categoryLabel = categories.find((c) => c.value === v.category_id)?.label;
+  const categoryLabel = categories.find((c) => c.value === v.bundle_category_id)?.label;
 
   return (
     <div className="space-y-6">

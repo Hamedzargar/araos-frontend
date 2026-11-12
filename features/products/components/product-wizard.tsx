@@ -62,7 +62,7 @@ export function ProductWizard({
   const stepFields: (keyof ProductFormValues)[][] = [
     ["name", "variations", "category_id", "featured_media_id"],
     isPrinted
-      ? ["material", "material_uom_id", "size_type", "box_length", "box_width", "box_height", "files"]
+      ? ["material", "size_type", "box_length", "box_width", "box_height", "files"]
       : ["unit_of_measure_id", "weight_value", "length", "width", "height", "files"],
     [],
     [],

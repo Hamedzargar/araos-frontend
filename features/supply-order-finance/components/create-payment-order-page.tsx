@@ -50,7 +50,6 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   ]);
   const [notes, setNotes] = useState("");
   const [mismatchChecked, setMismatchChecked] = useState(false);
-  const [mismatchType, setMismatchType] = useState("amount_mismatch");
 
   if (isLoading) {
     return (
@@ -97,7 +96,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
       due_date: row.due_date,
       method,
       notes: notes || undefined,
-      mismatch_type: mismatchChecked ? mismatchType : null,
+      mismatch_type: null,
       mismatch_acknowledged: mismatchChecked,
     }));
 
@@ -219,39 +218,18 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2">
-          <label className="cursor-pointer text-xs font-medium text-gray-800">
-            مغایرت مبلغ ادعایی و فاکتور بررسی شد و مبلغ پرداخت با مسئولیت مدیر
-            مالی ثبت می‌شود.
-          </label>
+        <div className="flex items-center justify-start gap-2">
           <input
             type="checkbox"
             checked={mismatchChecked}
             onChange={(event) => setMismatchChecked(event.target.checked)}
             className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-black"
           />
+          <label className="cursor-pointer text-xs font-medium text-gray-800">
+            مغایرت مبلغ ادعایی و فاکتور بررسی شد و مبلغ پرداخت با مسئولیت مدیر
+            مالی ثبت می‌شود.
+          </label>
         </div>
-
-        <FormField label="انتخاب نوع مغایرت">
-          <Select
-            instanceId="payment-order-mismatch-type"
-            options={[
-              { value: "amount_mismatch", label: "مغایرت مبلغ" },
-              { value: "other", label: "سایر" },
-            ]}
-            value={{
-              value: mismatchType,
-              label:
-                mismatchType === "amount_mismatch"
-                  ? "مغایرت مبلغ"
-                  : "سایر",
-            }}
-            onChange={(option) =>
-              setMismatchType(option?.value ?? "amount_mismatch")
-            }
-            isDisabled={!mismatchChecked}
-          />
-        </FormField>
 
         <FormField label="شرح پرداخت">
           <Textarea
@@ -269,15 +247,6 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
 
       <div className="flex items-center gap-3 border-t border-gray-200 pt-4">
         <Button
-          variant="default"
-          onClick={handleSubmit}
-          disabled={createOrders.isPending}
-        >
-          {createOrders.isPending
-            ? "در حال ارسال..."
-            : "ارسال درخواست به خزانه"}
-        </Button>
-        <Button
           variant="outline"
           className="border-gray-800 text-gray-900"
           onClick={() =>
@@ -288,6 +257,15 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
           disabled={createOrders.isPending}
         >
           انصراف
+        </Button>
+        <Button
+          variant="default"
+          onClick={handleSubmit}
+          disabled={createOrders.isPending}
+        >
+          {createOrders.isPending
+            ? "در حال ارسال..."
+            : "ارسال درخواست به خزانه"}
         </Button>
       </div>
     </div>

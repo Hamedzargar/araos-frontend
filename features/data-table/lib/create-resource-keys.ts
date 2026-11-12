@@ -5,9 +5,8 @@ import { ResourceQueryKeys } from "../types";
  * Builds the standard TanStack Query key tree for a resource so every
  * feature shares the same invalidation semantics:
  *   all       -> invalidate everything of this resource
- *   lists()   -> invalidate all list variants (list + trashed)
+ *   lists()   -> invalidate all list variants
  *   list(p)   -> one paginated list
- *   trashed(p)-> one paginated trashed list
  *   detail(id)-> one entity
  */
 export function createResourceKeys<TParams = unknown>(
@@ -18,7 +17,6 @@ export function createResourceKeys<TParams = unknown>(
     all,
     lists: () => [...all, "list"] as const,
     list: (params?: TParams) => [...all, "list", params ?? {}] as const,
-    trashed: (params?: TParams) => [...all, "trashed", params ?? {}] as const,
     details: () => [...all, "detail"] as const,
     detail: (id: number) => [...all, "detail", id] as const,
   };

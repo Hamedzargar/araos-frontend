@@ -24,7 +24,7 @@ export function BrandingStep({ formMethods, uploadedMediaMap, setUploadedMediaMa
   const { fields, append, remove } = useFieldArray({ control, name: "brandings" });
 
   const { data: brandableData, isLoading: isLoadingBrandable } = useBundleProductOptions({
-    is_customizable: true,
+    is_brandable: true,
     per_page: 1000,
   });
 

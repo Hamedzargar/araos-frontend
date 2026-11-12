@@ -13,7 +13,7 @@ import { Modal } from "@/components/ui/modal";
 import { formatPrice } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 import { useCartPreview } from "../hooks/use-pre-invoices";
-import { isPreviewBlocked, previewBlockMessage } from "../lib/preview";
+import { isPreviewBlocked, previewBlockMessages } from "../lib/preview";
 import type { CartItem, PreviewItemInput } from "../types";
 
 const STEPS = [
@@ -103,7 +103,7 @@ export function CartPage() {
             {items.map((item, index) => {
               const result = results[index];
               const flags = itemFlags(item);
-              const blockMessage = previewBlockMessage(result);
+              const blockMessages = previewBlockMessages(result);
               const lineTotal = result
                 ? result.unit_price * item.quantity
                 : null;
@@ -221,11 +221,11 @@ export function CartPage() {
                       </div>
                     </div>
 
-                    {blockMessage && (
-                      <p className="mt-2 text-xs text-red-600">
-                        {blockMessage}
+                    {blockMessages.map((message, i) => (
+                      <p key={i} className="mt-2 text-xs text-red-600">
+                        {message}
                       </p>
-                    )}
+                    ))}
                   </div>
                 </div>
               );

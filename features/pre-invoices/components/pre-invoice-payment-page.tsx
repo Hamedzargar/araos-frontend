@@ -3,6 +3,7 @@
 // features/pre-invoices/components/pre-invoice-payment-page.tsx
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -14,13 +15,21 @@ import { Select } from "@/components/ui/select";
 import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
 import { useCreditMutations } from "@/features/credits/hooks/use-credits";
-import { useAddInvoicePayment, usePreInvoice } from "../hooks/use-pre-invoices";
+import {
+  useSalesCoupons,
+  useSalesCouponMutations,
+} from "@/features/sales-coupons/hooks/use-sales-coupons";
+import {
+  PRE_INVOICE_QUERY_KEYS,
+  useAddInvoicePayment,
+  usePreInvoice,
+} from "../hooks/use-pre-invoices";
 import { addPaymentSchema } from "../schemas/pre-invoice.schema";
 import type {
   PaymentMethod,
   PaymentMethodFields as PaymentMethodFieldsValue,
 } from "../types";
-import { PAYMENT_METHODS } from "../types";
+import { ADDABLE_PAYMENT_METHODS } from "../types";
 import { PaymentMethodFields } from "./payments-editor";
 import { PreInvoiceConversionProgress } from "./pre-invoice-conversion-progress";
 
@@ -49,11 +58,18 @@ function emptyFields(): PaymentMethodFieldsValue {
 
 export function PreInvoicePaymentPage({ id }: { id: number }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: invoice, isLoading } = usePreInvoice(id);
   const addPayment = useAddInvoicePayment(id);
   const { consume } = useCreditMutations();
+  const { data: unusedCoupons } = useSalesCoupons({
+    status: "unused",
+    per_page: 100,
+  });
+  const { useCoupon } = useSalesCouponMutations();
   const [amount, setAmount] = useState("");
   const [fields, setFields] = useState<PaymentMethodFieldsValue>(emptyFields);
+  const [couponId, setCouponId] = useState<number | null>(null);
 
   const back = () => router.push(`/dashboard/pre-invoices/${id}`);
 
@@ -78,12 +94,13 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
       (credit) => credit.status === "consumed" || credit.status === "paid"
     )
     .reduce((sum, credit) => sum + (credit.approved_amount ?? 0), 0);
+  const couponAmount = invoice.discount_amount ?? 0;
 
   const parsedAmount = Number(amount || 0);
   const newPaidPercent =
-    total > 0
-      ? ((paidAmount + creditAmount + parsedAmount) / total) * 100
-      : 0;
+    total > 0 ? ((paidAmount + parsedAmount) / total) * 100 : 0;
+  const neededPercent = Math.max(0, thresholdPercent - newPaidPercent);
+  const neededAmount = Math.round((total * neededPercent) / 100);
   const belowThreshold = newPaidPercent < thresholdPercent;
 
   const handleConsume = (creditId: number) => {
@@ -98,7 +115,8 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
     const payload = {
       amount: parsedAmount,
       method: fields.method,
-      receipt_media_id: fields.receipt_media_id,
+      receipt_media_id:
+        fields.method === "wallet" ? null : fields.receipt_media_id,
       payment_date: fields.payment_date || null,
       bank_account_id: fields.method === "cash" ? null : fields.bank_account_id,
       check_number: fields.method === "check" ? fields.check_number || null : null,
@@ -138,7 +156,6 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
       </div>
 
       <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4">
-        <h2 className="text-sm font-bold text-gray-800">ثبت فیش پرداخت</h2>
         <button
           type="button"
           onClick={back}
@@ -147,6 +164,7 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
         >
           <ArrowRight className="h-4 w-4" />
         </button>
+        <h2 className="text-sm font-bold text-gray-800">ثبت فیش پرداخت</h2>
       </div>
 
       <div className="flex flex-col gap-6 rounded-xl border border-gray-200 bg-white p-6">
@@ -197,13 +215,13 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
           <FormField label="روش پرداخت *">
             <Select
               instanceId="add-payment-method"
-              options={PAYMENT_METHODS.map((o) => ({
+              options={ADDABLE_PAYMENT_METHODS.map((o) => ({
                 value: o.value,
                 label: o.label,
               }))}
               value={{
                 value: fields.method,
-                label: enumLabel(PAYMENT_METHODS, fields.method),
+                label: enumLabel(ADDABLE_PAYMENT_METHODS, fields.method),
               }}
               onChange={(opt) =>
                 setFields((prev) => ({
@@ -227,6 +245,72 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
             value={fields}
             onPatch={(next) => setFields((prev) => ({ ...prev, ...next }))}
           />
+        </div>
+
+        {/* Coupon codes */}
+        <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-5">
+          <h3 className="text-right text-sm font-bold text-gray-900">
+            استفاده از کد تخفیف
+          </h3>
+
+          {!unusedCoupons?.data?.length ? (
+            <p className="text-right text-xs text-gray-500">
+              کد تخفیف فعالی موجود نیست.
+            </p>
+          ) : (
+            <>
+              <FormField label="کد تخفیف">
+                <Select
+                  instanceId="use-coupon"
+                  placeholder="انتخاب کد تخفیف..."
+                  options={(unusedCoupons.data ?? []).map((coupon) => ({
+                    value: coupon.id,
+                    label: `${coupon.code} — ${formatPrice(coupon.amount)} تومان`,
+                  }))}
+                  value={
+                    (unusedCoupons.data ?? [])
+                      .map((coupon) => ({
+                        value: coupon.id,
+                        label: `${coupon.code} — ${formatPrice(coupon.amount)} تومان`,
+                      }))
+                      .find((option) => option.value === couponId) ?? null
+                  }
+                  onChange={(opt) => setCouponId(opt ? Number(opt.value) : null)}
+                />
+              </FormField>
+              <Button
+                variant="outline"
+                disabled={!couponId || useCoupon.isPending}
+                onClick={() => {
+                  if (!couponId) return;
+                  useCoupon.mutate(
+                    {
+                      id: couponId,
+                      payload: {
+                        invoice_id: id,
+                        customer_id: invoice.customer?.id,
+                      },
+                    },
+                    {
+                      onSuccess: () => {
+                        toast.success("کد تخفیف اعمال شد");
+                        setCouponId(null);
+                        queryClient.invalidateQueries({
+                          queryKey: PRE_INVOICE_QUERY_KEYS.detail(id),
+                        });
+                      },
+                      onError: (error) =>
+                        toast.error(
+                          apiErrorMessage(error, "اعمال کد تخفیف ناموفق بود.")
+                        ),
+                    }
+                  );
+                }}
+              >
+                {useCoupon.isPending ? "در حال اعمال..." : "اعمال کد تخفیف"}
+              </Button>
+            </>
+          )}
         </div>
 
         {/* Credit codes */}
@@ -313,10 +397,16 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
                 {formatPrice(creditAmount)} تومان
               </span>
             </div>
+            <div className="flex items-center justify-between border-b border-gray-200 bg-white p-3">
+              <span className="text-gray-600">پرداخت با کد تخفیف</span>
+              <span className="font-bold text-gray-900">
+                {formatPrice(couponAmount)} تومان
+              </span>
+            </div>
             <div className="flex items-center justify-between bg-green-50 p-3">
               <span className="font-bold text-gray-800">مجموع پرداخت‌ها</span>
               <span className="font-bold text-gray-900">
-                {formatPrice(parsedAmount + creditAmount)} تومان
+                {formatPrice(parsedAmount + couponAmount + creditAmount)} تومان
               </span>
             </div>
           </div>
@@ -324,23 +414,25 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
           {belowThreshold && (
             <div className="mt-1 rounded-lg border border-red-100 bg-red-50 p-3 text-right text-[11px] leading-relaxed text-red-700">
               مجموع پرداخت‌ها حداقل میزان {Math.round(thresholdPercent)}٪ را
-              پوشش نداده است؛ با ثبت این فیش، پیش‌فاکتور به فاکتور تبدیل
-              نمی‌شود.
+              پوشش نداده است؛ برای تبدیل پیش‌فاکتور به فاکتور،{" "}
+              {Math.round(neededPercent)}٪ دیگر معادل{" "}
+              {formatPrice(neededAmount)} تومان مورد نیاز است. با ثبت این فیش،
+              پیش‌فاکتور به فاکتور تبدیل نمی‌شود.
             </div>
           )}
         </div>
 
         {/* Actions */}
         <div className="mt-2 flex gap-3">
+          <Button variant="outline" onClick={back}>
+            انصراف
+          </Button>
           <Button
             variant="default"
             onClick={handleSubmit}
             disabled={addPayment.isPending}
           >
             {addPayment.isPending ? "در حال ثبت..." : "ثبت و ارسال به واحد مالی"}
-          </Button>
-          <Button variant="outline" onClick={back}>
-            انصراف
           </Button>
         </div>
       </div>

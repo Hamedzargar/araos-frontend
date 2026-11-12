@@ -6,8 +6,6 @@ import {
 } from "../types";
 
 export interface ResourceServiceOptions<TPayload> {
-  /** Endpoint returning soft-deleted rows; defaults to `${basePath}/trashed`. */
-  trashedPath?: string;
   /** Hook to reshape form values before they hit the API. */
   transformPayload?: (payload: TPayload) => unknown;
   /**
@@ -40,7 +38,6 @@ export function createResourceService<TData, TPayload = unknown>(
   basePath: string,
   options?: ResourceServiceOptions<TPayload>
 ) {
-  const trashEndpoint = options?.trashedPath ?? `${basePath}/trashed`;
   const transformPayload = options?.transformPayload;
   const unwrapKey = options?.unwrapKey;
   const prepare = (payload: TPayload) =>
@@ -52,16 +49,6 @@ export function createResourceService<TData, TPayload = unknown>(
     ): Promise<PaginatedResponse<TData>> {
       const { data } = await adminApiClient.get<PaginatedResponse<TData>>(
         basePath,
-        { params }
-      );
-      return data;
-    },
-
-    async getTrashedList(
-      params?: DataTableQueryParams
-    ): Promise<PaginatedResponse<TData>> {
-      const { data } = await adminApiClient.get<PaginatedResponse<TData>>(
-        trashEndpoint,
         { params }
       );
       return data;
@@ -92,14 +79,6 @@ export function createResourceService<TData, TPayload = unknown>(
 
     async remove(id: number): Promise<void> {
       await adminApiClient.delete(`${basePath}/${id}`);
-    },
-
-    async restore(id: number): Promise<void> {
-      await adminApiClient.post(`${basePath}/${id}/restore`);
-    },
-
-    async forceDelete(id: number): Promise<void> {
-      await adminApiClient.delete(`${basePath}/${id}/force-delete`);
     },
   };
 }

@@ -81,7 +81,7 @@ export function CustomerFormPage({ customerId }: { customerId?: number }) {
         postal_code: a.postal_code ?? "",
         phone_number: a.phone_number ?? "",
       })),
-      relations: (customer.relations ?? []).map((r) => ({
+      relations: (customer.customer_users ?? customer.relations ?? []).map((r) => ({
         ...r,
         phone: r.phone ?? "",
         email: r.email ?? "",

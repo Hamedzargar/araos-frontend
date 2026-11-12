@@ -255,6 +255,17 @@ export function FinanceCreditListingPage() {
                         variant="outline"
                         size="sm"
                         className="px-6 py-1.5 text-[11px]"
+                        disabled={
+                          credit.status === "requested" ||
+                          credit.status === "customer_confirmed"
+                        }
+                        title={
+                          credit.status === "requested"
+                            ? "در انتظار تایید مشتری"
+                            : credit.status === "customer_confirmed"
+                              ? "در انتظار بارگذاری مدرک امضاشده"
+                              : undefined
+                        }
                         onClick={() =>
                           router.push(`/dashboard/finance/credits/${credit.id}`)
                         }

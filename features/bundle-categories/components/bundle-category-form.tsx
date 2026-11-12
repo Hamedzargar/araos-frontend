@@ -31,7 +31,6 @@ export function BundleCategoryForm({
     resolver: zodResolver(bundleCategoryFormSchema),
     defaultValues: {
       name: initialData?.name ?? "",
-      slug: initialData?.slug ?? "",
       parent_id: initialData?.parent_id ?? null,
     },
   });
@@ -41,7 +40,6 @@ export function BundleCategoryForm({
     if (initialData) {
       form.reset({
         name: initialData.name ?? "",
-        slug: initialData.slug ?? "",
         parent_id: initialData.parent_id ?? null,
       });
     }
@@ -67,24 +65,6 @@ export function BundleCategoryForm({
           id="category-name"
           placeholder="مثال: بسته‌های چاپی"
           {...form.register("name")}
-        />
-      </FormField>
-
-      <FormField
-        label="اسلاگ (نامک)"
-        htmlFor="category-slug"
-        error={form.formState.errors.slug?.message}
-        hint={
-          <span className="text-xs text-zinc-500">
-            در صورت خالی بودن، خودکار ساخته می‌شود
-          </span>
-        }
-      >
-        <Input
-          id="category-slug"
-          dir="ltr"
-          placeholder="print-packs"
-          {...form.register("slug")}
         />
       </FormField>
 

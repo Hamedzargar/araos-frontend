@@ -63,7 +63,7 @@ export function useProductFormState(
           category_id: numOrZero(initialData.category?.id ?? initialData.category_id),
           brand_id: num(initialData.brand?.id ?? initialData.brand_id),
           has_variations: true,
-          variations: initialData.variations?.map((v) => ({ id: num(v.id) ?? undefined, name: v.name, color_id: num(v.color_id) ?? 0 })) ?? [{ name: "", color_id: 0 }],
+          variations: initialData.variations?.map((v) => ({ id: num(v.id) ?? undefined, name: v.name, color_id: num(v.color_id) ?? 0, is_active: v.is_active ?? true })) ?? [{ name: "", color_id: 0, is_active: true }],
           featured_media_id: numOrZero(initialData.featured_image_id),
           gallery_media_ids: (initialData.gallery ?? [])
             .map((item) => num(item.id))
@@ -76,7 +76,6 @@ export function useProductFormState(
           width: num(initialData.width),
           height: num(initialData.height),
           material: initialData.material ?? "",
-          material_uom_id: num(initialData.material_uom_id),
           has_fixed_size:
             Boolean(initialData.has_fixed_size) ||
             (isPrintedProduct && (hasBoxDims || hasSharedDims)),
@@ -99,7 +98,7 @@ export function useProductFormState(
           storage_info: initialData.storage_info ?? "",
           has_expiration: Boolean(initialData.has_expiration),
           needs_serial: Boolean(initialData.needs_serial),
-          can_be_branded: Boolean(initialData.is_customizable),
+          can_be_branded: Boolean(initialData.is_brandable),
           has_files: Boolean(initialData.files?.length),
           files: initialData.files?.map((f) => ({
             media_id: numOrZero(f.id),
@@ -107,7 +106,6 @@ export function useProductFormState(
             reupload_on_replacement: f.reupload_on_replacement,
           })) ?? [],
           is_active: initialData.is_active ?? true,
-          is_customizable: Boolean(initialData.is_customizable),
         }
       : {
           product_type: initialProductType ?? "general",
@@ -115,7 +113,7 @@ export function useProductFormState(
           category_id: 0,
           brand_id: null,
           has_variations: true,
-          variations: [{ name: "", color_id: 0 }],
+          variations: [{ name: "", color_id: 0, is_active: true }],
           featured_media_id: 0,
           gallery_media_ids: [],
           short_description: "",
@@ -129,7 +127,6 @@ export function useProductFormState(
           width: null,
           height: null,
           material: "",
-          material_uom_id: null,
           has_fixed_size: false,
           size_type: null,
           box_length: null,
@@ -142,7 +139,6 @@ export function useProductFormState(
           has_files: false,
           files: [],
           is_active: true,
-          is_customizable: false,
         },
   });
 

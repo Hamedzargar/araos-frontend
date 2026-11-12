@@ -15,25 +15,16 @@ export function useBundleCategories(params?: BundleCategoryQueryParams) {
   return categoryHooks.useList(params);
 }
 
-export function useTrashedBundleCategories(
-  params?: BundleCategoryQueryParams
-) {
-  return categoryHooks.useTrashedList(params);
-}
-
 export function useBundleCategory(id: number) {
   return categoryHooks.useDetail(id);
 }
 
 export function useBundleCategoryMutations() {
-  const { create, update, remove, restore, forceDelete } =
-    categoryHooks.useMutations();
+  const { create, update, remove } = categoryHooks.useMutations();
 
   return {
     createCategory: create,
     updateCategory: update,
     deleteCategory: remove,
-    restoreCategory: restore,
-    forceDeleteCategory: forceDelete,
   };
 }

@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Checklist } from "@/components/ui/checklist";
+import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { useInquiry, useInquiryMutations } from "../hooks/use-inquiries";
 import {
   EMPTY_CHECKLIST,
@@ -16,7 +17,6 @@ import {
   InquiryStatus,
 } from "../types";
 import { InquiryStatusBadge } from "./inquiry-status-badge";
-import { ProductSpecsCard } from "./product-specs-card";
 import { ProductDetailsDrawer } from "./product-details-drawer";
 import { PendingBanner } from "./pending-banner";
 

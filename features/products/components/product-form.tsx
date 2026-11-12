@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback } from "react";
 import { toast } from "react-toastify";
 import { ProductFormValues } from "../schemas/product.schema";
 import { Product, ProductCategorySelectOption, MediaItem } from "../types/product.types";
@@ -12,7 +11,6 @@ import { ProductWizard } from "./product-wizard";
 interface ProductFormProps {
   initialData?: Product | null;
   initialProductType?: "general" | "printed";
-  initialVariations?: Product[];
   categories: ProductCategorySelectOption[];
   brands: ProductCategorySelectOption[];
   unitOfMeasures: ProductCategorySelectOption[];
@@ -24,7 +22,6 @@ interface ProductFormProps {
 export function ProductForm({
   initialData,
   initialProductType,
-  initialVariations,
   categories,
   brands,
   unitOfMeasures,
@@ -32,26 +29,13 @@ export function ProductForm({
   onSubmit,
   isLoading,
 }: ProductFormProps) {
-  const mergedInitial = useCallback(() => {
-    if (!initialData) return initialData ?? null;
-    return {
-      ...initialData,
-      variations:
-        initialVariations?.map((p) => ({
-          id: p.id,
-          name: p.name,
-          color_id: p.color_id ?? 0,
-        })) ?? [],
-    };
-  }, [initialData, initialVariations]);
-
   const {
     formMethods,
     featuredImageValue,
     galleryValues,
     uploadedMediaMap,
     setUploadedMediaMap,
-  } = useProductFormState(mergedInitial(), initialProductType);
+  } = useProductFormState(initialData, initialProductType);
 
   const isPrinted =
     (formMethods.getValues("product_type") ?? initialData?.product_type ?? initialProductType) ===

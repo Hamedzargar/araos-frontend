@@ -41,6 +41,9 @@ export interface Customer {
   rejection_reason_title?: string | null;
   rejection_notes?: string | null;
   addresses?: CustomerAddress[];
+  /** Read shape returned by the API. */
+  customer_users?: CustomerRelation[];
+  /** Write shape accepted by create/update. */
   relations?: CustomerRelation[];
   created_at?: string;
   updated_at?: string;

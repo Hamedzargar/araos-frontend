@@ -52,12 +52,6 @@ export const supplyOrderFinanceService = {
     return unwrapRequest(data);
   },
 
-  /** POST .../{request}/approve */
-  async approveRequest(id: number): Promise<SupplyPaymentRequest> {
-    const { data } = await adminApiClient.post(`${REQUESTS}/${id}/approve`);
-    return unwrapRequest(data);
-  },
-
   /** POST .../{request}/reject */
   async rejectRequest(
     id: number,

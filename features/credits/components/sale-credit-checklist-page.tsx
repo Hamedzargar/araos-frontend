@@ -3,17 +3,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
 import { usePreInvoice } from "@/features/pre-invoices/hooks/use-pre-invoices";
 import { useCredit } from "../hooks/use-credits";
 import type { CreditStatus } from "../types";
 import { CreditDetailsModal } from "./credit-details-modal";
 import { CreditProductInfo } from "./credit-product-info";
 import { SignedDocumentUploadModal } from "./signed-document-upload-modal";
-
-type ItemState = "done" | "pending" | "todo";
 
 const STATUS_RANK: Record<CreditStatus, number> = {
   requested: 1,
@@ -26,67 +24,19 @@ const STATUS_RANK: Record<CreditStatus, number> = {
   cancelled: 0,
 };
 
-const STATE_TONE: Record<ItemState, "green" | "amber" | "gray"> = {
-  done: "green",
-  pending: "amber",
-  todo: "gray",
-};
-
-function ChecklistItem({
-  title,
-  state,
-  stateLabel,
-  actionLabel,
-  onAction,
-  actionDisabled,
-  actionVariant = "outline",
-}: {
-  title: string;
-  state: ItemState;
-  stateLabel: string;
-  actionLabel: string;
-  onAction: () => void;
-  actionDisabled?: boolean;
-  actionVariant?: "default" | "outline";
-}) {
-  return (
-    <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-gray-200 p-4 sm:flex-row">
-      <Button
-        variant={actionVariant}
-        size="sm"
-        className="w-full px-6 py-2 text-xs font-bold sm:w-auto"
-        onClick={onAction}
-        disabled={actionDisabled}
-      >
-        {actionLabel}
-      </Button>
-
-      <Badge
-        tone={STATE_TONE[state]}
-        className="w-full justify-center px-4 py-1.5 text-[11px] sm:w-auto"
-      >
-        {stateLabel}
-      </Badge>
-
-      <div className="flex w-full items-center justify-end gap-3 sm:w-auto">
-        <div className="text-right">
-          <div className="text-sm font-bold text-gray-900">{title}</div>
-        </div>
-        <CheckCircle2
-          className={
-            state === "done" ? "h-5 w-5 text-green-600" : "h-5 w-5 text-gray-400"
-          }
-        />
-      </div>
-    </div>
-  );
+function stepStatus(
+  rank: number,
+  threshold: number
+): "done" | "current" | "pending" {
+  if (rank >= threshold) return "done";
+  if (rank === threshold - 1) return "current";
+  return "pending";
 }
 
 export function SaleCreditChecklistPage({ invoiceId }: { invoiceId: number }) {
   const router = useRouter();
   const { data: invoice, isLoading: invoiceLoading } = usePreInvoice(invoiceId);
-  const creditId =
-    invoice?.credit?.id ?? invoice?.credits?.[0]?.id ?? 0;
+  const creditId = invoice?.credit?.id ?? invoice?.credits?.[0]?.id ?? 0;
   const { data: credit, isLoading: creditLoading } = useCredit(creditId);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -111,123 +61,131 @@ export function SaleCreditChecklistPage({ invoiceId }: { invoiceId: number }) {
     router.push(`/dashboard/pre-invoices/${invoiceId}/payment`);
   const goFinancePayments = () => router.push("/dashboard/finance/payments");
 
+  const actionButton = (
+    label: string,
+    onClick: () => void,
+    opts: { disabled?: boolean; primary?: boolean } = {}
+  ) => (
+    <Button
+      variant={opts.primary ? "default" : "outline"}
+      size="sm"
+      onClick={onClick}
+      disabled={opts.disabled}
+    >
+      {label}
+    </Button>
+  );
+
+  const steps: ChecklistStep[] = credit
+    ? [
+        {
+          key: "request",
+          title: "درخواست اعتبار",
+          description: "ثبت درخواست توسط کارشناس فروش",
+          done: true,
+          status: "done",
+          action: actionButton("نمایش", openDetails),
+        },
+        {
+          key: "send",
+          title: "ارسال فرم تایید برای مشتری",
+          description: "ارسال لینک/فرم تایید به مشتری",
+          status: stepStatus(rank, 2),
+          statusLabel:
+            rank >= 2
+              ? "انجام شده"
+              : rank === 1
+                ? "در انتظار ارسال"
+                : "انجام نشده",
+          statusTone: rank >= 2 ? "green" : rank === 1 ? "blue" : "gray",
+          action:
+            rank === 1
+              ? actionButton("ارسال فرم تایید", goCustomer, { primary: true })
+              : actionButton("نمایش", openDetails, { disabled: rank === 0 }),
+        },
+        {
+          key: "customer",
+          title: "تایید مشتری",
+          description: "دریافت فرم امضاشده از مشتری",
+          status: stepStatus(rank, 3),
+          statusLabel:
+            rank >= 3
+              ? "انجام شده"
+              : rank === 2
+                ? "در انتظار تایید مشتری"
+                : "انجام نشده",
+          statusTone: rank >= 3 ? "green" : rank === 2 ? "blue" : "gray",
+          action:
+            rank === 2
+              ? actionButton("آپلود فرم امضا شده", () => setUploadOpen(true), {
+                  primary: true,
+                })
+              : actionButton("نمایش", openDetails, { disabled: rank < 2 }),
+        },
+        {
+          key: "finance",
+          title: "تایید مالی و ارسال کد اعتبار",
+          description: "تصمیم واحد مالی و صدور کد اعتبار",
+          status: stepStatus(rank, 4),
+          statusLabel:
+            rank >= 4 ? "انجام شده" : rank === 3 ? "در انتظار" : "انجام نشده",
+          statusTone: rank >= 4 ? "green" : rank === 3 ? "blue" : "gray",
+          action: actionButton("نمایش", openDetails, { disabled: rank < 3 }),
+        },
+        {
+          key: "consume",
+          title: "مصرف کد اعتبار اختصاصی سفارش",
+          description: "ایجاد پرداخت اعتباری برای سفارش",
+          status: stepStatus(rank, 5),
+          statusLabel:
+            rank >= 5 ? "مصرف شده" : rank === 4 ? "مصرف نشده" : "انجام نشده",
+          statusTone: rank >= 5 ? "green" : rank === 4 ? "blue" : "gray",
+          action:
+            rank === 4
+              ? actionButton("مصرف کد", goPayment, { primary: true })
+              : actionButton("نمایش", openDetails, { disabled: rank < 4 }),
+        },
+        {
+          key: "settle",
+          title: "تسویه بدهی",
+          description: "پیگیری پرداخت اعتباری در صف مالی",
+          status: stepStatus(rank, 6),
+          statusLabel:
+            rank >= 6 ? "انجام شده" : rank === 5 ? "در انتظار" : "انجام نشده",
+          statusTone: rank >= 6 ? "green" : rank === 5 ? "blue" : "gray",
+          action: actionButton("باز کردن", goFinancePayments, {
+            disabled: rank < 5,
+          }),
+        },
+      ]
+    : [];
+
   return (
     <div className="flex w-full flex-col gap-6">
       <CreditProductInfo invoice={invoice} />
 
-      <div className="flex flex-col gap-6 rounded-xl border border-gray-200 p-6">
-        <div className="border-b border-gray-200 pb-4 text-right">
-          <h2 className="text-sm font-bold text-gray-900">
-            چک‌لیست درخواست اعتبار ({completed} از ۶ انجام شده)
-          </h2>
+      {!credit ? (
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-gray-200 py-8">
+          <p className="text-sm text-gray-500">
+            هنوز درخواست اعتباری برای این سفارش ثبت نشده است.
+          </p>
+          <Button
+            variant="default"
+            onClick={() =>
+              router.push(`/dashboard/sales/credits/request?invoice=${invoiceId}`)
+            }
+          >
+            ثبت درخواست اعتبار
+          </Button>
         </div>
-
-        {!credit ? (
-          <div className="flex flex-col items-center gap-4 py-8">
-            <p className="text-sm text-gray-500">
-              هنوز درخواست اعتباری برای این سفارش ثبت نشده است.
-            </p>
-            <Button
-              variant="default"
-              onClick={() =>
-                router.push(
-                  `/dashboard/sales/credits/request?invoice=${invoiceId}`
-                )
-              }
-            >
-              ثبت درخواست اعتبار
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <ChecklistItem
-              title="درخواست اعتبار"
-              state="done"
-              stateLabel="انجام شده"
-              actionLabel="نمایش"
-              onAction={openDetails}
-            />
-
-            <ChecklistItem
-              title="ارسال فرم تایید برای مشتری"
-              state={rank >= 2 ? "done" : rank === 1 ? "pending" : "todo"}
-              stateLabel={
-                rank >= 2
-                  ? "انجام شده"
-                  : rank === 1
-                    ? "در انتظار ارسال"
-                    : "انجام نشده"
-              }
-              actionLabel={rank === 1 ? "ارسال فرم تایید" : "نمایش"}
-              actionVariant={rank === 1 ? "default" : "outline"}
-              onAction={rank === 1 ? goCustomer : openDetails}
-              actionDisabled={rank === 0}
-            />
-
-            <ChecklistItem
-              title="تایید مشتری"
-              state={rank >= 3 ? "done" : rank === 2 ? "pending" : "todo"}
-              stateLabel={
-                rank >= 3
-                  ? "انجام شده"
-                  : rank === 2
-                    ? "در انتظار تایید مشتری"
-                    : "انجام نشده"
-              }
-              actionLabel={rank === 2 ? "آپلود فرم امضا شده" : "نمایش"}
-              actionVariant={rank === 2 ? "default" : "outline"}
-              onAction={rank === 2 ? () => setUploadOpen(true) : openDetails}
-              actionDisabled={rank < 2}
-            />
-
-            <ChecklistItem
-              title="تایید مالی و ارسال کد اعتبار"
-              state={rank >= 4 ? "done" : rank === 3 ? "pending" : "todo"}
-              stateLabel={
-                rank >= 4
-                  ? "انجام شده"
-                  : rank === 3
-                    ? "در انتظار"
-                    : "انجام نشده"
-              }
-              actionLabel="نمایش"
-              onAction={openDetails}
-              actionDisabled={rank < 3}
-            />
-
-            <ChecklistItem
-              title="مصرف کد اعتبار اختصاصی سفارش"
-              state={rank >= 5 ? "done" : rank === 4 ? "pending" : "todo"}
-              stateLabel={
-                rank >= 5
-                  ? "مصرف شده"
-                  : rank === 4
-                    ? "مصرف نشده"
-                    : "مصرف نشده"
-              }
-              actionLabel={rank === 4 ? "مصرف کد" : "نمایش"}
-              actionVariant={rank === 4 ? "default" : "outline"}
-              onAction={goPayment}
-              actionDisabled={rank < 4}
-            />
-
-            <ChecklistItem
-              title="تسویه بدهی"
-              state={rank >= 6 ? "done" : rank === 5 ? "pending" : "todo"}
-              stateLabel={
-                rank >= 6
-                  ? "انجام شده"
-                  : rank === 5
-                    ? "انجام نشده"
-                    : "انجام نشده"
-              }
-              actionLabel="باز کردن"
-              onAction={goFinancePayments}
-              actionDisabled={rank < 5}
-            />
-          </div>
-        )}
-      </div>
+      ) : (
+        <Checklist
+          title="چک‌لیست درخواست اعتبار"
+          done={completed}
+          total={steps.length}
+          steps={steps}
+        />
+      )}
 
       <CreditDetailsModal
         credit={detailsOpen ? (credit ?? null) : null}

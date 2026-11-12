@@ -7,7 +7,6 @@ import { BundleFormValues } from "../schemas/bundle.schema";
 
 type BomPayload = {
   product_id: number;
-  parent_id: number | null;
   quantity: number;
   check_mode: BomItem["check_mode"];
   is_changeable: boolean;
@@ -19,7 +18,6 @@ type BomPayload = {
 function stripProducts(item: BomItem): BomPayload {
   return {
     product_id: item.product_id,
-    parent_id: item.parent_id,
     quantity: item.quantity,
     check_mode: item.check_mode,
     is_changeable: item.is_changeable,
@@ -35,7 +33,7 @@ function stripProducts(item: BomItem): BomPayload {
 const packed = (payload: BundleFormValues) => ({
   name: payload.name,
   slug: payload.slug ?? null,
-  category_id: payload.category_id ?? null,
+  bundle_category_id: payload.bundle_category_id ?? null,
   bundle_tag_ids: payload.bundle_tag_ids ?? [],
   bundle_type: payload.bundle_type,
   minimum_order_quantity: payload.minimum_order_quantity,

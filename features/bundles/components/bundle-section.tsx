@@ -10,6 +10,7 @@ import { FilterPills, type FilterPillOption } from "@/components/ui/filter-pills
 import { useBundles, useBundleMutations } from "../hooks/use-bundles";
 import { BundleTable } from "./bundle-table";
 import type { BundleQueryParams } from "../types/bundle.types";
+import { formatApiError } from "@/lib/api-error";
 
 type ArchiveFilter = "all" | "active" | "inactive";
 
@@ -18,13 +19,6 @@ const ARCHIVE_FILTER_OPTIONS: readonly FilterPillOption<ArchiveFilter>[] = [
   { value: "active", label: "فعال" },
   { value: "inactive", label: "غیرفعال" },
 ];
-
-function getErrorMessage(error: unknown) {
-  return (
-    (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-    "خطایی رخ داد. دوباره تلاش کنید."
-  );
-}
 
 export function BundleSection() {
   const {
@@ -63,14 +57,16 @@ export function BundleSection() {
       {
         onSuccess: () =>
           toast.success(archive ? "باندل غیرفعال شد" : "باندل فعال شد"),
-        onError: (e) => toast.error(getErrorMessage(e)),
+        onError: (e) => toast.error(formatApiError(e)),
       }
     );
   };
 
   const handleDelete = (id: number) => {
     if (confirm("آیا از حذف این باندل اطمینان دارید؟")) {
-      deleteMutation.mutate(id);
+      deleteMutation.mutate(id, {
+        onError: (e) => toast.error(formatApiError(e)),
+      });
     }
   };
 

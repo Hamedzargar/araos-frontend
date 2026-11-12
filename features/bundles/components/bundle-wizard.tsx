@@ -63,7 +63,7 @@ export function BundleWizard({
   const validateStep = async () => {
     const fieldsToValidate: (keyof BundleFormValues)[] =
       current === 0
-        ? ["name", "category_id", "bundle_tag_ids", "minimum_order_quantity", "site_description", "sale_description", "featured_media_id"]
+        ? ["name", "bundle_category_id", "bundle_tag_ids", "minimum_order_quantity", "site_description", "sale_description", "featured_media_id"]
         : current === 1
           ? ["moq", "bom"]
           : current === 2

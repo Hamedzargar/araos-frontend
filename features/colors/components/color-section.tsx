@@ -19,6 +19,7 @@ import type { ColorFormValues } from "../schemas/color.schema";
 import type { Color } from "../types";
 import { ColorTable } from "./color-table";
 import { ColorForm } from "./color-form";
+import { formatApiError } from "@/lib/api-error";
 
 type StatusFilter = "all" | "active" | "inactive";
 
@@ -27,13 +28,6 @@ const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "active", label: "فعال" },
   { value: "inactive", label: "غیرفعال" },
 ];
-
-function getErrorMessage(error: unknown) {
-  return (
-    (error as { response?: { data?: { message?: string } } })?.response?.data
-      ?.message || "خطایی رخ داد. دوباره تلاش کنید."
-  );
-}
 
 export function ColorSection() {
   const { createColor, updateColor, deleteColor } = useColorMutations();
@@ -82,7 +76,7 @@ export function ColorSection() {
     if (confirm("آیا از حذف این رنگ اطمینان دارید؟")) {
       deleteColor.mutate(id, {
         onSuccess: () => toast.success("رنگ با موفقیت حذف شد"),
-        onError: (e) => toast.error(getErrorMessage(e)),
+        onError: (e) => toast.error(formatApiError(e)),
       });
     }
   };
@@ -96,7 +90,7 @@ export function ColorSection() {
             toast.success("رنگ با موفقیت بروزرسانی شد");
             refresh();
           },
-          onError: (e) => toast.error(getErrorMessage(e)),
+          onError: (e) => toast.error(formatApiError(e)),
         }
       );
     } else {
@@ -105,7 +99,7 @@ export function ColorSection() {
           toast.success("رنگ با موفقیت ایجاد شد");
           refresh();
         },
-        onError: (e) => toast.error(getErrorMessage(e)),
+        onError: (e) => toast.error(formatApiError(e)),
       });
     }
   };

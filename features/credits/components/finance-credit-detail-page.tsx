@@ -12,6 +12,7 @@ import { MediaImage } from "@/components/ui/media-image";
 import { PriceInput } from "@/components/ui/price-input";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useCustomer } from "@/features/customers/hooks/use-customers";
+import { usePreInvoice } from "@/features/pre-invoices/hooks/use-pre-invoices";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
@@ -49,19 +50,19 @@ function ApprovalForm({
 
       <div className="flex items-center gap-3">
         <Button
-          variant="default"
-          onClick={() => onApprove(Number(approvedAmount))}
-          disabled={isApproving || Number(approvedAmount) < 1}
-        >
-          {isApproving ? "در حال تایید..." : "تایید و ساخت کد"}
-        </Button>
-        <Button
           variant="outline"
           className="border-gray-800 text-gray-900"
           onClick={onReject}
           disabled={isApproving}
         >
           رد درخواست
+        </Button>
+        <Button
+          variant="default"
+          onClick={() => onApprove(Number(approvedAmount))}
+          disabled={isApproving || Number(approvedAmount) < 1}
+        >
+          {isApproving ? "در حال تایید..." : "تایید و ساخت کد"}
         </Button>
       </div>
     </div>
@@ -72,6 +73,7 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
   const router = useRouter();
   const { data: credit, isLoading } = useFinanceCredit(creditId);
   const { data: customer } = useCustomer(credit?.customer?.id ?? 0);
+  const { data: invoiceDetail } = usePreInvoice(credit?.invoice?.id ?? 0);
   const { data: reasons = [] } = useCreditRejectionReasons();
   const { approve, reject } = useFinanceCreditMutations();
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -87,8 +89,10 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
 
   if (!credit) return null;
 
-  const item = credit.invoice?.items?.[0];
+  const item = invoiceDetail?.items?.[0] ?? credit.invoice?.items?.[0];
   const bundle = item?.bundle;
+  const signedDocumentUrl =
+    credit.signed_document?.url ?? credit.signed_document_url;
   const customerName =
     customer?.legal_name ?? credit.customer?.legal_name ?? "—";
   const nationalId =
@@ -258,11 +262,11 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
               variant="outline"
               size="sm"
               className="shrink-0 text-[11px] font-bold"
-              disabled={!credit.signed_document_url}
+              disabled={!signedDocumentUrl}
               onClick={() =>
-                credit.signed_document_url &&
+                signedDocumentUrl &&
                 window.open(
-                  resolveMediaUrl(credit.signed_document_url),
+                  resolveMediaUrl(signedDocumentUrl),
                   "_blank",
                   "noopener,noreferrer"
                 )
