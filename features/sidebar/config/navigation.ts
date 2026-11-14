@@ -93,7 +93,7 @@ export const navigationData: MenuGroup[] = [
           { title: 'مانیتورینگ کارگاه', href: '/dashboard/production/monitoring' },
           { title: 'اسمبل و تحویل', href: '/dashboard/production/batches' },
           { title: 'گزارش تکمیل و تحویل', href: '/dashboard/production/finalized' },
-          { title: 'گزارش بارکد', href: '/dashboard/production/barcode-report' },
+          { title: 'تحویل به مشتری', href: '/dashboard/deliveries' },
         ],
       },
       {

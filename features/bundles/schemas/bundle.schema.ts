@@ -102,6 +102,41 @@ export const bundleFormSchema = z.object({
       });
     }
   }
+
+  const flattenBom = (
+    items: BundleFormValues["bom"]
+  ): BundleFormValues["bom"] =>
+    items.flatMap((item) => [
+      item,
+      ...flattenBom((item.children ?? []) as BundleFormValues["bom"]),
+    ]);
+  const allBom = flattenBom(val.bom);
+
+  if (
+    val.bundle_type === "odm" &&
+    allBom.some((item) => item.is_changeable || item.change_type)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["bom"],
+      message: "باندل ODM نمیتواند جایگزین یا طراحی اختصاصی داشته باشد",
+    });
+  }
+
+  const bomProductIds = new Set(allBom.map((item) => item.product_id));
+  const brandingProductIds = new Set(
+    (val.brandings ?? []).map((branding) => branding.product_id)
+  );
+  const overlap = [...bomProductIds].filter((id) =>
+    brandingProductIds.has(id)
+  );
+  if (overlap.length > 0) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["brandings"],
+      message: "محصولات BOM و برندینگ نباید مشترک باشند",
+    });
+  }
 });
 
 export type BundleFormValues = z.infer<typeof bundleFormSchema>;

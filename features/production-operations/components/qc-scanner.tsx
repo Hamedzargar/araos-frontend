@@ -4,7 +4,6 @@
 import { forwardRef } from "react";
 import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { formatPrice } from "@/lib/utils";
@@ -16,12 +15,11 @@ interface QcScannerProps {
   onBarcodeChange: (value: string) => void;
   onScan: () => void;
   isScanning: boolean;
-  onFinish: () => void;
 }
 
 export const QcScanner = forwardRef<HTMLInputElement, QcScannerProps>(
   function QcScanner(
-    { batch, barcode, onBarcodeChange, onScan, isScanning, onFinish },
+    { batch, barcode, onBarcodeChange, onScan, isScanning },
     ref
   ) {
     const qc = batch.qc ?? {
@@ -37,27 +35,15 @@ export const QcScanner = forwardRef<HTMLInputElement, QcScannerProps>(
 
     return (
       <div className="flex flex-col gap-6 rounded-xl border border-gray-200 p-6">
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex-1 text-right">
-            <div className="mb-2 flex items-center justify-end gap-2">
-              <h3 className="text-base font-bold text-gray-900">
-                اسکن QC / بسته سالم —{" "}
-                {batch.bundle?.name ?? `بچ #${batch.id}`}
-              </h3>
-            </div>
-            <div className="flex justify-end">
-              <Badge tone={batch.status === "assembling" ? "green" : "gray"}>
-                {batch.status_label ?? batch.status}
-              </Badge>
-            </div>
+        <div className="flex flex-col gap-2 text-right">
+          <h3 className="text-base font-bold text-gray-900">
+            اسکن QC / بسته سالم — {batch.bundle?.name ?? `بچ #${batch.id}`}
+          </h3>
+          <div className="flex justify-end">
+            <Badge tone={batch.status === "started" ? "green" : "gray"}>
+              {batch.status_label ?? batch.status}
+            </Badge>
           </div>
-          <Button
-            variant="default"
-            className="shrink-0 bg-black px-8 py-2.5 text-sm hover:bg-gray-800"
-            onClick={onFinish}
-          >
-            پایان عملیات
-          </Button>
         </div>
 
         <div className="flex flex-col gap-1.5">

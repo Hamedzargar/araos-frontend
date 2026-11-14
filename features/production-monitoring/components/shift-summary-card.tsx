@@ -16,6 +16,15 @@ export function ShiftSummaryCard({ shift, summary }: ShiftSummaryCardProps) {
   return (
     <div className="flex flex-col gap-6 rounded-xl border border-gray-200 p-6">
       <div className="flex items-start justify-between border-b border-gray-100 pb-4">
+        <div className="text-right">
+          <h2 className="mb-1 text-base font-bold">
+            شیفت جاری: {shift.shift_label}
+          </h2>
+          <p className="text-xs text-gray-500">
+            {shift.weekday_label} {shift.date} • ساعت {shift.shift_start} -{" "}
+            {shift.shift_end}
+          </p>
+        </div>
         <Badge
           tone={shift.is_active ? "green" : "gray"}
           className="gap-1.5 px-3 py-1.5 text-[11px]"
@@ -28,15 +37,6 @@ export function ShiftSummaryCard({ shift, summary }: ShiftSummaryCardProps) {
           />
           {shift.is_active ? "فعال" : shift.status_label || shift.status}
         </Badge>
-        <div className="text-right">
-          <h2 className="mb-1 text-base font-bold">
-            شیفت جاری: {shift.shift_label}
-          </h2>
-          <p className="text-xs text-gray-500">
-            {shift.weekday_label} {shift.date} • ساعت {shift.shift_start} -{" "}
-            {shift.shift_end}
-          </p>
-        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

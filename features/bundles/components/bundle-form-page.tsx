@@ -63,6 +63,12 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
     [productOptionsData]
   );
 
+  // BOM products must be non-brandable (flows/10-bundles.md).
+  const bomProductOptions = useMemo(
+    () => productOptions.filter((option) => !option.product.is_brandable),
+    [productOptions]
+  );
+
   // The bundle detail returns each BOM/branding product with only its variation
   // name; the product-options endpoint returns the full "parent - variation"
   // name. Enrich the loaded bundle so edit rows match newly-added rows.
@@ -150,7 +156,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
         initialData={isEditMode ? (enrichedBundle ?? null) : null}
         categories={categoryOptions}
         bundleTags={tagOptions}
-        productOptions={productOptions}
+        productOptions={bomProductOptions}
         onSubmit={handleSubmit}
         isLoading={createMutation.isPending || updateMutation.isPending}
       />

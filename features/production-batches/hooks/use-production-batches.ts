@@ -91,3 +91,19 @@ export function useAssignBatchLine() {
     },
   });
 }
+
+/** Start production for a batch (§14b.2). */
+export function useStartBatch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => productionBatchService.start(id),
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({
+        queryKey: PRODUCTION_BATCH_QUERY_KEYS.detail(id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: PRODUCTION_BATCH_QUERY_KEYS.all,
+      });
+    },
+  });
+}

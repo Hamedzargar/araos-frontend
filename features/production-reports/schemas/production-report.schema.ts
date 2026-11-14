@@ -13,12 +13,3 @@ export const finalizedBatchQuerySchema = z.object({
   page: z.number().int().min(1).optional(),
   per_page: z.number().int().min(1).max(100).optional(),
 });
-
-export const barcodeReportQuerySchema = z.object({
-  invoice_id: z.number().int().positive().optional(),
-  pre_invoice_code: z.string().optional(),
-  search: z.string().optional(),
-  scan_status: z.enum(["scanned", "not_scanned"]).optional(),
-  page: z.number().int().min(1).optional(),
-  per_page: z.number().int().min(1).max(100).optional(),
-});

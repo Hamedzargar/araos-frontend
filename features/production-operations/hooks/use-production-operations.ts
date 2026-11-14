@@ -1,15 +1,34 @@
 // features/production-operations/hooks/use-production-operations.ts
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PRODUCTION_BATCH_QUERY_KEYS } from "@/features/production-batches/hooks/use-production-batches";
 import type {
   BulkScrapPayload,
   CompleteBatchPayload,
-  StopBatchPayload,
   UpdateUnitStatusPayload,
 } from "@/features/production-batches/types";
+import type { TotalStopPayload } from "../types";
 import { productionOperationService } from "../services/production-operation.service";
+
+export const PRODUCTION_STOP_QUERY_KEYS = {
+  reasons: ["production-stop-reasons"] as const,
+  active: ["production-active-stop"] as const,
+};
+
+export function useProductionStopReasons() {
+  return useQuery({
+    queryKey: PRODUCTION_STOP_QUERY_KEYS.reasons,
+    queryFn: () => productionOperationService.getStopReasons(),
+  });
+}
+
+export function useActiveProductionStop() {
+  return useQuery({
+    queryKey: PRODUCTION_STOP_QUERY_KEYS.active,
+    queryFn: () => productionOperationService.getActiveStop(),
+  });
+}
 
 export function useProductionOperations() {
   const queryClient = useQueryClient();
@@ -28,17 +47,6 @@ export function useProductionOperations() {
   const qcScan = useMutation({
     mutationFn: ({ batchId, barcode }: { batchId: number; barcode: string }) =>
       productionOperationService.qcScan(batchId, barcode),
-    onSuccess: (_, { batchId }) => invalidate(batchId),
-  });
-
-  const stop = useMutation({
-    mutationFn: ({
-      batchId,
-      payload,
-    }: {
-      batchId: number;
-      payload: StopBatchPayload;
-    }) => productionOperationService.stop(batchId, payload),
     onSuccess: (_, { batchId }) => invalidate(batchId),
   });
 
@@ -75,5 +83,41 @@ export function useProductionOperations() {
     onSuccess: (_, { batchId }) => invalidate(batchId),
   });
 
-  return { qcScan, stop, bulkScrap, updateUnitStatus, completeBatch };
+  const startBatch = useMutation({
+    mutationFn: (batchId: number) =>
+      productionOperationService.startBatch(batchId),
+    onSuccess: (_, batchId) => invalidate(batchId),
+  });
+
+  const stopProduction = useMutation({
+    mutationFn: (payload: TotalStopPayload) =>
+      productionOperationService.stopProduction(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: PRODUCTION_STOP_QUERY_KEYS.active,
+      });
+      invalidate();
+    },
+  });
+
+  const resumeProduction = useMutation({
+    mutationFn: (stopId: number) =>
+      productionOperationService.resumeProduction(stopId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: PRODUCTION_STOP_QUERY_KEYS.active,
+      });
+      invalidate();
+    },
+  });
+
+  return {
+    qcScan,
+    bulkScrap,
+    updateUnitStatus,
+    completeBatch,
+    startBatch,
+    stopProduction,
+    resumeProduction,
+  };
 }

@@ -1,0 +1,85 @@
+// features/deliveries/types/index.ts
+import type {
+  DataTableQueryParams,
+  PaginatedResponse,
+} from "@/features/data-table/types";
+
+export type DeliveryStatus = "pending" | "delivered";
+
+export interface DeliveryCustomer {
+  id: number;
+  legal_name: string;
+}
+
+export interface DeliveryRecord {
+  id: number;
+  invoice_id: number;
+  receiver_name: string;
+  quantity: number;
+  delivered_at: string;
+  notes?: string | null;
+  created_by?: { id: number; name: string } | null;
+  created_at?: string;
+}
+
+export interface DeliveryOrder {
+  id: number;
+  pre_invoice_code?: string | null;
+  status: DeliveryStatus;
+  status_label?: string;
+  customer?: DeliveryCustomer | null;
+  order_quantity: number;
+  production_quantity: number;
+  batches_count: number;
+  completed_batches_count: number;
+  delivered_to_delivery_count: number;
+  can_deliver: boolean;
+  blocked_reason?: string | null;
+  delivery?: DeliveryRecord | null;
+  created_at?: string;
+}
+
+export interface DeliveryQueryParams extends DataTableQueryParams {
+  status?: DeliveryStatus;
+  search?: string;
+}
+
+export type DeliveryListResponse = PaginatedResponse<DeliveryOrder>;
+
+export interface DeliverOrderPayload {
+  receiver_name: string;
+  notes?: string | null;
+}
+
+export interface DeliverOrderResponse {
+  delivery: DeliveryRecord;
+  delivery_order: DeliveryOrder;
+}
+
+export interface QualificationQuestion {
+  id: number;
+  question: string;
+  description?: string | null;
+  answer_text?: string | null;
+  score?: number | null;
+}
+
+export interface OrderQualification {
+  invoice_id: number;
+  pre_invoice_code?: string | null;
+  average: number | null;
+  completed: boolean;
+  answered_count: number;
+  total_count: number;
+  questions: QualificationQuestion[];
+}
+
+export interface QualificationAnswerPayload {
+  question_id: number;
+  answer_text: string;
+  score: number;
+}
+
+export interface SaveQualificationPayload {
+  answers: QualificationAnswerPayload[];
+}

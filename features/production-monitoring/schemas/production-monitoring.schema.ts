@@ -8,6 +8,7 @@ export const monitoringQuerySchema = z.object({
     .optional(),
   shift: z.number().int().min(1).max(3).optional(),
   production_line: z.number().int().min(1).max(6).optional(),
+  slot_id: z.number().int().positive().optional(),
 });
 
 export type MonitoringQueryValues = z.infer<typeof monitoringQuerySchema>;

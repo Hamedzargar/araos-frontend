@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
 import { MediaImage } from "@/components/ui/media-image";
 import { cn } from "@/lib/utils";
 import {
@@ -53,6 +54,26 @@ export function BatchDetailDrawer({
   const { data: batch, isLoading } = useProductionBatch(batchId ?? 0);
   const approve = useApproveBatchItems();
   const [expanded, setExpanded] = useState(false);
+  const [approvals, setApprovals] = useState<
+    Record<number, { accepted: string; missing: string; damaged: string }>
+  >({});
+
+  const approvalFor = (itemId: number, required: number) =>
+    approvals[itemId] ?? {
+      accepted: String(required),
+      missing: "0",
+      damaged: "0",
+    };
+
+  const updateApproval = (
+    itemId: number,
+    required: number,
+    patch: Partial<{ accepted: string; missing: string; damaged: string }>
+  ) =>
+    setApprovals((prev) => ({
+      ...prev,
+      [itemId]: { ...approvalFor(itemId, required), ...patch },
+    }));
 
   const handleApprove = () => {
     if (!batch) return;
@@ -60,12 +81,15 @@ export function BatchDetailDrawer({
       {
         id: batch.id,
         payload: {
-          items: (batch.items ?? []).map((item) => ({
-            product_id: item.product_id,
-            accepted_quantity: item.required_quantity,
-            missing_quantity: 0,
-            damaged_quantity: 0,
-          })),
+          items: (batch.items ?? []).map((item) => {
+            const approval = approvalFor(item.id, item.required_quantity);
+            return {
+              product_id: item.product_id,
+              accepted_quantity: Number(approval.accepted) || 0,
+              missing_quantity: Number(approval.missing) || 0,
+              damaged_quantity: Number(approval.damaged) || 0,
+            };
+          }),
         },
       },
       {
@@ -92,13 +116,15 @@ export function BatchDetailDrawer({
         </div>
       }
       footer={
-        <Button
-          variant="default"
-          onClick={handleApprove}
-          disabled={approve.isPending || !batch}
-        >
-          {approve.isPending ? "در حال ثبت..." : "تایید اقلام BOM"}
-        </Button>
+        batch?.status === "waiting_for_warehouse_receipt" ? (
+          <Button
+            variant="default"
+            onClick={handleApprove}
+            disabled={approve.isPending || !batch}
+          >
+            {approve.isPending ? "در حال ثبت..." : "تایید اقلام BOM"}
+          </Button>
+        ) : undefined
       }
     >
       {isLoading || !batch ? (
@@ -109,30 +135,85 @@ export function BatchDetailDrawer({
         <div className="flex flex-col gap-4">
           <Collapsible title="لیست اقلام BOM">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {(batch.items ?? []).map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-3 rounded-lg border border-gray-200 p-3"
-                >
-                  <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-gray-100 text-[9px] text-gray-500">
-                    <span>عکس</span>
-                    <span>محصول</span>
-                  </div>
-                  <div className="flex flex-col gap-1 text-right">
-                    <span className="text-xs font-bold text-gray-900">
-                      {item.product?.name ?? `#${item.product_id}`}
-                    </span>
-                    {item.per_product_quantity != null && (
-                      <span className="text-[10px] text-gray-600">
-                        تعداد در محصول: {item.per_product_quantity}
-                      </span>
+              {(batch.items ?? []).map((item) => {
+                const approval = approvalFor(item.id, item.required_quantity);
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-gray-100 text-[9px] text-gray-500">
+                        <span>عکس</span>
+                        <span>محصول</span>
+                      </div>
+                      <div className="flex flex-col gap-1 text-right">
+                        <span className="text-xs font-bold text-gray-900">
+                          {item.product?.name ?? `#${item.product_id}`}
+                        </span>
+                        {item.per_product_quantity != null && (
+                          <span className="text-[10px] text-gray-600">
+                            تعداد در محصول: {item.per_product_quantity}
+                          </span>
+                        )}
+                        <span className="text-[10px] text-gray-600">
+                          مقدار مورد نیاز: {item.required_quantity}
+                        </span>
+                      </div>
+                    </div>
+
+                    {batch.status === "waiting_for_warehouse_receipt" && (
+                      <div className="grid grid-cols-3 gap-2">
+                        <label className="flex flex-col gap-1">
+                          <span className="text-[10px] text-gray-500">
+                            تاییدشده
+                          </span>
+                          <Input
+                            type="number"
+                            dir="ltr"
+                            value={approval.accepted}
+                            onChange={(e) =>
+                              updateApproval(item.id, item.required_quantity, {
+                                accepted: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="text-[10px] text-gray-500">
+                            کسری
+                          </span>
+                          <Input
+                            type="number"
+                            dir="ltr"
+                            value={approval.missing}
+                            onChange={(e) =>
+                              updateApproval(item.id, item.required_quantity, {
+                                missing: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="text-[10px] text-gray-500">
+                            آسیب‌دیده
+                          </span>
+                          <Input
+                            type="number"
+                            dir="ltr"
+                            value={approval.damaged}
+                            onChange={(e) =>
+                              updateApproval(item.id, item.required_quantity, {
+                                damaged: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
                     )}
-                    <span className="text-[10px] text-gray-600">
-                      مقدار مورد نیاز: {item.required_quantity}
-                    </span>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </Collapsible>
 

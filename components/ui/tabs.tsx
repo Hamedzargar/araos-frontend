@@ -11,6 +11,8 @@ interface TabsProps<T extends string> {
   onChange: (key: T) => void;
   /** "fill" stretches tabs across the row; "content" sizes each to its label. */
   variant?: "fill" | "content";
+  /** Active underline/text tone. */
+  tone?: "main" | "dark";
   className?: string;
 }
 
@@ -20,6 +22,7 @@ export function Tabs<T extends string>({
   value,
   onChange,
   variant = "fill",
+  tone = "main",
   className,
 }: TabsProps<T>) {
   return (
@@ -35,7 +38,9 @@ export function Tabs<T extends string>({
               "-mb-px border-b-2 px-4 py-3 text-sm font-medium transition-colors",
               variant === "fill" && "flex-1",
               active
-                ? "border-main-600 text-main-600"
+                ? tone === "dark"
+                  ? "border-gray-900 text-gray-900"
+                  : "border-main-600 text-main-600"
                 : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
             )}
           >

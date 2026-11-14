@@ -59,4 +59,12 @@ export const productionBatchService = {
     }>(`${BASE}/${id}/line`, payload);
     return data.data.batch;
   },
+
+  /** POST /admin/production-batches/{id}/start — start production (§14b.2). */
+  async start(id: number): Promise<ProductionBatch> {
+    const { data } = await adminApiClient.post<{
+      data: { batch: ProductionBatch };
+    }>(`${BASE}/${id}/start`);
+    return data.data.batch;
+  },
 };

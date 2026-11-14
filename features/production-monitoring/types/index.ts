@@ -15,19 +15,20 @@ export type MonitoringStatusTone =
 export const MONITORING_STATUS_TONE: Record<string, MonitoringStatusTone> = {
   delivered: "green",
   completed: "green",
-  assembling: "blue",
+  started: "blue",
+  paused: "amber",
   stopped: "red",
   cancelled: "gray",
-  waiting_for_assemble: "gray",
+  waiting_for_start: "gray",
   waiting_for_production_line: "gray",
-  waiting_for_bom_check: "amber",
+  waiting_for_warehouse_receipt: "amber",
 };
 
 /** Batch statuses that have not started yet (rendered muted). */
 export const QUEUED_BATCH_STATUSES = [
-  "waiting_for_bom_check",
+  "waiting_for_warehouse_receipt",
   "waiting_for_production_line",
-  "waiting_for_assemble",
+  "waiting_for_start",
 ] as const;
 
 export interface MonitoringShift {
@@ -146,13 +147,31 @@ export interface MonitoringEvent {
   occurred_at: string;
 }
 
+export interface MonitoringStartedSlot {
+  id: number;
+  date: string;
+  shift: number;
+  shift_label: string;
+  batches_count: number;
+  is_current: boolean;
+}
+
+export interface MonitoringActiveStop {
+  id: number;
+  reason_title?: string | null;
+  notes?: string | null;
+  stopped_at?: string | null;
+}
+
 export interface ProductionMonitoring {
   shift: MonitoringShift | null;
   summary: MonitoringSummary | null;
   selected_line: number | null;
   lines: MonitoringLine[];
   current_order: MonitoringCurrentOrder | null;
+  active_stop?: MonitoringActiveStop | null;
   events: MonitoringEvent[];
+  started_slots: MonitoringStartedSlot[];
 }
 
 export interface MonitoringQueryParams {
@@ -162,4 +181,6 @@ export interface MonitoringQueryParams {
   shift?: number;
   /** 1..6. When sent, only that line is returned. */
   production_line?: number;
+  /** Select a specific slot directly (shift switcher). */
+  slot_id?: number;
 }

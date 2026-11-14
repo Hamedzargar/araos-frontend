@@ -1,4 +1,3 @@
-// features/production-monitoring/hooks/use-live-elapsed.ts
 "use client";
 
 import { useEffect, useRef, useState } from "react";

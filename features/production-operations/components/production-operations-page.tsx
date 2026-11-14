@@ -6,17 +6,18 @@ import { useRouter } from "next/navigation";
 import { Info, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/utils";
 import {
   useProductionBatch,
   useProductionBatches,
 } from "@/features/production-batches/hooks/use-production-batches";
 import type { ProductionBatch } from "@/features/production-batches/types";
-import { useProductionOperations } from "../hooks/use-production-operations";
+import { useProductionOperations, useActiveProductionStop } from "../hooks/use-production-operations";
 import type {
   BulkScrapItem,
   OperationAction,
-  StopFormValues,
+  TotalStopFormValues,
 } from "../types";
 import { BatchInfoCard } from "./batch-info-card";
 import { FinalizeBatchForm } from "./finalize-batch-form";
@@ -24,9 +25,9 @@ import { OperationActions } from "./operation-actions";
 import { OperationSelectors } from "./operation-selectors";
 import { QcScanner } from "./qc-scanner";
 import { ScrapForm } from "./scrap-form";
-import { StopModal } from "./stop-modal";
+import { TotalStopModal } from "./total-stop-modal";
 
-const OPERATION_STATUSES = ["waiting_for_assemble", "assembling"] as const;
+const OPERATION_STATUSES = ["waiting_for_start", "started"] as const;
 
 interface ProductionOperationsPageProps {
   initialBatchId?: number;
@@ -49,8 +50,16 @@ export function ProductionOperationsPage({
     production_line: line,
     per_page: 100,
   });
-  const { qcScan, stop, bulkScrap, updateUnitStatus, completeBatch } =
-    useProductionOperations();
+  const {
+    qcScan,
+    bulkScrap,
+    updateUnitStatus,
+    completeBatch,
+    startBatch,
+    stopProduction,
+    resumeProduction,
+  } = useProductionOperations();
+  const { data: activeStop } = useActiveProductionStop();
 
   const operationBatches = useMemo(
     () =>
@@ -147,11 +156,6 @@ export function ProductionOperationsPage({
     }
   };
 
-  const handleFinish = () => {
-    toast.success("عملیات اسمبل به پایان رسید.");
-    router.push("/dashboard/production/monitoring");
-  };
-
   useEffect(() => {
     if (activeAction === "qc") {
       scannerInputRef.current?.focus();
@@ -163,6 +167,33 @@ export function ProductionOperationsPage({
     if (action === "stop") {
       setStopOpen(true);
     }
+  };
+
+  const handleTotalStop = (values: TotalStopFormValues) => {
+    stopProduction.mutate(
+      {
+        reason_id: values.reason_id,
+        notes: values.notes || null,
+        referred_to: values.referred_to ?? null,
+      },
+      {
+        onSuccess: () => {
+          toast.success("توقف کل تولید ثبت شد.");
+          setStopOpen(false);
+        },
+        onError: (error) =>
+          toast.error(getApiErrorMessage(error, "ثبت توقف ناموفق بود.")),
+      }
+    );
+  };
+
+  const handleResume = () => {
+    if (!activeStop) return;
+    resumeProduction.mutate(activeStop.id, {
+      onSuccess: () => toast.success("تولید ادامه یافت."),
+      onError: (error) =>
+        toast.error(getApiErrorMessage(error, "ادامه تولید ناموفق بود.")),
+    });
   };
 
   const handleComplete = () => {
@@ -180,6 +211,15 @@ export function ProductionOperationsPage({
           ),
       }
     );
+  };
+
+  const handleStart = () => {
+    if (!batch) return;
+    startBatch.mutate(batch.id, {
+      onSuccess: () => toast.success("شروع تولید ثبت شد."),
+      onError: (error) =>
+        toast.error(getApiErrorMessage(error, "شروع تولید ناموفق بود.")),
+    });
   };
 
   const handleScrap = async (items: BulkScrapItem[]) => {
@@ -203,28 +243,13 @@ export function ProductionOperationsPage({
     });
   };
 
-  const handleStop = (values: StopFormValues) => {
-    if (!batch) return;
-    stop.mutate(
-      { batchId: batch.id, payload: values },
-      {
-        onSuccess: () => {
-          toast.success("توقف ثبت شد.");
-          setStopOpen(false);
-          setBatchId(undefined);
-        },
-        onError: (error) =>
-          toast.error(getApiErrorMessage(error, "ثبت توقف ناموفق بود.")),
-      }
-    );
-  };
-
   const isScanning = qcScan.isPending || updateUnitStatus.isPending;
   const isBusy =
     isScanning ||
     isBatchLoading ||
     bulkScrap.isPending ||
-    completeBatch.isPending;
+    completeBatch.isPending ||
+    startBatch.isPending;
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -239,6 +264,22 @@ export function ProductionOperationsPage({
           نمایش داده می‌شود.
         </p>
       </div>
+
+      {activeStop && (
+        <Alert tone="warning" title="تولید متوقف است">
+          <p className="mb-3">
+            علت: {activeStop.reason_title ?? "—"}
+            {activeStop.notes ? ` — ${activeStop.notes}` : ""}
+          </p>
+          <Button
+            variant="default"
+            onClick={handleResume}
+            disabled={resumeProduction.isPending}
+          >
+            {resumeProduction.isPending ? "در حال ادامه..." : "ادامه تولید"}
+          </Button>
+        </Alert>
+      )}
 
       <OperationSelectors
         line={line}
@@ -255,52 +296,71 @@ export function ProductionOperationsPage({
         </div>
       ) : !batch ? (
         <Alert tone="info" title="سفارشی برای عملیات یافت نشد">
-          برای این لاین سفارشی در وضعیت «در انتظار اسمبل» یا «در حال اسمبل»
-          وجود ندارد.
+          برای این لاین سفارشی در وضعیت «در انتظار شروع» یا «شروع شده» وجود
+          ندارد.
         </Alert>
       ) : (
         <>
           <BatchInfoCard batch={batch} />
 
-          <OperationActions
-            activeAction={activeAction}
-            onSelect={handleAction}
-            disabled={isBusy}
-          />
-
-          {activeAction === "scrap" ? (
-            <ScrapForm
-              key={batch.id}
-              batch={batch}
-              onSubmit={handleScrap}
-              onCancel={() => setActiveAction("qc")}
-              isPending={bulkScrap.isPending}
-            />
-          ) : activeAction === "finish" ? (
-            <FinalizeBatchForm
-              batch={batch}
-              onComplete={handleComplete}
-              isPending={completeBatch.isPending}
-            />
+          {batch.status === "waiting_for_start" ? (
+            <Alert tone="info" title="در انتظار شروع تولید">
+              <p className="mb-3">
+                برای شروع عملیات اسمبل و اسکن QC، ابتدا تولید را شروع کنید.
+              </p>
+              <Button
+                variant="default"
+                onClick={handleStart}
+                disabled={startBatch.isPending}
+              >
+                {startBatch.isPending ? "در حال شروع..." : "شروع تولید"}
+              </Button>
+            </Alert>
           ) : (
-            <QcScanner
-              ref={scannerInputRef}
-              batch={batch}
-              barcode={barcode}
-              onBarcodeChange={setBarcode}
-              onScan={handleScan}
-              isScanning={isBusy}
-              onFinish={handleFinish}
-            />
+            <>
+              <OperationActions
+                activeAction={activeAction}
+                onSelect={handleAction}
+                disabled={isBusy}
+              />
+
+              {activeAction === "scrap" ? (
+                <ScrapForm
+                  key={batch.id}
+                  batch={batch}
+                  onSubmit={handleScrap}
+                  onCancel={() => setActiveAction("qc")}
+                  isPending={bulkScrap.isPending}
+                />
+              ) : activeAction === "finish" ? (
+                <FinalizeBatchForm
+                  batch={batch}
+                  onComplete={handleComplete}
+                  isPending={completeBatch.isPending}
+                />
+              ) : (
+                <QcScanner
+                  ref={scannerInputRef}
+                  batch={batch}
+                  barcode={barcode}
+                  onBarcodeChange={setBarcode}
+                  onScan={handleScan}
+                  isScanning={isBusy}
+                />
+              )}
+            </>
           )}
         </>
       )}
 
-      <StopModal
+      <TotalStopModal
         open={stopOpen}
-        onClose={() => setStopOpen(false)}
-        onSubmit={handleStop}
-        isPending={stop.isPending}
+        onClose={() => {
+          setStopOpen(false);
+          setActiveAction("qc");
+        }}
+        onSubmit={handleTotalStop}
+        isPending={stopProduction.isPending}
       />
     </div>
   );

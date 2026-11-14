@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { MediaImage } from "@/components/ui/media-image";
 import { Progress } from "@/components/ui/progress";
 import { formatDuration, formatPrice } from "@/lib/utils";
-import { useLiveElapsed } from "../hooks/use-live-elapsed";
+import { useLiveElapsed } from "@/lib/use-live-elapsed";
 import {
   MONITORING_STATUS_TONE,
   type MonitoringBatch,

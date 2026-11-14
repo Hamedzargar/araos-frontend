@@ -21,10 +21,10 @@ const LINE_OPTIONS = [1, 2, 3, 4, 5, 6].map((value) => ({
 }));
 
 const STAGE_TABS = [
-  { value: "waiting_for_bom_check", label: "تحویل BOM" },
+  { value: "waiting_for_warehouse_receipt", label: "دریافت اقلام" },
   { value: "waiting_for_production_line", label: "لاین تولید" },
-  { value: "waiting_for_assemble", label: "در انتظار اسمبل" },
-  { value: "assembling", label: "در حال تولید" },
+  { value: "waiting_for_start", label: "در انتظار شروع" },
+  { value: "started", label: "در حال تولید" },
 ];
 
 function DetailItem({

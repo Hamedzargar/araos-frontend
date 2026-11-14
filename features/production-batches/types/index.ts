@@ -1,26 +1,28 @@
 // features/production-batches/types/index.ts
-import type {
-  DataTableQueryParams,
-  PaginationMeta,
-} from "@/features/data-table/types";
+import type { DataTableQueryParams } from "@/features/data-table/types";
 import type { EnumOption } from "@/lib/enums";
 import type { SupplyScrap } from "@/features/supply-orders/types";
 
 export type ProductionBatchStatus =
-  | "waiting_for_bom_check"
+  | "waiting_for_warehouse_receipt"
   | "waiting_for_production_line"
-  | "waiting_for_assemble"
-  | "assembling"
+  | "waiting_for_start"
+  | "started"
+  | "paused"
   | "completed"
   | "stopped"
   | "cancelled";
 
 export const PRODUCTION_BATCH_STATUSES: readonly EnumOption<ProductionBatchStatus>[] =
   [
-    { value: "waiting_for_bom_check", label: "در انتظار تایید اقلام BOM" },
+    {
+      value: "waiting_for_warehouse_receipt",
+      label: "در انتظار دریافت اقلام از انبار",
+    },
     { value: "waiting_for_production_line", label: "در انتظار خط تولید" },
-    { value: "waiting_for_assemble", label: "در انتظار اسمبل" },
-    { value: "assembling", label: "در حال اسمبل" },
+    { value: "waiting_for_start", label: "در انتظار شروع" },
+    { value: "started", label: "شروع شده" },
+    { value: "paused", label: "متوقف موقت" },
     { value: "completed", label: "تکمیل شده" },
     { value: "stopped", label: "متوقف شده" },
     { value: "cancelled", label: "لغو شده" },
@@ -246,11 +248,6 @@ export interface BulkScrapResult {
   batch: ProductionBatch;
 }
 
-/** Body of `POST /admin/production-batches/{id}/stop`. */
-export interface StopBatchPayload {
-  reason?: string | null;
-}
-
 /** Body of `POST /admin/production-units/{unit}/status`. */
 export interface UpdateUnitStatusPayload {
   status: ProductionUnitStatus;
@@ -280,52 +277,4 @@ export interface FinalizedBatchQueryParams extends DataTableQueryParams {
   production_line?: number;
   delivery_status?: DeliveryStatus;
   invoice_id?: number;
-}
-
-export interface BarcodeReportInvoice {
-  id: number;
-  number?: number | string | null;
-  pre_invoice_code?: string | null;
-  customer?: { id: number; legal_name: string } | null;
-}
-
-export interface BarcodeReportRow {
-  id: number;
-  assemble_barcode: string;
-  product?: { id: number; name: string } | null;
-  bundle?: { id: number; name: string } | null;
-  invoice?: BarcodeReportInvoice | null;
-  scan_status: "scanned" | "not_scanned" | string;
-  scan_status_label?: string;
-  qc_passed_at?: string | null;
-  operator?: { id: number; name: string } | null;
-  assembled_by?: { id: number; name: string } | null;
-  qc_passed_by?: { id: number; name: string } | null;
-}
-
-export interface BarcodeReportMetrics {
-  total_barcodes: number;
-  produced: number;
-  not_produced: number;
-  scanned: number;
-  scrapped: number;
-  stopped: number;
-  progress_percent: number;
-}
-
-export interface BarcodeReportQueryParams extends DataTableQueryParams {
-  invoice_id?: number;
-  pre_invoice_code?: string;
-  scan_status?: "scanned" | "not_scanned";
-}
-
-export interface BarcodeReportResponse {
-  data: BarcodeReportRow[];
-  meta: PaginationMeta & { metrics: BarcodeReportMetrics };
-  links?: {
-    first: string;
-    last: string;
-    prev: string | null;
-    next: string | null;
-  };
 }

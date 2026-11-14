@@ -28,8 +28,8 @@ const ACTIONS: {
   },
   {
     key: "stop",
-    title: "ثبت توقف/مشکل",
-    description: "علت و توضیحات توقف",
+    title: "توقف کل تولید",
+    description: "توقف همه لاین‌ها و ثبت علت",
     icon: AlertCircle,
     iconClassName: "bg-yellow-50 text-yellow-600",
   },

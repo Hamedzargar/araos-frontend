@@ -1,0 +1,173 @@
+"use client";
+
+// features/deliveries/components/delivery-detail-page.tsx
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Loader2 } from "lucide-react";
+import { toast } from "react-toastify";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { InfoTile } from "@/components/ui/info-tile";
+import { Input } from "@/components/ui/input";
+import { SectionCard } from "@/components/ui/section-card";
+import { Textarea } from "@/components/ui/textarea";
+import { getApiErrorMessage } from "@/lib/utils";
+import { useDelivery, useDeliveryMutations } from "../hooks/use-deliveries";
+import { OrderQualificationCard } from "./order-qualification-card";
+
+export function DeliveryDetailPage({ invoiceId }: { invoiceId: number }) {
+  const router = useRouter();
+  const { data: order, isLoading } = useDelivery(invoiceId);
+  const { deliver } = useDeliveryMutations();
+  const [receiverName, setReceiverName] = useState("");
+  const [notes, setNotes] = useState("");
+
+  if (isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-main-500" />
+      </div>
+    );
+  }
+
+  if (!order) return null;
+
+  const back = () => router.push("/dashboard/deliveries");
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!receiverName.trim()) {
+      toast.error("نام تحویل‌گیرنده الزامی است");
+      return;
+    }
+    deliver.mutate(
+      {
+        invoiceId,
+        payload: {
+          receiver_name: receiverName.trim(),
+          notes: notes || null,
+        },
+      },
+      {
+        onSuccess: () => toast.success("تحویل به مشتری ثبت شد"),
+        onError: (error) =>
+          toast.error(getApiErrorMessage(error, "ثبت تحویل ناموفق بود")),
+      }
+    );
+  };
+
+  return (
+    <div className="flex w-full flex-col gap-4">
+      <SectionCard contentClassName="p-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="sm" aria-label="بازگشت" onClick={back}>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+            <div className="text-right">
+              <h1 className="text-base font-bold text-gray-900">
+                تحویل سفارش {order.pre_invoice_code ?? `#${order.id}`}
+              </h1>
+              <p className="text-xs text-gray-500">
+                {order.customer?.legal_name ?? "—"}
+              </p>
+            </div>
+          </div>
+          <Badge tone={order.status === "delivered" ? "green" : "amber"}>
+            {order.status_label ?? order.status}
+          </Badge>
+        </div>
+      </SectionCard>
+
+      <SectionCard contentClassName="flex flex-col gap-4 p-6">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+          <InfoTile
+            label="تعداد سفارش"
+            value={`${order.order_quantity} عدد`}
+          />
+          <InfoTile
+            label="تعداد تولید"
+            value={`${order.production_quantity} عدد`}
+          />
+          <InfoTile
+            label="بچ‌های تکمیل‌شده"
+            value={`${order.completed_batches_count} از ${order.batches_count}`}
+          />
+          <InfoTile
+            label="تحویل‌شده به واحد تحویل"
+            value={`${order.delivered_to_delivery_count} از ${order.batches_count}`}
+          />
+        </div>
+      </SectionCard>
+
+      {order.delivery ? (
+        <>
+          <SectionCard title="اطلاعات تحویل" headerStyle="bar">
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+                <InfoTile
+                  label="تحویل‌گیرنده"
+                  value={order.delivery.receiver_name}
+                />
+                <InfoTile
+                  label="تعداد تحویل"
+                  value={`${order.delivery.quantity} عدد`}
+                />
+                <InfoTile
+                  label="تاریخ تحویل"
+                  value={order.delivery.delivered_at}
+                />
+                <InfoTile
+                  label="ثبت‌کننده"
+                  value={order.delivery.created_by?.name}
+                />
+              </div>
+              {order.delivery.notes && (
+                <p className="text-xs text-gray-600">{order.delivery.notes}</p>
+              )}
+            </div>
+          </SectionCard>
+
+          <OrderQualificationCard invoiceId={invoiceId} />
+        </>
+      ) : order.can_deliver ? (
+        <SectionCard title="ثبت تحویل" headerStyle="bar">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <FormField label="نام تحویل‌گیرنده *">
+              <Input
+                value={receiverName}
+                onChange={(event) => setReceiverName(event.target.value)}
+                placeholder="نام و نام خانوادگی"
+              />
+            </FormField>
+            <FormField label="توضیحات">
+              <Textarea
+                rows={3}
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="توضیحات..."
+              />
+            </FormField>
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                variant="default"
+                disabled={deliver.isPending || !receiverName.trim()}
+              >
+                {deliver.isPending
+                  ? "در حال ثبت..."
+                  : "ثبت تحویل به مشتری"}
+              </Button>
+            </div>
+          </form>
+        </SectionCard>
+      ) : (
+        <Alert tone="warning" title="تحویل امکان‌پذیر نیست">
+          {order.blocked_reason ?? "شرایط تحویل کامل نشده است."}
+        </Alert>
+      )}
+    </div>
+  );
+}

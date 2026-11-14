@@ -8,12 +8,18 @@ import type {
   ProductionBatch,
   ProductionUnit,
   QcScanResult,
-  StopBatchPayload,
   UpdateUnitStatusPayload,
 } from "@/features/production-batches/types";
+import type {
+  ProductionStop,
+  ProductionStopReason,
+  TotalStopPayload,
+} from "../types";
 
 const BATCHES = `${ADMIN_API_PREFIX}/production-batches`;
 const UNITS = `${ADMIN_API_PREFIX}/production-units`;
+const PRODUCTION = `${ADMIN_API_PREFIX}/production`;
+const STOPS = `${ADMIN_API_PREFIX}/production-stops`;
 
 export const productionOperationService = {
   /** POST /admin/production-batches/{id}/qc-scan — scan a package barcode (§14d). */
@@ -23,17 +29,6 @@ export const productionOperationService = {
       { barcode }
     );
     return data.data;
-  },
-
-  /** POST /admin/production-batches/{id}/stop — stop the batch. */
-  async stop(
-    batchId: number,
-    payload: StopBatchPayload
-  ): Promise<ProductionBatch> {
-    const { data } = await adminApiClient.post<{
-      data: { batch: ProductionBatch };
-    }>(`${BATCHES}/${batchId}/stop`, payload);
-    return data.data.batch;
   },
 
   /** POST /admin/production-batches/{id}/scraps — bulk scrap → warehouse request (§14e). */
@@ -68,5 +63,49 @@ export const productionOperationService = {
       data: { batch: ProductionBatch };
     }>(`${BATCHES}/${batchId}/complete`, payload);
     return data.data.batch;
+  },
+
+  /** POST /admin/production-batches/{id}/start — start production (§14b.2). */
+  async startBatch(batchId: number): Promise<ProductionBatch> {
+    const { data } = await adminApiClient.post<{
+      data: { batch: ProductionBatch };
+    }>(`${BATCHES}/${batchId}/start`);
+    return data.data.batch;
+  },
+
+  /** GET /admin/production/stop-reasons — active total-stop reasons. */
+  async getStopReasons(): Promise<ProductionStopReason[]> {
+    const { data } = await adminApiClient.get<{
+      stop_reasons?: ProductionStopReason[];
+      data?: { stop_reasons?: ProductionStopReason[] };
+    }>(`${PRODUCTION}/stop-reasons`);
+    return data.stop_reasons ?? data.data?.stop_reasons ?? [];
+  },
+
+  /** POST /admin/production/stop — total production stop. */
+  async stopProduction(payload: TotalStopPayload): Promise<ProductionStop> {
+    const { data } = await adminApiClient.post<{
+      data?: { stop?: ProductionStop };
+      stop?: ProductionStop;
+    }>(`${PRODUCTION}/stop`, payload);
+    return (data.data?.stop ?? data.stop ?? data) as ProductionStop;
+  },
+
+  /** GET /admin/production/stops/active — the active total stop or null. */
+  async getActiveStop(): Promise<ProductionStop | null> {
+    const { data } = await adminApiClient.get<{
+      data?: { stop?: ProductionStop | null };
+      stop?: ProductionStop | null;
+    }>(`${PRODUCTION}/stops/active`);
+    return data.data?.stop ?? data.stop ?? null;
+  },
+
+  /** POST /admin/production-stops/{stop}/resume — resume production. */
+  async resumeProduction(stopId: number): Promise<ProductionStop> {
+    const { data } = await adminApiClient.post<{
+      data?: { stop?: ProductionStop };
+      stop?: ProductionStop;
+    }>(`${STOPS}/${stopId}/resume`);
+    return (data.data?.stop ?? data.stop ?? data) as ProductionStop;
   },
 };

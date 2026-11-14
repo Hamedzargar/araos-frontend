@@ -15,6 +15,7 @@ import { useDataTableParams } from "@/features/data-table";
 import {
   useBatchBarcodes,
   useProductionBatches,
+  useStartBatch,
 } from "../hooks/use-production-batches";
 import { BatchDetailDrawer } from "./batch-detail-drawer";
 import type { ProductionBatch, ProductionBatchStatus } from "../types";
@@ -41,10 +42,11 @@ const STATUS_TONE: Record<
   ProductionBatchStatus,
   "gray" | "blue" | "green" | "red" | "amber"
 > = {
-  waiting_for_bom_check: "amber",
+  waiting_for_warehouse_receipt: "amber",
   waiting_for_production_line: "gray",
-  waiting_for_assemble: "gray",
-  assembling: "blue",
+  waiting_for_start: "gray",
+  started: "blue",
+  paused: "amber",
   completed: "green",
   stopped: "red",
   cancelled: "gray",
@@ -57,10 +59,10 @@ const SORT_OPTIONS = [
 
 const STAGE_TABS = [
   { value: "all", label: "همه" },
-  { value: "waiting_for_bom_check", label: "تحویل BOM" },
+  { value: "waiting_for_warehouse_receipt", label: "دریافت اقلام" },
   { value: "waiting_for_production_line", label: "لاین تولید" },
-  { value: "waiting_for_assemble", label: "در انتظار اسمبل" },
-  { value: "assembling", label: "در حال تولید" },
+  { value: "waiting_for_start", label: "در انتظار شروع" },
+  { value: "started", label: "در حال تولید" },
 ];
 
 function DetailItem({
@@ -84,6 +86,7 @@ function BatchActions({
   onOpen,
   onBarcodes,
   onAssignLine,
+  onStart,
   onOpenMonitor,
   onOpenOperations,
   barcodesPending,
@@ -92,6 +95,7 @@ function BatchActions({
   onOpen: () => void;
   onBarcodes: () => void;
   onAssignLine: () => void;
+  onStart: () => void;
   onOpenMonitor: () => void;
   onOpenOperations: () => void;
   barcodesPending: boolean;
@@ -109,7 +113,7 @@ function BatchActions({
   );
 
   switch (batch.status) {
-    case "waiting_for_bom_check":
+    case "waiting_for_warehouse_receipt":
       return (
         <>
           <Button
@@ -151,7 +155,7 @@ function BatchActions({
           </Button>
         </>
       );
-    case "waiting_for_assemble":
+    case "waiting_for_start":
       return (
         <>
           <Button
@@ -166,14 +170,14 @@ function BatchActions({
             variant="default"
             size="sm"
             className="flex-1 md:flex-none"
-            onClick={onOpenOperations}
+            onClick={onStart}
           >
             شروع کار
           </Button>
           {printLabel}
         </>
       );
-    case "assembling":
+    case "started":
       return (
         <>
           <Button
@@ -228,6 +232,7 @@ function BatchCard({
   onOpen,
   onBarcodes,
   onAssignLine,
+  onStart,
   onOpenMonitor,
   onOpenOperations,
   barcodesPending,
@@ -236,6 +241,7 @@ function BatchCard({
   onOpen: () => void;
   onBarcodes: () => void;
   onAssignLine: () => void;
+  onStart: () => void;
   onOpenMonitor: () => void;
   onOpenOperations: () => void;
   barcodesPending: boolean;
@@ -330,6 +336,7 @@ function BatchCard({
             onOpen={onOpen}
             onBarcodes={onBarcodes}
             onAssignLine={onAssignLine}
+            onStart={onStart}
             onOpenMonitor={onOpenMonitor}
             onOpenOperations={onOpenOperations}
             barcodesPending={barcodesPending}
@@ -353,12 +360,26 @@ export function ProductionBatchesPage() {
     status: tab === "all" ? undefined : (tab as ProductionBatchStatus),
   });
   const barcodes = useBatchBarcodes();
+  const startBatch = useStartBatch();
 
   const batches = data?.data ?? [];
 
   const handleBarcodes = (batchId: number) =>
     barcodes.mutate(batchId, {
       onError: async (error) => toast.error(await barcodesErrorMessage(error)),
+    });
+
+  const handleStart = (batch: ProductionBatch) =>
+    startBatch.mutate(batch.id, {
+      onSuccess: () => {
+        toast.success("شروع تولید ثبت شد");
+        router.push(
+          `/dashboard/production/operations?batch=${batch.id}${
+            batch.production_line ? `&line=${batch.production_line}` : ""
+          }`
+        );
+      },
+      onError: () => toast.error("شروع تولید ناموفق بود"),
     });
 
   return (
@@ -420,6 +441,7 @@ export function ProductionBatchesPage() {
               onAssignLine={() =>
                 router.push(`/dashboard/production/batches/${batch.id}/line`)
               }
+              onStart={() => handleStart(batch)}
               onOpenMonitor={() =>
                 router.push("/dashboard/production/monitoring")
               }

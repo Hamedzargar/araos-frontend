@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { InfoTile } from "@/components/ui/info-tile";
 import { Input } from "@/components/ui/input";
+import { PriceInput } from "@/components/ui/price-input";
 import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { SectionCard } from "@/components/ui/section-card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -449,7 +450,13 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             </FormField>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div
+            className={
+              isCredit
+                ? "grid grid-cols-1 gap-4 md:grid-cols-2"
+                : "grid grid-cols-1 gap-4"
+            }
+          >
             <FormField
               label="مالیات بر ارزش افزوده (سیستمی)"
               hint={
@@ -458,36 +465,24 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                 </span>
               }
             >
-              <Input readOnly value={`${formatPrice(taxAmount)} ریال`} />
+              <Input
+                readOnly
+                disabled
+                value={`${formatPrice(taxAmount)} ریال`}
+                className="cursor-not-allowed bg-gray-50 text-gray-500"
+              />
             </FormField>
-            <FormField
-              label={isCredit ? "مبلغ کل" : "مبلغ کل فاکتور ارسالی"}
-            >
-              {isCredit ? (
-                <Input readOnly value={`${formatPrice(finalAmount)} ریال`} />
-              ) : (
+            {isCredit && (
+              <FormField label="مبلغ کل">
                 <Input
-                  type="number"
-                  placeholder="مبلغ کل فاکتور"
-                  value={effectiveDocumentAmount}
-                  onChange={(e) => setDocumentAmount(e.target.value)}
-                />
-              )}
-            </FormField>
-          </div>
-
-          {!isCredit && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <FormField label="مبلغ درخواستی">
-                <Input
-                  type="number"
-                  placeholder="مبلغ درخواستی"
-                  value={effectiveRequestedAmount}
-                  onChange={(e) => setRequestedAmount(e.target.value)}
+                  readOnly
+                  disabled
+                  value={`${formatPrice(finalAmount)} ریال`}
+                  className="cursor-not-allowed bg-gray-50 text-gray-500"
                 />
               </FormField>
-            </div>
-          )}
+            )}
+          </div>
 
           {!isCredit && (
             <>
@@ -577,19 +572,37 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                 <span className="text-right text-sm font-bold text-gray-900">
                   بارگذاری فاکتور خرید
                 </span>
-                <MediaUploader
-                  mode="single"
-                  accept="application/pdf,image/*"
-                  variant="dropzone"
-                  dropzoneTitle="آپلود فاکتور"
-                  value={invoiceFile}
-                  onSuccess={(data) =>
-                    setInvoiceFile(
-                      Array.isArray(data) ? (data[0] ?? null) : data
-                    )
-                  }
-                  onRemove={() => setInvoiceFile(null)}
-                />
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <MediaUploader
+                    mode="single"
+                    accept="application/pdf,image/*"
+                    variant="dropzone"
+                    dropzoneTitle="آپلود فاکتور"
+                    value={invoiceFile}
+                    onSuccess={(data) =>
+                      setInvoiceFile(
+                        Array.isArray(data) ? (data[0] ?? null) : data
+                      )
+                    }
+                    onRemove={() => setInvoiceFile(null)}
+                  />
+                  <div className="flex flex-col gap-4">
+                    <FormField label="مبلغ کل فاکتور ارسالی">
+                      <PriceInput
+                        value={effectiveDocumentAmount}
+                        onValueChange={setDocumentAmount}
+                        placeholder="مبلغ کل فاکتور"
+                      />
+                    </FormField>
+                    <FormField label="مبلغ درخواستی">
+                      <PriceInput
+                        value={effectiveRequestedAmount}
+                        onValueChange={setRequestedAmount}
+                        placeholder="مبلغ درخواستی"
+                      />
+                    </FormField>
+                  </div>
+                </div>
               </div>
             </>
           )}
