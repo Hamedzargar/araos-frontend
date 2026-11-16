@@ -1,22 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
 import Select from "react-select";
 import { useDataTableParams } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
-import {
-  useInquiries,
-} from "../hooks/use-inquiries";
+import { useInquiries } from "../hooks/use-inquiries";
 import { InquiryTable } from "./inquiry-table";
-import { ManualInquiryForm } from "./manual-inquiry-form";
 import { useProducts } from "@/features/products/hooks/use-products";
 import { useBundles } from "@/features/bundles/hooks/use-bundles";
 import { useSuppliers } from "@/features/reference-data/hooks/use-reference-data";
-import {
-  InquiryStatus,
-  INQUIRY_STATUS_LABELS,
-} from "../types";
+import { InquiryStatus, INQUIRY_STATUS_LABELS } from "../types";
 
 const selectClasses = {
   control: () =>
@@ -34,11 +27,9 @@ const selectClasses = {
 
 export function InquirySection() {
   const [status, setStatus] = useState<InquiryStatus | undefined>(undefined);
-  const [isManual, setIsManual] = useState<boolean | undefined>(undefined);
   const [productId, setProductId] = useState<number | undefined>(undefined);
   const [bundleId, setBundleId] = useState<number | undefined>(undefined);
   const [supplierId, setSupplierId] = useState<number | undefined>(undefined);
-  const [showManual, setShowManual] = useState(false);
 
   const {
     page,
@@ -58,7 +49,6 @@ export function InquirySection() {
     sort_by: sortBy as "id" | "created_at" | "status",
     sort_dir: sortDir,
     status,
-    is_manual: isManual === undefined ? undefined : isManual ? 1 : 0,
     product_id: productId,
     bundle_id: bundleId,
     supplier_id: supplierId,
@@ -76,10 +66,6 @@ export function InquirySection() {
       })),
     []
   );
-  const manualOptions = [
-    { value: "true", label: "دستی" },
-    { value: "false", label: "خودکار" },
-  ];
   const productOptions = useMemo(
     () => (productsData?.data ?? []).map((p) => ({ value: p.id, label: p.name })),
     [productsData]
@@ -117,23 +103,10 @@ export function InquirySection() {
 
   return (
     <div className="w-full space-y-6">
-      <PageHeader title="استعلام‌ها" description="مدیریت استعلام‌های قیمت از تأمین‌کنندگان">
-        <button
-          type="button"
-          onClick={() => setShowManual((v) => !v)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
-        >
-          <Plus className="h-4 w-4" />
-          استعلام دستی
-        </button>
-      </PageHeader>
-
-      {showManual && (
-        <ManualInquiryForm
-          onDone={() => setShowManual(false)}
-          productOptions={productOptions}
-        />
-      )}
+      <PageHeader
+        title="استعلام‌ها"
+        description="مدیریت استعلام‌های قیمت از تأمین‌کنندگان"
+      />
 
       <div className="flex flex-col gap-3 border-b border-gray-200 pb-4 lg:flex-row lg:flex-wrap lg:items-center">
         <div className="w-full lg:w-40">
@@ -145,20 +118,6 @@ export function InquirySection() {
             value={statusOptions.find((o) => o.value === status) ?? null}
             onChange={(opt) => {
               setStatus((opt?.value as InquiryStatus | undefined) ?? undefined);
-              resetToFirstPage();
-            }}
-            classNames={selectClasses}
-          />
-        </div>
-        <div className="w-full lg:w-40">
-          <Select
-            instanceId="inquiry-manual"
-            isClearable
-            placeholder="نوع"
-            options={manualOptions}
-            value={manualOptions.find((o) => o.value === String(isManual)) ?? null}
-            onChange={(opt) => {
-              setIsManual(opt ? opt.value === "true" : undefined);
               resetToFirstPage();
             }}
             classNames={selectClasses}

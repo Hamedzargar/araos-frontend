@@ -60,6 +60,7 @@ export const navigationData: MenuGroup[] = [
         subItems: [
           { title: 'تامین کنندگان', href: '/dashboard/suppliers' },
           { title: 'استعلام قیمت', href: '/dashboard/inquiries' },
+          { title: 'صف استعلام قیمت', href: '/dashboard/price-inquiries' },
           { title: 'قیمت‌گذاری', href: '/dashboard/inquiries' },
           { title: 'خرید کالا', href: '/dashboard/inquiries' },
           { title: 'سفارش‌های تامین', href: '/dashboard/supply-orders' },
@@ -181,6 +182,11 @@ export const navigationData: MenuGroup[] = [
       {
         title: 'قیمت‌گذاری',
         href: '/dashboard/sale-pricing',
+        icon: Receipt,
+      },
+      {
+        title: 'استعلام قیمت دستی',
+        href: '/dashboard/sale-pricing/price-inquiries',
         icon: Receipt,
       },
       {

@@ -7,7 +7,6 @@ import type {
   AssignSuppliersPayload,
   Inquiry,
   InquiryQueryParams,
-  ManualInquiryPayload,
   RejectAllPayload,
   SavePricingPayload,
 } from "../types";
@@ -79,11 +78,6 @@ export function useInquiryMutations() {
   const invalidateAll = () =>
     queryClient.invalidateQueries({ queryKey: INQUIRY_QUERY_KEYS });
 
-  const createManual = useMutation({
-    mutationFn: (payload: ManualInquiryPayload) => inquiryService.createManual(payload),
-    onSuccess: invalidateAll,
-  });
-
   const cancel = useMutation({
     mutationFn: (inquiryId: number) => inquiryService.cancel(inquiryId),
     onSuccess: invalidateAll,
@@ -141,7 +135,6 @@ export function useInquiryMutations() {
   });
 
   return {
-    createManualInquiry: createManual,
     cancelInquiry: cancel,
     assignSuppliers,
     savePricing,

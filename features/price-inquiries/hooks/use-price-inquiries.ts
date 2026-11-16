@@ -1,0 +1,120 @@
+// features/price-inquiries/hooks/use-price-inquiries.ts
+"use client";
+
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { priceInquiryService } from "../services/price-inquiry.service";
+import type {
+  AttachSupplierPayload,
+  CreatePriceInquiryPayload,
+  SaleProductsQueryParams,
+  SaveQuotePayload,
+  SupplyPriceInquiriesQueryParams,
+} from "../types";
+
+export const PRICE_INQUIRY_QUERY_KEYS = {
+  all: ["price-inquiries"] as const,
+  saleProducts: (params?: SaleProductsQueryParams) =>
+    ["price-inquiries", "sale-products", params ?? {}] as const,
+  saleProduct: (id: number) =>
+    ["price-inquiries", "sale-product", id] as const,
+  history: (id: number) => ["price-inquiries", "history", id] as const,
+  request: (id: number) => ["price-inquiries", "request", id] as const,
+  supplyQueue: (params?: SupplyPriceInquiriesQueryParams) =>
+    ["price-inquiries", "supply-queue", params ?? {}] as const,
+};
+
+export function useSalePriceProducts(params?: SaleProductsQueryParams) {
+  return useQuery({
+    queryKey: PRICE_INQUIRY_QUERY_KEYS.saleProducts(params),
+    queryFn: () => priceInquiryService.getSaleProducts(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSalePriceProduct(productId: number) {
+  return useQuery({
+    queryKey: PRICE_INQUIRY_QUERY_KEYS.saleProduct(productId),
+    queryFn: () => priceInquiryService.getSaleProduct(productId),
+    enabled: !!productId,
+  });
+}
+
+export function usePriceHistory(variationId: number) {
+  return useQuery({
+    queryKey: PRICE_INQUIRY_QUERY_KEYS.history(variationId),
+    queryFn: () => priceInquiryService.getPriceHistory(variationId),
+    enabled: !!variationId,
+  });
+}
+
+export function usePriceInquiryRequest(requestId: number) {
+  return useQuery({
+    queryKey: PRICE_INQUIRY_QUERY_KEYS.request(requestId),
+    queryFn: () => priceInquiryService.getRequest(requestId),
+    enabled: !!requestId,
+  });
+}
+
+export function useSupplyPriceInquiries(
+  params?: SupplyPriceInquiriesQueryParams
+) {
+  return useQuery({
+    queryKey: PRICE_INQUIRY_QUERY_KEYS.supplyQueue(params),
+    queryFn: () => priceInquiryService.getSupplyQueue(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePriceInquiryMutations() {
+  const queryClient = useQueryClient();
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: PRICE_INQUIRY_QUERY_KEYS.all });
+
+  const createRequest = useMutation({
+    mutationFn: (payload: CreatePriceInquiryPayload) =>
+      priceInquiryService.createRequest(payload),
+    onSuccess: invalidate,
+  });
+
+  const attachSupplier = useMutation({
+    mutationFn: ({
+      requestId,
+      payload,
+    }: {
+      requestId: number;
+      payload: AttachSupplierPayload;
+    }) => priceInquiryService.attachSupplier(requestId, payload),
+    onSuccess: invalidate,
+  });
+
+  const detachSupplier = useMutation({
+    mutationFn: ({
+      requestId,
+      supplierId,
+    }: {
+      requestId: number;
+      supplierId: number;
+    }) => priceInquiryService.detachSupplier(requestId, supplierId),
+    onSuccess: invalidate,
+  });
+
+  const saveQuote = useMutation({
+    mutationFn: ({
+      requestId,
+      supplierId,
+      payload,
+    }: {
+      requestId: number;
+      supplierId: number;
+      payload: SaveQuotePayload;
+    }) => priceInquiryService.saveQuote(requestId, supplierId, payload),
+    onSuccess: invalidate,
+  });
+
+  return { createRequest, attachSupplier, detachSupplier, saveQuote };
+}

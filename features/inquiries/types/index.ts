@@ -95,7 +95,6 @@ export interface Inquiry {
   request_code?: string | null;
   product_id: number;
   product?: Product | null;
-  is_manual: boolean;
   status: InquiryStatus;
   /** Backend-computed checklist (done/total + per-step status). */
   checklist?: InquiryChecklist;
@@ -125,18 +124,11 @@ export interface SupplierBankEntry {
 
 export interface InquiryQueryParams extends DataTableQueryParams {
   status?: InquiryStatus;
-  /** 1 = manually created inquiries, 0 = system/auto inquiries. */
-  is_manual?: 0 | 1;
   product_id?: number;
   /** Filters to inquiries for products used in this bundle (derived from BOM). */
   bundle_id?: number;
   supplier_id?: number;
   sort_by?: "id" | "created_at" | "status";
-}
-
-export interface ManualInquiryPayload {
-  product_id: number;
-  notes?: string;
 }
 
 export interface AssignSuppliersPayload {

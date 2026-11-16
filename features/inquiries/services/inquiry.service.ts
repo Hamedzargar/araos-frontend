@@ -7,7 +7,6 @@ import {
   AssignSuppliersPayload,
   Inquiry,
   InquiryListResponse,
-  ManualInquiryPayload,
   RejectAllPayload,
   SavePricingPayload,
   SavePricingResponse,
@@ -35,15 +34,6 @@ export const inquiryService = {
   async getById(id: number): Promise<Inquiry> {
     const { data } = await adminApiClient.get<unknown>(
       `${ADMIN_API_PREFIX}/inquiries/${id}`
-    );
-    return unwrapEntity(data);
-  },
-
-  /** POST /admin/inquiries/manual — 24h validity, sent to all assigned suppliers. */
-  async createManual(payload: ManualInquiryPayload): Promise<Inquiry> {
-    const { data } = await adminApiClient.post<unknown>(
-      `${ADMIN_API_PREFIX}/inquiries/manual`,
-      payload
     );
     return unwrapEntity(data);
   },
