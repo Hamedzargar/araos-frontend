@@ -12,6 +12,7 @@ import { DataTableSearch, useDataTableParams } from "@/features/data-table";
 import { usePreInvoiceList } from "@/features/pre-invoices/hooks/use-pre-invoices";
 import type { PreInvoiceCard } from "@/features/pre-invoices/types";
 import { formatPrice } from "@/lib/utils";
+import { CreditGeneratedCodeModal } from "./credit-generated-code-modal";
 import { CreditStatusBadge } from "./credit-status-badge";
 import type { CreditStatus } from "../types";
 
@@ -76,6 +77,7 @@ export function SaleCreditListingPage() {
   const router = useRouter();
   const [showFilter, setShowFilter] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const {
     page,
     perPage,
@@ -224,7 +226,7 @@ export function SaleCreditListingPage() {
                         {card.customer?.legal_name ?? "—"}
                       </td>
                       <td className="p-4 text-gray-600">
-                        {formatPrice(card.total)} تومان
+                        {formatPrice(card.total)} ریال
                       </td>
                       <td className="p-4 text-gray-600">
                         {card.items[0]?.delivery_date ?? "—"}
@@ -246,31 +248,45 @@ export function SaleCreditListingPage() {
                         )}
                       </td>
                       <td className="p-4 text-center">
-                        {canRequest ? (
-                          <Button
-                            variant="default"
-                            size="sm"
-                            className="bg-[#1f2937] px-4 py-1.5 text-[11px] hover:bg-gray-800"
-                            onClick={() =>
-                              router.push(
-                                `/dashboard/sales/credits/request?invoice=${card.id}`
-                              )
-                            }
-                          >
-                            ثبت درخواست
-                          </Button>
-                        ) : (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="px-6 py-1.5 text-[11px]"
-                            onClick={() =>
-                              router.push(`/dashboard/sales/credits/${card.id}`)
-                            }
-                          >
-                            بررسی
-                          </Button>
-                        )}
+                        <div className="flex items-center justify-center gap-2">
+                          {canRequest ? (
+                            <Button
+                              variant="default"
+                              size="sm"
+                              className="bg-[#1f2937] px-4 py-1.5 text-[11px] hover:bg-gray-800"
+                              onClick={() =>
+                                router.push(
+                                  `/dashboard/sales/credits/request?invoice=${card.id}`
+                                )
+                              }
+                            >
+                              ثبت درخواست
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="px-6 py-1.5 text-[11px]"
+                              onClick={() =>
+                                router.push(`/dashboard/sales/credits/${card.id}`)
+                              }
+                            >
+                              بررسی
+                            </Button>
+                          )}
+                          {credit?.credit_code && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="px-4 py-1.5 text-[11px]"
+                              onClick={() =>
+                                setSelectedCode(credit.credit_code ?? null)
+                              }
+                            >
+                              کپی کد
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -318,6 +334,11 @@ export function SaleCreditListingPage() {
           </div>
         )}
       </div>
+
+      <CreditGeneratedCodeModal
+        code={selectedCode}
+        onClose={() => setSelectedCode(null)}
+      />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatPrice, getApiErrorMessage, toEnglishDigits } from "@/lib/utils";
 import {
+  useSupplyPaymentMismatchTypes,
   useSupplyPaymentRequest,
   useSupplyPaymentRequestMutations,
 } from "../hooks/use-supply-order-finance";
@@ -24,6 +25,7 @@ import type { SupplyPaymentMethod } from "../types";
 interface OrderRow {
   amount: string;
   due_date: string;
+  mismatch_type: string;
 }
 
 const METHOD_OPTIONS = [
@@ -34,6 +36,9 @@ const METHOD_OPTIONS = [
 export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   const router = useRouter();
   const { data: request, isLoading } = useSupplyPaymentRequest(requestId);
+  const { data: fetchedMismatchTypes = [] } = useSupplyPaymentMismatchTypes(
+    request?.has_mismatch === true
+  );
   const { createOrders } = useSupplyPaymentRequestMutations();
   const today = useMemo(
     () =>
@@ -46,10 +51,9 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   );
   const [method, setMethod] = useState<SupplyPaymentMethod>("bank_transfer");
   const [rows, setRows] = useState<OrderRow[]>([
-    { amount: "", due_date: today },
+    { amount: "", due_date: today, mismatch_type: "" },
   ]);
   const [notes, setNotes] = useState("");
-  const [mismatchChecked, setMismatchChecked] = useState(false);
 
   if (isLoading) {
     return (
@@ -62,11 +66,13 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   if (!request) return null;
 
   const defaultAmount =
-    request.remaining_amount ??
     request.requested_amount ??
+    request.remaining_amount ??
     request.document_amount ??
     request.system_amount ??
     0;
+  const hasMismatch = request.has_mismatch === true;
+  const mismatchTypes = request.mismatch_types ?? fetchedMismatchTypes;
 
   const updateRow = (index: number, patch: Partial<OrderRow>) => {
     setRows((current) =>
@@ -79,7 +85,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   const addRow = () =>
     setRows((current) => [
       ...current,
-      { amount: "", due_date: today },
+      { amount: "", due_date: today, mismatch_type: "" },
     ]);
 
   const removeRow = (index: number) => {
@@ -91,13 +97,22 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   };
 
   const handleSubmit = () => {
+    if (hasMismatch && rows.some((row) => !row.mismatch_type)) {
+      toast.error("نوع مغایرت را برای هر دستور پرداخت انتخاب کنید.");
+      return;
+    }
+
     const orders = rows.map((row) => ({
       amount: Number(row.amount || defaultAmount),
       due_date: row.due_date,
       method,
       notes: notes || undefined,
-      mismatch_type: null,
-      mismatch_acknowledged: mismatchChecked,
+      ...(hasMismatch
+        ? {
+            mismatch_type: row.mismatch_type,
+            mismatch_acknowledged: true,
+          }
+        : {}),
     }));
 
     if (orders.some((order) => order.amount < 1 || !order.due_date)) {
@@ -162,6 +177,25 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
                 onChange={(value) => updateRow(0, { due_date: value })}
               />
             </FormField>
+            {hasMismatch && (
+              <FormField label="نوع مغایرت *">
+                <Select
+                  instanceId="payment-order-mismatch-0"
+                  placeholder="انتخاب نوع مغایرت..."
+                  options={mismatchTypes}
+                  value={
+                    mismatchTypes.find(
+                      (option) => option.value === rows[0]?.mismatch_type
+                    ) ?? null
+                  }
+                  onChange={(option) =>
+                    updateRow(0, {
+                      mismatch_type: (option?.value as string) ?? "",
+                    })
+                  }
+                />
+              </FormField>
+            )}
           </div>
         ) : (
           <div className="flex flex-col gap-4">
@@ -203,6 +237,25 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
                       }
                     />
                   </FormField>
+                  {hasMismatch && (
+                    <FormField label="نوع مغایرت *">
+                      <Select
+                        instanceId={`payment-order-mismatch-${index}`}
+                        placeholder="انتخاب نوع مغایرت..."
+                        options={mismatchTypes}
+                        value={
+                          mismatchTypes.find(
+                            (option) => option.value === row.mismatch_type
+                          ) ?? null
+                        }
+                        onChange={(option) =>
+                          updateRow(index, {
+                            mismatch_type: (option?.value as string) ?? "",
+                          })
+                        }
+                      />
+                    </FormField>
+                  )}
                 </div>
               </div>
             ))}
@@ -218,19 +271,6 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
           </div>
         )}
 
-        <div className="flex items-center justify-start gap-2">
-          <input
-            type="checkbox"
-            checked={mismatchChecked}
-            onChange={(event) => setMismatchChecked(event.target.checked)}
-            className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-black"
-          />
-          <label className="cursor-pointer text-xs font-medium text-gray-800">
-            مغایرت مبلغ ادعایی و فاکتور بررسی شد و مبلغ پرداخت با مسئولیت مدیر
-            مالی ثبت می‌شود.
-          </label>
-        </div>
-
         <FormField label="شرح پرداخت">
           <Textarea
             rows={5}
@@ -241,7 +281,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
         </FormField>
 
         <div className="rounded-lg border border-gray-200 bg-[#f8f9fa] p-3 text-right text-xs text-gray-800">
-          مبلغ قابل پرداخت: {formatPrice(defaultAmount)} تومان
+          مبلغ قابل پرداخت: {formatPrice(defaultAmount)} ریال
         </div>
       </div>
 

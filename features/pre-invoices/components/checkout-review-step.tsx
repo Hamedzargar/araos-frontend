@@ -205,7 +205,7 @@ export function CheckoutReviewStep() {
                   </div>
                   <p className="font-medium text-gray-900">
                     {result
-                      ? `${formatPrice(result.unit_price * item.quantity)} تومان`
+                      ? `${formatPrice(result.unit_price * item.quantity)} ریال`
                       : "—"}
                   </p>
                 </div>

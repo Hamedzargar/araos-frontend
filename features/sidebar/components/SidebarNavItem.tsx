@@ -65,13 +65,16 @@ export const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
                 <Link
                   key={`${subItem.href}::${subItem.title}`}
                   href={subItem.href}
-                  className={`block px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                     active
                       ? 'bg-indigo-600/10 text-indigo-400'
                       : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                   }`}
                 >
-                  {subItem.title}
+                  {subItem.icon && (
+                    <subItem.icon className="h-4 w-4 shrink-0" />
+                  )}
+                  <span className="truncate">{subItem.title}</span>
                 </Link>
               );
             })}

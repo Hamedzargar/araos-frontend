@@ -7,10 +7,10 @@ export type { PaginatedResponse };
 /** Minimum acceptable profit margin (markup on cost). Below this is a warning. */
 export const MIN_PROFIT_MARGIN = 30;
 
-/** Dual-currency money value. Dollar is the calculation source; toman is derived. */
+/** Dual-currency money value. Dollar is the calculation source; rial is derived. */
 export interface MoneyValue {
   dollar: number | null;
-  toman: number | null;
+  rial: number | null;
 }
 
 /** Minimal product reference returned inside sale-pricing rows. */
@@ -101,8 +101,8 @@ export interface BundleSalePricing {
  */
 export interface BundlePricingSnapshot {
   profit_margin: number | null;
-  /** Bundle total price (toman) before/after the proposed sale price. */
-  bundle_price_toman: number | null;
+  /** Bundle total price (rial) before/after the proposed sale price. */
+  bundle_price_rial: number | null;
 }
 
 export interface SalePricePreviewBundle {
@@ -116,7 +116,7 @@ export interface SalePricePreviewBundle {
 export interface SalePricePreviewResponse {
   inquiry_id: number;
   product_id: number;
-  price_toman: number;
+  price_rial: number;
   price_dollar: number;
   bundles: SalePricePreviewBundle[];
 }
@@ -127,7 +127,7 @@ export interface SaveSalePriceResponse {
   inquiry: {
     id: number;
     product_id: number;
-    sale_price_toman: number | null;
+    sale_price_rial: number | null;
     sale_price_dollar: number | null;
     sale_price_set_at?: string | null;
   };

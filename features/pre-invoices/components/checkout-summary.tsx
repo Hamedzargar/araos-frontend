@@ -8,7 +8,7 @@ import { formatPrice } from "@/lib/utils";
 import type { CartItem, PreviewItemResult, PreviewTotals } from "../types";
 
 function money(value: number | null | undefined) {
-  return value != null ? `${formatPrice(value)} تومان` : "—";
+  return value != null ? `${formatPrice(value)} ریال` : "—";
 }
 
 interface CheckoutSummaryProps {

@@ -115,7 +115,7 @@ export function PayPaymentOrderPage({
           />
           <InfoTile
             label="مبلغ قابل پرداخت"
-            value={`${formatPrice(order.amount)} تومان`}
+            value={`${formatPrice(order.amount)} ریال`}
           />
           <InfoTile label="روش پرداخت" value={methodLabel} />
         </div>
@@ -141,7 +141,7 @@ export function PayPaymentOrderPage({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <InfoTile
             label="مبلغ پرداخت"
-            value={`${formatPrice(order.amount)} تومان`}
+            value={`${formatPrice(order.amount)} ریال`}
             className="flex-row items-center justify-between rounded-lg bg-[#f8f9fa] p-4 text-right"
           />
           <FormField label="تاریخ پرداخت *">

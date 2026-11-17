@@ -17,10 +17,6 @@ import {
 import { ProfitMargin } from "./profit-margin";
 import { SalePriceModal } from "./sale-price-modal";
 
-function formatToman(value: number | null | undefined) {
-  return value != null ? `${formatPrice(value)} تومان` : "—";
-}
-
 function formatRial(value: number | null | undefined) {
   return value != null ? `${formatPrice(value)} ریال` : "—";
 }
@@ -81,20 +77,20 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
   const costNodes = nodes.filter((n) => n.type !== "alternative");
   const alternativeNodes = nodes.filter((n) => n.type === "alternative");
 
-  const itemsSupplyToman = costNodes.reduce(
-    (sum, n) => sum + (n.supply_price?.toman ?? 0) * n.quantity,
+  const itemsSupplyRial = costNodes.reduce(
+    (sum, n) => sum + (n.supply_price?.rial ?? 0) * n.quantity,
     0
   );
-  const itemsSaleToman = costNodes.reduce(
-    (sum, n) => sum + (n.sale_price?.toman ?? 0) * n.quantity,
+  const itemsSaleRial = costNodes.reduce(
+    (sum, n) => sum + (n.sale_price?.rial ?? 0) * n.quantity,
     0
   );
 
   const feePercent = bundle.extra_fees ?? 0;
-  const feesSupplyToman = itemsSupplyToman * (feePercent / 100);
-  const feesSaleToman = itemsSaleToman * (feePercent / 100);
-  const netToman = itemsSupplyToman + feesSupplyToman;
-  const saleToman = itemsSaleToman + feesSaleToman;
+  const feesSupplyRial = itemsSupplyRial * (feePercent / 100);
+  const feesSaleRial = itemsSaleRial * (feePercent / 100);
+  const netRial = itemsSupplyRial + feesSupplyRial;
+  const saleRial = itemsSaleRial + feesSaleRial;
 
   const isSellable = bundle.is_sellable === true;
   const description =
@@ -102,7 +98,7 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
     bundle.site_description ??
     bundle.sale_description ??
     bundle.brief_description;
-  const showDerivedService = feePercent > 0 && feesSupplyToman > 0;
+  const showDerivedService = feePercent > 0 && feesSupplyRial > 0;
   const totalRowNumber =
     costNodes.length +
     alternativeNodes.length +
@@ -165,13 +161,13 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
 
       {/* Financial summary */}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <StatBox title="جمع اقلام تامین" value={formatToman(itemsSupplyToman)} />
+        <StatBox title="جمع اقلام تامین" value={formatRial(itemsSupplyRial)} />
         <StatBox
           title="هزینه خدمات و آماده‌سازی"
-          value={formatToman(feesSupplyToman)}
+          value={formatRial(feesSupplyRial)}
         />
-        <StatBox title="قیمت خالص" value={formatToman(netToman)} />
-        <StatBox title="قیمت فروش" value={formatToman(saleToman)} />
+        <StatBox title="قیمت خالص" value={formatRial(netRial)} />
+        <StatBox title="قیمت فروش" value={formatRial(saleRial)} />
       </div>
 
       {/* Cost breakdown table */}
@@ -225,10 +221,10 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
                   </td>
                   <td className="px-4 py-2 text-gray-600">{node.quantity}</td>
                   <td className="px-4 py-2 text-gray-700">
-                    {formatRial(node.supply_price?.toman)}
+                    {formatRial(node.supply_price?.rial)}
                   </td>
                   <td className="px-4 py-2 text-gray-700">
-                    {formatRial(node.sale_price?.toman)}
+                    {formatRial(node.sale_price?.rial)}
                   </td>
                   <td className="px-4 py-2">
                     {node.inquiry_id != null ? (
@@ -263,10 +259,10 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
                   </td>
                   <td className="px-4 py-2 text-gray-600">{node.quantity}</td>
                   <td className="px-4 py-2 text-gray-700">
-                    {formatRial(node.supply_price?.toman)}
+                    {formatRial(node.supply_price?.rial)}
                   </td>
                   <td className="px-4 py-2 text-gray-700">
-                    {formatRial(node.sale_price?.toman)}
+                    {formatRial(node.sale_price?.rial)}
                   </td>
                   <td className="px-4 py-2 text-gray-400">—</td>
                 </tr>
@@ -280,10 +276,10 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
                   <td className="px-4 py-2 font-medium text-gray-900">خدمات</td>
                   <td className="px-4 py-2 text-gray-600">-</td>
                   <td className="px-4 py-2 text-gray-700">
-                    {formatRial(feesSupplyToman)}
+                    {formatRial(feesSupplyRial)}
                   </td>
                   <td className="px-4 py-2 text-gray-700">
-                    {formatRial(feesSaleToman)}
+                    {formatRial(feesSaleRial)}
                   </td>
                   <td className="px-4 py-2 text-gray-400">—</td>
                 </tr>
@@ -293,8 +289,8 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
                 <td className="px-4 py-2 text-gray-500">{totalRowNumber}</td>
                 <td className="px-4 py-2 text-gray-900">جمع هزینه‌ها</td>
                 <td className="px-4 py-2 text-gray-600">-</td>
-                <td className="px-4 py-2 text-gray-900">{formatRial(netToman)}</td>
-                <td className="px-4 py-2 text-gray-900">{formatRial(saleToman)}</td>
+                <td className="px-4 py-2 text-gray-900">{formatRial(netRial)}</td>
+                <td className="px-4 py-2 text-gray-900">{formatRial(saleRial)}</td>
                 <td className="px-4 py-2 text-gray-400">—</td>
               </tr>
             </tbody>
@@ -308,8 +304,8 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
           وضعیت نهایی قیمت محصول
         </h2>
         <div className="flex flex-col gap-3 sm:flex-row">
-          <StatBox title="قیمت خالص" value={formatRial(netToman)} />
-          <StatBox title="قیمت فروش (سیستمی)" value={formatRial(saleToman)} />
+          <StatBox title="قیمت خالص" value={formatRial(netRial)} />
+          <StatBox title="قیمت فروش (سیستمی)" value={formatRial(saleRial)} />
           <StatBox title="حداقل حاشیه سود" value={`${MIN_PROFIT_MARGIN}٪`} />
           <StatBox
             title="حاشیه سود فعلی"

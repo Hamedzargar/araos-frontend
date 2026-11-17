@@ -272,7 +272,7 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
               قیمت پایه هر عدد:
             </span>
             <strong className="text-base font-bold text-gray-900">
-              {basePrice != null ? `${formatPrice(basePrice)} تومان` : "—"}
+              {basePrice != null ? `${formatPrice(basePrice)} ریال` : "—"}
             </strong>
           </div>
 
@@ -307,7 +307,7 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
             <div className="flex flex-col items-center justify-center rounded-lg border border-gray-100 bg-gray-50 p-3 text-xs">
               <span className="mb-1 text-gray-500">حداقل قیمت:</span>
               <span className="text-sm font-bold text-gray-900">
-                {minPrice != null ? `${formatPrice(minPrice)} تومان` : "—"}
+                {minPrice != null ? `${formatPrice(minPrice)} ریال` : "—"}
               </span>
             </div>
           </div>
@@ -373,7 +373,7 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
           <div className="flex items-center justify-between rounded-lg bg-gray-50 p-4">
             <span className="text-sm text-gray-600">مجموع قیمت:</span>
             <span className="text-base font-bold text-gray-900">
-              {total != null ? `${formatPrice(total)} تومان` : "—"}
+              {total != null ? `${formatPrice(total)} ریال` : "—"}
             </span>
           </div>
 

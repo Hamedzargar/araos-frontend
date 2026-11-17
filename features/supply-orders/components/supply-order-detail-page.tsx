@@ -1,7 +1,6 @@
 "use client";
 
 // features/supply-orders/components/supply-order-detail-page.tsx
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -12,15 +11,17 @@ import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
 import { InfoTile } from "@/components/ui/info-tile";
 import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { SectionCard } from "@/components/ui/section-card";
-import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
-import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { formatPrice } from "@/lib/utils";
 import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
 import { SupplyComponentSpecs } from "./supply-component-info";
-import type { SupplyOrderStage } from "../types";
+import {
+  supplyOrderOverallStatusLabel,
+  supplyOrderOverallStatusTone,
+  type SupplyOrderStage,
+} from "../types";
 
 const STAGE_ACTION: Record<string, string> = {
   pending: "باز کردن",
@@ -62,9 +63,7 @@ function money(value: number | null | undefined) {
 export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
-  const { rejectRequest, updateStage } = useSupplyOrderMutations();
-  const { data: reasons } = useRejectionReasons("supply_order");
-  const [rejectRequestId, setRejectRequestId] = useState<number | null>(null);
+  const { updateStage } = useSupplyOrderMutations();
 
   if (isLoading) {
     return (
@@ -86,9 +85,11 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const doneCount =
     order.stages_progress?.done ??
     stages.filter((stage) => stage.status === "done").length;
+  const currentStage = stages.find(
+    (stage) => stage.status !== "done" && stage.status !== "rejected"
+  );
   const supplierName = order.supplier?.name ?? order.supplier_name;
   const request = order.request;
-  const canDecideRequest = request?.status === "pending";
 
   const completeStage = (stage: string) => {
     updateStage.mutate(
@@ -166,20 +167,45 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
       disabled,
       action:
         stage.key === "warehouse_approval" ? undefined : (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={disabled}
-            onClick={() => openStage(stage)}
-          >
-            {STAGE_ACTION[stage.status] ?? "باز کردن"}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={disabled}
+              onClick={() => openStage(stage)}
+            >
+              {STAGE_ACTION[stage.status] ?? "باز کردن"}
+            </Button>
+            {stage.key === "buying" &&
+              currentStage?.key === "buying" &&
+              order.finance_status === "approved" && (
+                <Button
+                  variant="default"
+                  size="sm"
+                  disabled={updateStage.isPending}
+                  onClick={() => completeStage("buying")}
+                >
+                  تکمیل خریداری
+                </Button>
+              )}
+          </div>
         ),
     };
   });
 
   return (
     <div className="flex w-full flex-col gap-4">
+      <div className="flex items-center gap-2">
+        <Badge tone={supplyOrderOverallStatusTone(order.overall_status)}>
+          {supplyOrderOverallStatusLabel(order)}
+        </Badge>
+        {order.settlement_method && (
+          <Badge tone="gray">
+            {order.settlement_method === "credit" ? "اعتباری/مدت‌دار" : "نقدی"}
+          </Badge>
+        )}
+      </div>
+
       {component?.design_review_needed && (
         <Alert tone="warning" title="فایل توسط تامین رد شده است">
           واحد دیزاین باید نسخه جدید فایل را آپلود کند و سپس تامین دوباره بررسی
@@ -342,17 +368,6 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
               </a>
             )}
 
-            {canDecideRequest && (
-              <div className="flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  disabled={rejectRequest.isPending}
-                  onClick={() => setRejectRequestId(request.id)}
-                >
-                  رد درخواست
-                </Button>
-              </div>
-            )}
           </div>
         ) : (
           <p className="text-sm text-gray-500">درخواستی ثبت نشده است.</p>
@@ -493,33 +508,6 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         className="bg-white"
       />
 
-      <RejectionModal
-        open={rejectRequestId != null}
-        onClose={() => setRejectRequestId(null)}
-        reasons={reasons ?? []}
-        isLoading={rejectRequest.isPending}
-        title="رد درخواست تامین"
-        onSubmit={(reasonId, notes) => {
-          if (rejectRequestId == null) return;
-          rejectRequest.mutate(
-            {
-              id: orderId,
-              requestId: rejectRequestId,
-              payload: {
-                rejection_reason_id: reasonId,
-                notes: notes || null,
-              },
-            },
-            {
-              onSuccess: () => {
-                toast.success("درخواست رد شد");
-                setRejectRequestId(null);
-              },
-              onError: () => toast.error("رد ناموفق بود"),
-            }
-          );
-        }}
-      />
     </div>
   );
 }

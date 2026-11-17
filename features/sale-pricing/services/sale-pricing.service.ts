@@ -11,6 +11,13 @@ import type {
   SaveSalePriceResponse,
 } from "../types";
 
+function unwrap<T>(payload: unknown): T {
+  if (payload && typeof payload === "object" && "data" in payload) {
+    return (payload as { data: T }).data;
+  }
+  return payload as T;
+}
+
 export const salePricingService = {
   /** GET /admin/sale-pricing/products — Products tab (inquiries + supply/sale prices). */
   async getProducts(
@@ -39,30 +46,30 @@ export const salePricingService = {
     const { data } = await adminApiClient.get<{ bundle: BundleSalePricing }>(
       `${ADMIN_API_PREFIX}/sale-pricing/bundles/${id}`
     );
-    return data.bundle;
+    return unwrap<{ bundle: BundleSalePricing }>(data).bundle;
   },
 
   /** POST /admin/inquiries/{inquiry}/sale-price/preview — live preview, no write. */
   async previewSalePrice(
     inquiryId: number,
-    priceToman: number
+    priceRial: number
   ): Promise<SalePricePreviewResponse> {
     const { data } = await adminApiClient.post<SalePricePreviewResponse>(
       `${ADMIN_API_PREFIX}/inquiries/${inquiryId}/sale-price/preview`,
-      { price_toman: priceToman }
+      { price_rial: priceRial }
     );
-    return data;
+    return unwrap<SalePricePreviewResponse>(data);
   },
 
   /** PUT /admin/inquiries/{inquiry}/sale-price — save sale price. */
   async saveSalePrice(
     inquiryId: number,
-    priceToman: number
+    priceRial: number
   ): Promise<SaveSalePriceResponse> {
     const { data } = await adminApiClient.put<SaveSalePriceResponse>(
       `${ADMIN_API_PREFIX}/inquiries/${inquiryId}/sale-price`,
-      { price_toman: priceToman }
+      { price_rial: priceRial }
     );
-    return data;
+    return unwrap<SaveSalePriceResponse>(data);
   },
 };

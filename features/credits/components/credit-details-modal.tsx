@@ -39,13 +39,13 @@ export function CreditDetailsModal({
           />
           <InfoRow
             label="مبلغ درخواستی"
-            value={`${formatPrice(credit.requested_amount)} تومان`}
+            value={`${formatPrice(credit.requested_amount)} ریال`}
           />
           <InfoRow
             label="مبلغ تایید شده"
             value={
               credit.approved_amount != null
-                ? `${formatPrice(credit.approved_amount)} تومان`
+                ? `${formatPrice(credit.approved_amount)} ریال`
                 : "—"
             }
           />

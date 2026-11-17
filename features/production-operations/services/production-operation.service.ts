@@ -6,6 +6,8 @@ import type {
   BulkScrapResult,
   CompleteBatchPayload,
   ProductionBatch,
+  ProductionQcSummary,
+  ProductionScrapRequest,
   ProductionUnit,
   QcScanResult,
   UpdateUnitStatusPayload,
@@ -20,6 +22,7 @@ const BATCHES = `${ADMIN_API_PREFIX}/production-batches`;
 const UNITS = `${ADMIN_API_PREFIX}/production-units`;
 const PRODUCTION = `${ADMIN_API_PREFIX}/production`;
 const STOPS = `${ADMIN_API_PREFIX}/production-stops`;
+const SCRAP_REQUESTS = `${ADMIN_API_PREFIX}/production-scrap-requests`;
 
 export const productionOperationService = {
   /** POST /admin/production-batches/{id}/qc-scan — scan a package barcode (§14d). */
@@ -28,6 +31,16 @@ export const productionOperationService = {
       `${BATCHES}/${batchId}/qc-scan`,
       { barcode }
     );
+    return data.data;
+  },
+
+  /** TEMP: POST /admin/production-batches/{id}/qc-scan-all — mark all units QC-passed. */
+  async qcScanAll(
+    batchId: number
+  ): Promise<{ batch: ProductionBatch; qc: ProductionQcSummary }> {
+    const { data } = await adminApiClient.post<{
+      data: { batch: ProductionBatch; qc: ProductionQcSummary };
+    }>(`${BATCHES}/${batchId}/qc-scan-all`);
     return data.data;
   },
 
@@ -41,6 +54,30 @@ export const productionOperationService = {
       payload
     );
     return data.data;
+  },
+
+  /** POST /admin/production-scrap-requests/{request}/resolve — warehouse resolves a scrap request (§3). */
+  async resolveScrapRequest(
+    requestId: number
+  ): Promise<ProductionScrapRequest> {
+    const { data } = await adminApiClient.post(
+      `${SCRAP_REQUESTS}/${requestId}/resolve`
+    );
+    const payload = data as {
+      data?: {
+        request?: ProductionScrapRequest;
+        scrap_request?: ProductionScrapRequest;
+      };
+      request?: ProductionScrapRequest;
+      scrap_request?: ProductionScrapRequest;
+    };
+    return (
+      payload.data?.request ??
+      payload.data?.scrap_request ??
+      payload.request ??
+      payload.scrap_request ??
+      (data as ProductionScrapRequest)
+    );
   },
 
   /** POST /admin/production-units/{id}/status — update a unit's status. */

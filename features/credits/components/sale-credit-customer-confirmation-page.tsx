@@ -225,13 +225,13 @@ export function SaleCreditCustomerConfirmationPage({
                 <div>
                   قیمت پایه:{" "}
                   <span className="font-bold text-gray-900">
-                    {formatPrice(item.unit_price)} تومان
+                    {formatPrice(item.unit_price)} ریال
                   </span>
                 </div>
                 <div>
                   قیمت مجموع:{" "}
                   <span className="font-bold text-gray-900">
-                    {formatPrice(item.line_total)} تومان
+                    {formatPrice(item.line_total)} ریال
                   </span>
                 </div>
                 <div>
@@ -260,12 +260,12 @@ export function SaleCreditCustomerConfirmationPage({
           />
           <InfoTile
             label="کل مبلغ سفارش"
-            value={`${formatPrice(invoice.total)} تومان`}
+            value={`${formatPrice(invoice.total)} ریال`}
             className="rounded-lg border border-gray-200 bg-white p-3"
           />
           <InfoTile
             label="مبلغ اعتبار"
-            value={`${formatPrice(credit.requested_amount)} تومان`}
+            value={`${formatPrice(credit.requested_amount)} ریال`}
             className="rounded-lg border border-gray-200 bg-white p-3"
           />
           <InfoTile
@@ -295,10 +295,10 @@ export function SaleCreditCustomerConfirmationPage({
                   </td>
                   <td className="p-3">{formatPrice(item.quantity)}</td>
                   <td className="p-3">
-                    {formatPrice(item.unit_price)} تومان
+                    {formatPrice(item.unit_price)} ریال
                   </td>
                   <td className="p-3 font-bold text-gray-900">
-                    {formatPrice(item.line_total)} تومان
+                    {formatPrice(item.line_total)} ریال
                   </td>
                 </tr>
               ))}
@@ -309,7 +309,7 @@ export function SaleCreditCustomerConfirmationPage({
                   مالیات و عوارض
                 </td>
                 <td className="p-3 font-bold">
-                  {formatPrice(invoice.tax_amount)} تومان
+                  {formatPrice(invoice.tax_amount)} ریال
                 </td>
               </tr>
               <tr className="bg-[#f8f9fa] text-gray-800">
@@ -317,14 +317,14 @@ export function SaleCreditCustomerConfirmationPage({
                   مبلغ نهایی
                 </td>
                 <td className="p-3 font-bold text-gray-900">
-                  {formatPrice(invoice.total)} تومان
+                  {formatPrice(invoice.total)} ریال
                 </td>
               </tr>
             </tfoot>
           </table>
         </div>
         <span className="text-left text-[10px] text-gray-500">
-          تمام مبالغ به تومان هستند
+          تمام مبالغ به ریال هستند
         </span>
       </div>
 

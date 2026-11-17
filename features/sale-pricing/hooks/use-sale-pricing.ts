@@ -18,8 +18,8 @@ export const SALE_PRICING_QUERY_KEYS = {
   bundles: (params?: DataTableQueryParams) =>
     ["sale-pricing", "bundles", params ?? {}] as const,
   bundle: (id: number) => ["sale-pricing", "bundle", id] as const,
-  preview: (inquiryId: number | null, priceToman: number | null) =>
-    ["sale-pricing", "preview", inquiryId, priceToman] as const,
+  preview: (inquiryId: number | null, priceRial: number | null) =>
+    ["sale-pricing", "preview", inquiryId, priceRial] as const,
 };
 
 export function useSalePricingProducts(params?: SalePricingProductQueryParams) {
@@ -46,16 +46,16 @@ export function useSalePricingBundle(id: number) {
   });
 }
 
-/** Live preview (POST, no write). Disabled until a positive toman value exists. */
+/** Live preview (POST, no write). Disabled until a positive rial value exists. */
 export function useSalePricePreview(
   inquiryId: number | null,
-  priceToman: number | null,
+  priceRial: number | null,
   enabled = true
 ) {
   return useQuery({
-    queryKey: SALE_PRICING_QUERY_KEYS.preview(inquiryId, priceToman),
-    queryFn: () => salePricingService.previewSalePrice(inquiryId!, priceToman!),
-    enabled: enabled && !!inquiryId && priceToman != null && priceToman > 0,
+    queryKey: SALE_PRICING_QUERY_KEYS.preview(inquiryId, priceRial),
+    queryFn: () => salePricingService.previewSalePrice(inquiryId!, priceRial!),
+    enabled: enabled && !!inquiryId && priceRial != null && priceRial > 0,
     placeholderData: keepPreviousData,
   });
 }
@@ -64,8 +64,8 @@ export function useSaveSalePrice() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ inquiryId, priceToman }: { inquiryId: number; priceToman: number }) =>
-      salePricingService.saveSalePrice(inquiryId, priceToman),
+    mutationFn: ({ inquiryId, priceRial }: { inquiryId: number; priceRial: number }) =>
+      salePricingService.saveSalePrice(inquiryId, priceRial),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: SALE_PRICING_QUERY_KEYS.all });
       queryClient.invalidateQueries({ queryKey: BUNDLE_QUERY_KEYS.all });

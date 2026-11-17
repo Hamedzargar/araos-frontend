@@ -52,6 +52,7 @@ export function ProductionOperationsPage({
   });
   const {
     qcScan,
+    qcScanAll,
     bulkScrap,
     updateUnitStatus,
     completeBatch,
@@ -156,6 +157,19 @@ export function ProductionOperationsPage({
     }
   };
 
+  const handleScanAll = () => {
+    if (!batch) return;
+    qcScanAll.mutate(batch.id, {
+      onSuccess: (result) => {
+        toast.success(
+          `QC همه بسته‌ها انجام شد (${result.qc.scanned} از ${result.qc.target}).`
+        );
+      },
+      onError: (error) =>
+        toast.error(getApiErrorMessage(error, "QC همه بسته‌ها ناموفق بود.")),
+    });
+  };
+
   useEffect(() => {
     if (activeAction === "qc") {
       scannerInputRef.current?.focus();
@@ -243,7 +257,8 @@ export function ProductionOperationsPage({
     });
   };
 
-  const isScanning = qcScan.isPending || updateUnitStatus.isPending;
+  const isScanning =
+    qcScan.isPending || updateUnitStatus.isPending || qcScanAll.isPending;
   const isBusy =
     isScanning ||
     isBatchLoading ||
@@ -345,7 +360,9 @@ export function ProductionOperationsPage({
                   barcode={barcode}
                   onBarcodeChange={setBarcode}
                   onScan={handleScan}
+                  onScanAll={handleScanAll}
                   isScanning={isBusy}
+                  isScanningAll={qcScanAll.isPending}
                 />
               )}
             </>

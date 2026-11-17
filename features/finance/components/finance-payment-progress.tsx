@@ -15,7 +15,7 @@ interface FinancePaymentProgressProps {
 }
 
 function money(value: number) {
-  return `${formatPrice(value)} تومان`;
+  return `${formatPrice(value)} ریال`;
 }
 
 /** Paid-vs-threshold progress with the conversion marker and a callout. */

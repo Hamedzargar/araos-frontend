@@ -3,7 +3,6 @@
 // features/pre-invoices/components/pre-invoice-payment-page.tsx
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -16,11 +15,6 @@ import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
 import { useCreditMutations } from "@/features/credits/hooks/use-credits";
 import {
-  useSalesCoupons,
-  useSalesCouponMutations,
-} from "@/features/sales-coupons/hooks/use-sales-coupons";
-import {
-  PRE_INVOICE_QUERY_KEYS,
   useAddInvoicePayment,
   usePreInvoice,
 } from "../hooks/use-pre-invoices";
@@ -58,18 +52,12 @@ function emptyFields(): PaymentMethodFieldsValue {
 
 export function PreInvoicePaymentPage({ id }: { id: number }) {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const { data: invoice, isLoading } = usePreInvoice(id);
   const addPayment = useAddInvoicePayment(id);
   const { consume } = useCreditMutations();
-  const { data: unusedCoupons } = useSalesCoupons({
-    status: "unused",
-    per_page: 100,
-  });
-  const { useCoupon } = useSalesCouponMutations();
   const [amount, setAmount] = useState("");
   const [fields, setFields] = useState<PaymentMethodFieldsValue>(emptyFields);
-  const [couponId, setCouponId] = useState<number | null>(null);
+  const [creditCode, setCreditCode] = useState("");
 
   const back = () => router.push(`/dashboard/pre-invoices/${id}`);
 
@@ -95,6 +83,7 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
     )
     .reduce((sum, credit) => sum + (credit.approved_amount ?? 0), 0);
   const couponAmount = invoice.discount_amount ?? 0;
+  const usedCoupons = invoice.coupons ?? [];
 
   const parsedAmount = Number(amount || 0);
   const newPaidPercent =
@@ -103,9 +92,35 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
   const neededAmount = Math.round((total * neededPercent) / 100);
   const belowThreshold = newPaidPercent < thresholdPercent;
 
-  const handleConsume = (creditId: number) => {
-    consume.mutate(creditId, {
-      onSuccess: () => toast.success("کد اعتبار اعمال شد."),
+  const handleApplyCredit = () => {
+    const code = creditCode.trim();
+    if (!code) return;
+
+    const credit = credits.find(
+      (item) =>
+        item.credit_code?.trim().toLowerCase() === code.toLowerCase()
+    );
+
+    if (!credit) {
+      toast.error("کد اعتبار معتبر نیست یا مربوط به این سفارش نیست.");
+      return;
+    }
+
+    if (credit.status === "consumed" || credit.status === "paid") {
+      toast.error("این کد اعتبار قبلاً مصرف شده است.");
+      return;
+    }
+
+    if (credit.status !== "approved") {
+      toast.error("این کد اعتبار هنوز توسط واحد مالی تایید نشده است.");
+      return;
+    }
+
+    consume.mutate(credit.id, {
+      onSuccess: () => {
+        toast.success("کد اعتبار اعمال شد.");
+        setCreditCode("");
+      },
       onError: (error) =>
         toast.error(apiErrorMessage(error, "اعمال کد اعتبار ناموفق بود.")),
     });
@@ -247,132 +262,70 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
           />
         </div>
 
-        {/* Coupon codes */}
+        {/* Coupon codes (read-only) */}
         <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-5">
           <h3 className="text-right text-sm font-bold text-gray-900">
-            استفاده از کد تخفیف
+            کد تخفیف
           </h3>
 
-          {!unusedCoupons?.data?.length ? (
+          {usedCoupons.length === 0 ? (
             <p className="text-right text-xs text-gray-500">
-              کد تخفیف فعالی موجود نیست.
+              کد تخفیفی برای این سفارش ثبت نشده است.
             </p>
           ) : (
-            <>
-              <FormField label="کد تخفیف">
-                <Select
-                  instanceId="use-coupon"
-                  placeholder="انتخاب کد تخفیف..."
-                  options={(unusedCoupons.data ?? []).map((coupon) => ({
-                    value: coupon.id,
-                    label: `${coupon.code} — ${formatPrice(coupon.amount)} تومان`,
-                  }))}
-                  value={
-                    (unusedCoupons.data ?? [])
-                      .map((coupon) => ({
-                        value: coupon.id,
-                        label: `${coupon.code} — ${formatPrice(coupon.amount)} تومان`,
-                      }))
-                      .find((option) => option.value === couponId) ?? null
-                  }
-                  onChange={(opt) => setCouponId(opt ? Number(opt.value) : null)}
-                />
-              </FormField>
-              <Button
-                variant="outline"
-                disabled={!couponId || useCoupon.isPending}
-                onClick={() => {
-                  if (!couponId) return;
-                  useCoupon.mutate(
-                    {
-                      id: couponId,
-                      payload: {
-                        invoice_id: id,
-                        customer_id: invoice.customer?.id,
-                      },
-                    },
-                    {
-                      onSuccess: () => {
-                        toast.success("کد تخفیف اعمال شد");
-                        setCouponId(null);
-                        queryClient.invalidateQueries({
-                          queryKey: PRE_INVOICE_QUERY_KEYS.detail(id),
-                        });
-                      },
-                      onError: (error) =>
-                        toast.error(
-                          apiErrorMessage(error, "اعمال کد تخفیف ناموفق بود.")
-                        ),
-                    }
-                  );
-                }}
-              >
-                {useCoupon.isPending ? "در حال اعمال..." : "اعمال کد تخفیف"}
-              </Button>
-            </>
+            <div className="flex flex-col gap-2">
+              {usedCoupons.map((coupon) => (
+                <div key={coupon.id} className="flex items-center gap-2">
+                  <Input
+                    dir="ltr"
+                    readOnly
+                    disabled
+                    value={coupon.code}
+                    className="flex-1 text-left text-xs"
+                  />
+                  <span className="shrink-0 text-xs text-gray-500">
+                    {formatPrice(coupon.amount)} ریال
+                  </span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
-        {/* Credit codes */}
+        {/* Credit code */}
         <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-5">
           <h3 className="text-right text-sm font-bold text-gray-900">
             استفاده از کد اعتبار
           </h3>
+          <p className="text-right text-xs text-gray-500">
+            کد اعتبار را از صفحه «اعتبارات سفارش مشتریان» کپی و در اینجا وارد
+            کنید.
+          </p>
 
-          {credits.length === 0 ? (
-            <p className="text-right text-xs text-gray-500">
-              کد اعتبار تاییدشده‌ای برای این سفارش وجود ندارد.
-            </p>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {credits.map((credit) => {
-                const canConsume = credit.status === "approved";
-                const consumed =
-                  credit.status === "consumed" || credit.status === "paid";
-                return (
-                  <div key={credit.id} className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 w-8 p-0"
-                        disabled={!canConsume || consume.isPending}
-                        onClick={() => handleConsume(credit.id)}
-                      >
-                        {consumed ? "-" : "+"}
-                      </Button>
-                      <Input
-                        dir="ltr"
-                        readOnly
-                        value={credit.credit_code ?? "—"}
-                        className="flex-1 text-left text-xs"
-                      />
-                      <Button
-                        variant="default"
-                        size="sm"
-                        disabled={!canConsume || consume.isPending}
-                        onClick={() => handleConsume(credit.id)}
-                      >
-                        {consumed ? "مصرف شده" : "اعمال کد"}
-                      </Button>
-                    </div>
-                    <span className="pr-10 text-right text-[11px] text-gray-500">
-                      {credit.status_label} — مبلغ:{" "}
-                      {formatPrice(
-                        credit.approved_amount ?? credit.requested_amount
-                      )}{" "}
-                      تومان
-                    </span>
-                  </div>
-                );
-              })}
+          <FormField label="کد اعتبار">
+            <div className="flex items-center gap-2">
+              <Input
+                dir="ltr"
+                placeholder="CR-1405-00010"
+                value={creditCode}
+                onChange={(event) => setCreditCode(event.target.value)}
+                className="flex-1 text-left text-xs"
+              />
+              <Button
+                variant="default"
+                size="sm"
+                disabled={!creditCode.trim() || consume.isPending}
+                onClick={handleApplyCredit}
+              >
+                {consume.isPending ? "در حال اعمال..." : "اعمال کد"}
+              </Button>
             </div>
-          )}
+          </FormField>
 
           <FormField label="مبلغ پرداخت شده از طریق اعتبار">
             <Input
               readOnly
-              value={`${formatPrice(creditAmount)} تومان`}
+              value={`${formatPrice(creditAmount)} ریال`}
               className="bg-gray-50 text-center"
             />
           </FormField>
@@ -394,19 +347,19 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
             <div className="flex items-center justify-between border-b border-gray-200 bg-white p-3">
               <span className="text-gray-600">پرداخت اعتباری</span>
               <span className="font-bold text-gray-900">
-                {formatPrice(creditAmount)} تومان
+                {formatPrice(creditAmount)} ریال
               </span>
             </div>
             <div className="flex items-center justify-between border-b border-gray-200 bg-white p-3">
               <span className="text-gray-600">پرداخت با کد تخفیف</span>
               <span className="font-bold text-gray-900">
-                {formatPrice(couponAmount)} تومان
+                {formatPrice(couponAmount)} ریال
               </span>
             </div>
             <div className="flex items-center justify-between bg-green-50 p-3">
               <span className="font-bold text-gray-800">مجموع پرداخت‌ها</span>
               <span className="font-bold text-gray-900">
-                {formatPrice(parsedAmount + couponAmount + creditAmount)} تومان
+                {formatPrice(parsedAmount + couponAmount + creditAmount)} ریال
               </span>
             </div>
           </div>
@@ -416,7 +369,7 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
               مجموع پرداخت‌ها حداقل میزان {Math.round(thresholdPercent)}٪ را
               پوشش نداده است؛ برای تبدیل پیش‌فاکتور به فاکتور،{" "}
               {Math.round(neededPercent)}٪ دیگر معادل{" "}
-              {formatPrice(neededAmount)} تومان مورد نیاز است. با ثبت این فیش،
+              {formatPrice(neededAmount)} ریال مورد نیاز است. با ثبت این فیش،
               پیش‌فاکتور به فاکتور تبدیل نمی‌شود.
             </div>
           )}

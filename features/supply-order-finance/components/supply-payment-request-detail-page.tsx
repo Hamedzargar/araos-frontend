@@ -4,26 +4,17 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2 } from "lucide-react";
-import { toast } from "react-toastify";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InfoTile } from "@/components/ui/info-tile";
-import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
-import { formatPrice, getApiErrorMessage } from "@/lib/utils";
-import {
-  useSupplyPaymentRequest,
-  useSupplyPaymentRequestMutations,
-  useSupplyPaymentRequestRejectionReasons,
-} from "../hooks/use-supply-order-finance";
+import { formatPrice } from "@/lib/utils";
+import { useSupplyPaymentRequest } from "../hooks/use-supply-order-finance";
 import { LateReceiptModal } from "./late-receipt-modal";
 
 export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
   const router = useRouter();
   const { data: request, isLoading } = useSupplyPaymentRequest(id);
-  const { reject } = useSupplyPaymentRequestMutations();
-  const { data: reasons = [] } = useSupplyPaymentRequestRejectionReasons();
-  const [rejectOpen, setRejectOpen] = useState(false);
   const [lateReceiptOpen, setLateReceiptOpen] = useState(false);
 
   if (isLoading) {
@@ -47,27 +38,8 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
     request.document_amount != null &&
     request.system_amount != null &&
     request.document_amount !== request.system_amount;
+  const hasMismatch = request.has_mismatch ?? mismatch;
   const difference = Math.abs(documentAmount - systemAmount);
-
-  const handleReject = (reasonId: number, notes: string) => {
-    reject.mutate(
-      {
-        id,
-        payload: {
-          rejection_reason_id: reasonId,
-          rejection_notes: notes || undefined,
-        },
-      },
-      {
-        onSuccess: () => {
-          toast.success("درخواست پرداخت رد شد.");
-          setRejectOpen(false);
-        },
-        onError: (error) =>
-          toast.error(getApiErrorMessage(error, "رد درخواست ناموفق بود.")),
-      }
-    );
-  };
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -80,16 +52,16 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
         </h1>
       </div>
 
-      {mismatch && (
+      {hasMismatch && (
         <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
           <p className="text-right text-xs font-medium leading-relaxed text-gray-800">
             <span className="font-bold">هشدار مغایرت مبلغ</span>
             <br />
             درخواست {request.id}: مبلغ ادعایی تامین‌کننده برابر{" "}
-            {formatPrice(systemAmount)} تومان است اما فاکتور تامین‌کننده{" "}
-            {formatPrice(documentAmount)} تومان ثبت شده است؛ اختلاف{" "}
-            {formatPrice(difference)} تومان.
+            {formatPrice(systemAmount)} ریال است اما فاکتور تامین‌کننده{" "}
+            {formatPrice(documentAmount)} ریال ثبت شده است؛ اختلاف{" "}
+            {formatPrice(difference)} ریال.
           </p>
         </div>
       )}
@@ -114,7 +86,7 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
           <InfoTile label="تامین‌کننده" value={supplier?.name ?? "—"} />
           <InfoTile
             label="قیمت خرید ادعایی"
-            value={`${formatPrice(order?.claimed_price ?? 0)} تومان`}
+            value={`${formatPrice(order?.claimed_price ?? 0)} ریال`}
           />
           <InfoTile
             label="زمان آماده‌سازی (Lead time)"
@@ -151,11 +123,11 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
           />
           <InfoTile
             label="قیمت خالص کل"
-            value={`${formatPrice(order?.net_total ?? 0)} تومان`}
+            value={`${formatPrice(order?.net_total ?? 0)} ریال`}
           />
           <InfoTile
             label="مالیات بر ارزش افزوده (VAT ۱۰٪)"
-            value={`${formatPrice(order?.tax_amount ?? 0)} تومان`}
+            value={`${formatPrice(order?.tax_amount ?? 0)} ریال`}
           />
         </div>
 
@@ -207,7 +179,7 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
           </div>
           <div className="text-left text-xs font-medium text-gray-600">
             مبلغ نهایی فاکتور (خالص + مالیات):{" "}
-            {formatPrice(order?.final_amount ?? documentAmount)} تومان
+            {formatPrice(order?.final_amount ?? documentAmount)} ریال
           </div>
         </div>
       </div>
@@ -220,24 +192,24 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <InfoTile
             label="مبلغ کل خرید ادعایی"
-            value={`${formatPrice(systemAmount)} تومان`}
+            value={`${formatPrice(systemAmount)} ریال`}
             className="flex-row items-center justify-between rounded-lg bg-[#f8f9fa] p-3 text-right"
           />
           <InfoTile
             label="مبلغ فاکتور"
-            value={`${formatPrice(documentAmount)} تومان`}
+            value={`${formatPrice(documentAmount)} ریال`}
             className="flex-row items-center justify-between rounded-lg bg-[#f8f9fa] p-3 text-right"
           />
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <InfoTile
             label="پرداخت قبلی"
-            value={`${formatPrice(paid)} تومان`}
+            value={`${formatPrice(paid)} ریال`}
             className="flex-row items-center justify-between rounded-lg bg-[#f8f9fa] p-3 text-right"
           />
           <InfoTile
             label="مانده فعلی"
-            value={`${formatPrice(remaining)} تومان`}
+            value={`${formatPrice(remaining)} ریال`}
             className="flex-row items-center justify-between rounded-lg bg-[#f8f9fa] p-3 text-right"
           />
           <InfoTile
@@ -284,7 +256,7 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
                         {payment.paid_at ?? payment.created_at ?? "—"}
                       </td>
                       <td className="p-3 text-center text-gray-800">
-                        {formatPrice(payment.amount)} تومان
+                        {formatPrice(payment.amount)} ریال
                       </td>
                       <td className="p-3 text-center text-gray-600">
                         {payment.method_label ?? payment.method}
@@ -372,20 +344,7 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
 
       {/* Footer actions */}
       <div className="flex flex-wrap items-center gap-3 border-t border-gray-200 pt-4">
-        {request.status === "pending" && (
-          <Button
-            variant="outline"
-            className="border-gray-800 text-gray-900"
-            onClick={() => setRejectOpen(true)}
-            disabled={reject.isPending}
-          >
-            رد درخواست
-          </Button>
-        )}
-
-        {(request.status === "pending" ||
-          request.status === "approved" ||
-          request.status === "not_required") && (
+        {request.can_create_payment_orders && (
           <Button
             variant="default"
             onClick={() =>
@@ -417,15 +376,6 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
           انصراف
         </Button>
       </div>
-
-      <RejectionModal
-        open={rejectOpen}
-        onClose={() => setRejectOpen(false)}
-        reasons={reasons}
-        onSubmit={handleReject}
-        isLoading={reject.isPending}
-        title="رد درخواست پرداخت"
-      />
 
       <LateReceiptModal
         request={lateReceiptOpen ? request : null}

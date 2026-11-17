@@ -11,6 +11,11 @@ export type SupplyPaymentOrderStatus = "pending" | "paid" | "cancelled";
 
 export type SupplyPaymentMethod = "bank_transfer" | "check";
 
+export interface SupplyPaymentMismatchType {
+  value: string;
+  label: string;
+}
+
 export const SUPPLY_PAYMENT_REQUEST_STATUS_LABELS: Record<
   SupplyPaymentRequestStatus,
   string
@@ -88,6 +93,7 @@ export interface SupplyPaymentOrder {
   cheque_media_id?: number | null;
   cheque_url?: string | null;
   mismatch_type?: string | null;
+  mismatch_type_label?: string | null;
   mismatch_acknowledged?: boolean;
   created_at?: string;
   supply_order?: {
@@ -122,6 +128,9 @@ export interface SupplyPaymentRequest {
   remaining_amount?: number | null;
   payment_orders_total?: number | null;
   payment_orders_count?: number | null;
+  has_mismatch?: boolean;
+  mismatch_types?: SupplyPaymentMismatchType[];
+  can_create_payment_orders?: boolean;
   created_at: string;
   supplier?: SupplyPaymentRequestSupplier | null;
   supply_order?: SupplyPaymentRequestOrder | null;

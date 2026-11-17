@@ -23,7 +23,7 @@ import {
 import type { SaleProductVariation } from "../types";
 
 function priceLabel(value?: number | null) {
-  return value != null ? `${formatPrice(value)} تومان` : "—";
+  return value != null ? `${formatPrice(value)} ریال` : "—";
 }
 
 export function SalePriceInquiryDetailPage({

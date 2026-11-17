@@ -98,12 +98,12 @@ export interface Bundle {
   unit_packing_time_min?: number | null;
   price?: number | string;
   price_computed_at?: string | null;
-  /** Sale-side pricing (dollar is the calculation source; toman is a snapshot). */
+  /** Sale-side pricing (dollar is the calculation source; rial is a snapshot). */
   supply_price_dollar?: number | null;
-  /** Sale price in toman (snapshot of the last human-entered value). */
+  /** Sale price in rial (snapshot of the last human-entered value). */
   sale_price?: number | string | null;
   sale_price_dollar?: number | null;
-  /** Customer-facing bundle price in toman (includes operations extra fees). */
+  /** Customer-facing bundle price in rial (includes operations extra fees). */
   bundle_price?: number | string | null;
   bundle_price_dollar?: number | null;
   /** Operations extra-fee percentage applied to the items subtotal (e.g. 12 = 12%). */

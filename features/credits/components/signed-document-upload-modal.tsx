@@ -97,7 +97,7 @@ export function SignedDocumentUploadModal({
             />
             <DetailRow
               label="مبلغ اعتبار"
-              value={`${formatPrice(credit.requested_amount)} تومان`}
+              value={`${formatPrice(credit.requested_amount)} ریال`}
             />
             <DetailRow
               label="تاریخ سررسید"

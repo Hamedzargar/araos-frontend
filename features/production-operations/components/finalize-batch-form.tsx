@@ -40,7 +40,7 @@ export function FinalizeBatchForm({
   };
   const canComplete = qc.is_complete && !isPending;
   const elapsed = useLiveElapsed(
-    elapsedSeconds(batch.started_at),
+    batch.elapsed_seconds ?? elapsedSeconds(batch.started_at),
     batch.status === "started"
   );
   const healthy = batch.healthy_quantity ?? qc.scanned;

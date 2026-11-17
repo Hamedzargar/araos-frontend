@@ -30,7 +30,7 @@ import { useTransitionPreInvoiceStatus } from "@/features/pre-invoices/hooks/use
 import { FinancePaymentProgress } from "./finance-payment-progress";
 
 function money(value: number | null | undefined) {
-  return value != null ? `${formatPrice(value)} تومان` : "—";
+  return value != null ? `${formatPrice(value)} ریال` : "—";
 }
 
 function paymentTone(status?: string): "green" | "amber" | "red" | "gray" {

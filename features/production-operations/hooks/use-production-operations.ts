@@ -50,6 +50,12 @@ export function useProductionOperations() {
     onSuccess: (_, { batchId }) => invalidate(batchId),
   });
 
+  const qcScanAll = useMutation({
+    mutationFn: (batchId: number) =>
+      productionOperationService.qcScanAll(batchId),
+    onSuccess: (_, batchId) => invalidate(batchId),
+  });
+
   const bulkScrap = useMutation({
     mutationFn: ({
       batchId,
@@ -59,6 +65,12 @@ export function useProductionOperations() {
       payload: BulkScrapPayload;
     }) => productionOperationService.bulkScrap(batchId, payload),
     onSuccess: (_, { batchId }) => invalidate(batchId),
+  });
+
+  const resolveScrapRequest = useMutation({
+    mutationFn: (requestId: number) =>
+      productionOperationService.resolveScrapRequest(requestId),
+    onSuccess: () => invalidate(),
   });
 
   const updateUnitStatus = useMutation({
@@ -113,7 +125,9 @@ export function useProductionOperations() {
 
   return {
     qcScan,
+    qcScanAll,
     bulkScrap,
+    resolveScrapRequest,
     updateUnitStatus,
     completeBatch,
     startBatch,

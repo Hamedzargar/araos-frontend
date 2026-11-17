@@ -6,6 +6,7 @@ import type {
   CreatePaymentOrdersPayload,
   LateReceiptPayload,
   PayPaymentOrderPayload,
+  SupplyPaymentMismatchType,
   SupplyPaymentOrder,
   SupplyPaymentOrderQueryParams,
   SupplyPaymentRequest,
@@ -52,16 +53,16 @@ export const supplyOrderFinanceService = {
     return unwrapRequest(data);
   },
 
-  /** POST .../{request}/reject */
-  async rejectRequest(
-    id: number,
-    payload: { rejection_reason_id: number; rejection_notes?: string }
-  ): Promise<SupplyPaymentRequest> {
-    const { data } = await adminApiClient.post(
-      `${REQUESTS}/${id}/reject`,
-      payload
+  /** GET .../mismatch-types — configured mismatch types (`WE` | `WS` | `BS`). */
+  async getMismatchTypes(): Promise<SupplyPaymentMismatchType[]> {
+    const { data } = await adminApiClient.get(
+      `${REQUESTS}/mismatch-types`
     );
-    return unwrapRequest(data);
+    const payload = data as {
+      mismatch_types?: SupplyPaymentMismatchType[];
+      data?: { mismatch_types?: SupplyPaymentMismatchType[] };
+    };
+    return payload.mismatch_types ?? payload.data?.mismatch_types ?? [];
   },
 
   /** POST .../{request}/payment-orders */
@@ -90,24 +91,6 @@ export const supplyOrderFinanceService = {
   async getPaymentOrder(id: number): Promise<SupplyPaymentOrder> {
     const { data } = await adminApiClient.get(`${ORDERS}/${id}`);
     return unwrapOrder(data);
-  },
-
-  /** GET /admin/finance/supply-order-payment-requests/rejection-reasons */
-  async getRejectionReasons(): Promise<
-    { id: number; title: string }[]
-  > {
-    const { data } = await adminApiClient.get(
-      `${REQUESTS}/rejection-reasons`
-    );
-    const payload = data as {
-      rejection_reasons?: { id: number; title: string }[];
-      data?: { rejection_reasons?: { id: number; title: string }[] };
-    };
-    return (
-      payload.rejection_reasons ??
-      payload.data?.rejection_reasons ??
-      []
-    );
   },
 
   /** POST /admin/finance/supply-order-payment-orders/{paymentOrder}/pay */

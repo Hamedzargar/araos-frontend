@@ -24,7 +24,7 @@ const STEPS = [
 ];
 
 function money(value: number | null | undefined) {
-  return value != null ? `${formatPrice(value)} تومان` : "—";
+  return value != null ? `${formatPrice(value)} ریال` : "—";
 }
 
 function itemFlags(item: CartItem) {

@@ -120,7 +120,7 @@ function BundleCard({ bundle }: { bundle: Bundle }) {
       <div className="space-y-2 p-4">
         <p className="truncate font-semibold text-gray-900">{bundle.name}</p>
         <p className="text-sm text-gray-500">
-          {price != null ? `${formatPrice(price)} تومان` : "قیمت ثبت نشده"}
+          {price != null ? `${formatPrice(price)} ریال` : "قیمت ثبت نشده"}
         </p>
       </div>
     </>

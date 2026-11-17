@@ -18,16 +18,14 @@ import { SUPPLY_ORDER_STATUSES, enumLabel } from "@/lib/enums";
 import { useSuppliers } from "@/features/reference-data/hooks/use-reference-data";
 import { useWarehouses } from "@/features/warehouses/hooks/use-warehouses";
 import { useSupplyOrders } from "../hooks/use-supply-orders";
-import type { SupplyOrder, SupplyOrderStatus } from "../types";
+import {
+  supplyOrderOverallStatusLabel,
+  supplyOrderOverallStatusTone,
+  type SupplyOrder,
+  type SupplyOrderStatus,
+} from "../types";
 
 const columnHelper = createServerColumnHelper<SupplyOrder>();
-
-function statusTone(status: string): "green" | "blue" | "amber" | "gray" {
-  if (status === "delivered") return "green";
-  if (status === "ordered") return "blue";
-  if (status === "draft") return "amber";
-  return "gray";
-}
 
 export function SupplyOrderSection() {
   const router = useRouter();
@@ -104,13 +102,22 @@ export function SupplyOrderSection() {
           header: "وضعیت",
           cell: ({ row }) => {
             const order = row.original;
-            if (order.component?.design_review_needed) {
-              return <Badge tone="red">رد شده — منتظر دیزاین</Badge>;
-            }
+            const label = order.overall_status
+              ? supplyOrderOverallStatusLabel(order)
+              : enumLabel(SUPPLY_ORDER_STATUSES, order.status);
             return (
-              <Badge tone={statusTone(order.status)}>
-                {enumLabel(SUPPLY_ORDER_STATUSES, order.status)}
-              </Badge>
+              <div className="flex flex-col items-start gap-1">
+                <Badge tone={supplyOrderOverallStatusTone(order.overall_status)}>
+                  {label}
+                </Badge>
+                {order.settlement_method && (
+                  <Badge tone="gray">
+                    {order.settlement_method === "credit"
+                      ? "اعتباری/مدت‌دار"
+                      : "نقدی"}
+                  </Badge>
+                )}
+              </div>
             );
           },
         }),

@@ -238,7 +238,7 @@ export function SalePriceInquiriesPage() {
                 <span className="text-[11px] font-bold text-gray-800">
                   قیمت:{" "}
                   {variation.display_price != null
-                    ? `${formatPrice(variation.display_price)} تومان`
+                    ? `${formatPrice(variation.display_price)} ریال`
                     : "ثبت نشده"}
                 </span>
                 <span className="text-[10px] text-gray-400">

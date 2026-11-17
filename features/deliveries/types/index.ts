@@ -36,6 +36,8 @@ export interface DeliveryOrder {
   can_deliver: boolean;
   blocked_reason?: string | null;
   delivery?: DeliveryRecord | null;
+  qualification_average?: number | null;
+  qualification_completed_at?: string | null;
   created_at?: string;
 }
 

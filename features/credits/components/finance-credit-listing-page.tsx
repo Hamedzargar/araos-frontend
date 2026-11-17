@@ -111,19 +111,19 @@ export function FinanceCreditListingPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <InfoTile
           label="کل اعتبار تخصیص داده شده"
-          value={`${formatPrice(metrics?.total_approved_amount ?? 0)} تومان`}
+          value={`${formatPrice(metrics?.total_approved_amount ?? 0)} ریال`}
           hint={`${formatPrice(metrics?.approved ?? 0)} مورد`}
           className="rounded-xl border border-gray-200 bg-white p-4"
         />
         <InfoTile
           label="میزان اعتبارهای مصرف شده"
-          value={`${formatPrice(metrics?.approved_amount ?? 0)} تومان`}
+          value={`${formatPrice(metrics?.approved_amount ?? 0)} ریال`}
           hint={`${formatPrice(metrics?.approved ?? 0)} مورد`}
           className="rounded-xl border border-gray-200 bg-white p-4"
         />
         <InfoTile
           label="میزان اعتبارهای مصرف نشده"
-          value={`${formatPrice(metrics?.awaiting_finance_amount ?? 0)} تومان`}
+          value={`${formatPrice(metrics?.awaiting_finance_amount ?? 0)} ریال`}
           hint={`${formatPrice(metrics?.awaiting_finance ?? 0)} مورد`}
           className="rounded-xl border border-gray-200 bg-white p-4"
         />
@@ -240,7 +240,7 @@ export function FinanceCreditListingPage() {
                         "—"}
                     </td>
                     <td className="p-4 text-gray-600">
-                      {formatPrice(credit.requested_amount)} تومان
+                      {formatPrice(credit.requested_amount)} ریال
                     </td>
                     <td className="p-4 text-gray-600">{credit.created_at}</td>
                     <td className="p-4">

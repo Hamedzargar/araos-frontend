@@ -7,6 +7,83 @@ import type {
 
 export type SupplyOrderStatus = "draft" | "ordered" | "delivered" | "cancelled";
 
+/** Derived workflow status for the listing/show badge (not the lifecycle). */
+export type SupplyOrderOverallStatus =
+  | "awaiting_finance"
+  | "buying"
+  | "finance_rejected"
+  | "buying_rejected"
+  | "awaiting_delivery_date"
+  | "awaiting_warehouse_delivery"
+  | "delivery_rejected"
+  | "awaiting_warehouse_approval"
+  | "warehouse_decision"
+  | "warehouse_rejected"
+  | "awaiting_invoice_upload"
+  | "awaiting_final_settlement"
+  | "completed"
+  | "cancelled";
+
+export const SUPPLY_ORDER_OVERALL_STATUS_LABELS: Record<
+  SupplyOrderOverallStatus,
+  string
+> = {
+  awaiting_finance: "در انتظار تایید مالی",
+  buying: "در حال خرید",
+  finance_rejected: "رد مالی",
+  buying_rejected: "رد شده در خرید",
+  awaiting_delivery_date: "در انتظار اعلام تاریخ تحویل",
+  awaiting_warehouse_delivery: "در انتظار تحویل به انبار",
+  delivery_rejected: "رد شده در تحویل",
+  awaiting_warehouse_approval: "در انتظار تایید انبار",
+  warehouse_decision: "نیاز به تصمیم انبار",
+  warehouse_rejected: "رد شده در انبار",
+  awaiting_invoice_upload: "در انتظار بارگذاری فاکتور",
+  awaiting_final_settlement: "در انتظار تسویه نهایی",
+  completed: "تکمیل شده",
+  cancelled: "لغو شده",
+};
+
+export function supplyOrderOverallStatusTone(
+  status: string | null | undefined
+): "green" | "blue" | "amber" | "red" | "gray" {
+  if (!status) return "gray";
+  if (status === "completed") return "green";
+  if (status === "cancelled") return "gray";
+  if (status.endsWith("_rejected")) return "red";
+  if (status === "awaiting_finance" || status === "warehouse_decision") {
+    return "amber";
+  }
+  if (
+    status === "buying" ||
+    status === "awaiting_delivery_date" ||
+    status === "awaiting_warehouse_delivery" ||
+    status === "awaiting_warehouse_approval" ||
+    status === "awaiting_invoice_upload" ||
+    status === "awaiting_final_settlement"
+  ) {
+    return "blue";
+  }
+  return "gray";
+}
+
+export function supplyOrderOverallStatusLabel(
+  order: Pick<
+    SupplyOrder,
+    "overall_status" | "overall_status_label" | "status"
+  >
+): string {
+  if (order.overall_status_label) return order.overall_status_label;
+  if (order.overall_status) {
+    return (
+      SUPPLY_ORDER_OVERALL_STATUS_LABELS[
+        order.overall_status as SupplyOrderOverallStatus
+      ] ?? order.overall_status
+    );
+  }
+  return order.status;
+}
+
 export type DesignSnapshotStatus = "draft" | "approved" | "rejected";
 
 export interface DesignSnapshotPart {
@@ -280,6 +357,9 @@ export interface SupplyOrder {
   design_snapshot?: DesignSnapshot | null;
   status: SupplyOrderStatus;
   status_label?: string | null;
+  /** Derived workflow status for the badge (not the lifecycle). */
+  overall_status?: SupplyOrderOverallStatus | string | null;
+  overall_status_label?: string | null;
   ordered_at?: string | null;
   delivered_at?: string | null;
   /** The order's single component (orders are per product, §16.9). */

@@ -183,7 +183,11 @@ export function useSupplyOrderMutations() {
       id: number;
       payload: PaymentRequirementPayload;
     }) => supplyOrderService.setPaymentRequirement(id, payload),
-    onSuccess: (_data, variables) => {
+    onSuccess: (data, variables) => {
+      queryClient.setQueryData(
+        SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+        data
+      );
       queryClient.invalidateQueries({
         queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
       });

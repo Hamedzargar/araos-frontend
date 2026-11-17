@@ -82,7 +82,7 @@ export function PayPaymentModal({ payment, onClose }: PayPaymentModalProps) {
           <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-[#f8f9fa] p-3 text-xs">
             <span className="text-gray-500">مبلغ قابل پرداخت</span>
             <span className="font-bold text-gray-900">
-              {formatPrice(payment.remaining_amount ?? payment.amount)} تومان
+              {formatPrice(payment.remaining_amount ?? payment.amount)} ریال
             </span>
           </div>
 

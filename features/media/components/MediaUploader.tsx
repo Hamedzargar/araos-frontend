@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { MediaItem } from "../types";
 import { mediaService } from "../services/media.service";
 import { MediaImage } from "@/components/ui/media-image";
+import { cn } from "@/lib/utils";
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
 
@@ -49,6 +50,8 @@ interface MediaUploaderProps {
   hint?: string;
   /** Client-side max file size (MB). The API allows up to 100 MB. */
   maxSizeMb?: number;
+  /** Extra classes for the root wrapper (e.g. `h-full` to fill a grid cell). */
+  className?: string;
 }
 
 export function MediaUploader({
@@ -63,6 +66,7 @@ export function MediaUploader({
   dropzoneTitle = "بارگذاری فایل",
   hint,
   maxSizeMb,
+  className,
 }: MediaUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -129,12 +133,12 @@ export function MediaUploader({
 
   if (variant === "dropzone") {
     return (
-      <div className="flex flex-col gap-3">
+      <div className={cn("flex flex-col gap-3", className)}>
         {showItems &&
           items.map((item) => (
             <div
               key={item.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 p-4"
+              className="flex flex-1 items-center justify-between gap-3 rounded-xl border border-gray-200 p-4"
             >
               <div className="flex items-center gap-3">
                 {isImage(item) ? (
@@ -184,7 +188,7 @@ export function MediaUploader({
               upload(e.dataTransfer.files);
             }}
             disabled={isUploading}
-            className={`flex w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors disabled:opacity-50 ${
+            className={`flex w-full flex-1 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors disabled:opacity-50 ${
               isDragging
                 ? "border-main-500 bg-main-50"
                 : "border-gray-300 bg-[#f8f9fa] hover:bg-gray-50"
@@ -209,7 +213,7 @@ export function MediaUploader({
   }
 
   return (
-    <div className="space-y-3">
+    <div className={cn("space-y-3", className)}>
       <div className="flex flex-wrap gap-2">
         {items.map((item) => (
           <div

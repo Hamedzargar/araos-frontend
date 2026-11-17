@@ -281,7 +281,7 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <InfoTile
             label="مبلغ درخواست شده از واحد فروش"
-            value={`${formatPrice(credit.requested_amount)} تومان`}
+            value={`${formatPrice(credit.requested_amount)} ریال`}
             className="flex-row items-center justify-between rounded-lg border border-gray-200 bg-white p-4 text-right"
           />
           <InfoTile

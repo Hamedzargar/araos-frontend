@@ -8,10 +8,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { createResourceKeys } from "@/features/data-table";
+import { PRODUCTION_SLOT_QUERY_KEYS } from "@/features/production-slots/hooks/use-production-slots";
 import { productionBatchService } from "../services/production-batch.service";
 import type {
   ApproveBatchItemsPayload,
   ProductionBatchQueryParams,
+  SplitBatchPayload,
 } from "../types";
 
 export const PRODUCTION_BATCH_QUERY_KEYS =
@@ -103,6 +105,31 @@ export function useStartBatch() {
       });
       queryClient.invalidateQueries({
         queryKey: PRODUCTION_BATCH_QUERY_KEYS.all,
+      });
+    },
+  });
+}
+
+/** Split a partially done batch into a completed original + a new manual batch (§2.7). */
+export function useSplitBatch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: SplitBatchPayload;
+    }) => productionBatchService.split(id, payload),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({
+        queryKey: PRODUCTION_BATCH_QUERY_KEYS.detail(id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: PRODUCTION_BATCH_QUERY_KEYS.all,
+      });
+      queryClient.invalidateQueries({
+        queryKey: PRODUCTION_SLOT_QUERY_KEYS.all,
       });
     },
   });

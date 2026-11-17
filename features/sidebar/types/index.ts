@@ -3,6 +3,7 @@ import React from 'react';
 export interface SubMenuItem {
   title: string;
   href: string;
+  icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 }
 
 export interface MenuItem {

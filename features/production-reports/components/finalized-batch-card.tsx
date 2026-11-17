@@ -66,6 +66,14 @@ export function FinalizedBatchCard({
           value={<span dir="ltr">{formatDuration(batch.actual_seconds)}</span>}
         />
         <StatRow
+          label="تعداد اسمبل‌شده"
+          value={formatPrice(batch.assembled_quantity)}
+        />
+        <StatRow
+          label="تعداد ضایعات"
+          value={formatPrice(batch.scrapped_quantity)}
+        />
+        <StatRow
           label="ضایعات ثبت‌شده"
           value={formatPrice(batch.scrap_records_count)}
         />

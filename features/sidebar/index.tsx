@@ -13,10 +13,11 @@ export function Sidebar() {
   const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
 
   const toggleSubmenu = (title: string) => {
-    setOpenSubmenus((prev) => ({
-      ...prev,
-      [title]: !prev[title],
-    }));
+    setOpenSubmenus((prev) => {
+      const isOpen = Boolean(prev[title]);
+      // Accordion behaviour: opening one dropdown closes the others.
+      return isOpen ? {} : { [title]: true };
+    });
   };
 
   // Fixed active check logic

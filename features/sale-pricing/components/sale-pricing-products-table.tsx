@@ -72,7 +72,7 @@ export function SalePricingProductsTable({
           cell: ({ row }) => (
             <MoneyText
               dollar={row.original.supply_price.dollar}
-              toman={row.original.supply_price.toman}
+              rial={row.original.supply_price.rial}
             />
           ),
         }),
@@ -82,7 +82,7 @@ export function SalePricingProductsTable({
           cell: ({ row }) => (
             <MoneyText
               dollar={row.original.sale_price.dollar}
-              toman={row.original.sale_price.toman}
+              rial={row.original.sale_price.rial}
             />
           ),
         }),
@@ -95,7 +95,10 @@ export function SalePricingProductsTable({
           header: "وضعیت فروش",
           cell: ({ row }) => (
             <SaleStatusBadges
-              profitMargin={row.original.profit_margin}
+              active={
+                row.original.sale_price.rial != null ||
+                row.original.sale_price.dollar != null
+              }
               needSaleReview={row.original.need_sale_review}
             />
           ),

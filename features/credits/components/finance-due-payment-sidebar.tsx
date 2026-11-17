@@ -76,7 +76,7 @@ export function FinanceDuePaymentSidebar({
             />
             <InfoTile
               label="مبلغ اعتبار دریافتی"
-              value={`${formatPrice(payment.amount)} تومان`}
+              value={`${formatPrice(payment.amount)} ریال`}
             />
             <InfoTile
               label="مدل فروش"
@@ -91,13 +91,13 @@ export function FinanceDuePaymentSidebar({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <InfoTile
               label="مجموع پرداخت قبلی"
-              value={`${formatPrice(payment.paid_amount ?? 0)} تومان`}
+              value={`${formatPrice(payment.paid_amount ?? 0)} ریال`}
             />
             <InfoTile
               label="مانده بدهی"
               value={`${formatPrice(
                 payment.remaining_amount ?? payment.amount
-              )} تومان`}
+              )} ریال`}
             />
             <InfoTile label="تاریخ سررسید" value={payment.due_date} />
           </div>
@@ -180,7 +180,7 @@ export function FinanceDuePaymentSidebar({
                           {row.payment_date ?? "—"}
                         </td>
                         <td className="p-3 text-center font-mono text-gray-800">
-                          {formatPrice(row.amount)} تومان
+                          {formatPrice(row.amount)} ریال
                         </td>
                         <td className="p-3 text-center text-gray-600">
                           {row.method_label ?? row.method}

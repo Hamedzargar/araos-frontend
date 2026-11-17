@@ -92,7 +92,7 @@ export function BundleView({ bundleId }: { bundleId: number }) {
               قیمت پایه هر عدد:
             </span>
             <strong className="text-lg font-bold text-gray-900">
-              {unitPrice != null ? `${formatPrice(unitPrice)} تومان` : "—"}
+              {unitPrice != null ? `${formatPrice(unitPrice)} ریال` : "—"}
             </strong>
           </div>
 
@@ -142,7 +142,7 @@ export function BundleView({ bundleId }: { bundleId: number }) {
           <div className="flex items-center justify-between rounded-lg bg-gray-50 p-4">
             <span className="text-sm text-gray-500">مجموع قیمت:</span>
             <span className="text-lg font-bold text-gray-900">
-              {total != null ? `${formatPrice(total)} تومان` : "—"}
+              {total != null ? `${formatPrice(total)} ریال` : "—"}
             </span>
           </div>
 

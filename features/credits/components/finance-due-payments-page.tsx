@@ -137,25 +137,25 @@ export function FinanceDuePaymentsPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <InfoTile
           label="کل بدهی باز مشتریان"
-          value={`${formatPrice(openDebt)} تومان`}
+          value={`${formatPrice(openDebt)} ریال`}
           hint={`${formatPrice(openDebtCount)} مورد`}
           className="rounded-xl border border-gray-200 bg-white p-4"
         />
         <InfoTile
           label="بدهی اعتباری"
-          value={`${formatPrice(metrics?.credit_amount ?? 0)} تومان`}
+          value={`${formatPrice(metrics?.credit_amount ?? 0)} ریال`}
           hint={`${formatPrice(metrics?.credit_count ?? 0)} مورد`}
           className="rounded-xl border border-gray-200 bg-white p-4"
         />
         <InfoTile
           label="مانده سفارش / فاکتور"
-          value={`${formatPrice(metrics?.invoice_remaining_amount ?? 0)} تومان`}
+          value={`${formatPrice(metrics?.invoice_remaining_amount ?? 0)} ریال`}
           hint={`${formatPrice(metrics?.invoice_remaining_count ?? 0)} مورد`}
           className="rounded-xl border border-gray-200 bg-white p-4"
         />
         <InfoTile
           label="سررسید گذشته"
-          value={`${formatPrice(metrics?.overdue_amount ?? 0)} تومان`}
+          value={`${formatPrice(metrics?.overdue_amount ?? 0)} ریال`}
           hint={`${formatPrice(metrics?.overdue ?? 0)} مورد`}
           className="rounded-xl border border-gray-200 bg-white p-4"
         />
@@ -263,16 +263,16 @@ export function FinanceDuePaymentsPage() {
                       {PAYMENT_SOURCE_LABELS[payment.source]}
                     </td>
                     <td className="p-4 text-gray-600">
-                      {formatPrice(payment.amount)} تومان
+                      {formatPrice(payment.amount)} ریال
                     </td>
                     <td className="p-4 text-gray-600">
-                      {formatPrice(payment.paid_amount ?? 0)} تومان
+                      {formatPrice(payment.paid_amount ?? 0)} ریال
                     </td>
                     <td className="p-4 font-medium text-gray-900">
                       {formatPrice(
                         payment.remaining_amount ?? payment.amount
                       )}{" "}
-                      تومان
+                      ریال
                     </td>
                     <td className="p-4 text-gray-600">
                       {payment.last_payment_date ?? "—"}

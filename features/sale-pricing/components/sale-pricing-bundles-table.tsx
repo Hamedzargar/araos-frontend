@@ -11,6 +11,7 @@ import {
 import { DataTable } from "@/features/data-table";
 import { ActionIcon } from "@/components/ui/action-icon";
 import type { Bundle } from "@/features/bundles/types/bundle.types";
+import { MIN_PROFIT_MARGIN } from "../types";
 import { MoneyText } from "./money-text";
 import { ProfitMargin } from "./profit-margin";
 import { SaleStatusBadges } from "./sale-status-badges";
@@ -60,7 +61,7 @@ export function SalePricingBundlesTable({
           cell: ({ row }) => (
             <MoneyText
               dollar={row.original.supply_price_dollar}
-              toman={row.original.price != null ? Number(row.original.price) : null}
+              rial={row.original.price != null ? Number(row.original.price) : null}
             />
           ),
         }),
@@ -70,7 +71,7 @@ export function SalePricingBundlesTable({
           cell: ({ row }) => (
             <MoneyText
               dollar={row.original.sale_price_dollar}
-              toman={
+              rial={
                 row.original.sale_price != null
                   ? Number(row.original.sale_price)
                   : null
@@ -87,7 +88,10 @@ export function SalePricingBundlesTable({
           header: "وضعیت فروش",
           cell: ({ row }) => (
             <SaleStatusBadges
-              profitMargin={row.original.profit_margin}
+              active={
+                row.original.profit_margin != null &&
+                row.original.profit_margin >= MIN_PROFIT_MARGIN
+              }
               needSaleReview={row.original.need_sale_review}
             />
           ),

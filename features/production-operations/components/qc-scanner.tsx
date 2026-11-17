@@ -4,6 +4,7 @@
 import { forwardRef } from "react";
 import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { formatPrice } from "@/lib/utils";
@@ -14,12 +15,22 @@ interface QcScannerProps {
   barcode: string;
   onBarcodeChange: (value: string) => void;
   onScan: () => void;
+  onScanAll: () => void;
   isScanning: boolean;
+  isScanningAll: boolean;
 }
 
 export const QcScanner = forwardRef<HTMLInputElement, QcScannerProps>(
   function QcScanner(
-    { batch, barcode, onBarcodeChange, onScan, isScanning },
+    {
+      batch,
+      barcode,
+      onBarcodeChange,
+      onScan,
+      onScanAll,
+      isScanning,
+      isScanningAll,
+    },
     ref
   ) {
     const qc = batch.qc ?? {
@@ -68,6 +79,19 @@ export const QcScanner = forwardRef<HTMLInputElement, QcScannerProps>(
             autoComplete="off"
             disabled={isScanning}
           />
+        </div>
+
+        <div className="flex items-center justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onScanAll}
+            disabled={
+              isScanning || isScanningAll || batch.status !== "started"
+            }
+          >
+            {isScanningAll ? "در حال QC همه..." : "QC همه"}
+          </Button>
         </div>
 
         <div className="flex flex-col gap-2">

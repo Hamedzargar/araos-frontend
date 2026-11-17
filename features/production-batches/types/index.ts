@@ -59,6 +59,12 @@ export interface ProductionBatchItem {
   /** BOM quantity per bundle («تعداد در محصول») — confirm with backend. */
   per_product_quantity?: number | null;
   required_quantity: number;
+  /** Stock reserved for this invoice. */
+  reserved_quantity?: number;
+  /** `required_quantity - reserved_quantity`. */
+  shortage_quantity?: number;
+  /** Every required unit is covered by stock reserved for the invoice. */
+  is_ready?: boolean;
   issued_quantity: number;
 }
 
@@ -143,6 +149,8 @@ export interface ProductionBatch {
   production_line_label?: string | null;
   batch_items_approved_at?: string | null;
   is_items_approved?: boolean;
+  /** Every batch item is fully covered by stock reserved for the invoice. */
+  warehouse_receipt_ready?: boolean;
   items?: ProductionBatchItem[];
   units?: ProductionUnit[];
   scraps?: SupplyScrap[];
@@ -150,6 +158,8 @@ export interface ProductionBatch {
   delivery_date?: string | null;
   /** QC progress summary (§14d). */
   qc?: ProductionQcSummary;
+  /** Production window minus overlapping stop durations (server-computed). */
+  elapsed_seconds?: number;
   started_at?: string | null;
   completed_at?: string | null;
   completed_by?: { id: number; name: string } | null;
@@ -195,6 +205,12 @@ export interface ApproveBatchItemsPayload {
 /** Body of `POST /admin/production-batches/{id}/line` (§14b). */
 export interface AssignLinePayload {
   production_line: number;
+}
+
+/** Body of `POST /admin/production-batches/{id}/split` (§2.7). */
+export interface SplitBatchPayload {
+  done_quantity: number;
+  production_slot_id: number;
 }
 
 /** Response of `POST /admin/production-batches/{id}/qc-scan` (§14d). */
@@ -263,7 +279,9 @@ export interface CompleteBatchPayload {
 export interface FinalizedBatch extends ProductionBatch {
   target_quantity: number;
   healthy_quantity: number;
+  assembled_quantity: number;
   scrap_records_count: number;
+  scrapped_quantity: number;
   stop_count: number;
   /** Production window minus overlapping stop durations. */
   actual_seconds: number;

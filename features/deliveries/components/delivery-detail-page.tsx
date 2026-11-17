@@ -15,7 +15,6 @@ import { SectionCard } from "@/components/ui/section-card";
 import { Textarea } from "@/components/ui/textarea";
 import { getApiErrorMessage } from "@/lib/utils";
 import { useDelivery, useDeliveryMutations } from "../hooks/use-deliveries";
-import { OrderQualificationCard } from "./order-qualification-card";
 
 export function DeliveryDetailPage({ invoiceId }: { invoiceId: number }) {
   const router = useRouter();
@@ -129,8 +128,6 @@ export function DeliveryDetailPage({ invoiceId }: { invoiceId: number }) {
               )}
             </div>
           </SectionCard>
-
-          <OrderQualificationCard invoiceId={invoiceId} />
         </>
       ) : order.can_deliver ? (
         <SectionCard title="ثبت تحویل" headerStyle="bar">

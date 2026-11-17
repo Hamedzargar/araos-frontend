@@ -48,7 +48,7 @@ const COMPONENT_KIND_LABELS: Record<string, string> = {
 };
 
 function money(value: number | null | undefined) {
-  return value != null ? `${formatPrice(value)} تومان` : "—";
+  return value != null ? `${formatPrice(value)} ریال` : "—";
 }
 
 export function PreInvoiceDocument({ id }: { id: number }) {

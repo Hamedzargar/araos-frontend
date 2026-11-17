@@ -7,6 +7,7 @@ import type {
   AssignLinePayload,
   ProductionBatch,
   ProductionBatchQueryParams,
+  SplitBatchPayload,
 } from "../types";
 
 const BASE = `${ADMIN_API_PREFIX}/production-batches`;
@@ -65,6 +66,17 @@ export const productionBatchService = {
     const { data } = await adminApiClient.post<{
       data: { batch: ProductionBatch };
     }>(`${BASE}/${id}/start`);
+    return data.data.batch;
+  },
+
+  /** POST /admin/production-batches/{id}/split — split a partially done batch (§2.7). */
+  async split(
+    id: number,
+    payload: SplitBatchPayload
+  ): Promise<ProductionBatch> {
+    const { data } = await adminApiClient.post<{
+      data: { batch: ProductionBatch };
+    }>(`${BASE}/${id}/split`, payload);
     return data.data.batch;
   },
 };

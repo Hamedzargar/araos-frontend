@@ -135,7 +135,7 @@ export function SaleCreditChecklistPage({ invoiceId }: { invoiceId: number }) {
         {
           key: "consume",
           title: "مصرف کد اعتبار اختصاصی سفارش",
-          description: "ایجاد پرداخت اعتباری برای سفارش",
+          description: "ورود کد اعتبار در صفحه ثبت پرداخت",
           status: stepStatus(rank, 5),
           statusLabel:
             rank >= 5 ? "مصرف شده" : rank === 4 ? "مصرف نشده" : "انجام نشده",

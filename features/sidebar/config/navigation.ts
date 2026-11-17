@@ -1,32 +1,57 @@
 import { MenuGroup } from '../types';
 import {
-  DashboardIcon,
-  ProductsIcon,
-  UsersIcon,
-  ReportsIcon,
-  SecurityIcon,
-  SettingsIcon,
-  ReviewsIcon,
-} from '../components/icons/SidebarIcons';
-import {
+  Archive,
+  BadgeCheck,
+  BadgePercent,
+  Banknote,
   Boxes,
-  Wrench,
-  Receipt,
-  MessageSquare,
-  ScrollText,
+  Building2,
+  CalendarClock,
+  CalendarDays,
   ClipboardCheck,
-  ShoppingCart,
-  Wallet,
+  ClipboardList,
+  CreditCard,
+  Factory,
+  FileBarChart,
+  FileSearch,
+  FileText,
+  HandCoins,
+  History,
+  Inbox,
+  Layers,
+  LayoutDashboard,
+  ListChecks,
+  ListTree,
+  Monitor,
+  Package,
+  PackageCheck,
+  PackagePlus,
+  PackageSearch,
+  PackageX,
+  PenTool,
+  PiggyBank,
+  Radio,
+  ReceiptText,
+  ScrollText,
+  Settings2,
+  ShieldCheck,
+  Store,
+  Tags,
+  Truck,
+  UserCog,
+  UserPlus,
+  Users,
+  Warehouse,
+  Wrench,
 } from 'lucide-react';
 
 export const navigationData: MenuGroup[] = [
   {
-    // groupLabel: 'کلی',
     items: [
       {
         title: 'داشبورد',
         href: '/dashboard',
-        icon: DashboardIcon,
+        icon: LayoutDashboard,
       },
     ],
   },
@@ -35,18 +60,34 @@ export const navigationData: MenuGroup[] = [
     items: [
       {
         title: 'کالای BOM',
-        icon: ProductsIcon,
+        icon: PackageSearch,
         subItems: [
-          { title: 'لیست BOM', href: '/dashboard/products' },
-          { title: 'تنظیمات BOM', href: '/dashboard/products/settings' },
+          {
+            title: 'لیست BOM',
+            href: '/dashboard/products',
+            icon: ListTree,
+          },
+          {
+            title: 'تنظیمات BOM',
+            href: '/dashboard/products/settings',
+            icon: Settings2,
+          },
         ],
       },
       {
         title: 'محصول آراهنر',
-        icon: Boxes,
+        icon: Package,
         subItems: [
-          { title: 'کاتالوگ محصولات', href: '/dashboard/bundles' },
-          { title: 'تنظیمات محصول', href: '/dashboard/bundles/settings' },
+          {
+            title: 'کاتالوگ محصولات',
+            href: '/dashboard/bundles',
+            icon: Package,
+          },
+          {
+            title: 'تنظیمات محصول',
+            href: '/dashboard/bundles/settings',
+            icon: Settings2,
+          },
         ],
       },
     ],
@@ -56,52 +97,122 @@ export const navigationData: MenuGroup[] = [
     items: [
       {
         title: 'تامین',
-        icon: ProductsIcon,
+        icon: Building2,
         subItems: [
-          { title: 'تامین کنندگان', href: '/dashboard/suppliers' },
-          { title: 'استعلام قیمت', href: '/dashboard/inquiries' },
-          { title: 'صف استعلام قیمت', href: '/dashboard/price-inquiries' },
-          { title: 'قیمت‌گذاری', href: '/dashboard/inquiries' },
-          { title: 'خرید کالا', href: '/dashboard/inquiries' },
-          { title: 'سفارش‌های تامین', href: '/dashboard/supply-orders' },
-          { title: 'تنظیمات تامین', href: '/dashboard/suppliers/settings' },
-          { title: 'درخواست‌های تایید', href: '/dashboard/approval-requests' },
+          {
+            title: 'تامین کنندگان',
+            href: '/dashboard/suppliers',
+            icon: Building2,
+          },
+          {
+            title: 'استعلام قیمت',
+            href: '/dashboard/inquiries',
+            icon: FileSearch,
+          },
+          {
+            title: 'صف استعلام قیمت',
+            href: '/dashboard/price-inquiries',
+            icon: ListChecks,
+          },
+          {
+            title: 'سفارش‌های تامین',
+            href: '/dashboard/supply-orders',
+            icon: PackageCheck,
+          },
+          {
+            title: 'تنظیمات تامین',
+            href: '/dashboard/suppliers/settings',
+            icon: Settings2,
+          },
+          {
+            title: 'درخواست‌های تایید',
+            href: '/dashboard/approval-requests',
+            icon: ShieldCheck,
+          },
         ],
       },
       {
         title: 'انبار',
-        icon: ProductsIcon,
+        icon: Warehouse,
         subItems: [
-          { title: 'انبارها', href: '/dashboard/warehouses' },
-          { title: 'ورود کالا از تامین', href: '/dashboard/warehouses/incoming' },
-          { title: 'عملیات انبار', href: '/dashboard/warehouses/operations' },
-          { title: 'محصولات مرجوع شده', href: '/dashboard/warehouses/rejects' },
+          {
+            title: 'انبارها',
+            href: '/dashboard/warehouses',
+            icon: Warehouse,
+          },
+          {
+            title: 'ورود کالا از تامین',
+            href: '/dashboard/warehouses/incoming',
+            icon: PackagePlus,
+          },
+          {
+            title: 'عملیات انبار',
+            href: '/dashboard/warehouses/operations',
+            icon: Boxes,
+          },
+          {
+            title: 'محصولات مرجوع شده',
+            href: '/dashboard/warehouses/rejects',
+            icon: PackageX,
+          },
         ],
       },
       {
         title: 'طراحی',
-        icon: ProductsIcon,
+        icon: PenTool,
         subItems: [
-          { title: 'عملیات دیزاین', href: '/dashboard/design' },
+          {
+            title: 'عملیات دیزاین',
+            href: '/dashboard/design',
+            icon: PenTool,
+          },
         ],
       },
       {
         title: 'تولید',
-        icon: ProductsIcon,
+        icon: Factory,
         subItems: [
-          { title: 'ظرفیت شیفت‌ها', href: '/dashboard/production/slots' },
-          { title: 'مرکز عملیات تولید', href: '/dashboard/production/operations' },
-          { title: 'مانیتورینگ کارگاه', href: '/dashboard/production/monitoring' },
-          { title: 'اسمبل و تحویل', href: '/dashboard/production/batches' },
-          { title: 'گزارش تکمیل و تحویل', href: '/dashboard/production/finalized' },
-          { title: 'تحویل به مشتری', href: '/dashboard/deliveries' },
+          {
+            title: 'ظرفیت شیفت‌ها',
+            href: '/dashboard/production/slots',
+            icon: CalendarClock,
+          },
+          {
+            title: 'مرکز عملیات تولید',
+            href: '/dashboard/production/operations',
+            icon: Factory,
+          },
+          {
+            title: 'مانیتورینگ کارگاه',
+            href: '/dashboard/production/monitoring',
+            icon: Monitor,
+          },
+          {
+            title: 'اسمبل و تحویل',
+            href: '/dashboard/production/batches',
+            icon: PackageCheck,
+          },
+          {
+            title: 'گزارش تکمیل و تحویل',
+            href: '/dashboard/production/finalized',
+            icon: FileBarChart,
+          },
+          {
+            title: 'تحویل به مشتری',
+            href: '/dashboard/deliveries',
+            icon: Truck,
+          },
         ],
       },
       {
         title: 'عملیات‌ها',
         icon: Wrench,
         subItems: [
-          { title: 'اطلاعات تکمیلی', href: '/dashboard/operations/bundles' },
+          {
+            title: 'اطلاعات تکمیلی',
+            href: '/dashboard/operations/bundles',
+            icon: Wrench,
+          },
         ],
       },
     ],
@@ -110,49 +221,61 @@ export const navigationData: MenuGroup[] = [
     groupLabel: 'واحد مارکتینگ',
     items: [
       {
-        title: 'مدیریت لیدها',
-        href: '/dashboard/marketing/leads',
-        icon: ClipboardCheck,
-      },
-      {
-        title: 'کارتابل مارکتینگ',
-        href: '/dashboard/marketing/cartable',
-        icon: ClipboardCheck,
+        title: 'لیدها',
+        icon: UserPlus,
+        subItems: [
+          {
+            title: 'مدیریت لیدها',
+            href: '/dashboard/marketing/leads',
+            icon: UserPlus,
+          },
+          {
+            title: 'کارتابل مارکتینگ',
+            href: '/dashboard/marketing/cartable',
+            icon: Inbox,
+          },
+          {
+            title: 'ارزیابی لیدها',
+            href: '/dashboard/marketing/input-requests',
+            icon: ClipboardCheck,
+          },
+          {
+            title: 'Pool lead',
+            href: '/dashboard/marketing/pool',
+            icon: Layers,
+          },
+          {
+            title: 'Cold pool',
+            href: '/dashboard/marketing/cold-pool',
+            icon: Archive,
+          },
+          {
+            title: 'Death pool',
+            href: '/dashboard/marketing/death-pool',
+            icon: Archive,
+          },
+        ],
       },
       {
         title: 'کانال‌های ورودی',
         href: '/dashboard/marketing/input-sources',
-        icon: MessageSquare,
+        icon: Radio,
       },
       {
-        title: 'ارزیابی لیدها',
-        href: '/dashboard/marketing/input-requests',
-        icon: ScrollText,
-      },
-      {
-        title: 'اسلات‌های شوروم',
-        href: '/dashboard/marketing/showroom-slots',
-        icon: Boxes,
-      },
-      {
-        title: 'تنظیمات شوروم',
-        href: '/dashboard/marketing/showroom-settings',
-        icon: Boxes,
-      },
-      {
-        title: 'Pool lead',
-        href: '/dashboard/marketing/pool',
-        icon: Boxes,
-      },
-      {
-        title: 'Cold pool',
-        href: '/dashboard/marketing/cold-pool',
-        icon: Boxes,
-      },
-      {
-        title: 'Death pool',
-        href: '/dashboard/marketing/death-pool',
-        icon: Boxes,
+        title: 'شوروم',
+        icon: CalendarClock,
+        subItems: [
+          {
+            title: 'اسلات‌های شوروم',
+            href: '/dashboard/marketing/showroom-slots',
+            icon: CalendarClock,
+          },
+          {
+            title: 'تنظیمات شوروم',
+            href: '/dashboard/marketing/showroom-settings',
+            icon: Settings2,
+          },
+        ],
       },
     ],
   },
@@ -160,44 +283,56 @@ export const navigationData: MenuGroup[] = [
     groupLabel: 'واحد فروش',
     items: [
       {
-        title: 'فروشگاه',
-        href: '/shop',
-        icon: ShoppingCart,
+        title: 'فروش',
+        icon: Store,
+        subItems: [
+          {
+            title: 'فروشگاه',
+            href: '/shop',
+            icon: Store,
+          },
+          {
+            title: 'پیش‌فاکتورها/فاکتورها',
+            href: '/dashboard/pre-invoices',
+            icon: ReceiptText,
+          },
+          {
+            title: 'سفارش‌ها',
+            href: '/dashboard/invoices',
+            icon: ClipboardList,
+          },
+          {
+            title: 'ملاقات با مشتری',
+            href: '/dashboard/sales/meetings',
+            icon: CalendarDays,
+          },
+        ],
       },
       {
-        title: 'پیش‌فاکتورها/فاکتورها',
-        href: '/dashboard/pre-invoices',
-        icon: Receipt,
-      },
-      {
-        title: 'سفارش‌ها',
-        href: '/dashboard/invoices',
-        icon: ClipboardCheck,
-      },
-      {
-        title: 'ملاقات با مشتری',
-        href: '/dashboard/sales/meetings',
-        icon: UsersIcon,
-      },
-      {
-        title: 'قیمت‌گذاری',
-        href: '/dashboard/sale-pricing',
-        icon: Receipt,
-      },
-      {
-        title: 'استعلام قیمت دستی',
-        href: '/dashboard/sale-pricing/price-inquiries',
-        icon: Receipt,
-      },
-      {
-        title: 'تخفیف‌ها',
-        href: '/dashboard/sales/coupons',
-        icon: Receipt,
-      },
-      {
-        title: 'اعتبارات سفارش',
-        href: '/dashboard/sales/credits',
-        icon: Receipt,
+        title: 'قیمت‌گذاری و تخفیف',
+        icon: Tags,
+        subItems: [
+          {
+            title: 'قیمت‌گذاری',
+            href: '/dashboard/sale-pricing',
+            icon: Tags,
+          },
+          {
+            title: 'استعلام قیمت دستی',
+            href: '/dashboard/sale-pricing/price-inquiries',
+            icon: FileSearch,
+          },
+          {
+            title: 'تخفیف‌ها',
+            href: '/dashboard/sales/coupons',
+            icon: BadgePercent,
+          },
+          {
+            title: 'اعتبارات سفارش',
+            href: '/dashboard/sales/credits',
+            icon: CreditCard,
+          },
+        ],
       },
     ],
   },
@@ -205,34 +340,52 @@ export const navigationData: MenuGroup[] = [
     groupLabel: 'واحد مالی',
     items: [
       {
-        title: 'تایید مالی',
-        href: '/dashboard/finance/pre-invoices',
-        icon: Wallet,
+        title: 'تایید و اعتبارات',
+        icon: BadgeCheck,
+        subItems: [
+          {
+            title: 'تایید مالی',
+            href: '/dashboard/finance/pre-invoices',
+            icon: BadgeCheck,
+          },
+          {
+            title: 'اعتبارهای سفارش',
+            href: '/dashboard/finance/credits',
+            icon: CreditCard,
+          },
+          {
+            title: 'بدهی‌های مشتریان',
+            href: '/dashboard/finance/payments',
+            icon: HandCoins,
+          },
+        ],
       },
       {
-        title: 'بودجه تخفیف فروش',
-        href: '/dashboard/finance/coupon-budgets',
-        icon: Wallet,
+        title: 'تخفیف و بودجه',
+        icon: PiggyBank,
+        subItems: [
+          {
+            title: 'بودجه تخفیف فروش',
+            href: '/dashboard/finance/coupon-budgets',
+            icon: PiggyBank,
+          },
+        ],
       },
       {
-        title: 'اعتبارهای سفارش',
-        href: '/dashboard/finance/credits',
-        icon: Wallet,
-      },
-      {
-        title: 'بدهی‌های مشتریان',
-        href: '/dashboard/finance/payments',
-        icon: Wallet,
-      },
-      {
-        title: 'درخواست‌های پرداخت تامین',
-        href: '/dashboard/finance/supply-order-payment-requests',
-        icon: Wallet,
-      },
-      {
-        title: 'دستورهای پرداخت',
-        href: '/dashboard/finance/supply-order-payment-orders',
-        icon: Wallet,
+        title: 'پرداخت تامین',
+        icon: Banknote,
+        subItems: [
+          {
+            title: 'درخواست‌های پرداخت تامین',
+            href: '/dashboard/finance/supply-order-payment-requests',
+            icon: FileText,
+          },
+          {
+            title: 'دستورهای پرداخت',
+            href: '/dashboard/finance/supply-order-payment-orders',
+            icon: Banknote,
+          },
+        ],
       },
     ],
   },
@@ -240,35 +393,51 @@ export const navigationData: MenuGroup[] = [
     groupLabel: 'واحد CRM',
     items: [
       {
-        title: 'همه مشتریان',
-        href: '/dashboard/crm/customers',
-        icon: UsersIcon,
-      },
-      {
-        title: 'CRM تنظیمات',
-        href: '/dashboard/crm/settings',
-        icon: ClipboardCheck,
+        title: 'CRM',
+        icon: Users,
+        subItems: [
+          {
+            title: 'همه مشتریان',
+            href: '/dashboard/crm/customers',
+            icon: Users,
+          },
+          {
+            title: 'ارزیابی سفارش‌ها',
+            href: '/dashboard/deliveries/qualifications',
+            icon: ClipboardCheck,
+          },
+          {
+            title: 'CRM تنظیمات',
+            href: '/dashboard/crm/settings',
+            icon: Settings2,
+          },
+        ],
       },
     ],
   },
   {
     groupLabel: 'واحد منابع انسانی',
-    
     items: [
       {
-        title: 'کاربران و نقش‌ها',
-        href: '/dashboard/admins',
-        icon: UsersIcon,
-      },
-      {
-        title: 'دپارتمان‌ها',
-        href: '/dashboard/admins/departments',
-        icon: UsersIcon,
-      },
-      {
-        title: 'تاریخچه دسترسی',
-        href: '/dashboard/admins/history',
-        icon: UsersIcon,
+        title: 'منابع انسانی',
+        icon: UserCog,
+        subItems: [
+          {
+            title: 'کاربران و نقش‌ها',
+            href: '/dashboard/admins',
+            icon: UserCog,
+          },
+          {
+            title: 'دپارتمان‌ها',
+            href: '/dashboard/admins/departments',
+            icon: Building2,
+          },
+          {
+            title: 'تاریخچه دسترسی',
+            href: '/dashboard/admins/history',
+            icon: History,
+          },
+        ],
       },
     ],
   },

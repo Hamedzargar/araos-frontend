@@ -18,6 +18,7 @@ import {
   useStartBatch,
 } from "../hooks/use-production-batches";
 import { BatchDetailDrawer } from "./batch-detail-drawer";
+import { SplitBatchModal } from "./split-batch-modal";
 import type { ProductionBatch, ProductionBatchStatus } from "../types";
 
 /** Reads the Persian message from a blob (PDF endpoint) error response. */
@@ -130,7 +131,7 @@ function BatchActions({
             className="flex-1 md:flex-none"
             onClick={onOpen}
           >
-            تایید اقلام BOM
+            {batch.warehouse_receipt_ready ? "تایید اقلام BOM" : "جزییات"}
           </Button>
         </>
       );
@@ -302,6 +303,12 @@ function BatchCard({
                 تولید اضافه
               </Badge>
             )}
+            {batch.status === "waiting_for_warehouse_receipt" &&
+              !batch.warehouse_receipt_ready && (
+                <Badge tone="amber" className="whitespace-nowrap font-medium">
+                  در انتظار موجودی انبار
+                </Badge>
+              )}
             <Badge
               tone={STATUS_TONE[batch.status] ?? "gray"}
               className="whitespace-nowrap"
@@ -352,6 +359,7 @@ export function ProductionBatchesPage() {
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
   const [tab, setTab] = useState("all");
   const [detailBatchId, setDetailBatchId] = useState<number | null>(null);
+  const [splitBatchId, setSplitBatchId] = useState<number | null>(null);
   const { page, perPage } = useDataTableParams({ defaultSortBy: "id" });
   const { data, isLoading } = useProductionBatches({
     page,
@@ -465,7 +473,15 @@ export function ProductionBatchesPage() {
       <BatchDetailDrawer
         batchId={detailBatchId}
         onClose={() => setDetailBatchId(null)}
+        onSplit={() => setSplitBatchId(detailBatchId)}
       />
+
+      {splitBatchId != null && (
+        <SplitBatchModal
+          batchId={splitBatchId}
+          onClose={() => setSplitBatchId(null)}
+        />
+      )}
     </div>
   );
 }

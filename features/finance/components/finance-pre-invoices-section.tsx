@@ -33,7 +33,7 @@ function statusTone(status: FinancePaymentStatus): "green" | "amber" | "red" | "
 }
 
 function money(value: number | null | undefined) {
-  return value != null ? `${formatPrice(value)} تومان` : "—";
+  return value != null ? `${formatPrice(value)} ریال` : "—";
 }
 
 export function FinancePreInvoicesSection() {

@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { ChevronUp, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
@@ -47,12 +48,15 @@ function Collapsible({
 export function BatchDetailDrawer({
   batchId,
   onClose,
+  onSplit,
 }: {
   batchId: number | null;
   onClose: () => void;
+  onSplit?: () => void;
 }) {
   const { data: batch, isLoading } = useProductionBatch(batchId ?? 0);
   const approve = useApproveBatchItems();
+  const receiptReady = batch?.warehouse_receipt_ready === true;
   const [expanded, setExpanded] = useState(false);
   const [approvals, setApprovals] = useState<
     Record<number, { accepted: string; missing: string; damaged: string }>
@@ -76,7 +80,7 @@ export function BatchDetailDrawer({
     }));
 
   const handleApprove = () => {
-    if (!batch) return;
+    if (!batch || !receiptReady) return;
     approve.mutate(
       {
         id: batch.id,
@@ -120,9 +124,18 @@ export function BatchDetailDrawer({
           <Button
             variant="default"
             onClick={handleApprove}
-            disabled={approve.isPending || !batch}
+            disabled={approve.isPending || !batch || !receiptReady}
+            title={
+              !receiptReady
+                ? "اقلام هنوز در انبار رزرو/دریافت نشده‌اند"
+                : undefined
+            }
           >
             {approve.isPending ? "در حال ثبت..." : "تایید اقلام BOM"}
+          </Button>
+        ) : batch?.status === "started" ? (
+          <Button variant="outline" onClick={onSplit}>
+            تقسیم بچ
           </Button>
         ) : undefined
       }
@@ -133,6 +146,14 @@ export function BatchDetailDrawer({
         </div>
       ) : (
         <div className="flex flex-col gap-4">
+          {batch.status === "waiting_for_warehouse_receipt" &&
+            !receiptReady && (
+              <Alert tone="warning" title="در انتظار موجودی انبار">
+                اقلام این بچ هنوز به‌طور کامل در انبار رزرو نشده‌اند. تا زمان
+                دریافت یا رزرو موجودی، تایید اقلام BOM ممکن نیست.
+              </Alert>
+            )}
+
           <Collapsible title="لیست اقلام BOM">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {(batch.items ?? []).map((item) => {
@@ -159,6 +180,22 @@ export function BatchDetailDrawer({
                         <span className="text-[10px] text-gray-600">
                           مقدار مورد نیاز: {item.required_quantity}
                         </span>
+                        {item.reserved_quantity != null && (
+                          <span className="text-[10px] text-gray-600">
+                            رزروشده: {item.reserved_quantity}
+                          </span>
+                        )}
+                        {item.shortage_quantity != null &&
+                          item.shortage_quantity > 0 && (
+                            <span className="text-[10px] text-red-600">
+                              کسری: {item.shortage_quantity}
+                            </span>
+                          )}
+                        {item.is_ready === false && (
+                          <span className="text-[10px] text-amber-600">
+                            در انتظار موجودی
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -171,6 +208,7 @@ export function BatchDetailDrawer({
                           <Input
                             type="number"
                             dir="ltr"
+                            disabled={!receiptReady}
                             value={approval.accepted}
                             onChange={(e) =>
                               updateApproval(item.id, item.required_quantity, {
@@ -186,6 +224,7 @@ export function BatchDetailDrawer({
                           <Input
                             type="number"
                             dir="ltr"
+                            disabled={!receiptReady}
                             value={approval.missing}
                             onChange={(e) =>
                               updateApproval(item.id, item.required_quantity, {
@@ -201,6 +240,7 @@ export function BatchDetailDrawer({
                           <Input
                             type="number"
                             dir="ltr"
+                            disabled={!receiptReady}
                             value={approval.damaged}
                             onChange={(e) =>
                               updateApproval(item.id, item.required_quantity, {

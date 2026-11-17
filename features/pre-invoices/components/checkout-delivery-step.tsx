@@ -10,6 +10,7 @@ import {
   Loader2,
   MapPin,
   ShoppingCart,
+  Trash2,
   Truck,
 } from "lucide-react";
 import { isAxiosError } from "axios";
@@ -114,6 +115,12 @@ export function CheckoutDeliveryStep() {
     });
   };
 
+  const handleRemoveLead = () => {
+    setResolved(null);
+    updateDraft({ code: "", deliveryAddressId: null });
+    toast.info("لید از سبد خرید حذف شد.");
+  };
+
   const hasBlockedLine = items.some((_, index) =>
     isPreviewBlocked(results[index])
   );
@@ -203,8 +210,19 @@ export function CheckoutDeliveryStep() {
               </div>
               <div className="grid flex-1 grid-cols-1 gap-x-8 gap-y-2 text-xs text-gray-600 sm:grid-cols-2">
                 <div className="mb-2 sm:col-span-2">
-                  <div className="mb-1 text-sm font-bold text-gray-900">
-                    {resolved.customer?.legal_name}
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <div className="text-sm font-bold text-gray-900">
+                      {resolved.customer?.legal_name}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+                      onClick={handleRemoveLead}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      حذف لید
+                    </Button>
                   </div>
                   <div>نام حقوقی شرکت: {resolved.customer?.legal_name}</div>
                   <div>

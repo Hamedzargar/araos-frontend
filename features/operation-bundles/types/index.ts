@@ -8,7 +8,7 @@ export type OperationBundleStatus = "pending" | "completed";
 
 export interface MoneyValue {
   dollar: number | null;
-  toman: number | null;
+  rial: number | null;
 }
 
 /** Row of GET /admin/operation/bundles. */
@@ -41,7 +41,7 @@ export interface OperationBundle {
   supply_price: MoneyValue;
   sale_price: MoneyValue;
   profit_margin: number | null;
-  /** Display-only: supply_price_toman × extra_fees%. */
+  /** Display-only: supply_price_rial × extra_fees%. */
   extra_fees_amount?: number | null;
   /** Max chosen-supplier lead time across BOM nodes + brandings. */
   lead_time?: number | null;

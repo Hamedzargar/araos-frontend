@@ -113,8 +113,11 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   );
   const settlementMethod =
     settlement.settlement_method ?? order.settlement_method ?? "cash";
-  const isCredit = settlementMethod === "credit";
-  const invoiceType = settlement.invoice_type ?? order.invoice_type ?? undefined;
+  const isCredit =
+    settlementMethod === "credit" || order.requires_finance_approval === false;
+  const invoiceType = isCredit
+    ? "unofficial"
+    : settlement.invoice_type ?? order.invoice_type ?? undefined;
   const isOfficial = invoiceType === "official";
   const taxAmount = isOfficial ? Math.round(netTotal * 0.1) : 0;
   const finalAmount = netTotal + taxAmount;
@@ -393,10 +396,23 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <FormField label="انتخاب روش تسویه">
+          <div className="grid grid-cols-1 gap-4">
+            <FormField
+              label="انتخاب روش تسویه"
+              hint={
+                order.requires_finance_approval === false ? (
+                  <span className="text-[10px] text-amber-600">
+                    قبلاً بدون نیاز به تایید مالی ثبت شده است
+                  </span>
+                ) : undefined
+              }
+            >
               <Select
                 instanceId="settlement-method"
+                isDisabled={
+                  order.requires_finance_approval === false ||
+                  setPaymentRequirement.isPending
+                }
                 placeholder="انتخاب کنید..."
                 options={[
                   { value: "cash", label: "نقدی" },
@@ -415,34 +431,6 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                     settlement_method: option?.value as
                       | "cash"
                       | "credit"
-                      | undefined,
-                  }))
-                }
-              />
-            </FormField>
-            <FormField label="نوع فاکتور">
-              <Select
-                instanceId="invoice-type"
-                placeholder="انتخاب کنید..."
-                options={[
-                  { value: "official", label: "رسمی" },
-                  { value: "unofficial", label: "غیررسمی" },
-                ]}
-                value={
-                  invoiceType
-                    ? {
-                        value: invoiceType,
-                        label:
-                          invoiceType === "official" ? "رسمی" : "غیررسمی",
-                      }
-                    : null
-                }
-                onChange={(option) =>
-                  setSettlement((prev) => ({
-                    ...prev,
-                    invoice_type: option?.value as
-                      | "official"
-                      | "unofficial"
                       | undefined,
                   }))
                 }
@@ -578,6 +566,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                     accept="application/pdf,image/*"
                     variant="dropzone"
                     dropzoneTitle="آپلود فاکتور"
+                    className="h-full"
                     value={invoiceFile}
                     onSuccess={(data) =>
                       setInvoiceFile(
@@ -599,6 +588,36 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                         value={effectiveRequestedAmount}
                         onValueChange={setRequestedAmount}
                         placeholder="مبلغ درخواستی"
+                      />
+                    </FormField>
+                    <FormField label="نوع فاکتور">
+                      <Select
+                        instanceId="invoice-type"
+                        placeholder="انتخاب کنید..."
+                        options={[
+                          { value: "official", label: "رسمی" },
+                          { value: "unofficial", label: "غیررسمی" },
+                        ]}
+                        value={
+                          invoiceType
+                            ? {
+                                value: invoiceType,
+                                label:
+                                  invoiceType === "official"
+                                    ? "رسمی"
+                                    : "غیررسمی",
+                              }
+                            : null
+                        }
+                        onChange={(option) =>
+                          setSettlement((prev) => ({
+                            ...prev,
+                            invoice_type: option?.value as
+                              | "official"
+                              | "unofficial"
+                              | undefined,
+                          }))
+                        }
                       />
                     </FormField>
                   </div>

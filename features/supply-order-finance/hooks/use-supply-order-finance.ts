@@ -64,10 +64,11 @@ export function useSupplyPaymentOrder(id: number) {
   });
 }
 
-export function useSupplyPaymentRequestRejectionReasons() {
+export function useSupplyPaymentMismatchTypes(enabled = true) {
   return useQuery({
-    queryKey: ["supply-payment-request-rejection-reasons"],
-    queryFn: () => supplyOrderFinanceService.getRejectionReasons(),
+    queryKey: ["supply-payment-mismatch-types"],
+    queryFn: () => supplyOrderFinanceService.getMismatchTypes(),
+    enabled,
   });
 }
 
@@ -86,17 +87,6 @@ function useInvalidate() {
 
 export function useSupplyPaymentRequestMutations() {
   const invalidate = useInvalidate();
-
-  const reject = useMutation({
-    mutationFn: ({
-      id,
-      payload,
-    }: {
-      id: number;
-      payload: { rejection_reason_id: number; rejection_notes?: string };
-    }) => supplyOrderFinanceService.rejectRequest(id, payload),
-    onSuccess: invalidate,
-  });
 
   const createOrders = useMutation({
     mutationFn: ({
@@ -122,7 +112,7 @@ export function useSupplyPaymentRequestMutations() {
     onSuccess: invalidate,
   });
 
-  return { reject, createOrders, lateReceipt };
+  return { createOrders, lateReceipt };
 }
 
 export function usePaySupplyPaymentOrder() {

@@ -2,8 +2,7 @@
 
 // features/supply-orders/components/warehouse-incoming-supply-page.tsx
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Eye, PackageCheck } from "lucide-react";
+import { PackageCheck } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
@@ -23,7 +22,6 @@ const columnHelper = createServerColumnHelper<SupplyOrder>();
 
 /** Warehouse queue: supply orders with an announced delivery date awaiting approval. */
 export function WarehouseIncomingSupplyPage() {
-  const router = useRouter();
   const [warehouseId, setWarehouseId] = useState<number>();
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
 
@@ -98,14 +96,6 @@ export function WarehouseIncomingSupplyPage() {
           cell: ({ row }) => (
             <div className="flex items-center gap-1">
               <ActionIcon
-                icon={Eye}
-                label="مشاهده"
-                tone="blue"
-                onClick={() =>
-                  router.push(`/dashboard/supply-orders/${row.original.id}`)
-                }
-              />
-              <ActionIcon
                 icon={PackageCheck}
                 label="تایید انبار"
                 tone="green"
@@ -115,7 +105,7 @@ export function WarehouseIncomingSupplyPage() {
           ),
         }),
       ]),
-    [router]
+    []
   );
 
   const table = useServerTable({

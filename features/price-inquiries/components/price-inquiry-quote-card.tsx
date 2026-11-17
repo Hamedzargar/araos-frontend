@@ -105,7 +105,7 @@ export const PriceInquiryQuoteCard = forwardRef<
   }));
 
   const priceLabel =
-    quote.price != null ? `${formatPrice(quote.price)} تومان` : "—";
+    quote.price != null ? `${formatPrice(quote.price)} ریال` : "—";
   const leadTimeLabel =
     quote.lead_time_days != null ? `${quote.lead_time_days} روز` : "—";
 
@@ -155,7 +155,7 @@ export const PriceInquiryQuoteCard = forwardRef<
               onValueChange={(value) =>
                 setValue("price", value, { shouldDirty: true })
               }
-              placeholder="مثال: ۳,۰۰۰,۰۰۰ تومان"
+              placeholder="مثال: ۳,۰۰۰,۰۰۰ ریال"
             />
           </FormField>
 

@@ -23,11 +23,11 @@ function getErrorMessage(error: unknown) {
 
 /** "۳,۸۵۰,۰۰۰ ریال - $ 7.20" (either side omitted when null). */
 function moneyLine(
-  toman: number | null | undefined,
+  rial: number | null | undefined,
   dollar: number | null | undefined
 ) {
   const parts: string[] = [];
-  if (toman != null) parts.push(`${formatPrice(toman)} ریال`);
+  if (rial != null) parts.push(`${formatPrice(rial)} ریال`);
   if (dollar != null) parts.push(`$ ${dollar.toFixed(2)}`);
   return parts.length > 0 ? parts.join(" - ") : "—";
 }
@@ -88,7 +88,7 @@ interface SalePriceModalProps {
 }
 
 /**
- * Sale price entry — entered in toman. The review is requested immediately on
+ * Sale price entry — entered in rial. The review is requested immediately on
  * open (against the current sale price, falling back to the supply price) and
  * re-requested 1s after the user stops editing. The backend derives the dollar
  * value on save.
@@ -104,9 +104,9 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
-      const currentSale = row?.sale_price.toman ?? null;
+      const currentSale = row?.sale_price.rial ?? null;
       setPrice(currentSale != null ? String(currentSale) : "");
-      setPreviewPrice(currentSale ?? row?.supply_price.toman ?? null);
+      setPreviewPrice(currentSale ?? row?.supply_price.rial ?? null);
     }
   }
 
@@ -132,7 +132,7 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
     }, PREVIEW_DEBOUNCE_MS);
   };
 
-  const parsed = salePriceSchema.safeParse({ price_toman: price });
+  const parsed = salePriceSchema.safeParse({ price_rial: price });
   const error = parsed.success ? null : parsed.error.issues[0]?.message;
 
   const { data: preview, isFetching } = useSalePricePreview(
@@ -145,7 +145,7 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
   const handleSave = () => {
     if (!row || !parsed.success) return;
     saveSalePrice.mutate(
-      { inquiryId: row.inquiry_id, priceToman: Number(price) },
+      { inquiryId: row.inquiry_id, priceRial: Number(price) },
       {
         onSuccess: () => {
           toast.success("قیمت فروش ثبت شد");
@@ -157,7 +157,7 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
   };
 
   const hasSalePrice =
-    row?.sale_price.toman != null || row?.sale_price.dollar != null;
+    row?.sale_price.rial != null || row?.sale_price.dollar != null;
 
   return (
     <Modal
@@ -171,13 +171,13 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
         <div className="flex gap-3">
           <InfoBox
             title="قیمت فعلی تامین/ارزی"
-            value={moneyLine(row?.supply_price.toman, row?.supply_price.dollar)}
+            value={moneyLine(row?.supply_price.rial, row?.supply_price.dollar)}
           />
           <InfoBox
             title="قیمت فعلی فروش/ارزی"
             value={
               hasSalePrice
-                ? moneyLine(row?.sale_price.toman, row?.sale_price.dollar)
+                ? moneyLine(row?.sale_price.rial, row?.sale_price.dollar)
                 : "ثبت نشده"
             }
             muted={!hasSalePrice}
@@ -189,7 +189,7 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
         </div>
 
         <FormField
-          label="قیمت فروش (تومان)"
+          label="قیمت فروش (ریال)"
           error={error ?? undefined}
           hint={
             <span className="text-[10px] text-gray-400">
@@ -198,7 +198,7 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
           }
         >
           <PriceInput
-            placeholder="مثال: ۳۰۰,۰۰۰ تومان"
+            placeholder="مثال: ۳۰۰,۰۰۰ ریال"
             value={price}
             onValueChange={handlePriceChange}
           />
@@ -218,7 +218,7 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
             <p className="px-4 py-6 text-center text-xs text-gray-400">
               برای مشاهده پیش‌نمایش، قیمت فروش را وارد کنید.
             </p>
-          ) : !preview || preview.bundles.length === 0 ? (
+          ) : !preview?.bundles?.length ? (
             <p className="px-4 py-6 text-center text-xs text-gray-400">
               این محصول در هیچ باندلی استفاده نشده است.
             </p>
@@ -240,10 +240,10 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
                         {bundle.bundle_name}
                       </td>
                       <td className="px-4 py-2 text-gray-700">
-                        {rialLine(bundle.current.bundle_price_toman)}
+                        {rialLine(bundle.current.bundle_price_rial)}
                       </td>
                       <td className="px-4 py-2 text-gray-700">
-                        {rialLine(bundle.after.bundle_price_toman)}
+                        {rialLine(bundle.after.bundle_price_rial)}
                       </td>
                       <td className="px-4 py-2">
                         <MarginChange

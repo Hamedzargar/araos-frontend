@@ -98,8 +98,8 @@ export interface Inquiry {
   status: InquiryStatus;
   /** Backend-computed checklist (done/total + per-step status). */
   checklist?: InquiryChecklist;
-  /** Sale-side pricing (sale team). Dollar is derived from the toman input. */
-  sale_price_toman?: number | null;
+  /** Sale-side pricing (sale team). Dollar is derived from the rial input. */
+  sale_price_rial?: number | null;
   sale_price_dollar?: number | null;
   sale_price_set_at?: string | null;
   currency?: string | null;

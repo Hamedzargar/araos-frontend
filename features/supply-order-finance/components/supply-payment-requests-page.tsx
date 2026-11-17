@@ -119,19 +119,19 @@ export function SupplyPaymentRequestsPage() {
         <InfoTile
           label="درخواست منتظر بررسی"
           value={metrics?.pending ?? 0}
-          hint={`${formatPrice(metrics?.pending_amount ?? 0)} تومان`}
+          hint={`${formatPrice(metrics?.pending_amount ?? 0)} ریال`}
           className="rounded-xl border border-gray-200 bg-white p-4"
         />
         <InfoTile
           label="مغایرت فاکتور"
           value={metrics?.mismatch ?? 0}
-          hint={`${formatPrice(metrics?.mismatch_amount ?? 0)} تومان`}
+          hint={`${formatPrice(metrics?.mismatch_amount ?? 0)} ریال`}
           className="rounded-xl border border-gray-200 bg-white p-4"
         />
         <InfoTile
           label="دستور پرداخت صادرشده"
           value={metrics?.payment_orders_count ?? 0}
-          hint={`${formatPrice(metrics?.payment_orders_amount ?? 0)} تومان`}
+          hint={`${formatPrice(metrics?.payment_orders_amount ?? 0)} ریال`}
           className="rounded-xl border border-gray-200 bg-white p-4"
         />
       </div>
@@ -298,19 +298,19 @@ export function SupplyPaymentRequestsPage() {
                         )}
                       </td>
                       <td className="p-4 text-gray-600">
-                        {formatPrice(documentAmount)} تومان
+                        {formatPrice(documentAmount)} ریال
                       </td>
                       <td className="p-4 text-gray-600">
                         {formatPrice(
                           request.requested_amount ?? request.system_amount ?? 0
                         )}{" "}
-                        تومان
+                        ریال
                       </td>
                       <td className="p-4 text-center text-gray-400">
-                        {paid > 0 ? `${formatPrice(paid)} تومان` : "-"}
+                        {paid > 0 ? `${formatPrice(paid)} ریال` : "-"}
                       </td>
                       <td className="p-4 font-medium text-gray-900">
-                        {formatPrice(remaining)} تومان
+                        {formatPrice(remaining)} ریال
                       </td>
                       <td className="p-4">
                         <SupplyPaymentRequestStatusBadge
