@@ -70,13 +70,16 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
     return <p className="text-sm text-gray-500">سفارش یافت نشد.</p>;
   }
 
-  const pendingPayment = invoice.payments.find((p) => p.status === "pending");
+  const visiblePayments = invoice.payments.filter(
+    (payment) => payment.method !== "coupon"
+  );
+  const pendingPayment = visiblePayments.find((p) => p.status === "pending");
   const canDecide = Boolean(pendingPayment);
   const isPreInvoice = invoice.status === "pre_invoice";
 
   const methodLabels = Array.from(
     new Set(
-      invoice.payments.map((p) =>
+      visiblePayments.map((p) =>
         p.method_label ?? enumLabel(PAYMENT_METHODS, p.method)
       )
     )
@@ -306,7 +309,17 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
               </tr>
             </thead>
             <tbody>
-              {invoice.payments.map((payment) => (
+              {visiblePayments.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="p-6 text-center text-sm text-gray-400"
+                  >
+                    پرداختی ثبت نشده است.
+                  </td>
+                </tr>
+              )}
+              {visiblePayments.map((payment) => (
                 <tr key={payment.id} className="border-b border-gray-100">
                   <td className="p-3 text-center">
                     {payment.receipt_url ? (

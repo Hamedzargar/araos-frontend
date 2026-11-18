@@ -43,10 +43,13 @@ export const salePricingService = {
 
   /** GET /admin/sale-pricing/bundles/{bundle} — bundle sale-pricing page. */
   async getBundle(id: number): Promise<BundleSalePricing> {
-    const { data } = await adminApiClient.get<{ bundle: BundleSalePricing }>(
+    const { data } = await adminApiClient.get<unknown>(
       `${ADMIN_API_PREFIX}/sale-pricing/bundles/${id}`
     );
-    return unwrap<{ bundle: BundleSalePricing }>(data).bundle;
+    const record = data as Record<string, unknown>;
+    if (record.bundle !== undefined) return record.bundle as BundleSalePricing;
+    if (record.data !== undefined) return record.data as BundleSalePricing;
+    return data as BundleSalePricing;
   },
 
   /** POST /admin/inquiries/{inquiry}/sale-price/preview — live preview, no write. */

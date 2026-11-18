@@ -1,6 +1,7 @@
 "use client";
 
 // features/supply-orders/components/supply-order-detail-page.tsx
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -16,6 +17,7 @@ import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
+import { InvoiceUploadModal } from "./invoice-upload-modal";
 import { SupplyComponentSpecs } from "./supply-component-info";
 import {
   supplyOrderOverallStatusLabel,
@@ -64,6 +66,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
   const { updateStage } = useSupplyOrderMutations();
+  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -111,8 +114,16 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         toast.info("بارگذاری فاکتور قبلاً تکمیل شده است.");
         return;
       }
+      const isCredit =
+        order.settlement_method === "credit" ||
+        order.requires_finance_approval === false;
+      if (isCredit) {
+        setInvoiceModalOpen(true);
+        return;
+      }
       if (!order.invoice_media_id) {
-        toast.error("ابتدا فاکتور را بارگذاری کنید.");
+        toast.info("فاکتور را در مرحله خرید بارگذاری کنید.");
+        router.push(`/dashboard/supply-orders/${orderId}/buying`);
         return;
       }
       if (confirm("تایید بارگذاری فاکتور و تکمیل مرحله؟")) {
@@ -507,6 +518,14 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         steps={steps}
         className="bg-white"
       />
+
+      {invoiceModalOpen && (
+        <InvoiceUploadModal
+          order={order}
+          open={invoiceModalOpen}
+          onClose={() => setInvoiceModalOpen(false)}
+        />
+      )}
 
     </div>
   );

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { formatPrice } from "@/lib/utils";
 import {
   useOperationBundle,
   useOperationBundleMutations,
@@ -26,6 +27,19 @@ function getErrorMessage(error: unknown) {
   return (
     (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
     "خطایی رخ داد. دوباره تلاش کنید."
+  );
+}
+
+function formatRial(value: number | null | undefined) {
+  return value != null ? `${formatPrice(value)} ریال` : "—";
+}
+
+function SummaryBox({ title, value }: { title: string; value: string }) {
+  return (
+    <div className="flex-1 rounded-xl border px-4 py-3 border-gray-200 bg-white">
+      <p className="text-xs text-gray-500">{title}</p>
+      <div className="mt-1 text-sm font-semibold text-gray-900">{value}</div>
+    </div>
   );
 }
 
@@ -106,14 +120,40 @@ function OperationBundleForm({ bundle }: { bundle: OperationBundle }) {
         badge={<OperationBundleStatusBadge status={bundle.status} />}
       />
 
-      <form onSubmit={onSubmit} className="space-y-6">
-        {/* Supply / warehouse times (read-only) */}
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <ReadOnlyBox
-            title="زمان آماده‌سازی سمت تامین"
-            description="از پرونده تامین خوانده می‌شود."
-            value={`${bundle.lead_time ?? 0} روز`}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <SummaryBox
+          title="قیمت تامین (سیستمی)"
+          value={formatRial(bundle.supply_price.rial)}
+        />
+        {bundle.extra_fees_amount != null && (
+          <SummaryBox
+            title="هزینه خدمات"
+            value={formatRial(bundle.extra_fees_amount)}
           />
+        )}
+        <SummaryBox
+          title="قیمت فروش"
+          value={formatRial(bundle.sale_price.rial)}
+        />
+        <SummaryBox
+          title="قیمت باندل"
+          value={formatRial(bundle.bundle_price.rial)}
+        />
+        <SummaryBox
+          title="حاشیه سود"
+          value={
+            bundle.profit_margin != null ? `${bundle.profit_margin}%` : "—"
+          }
+        />
+        <SummaryBox
+          title="زمان آماده‌سازی"
+          value={bundle.lead_time != null ? `${bundle.lead_time} روز` : "—"}
+        />
+      </div>
+
+      <form onSubmit={onSubmit} className="space-y-6">
+        {/* Warehouse time (read-only) */}
+        <div className="flex flex-col gap-4 sm:flex-row">
           <ReadOnlyBox
             title="زمان انبار"
             description="مقدار ثابت سیستم"

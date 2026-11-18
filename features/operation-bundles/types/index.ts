@@ -40,10 +40,12 @@ export interface OperationBundle {
   status: OperationBundleStatus;
   supply_price: MoneyValue;
   sale_price: MoneyValue;
+  /** Sale price + extra fees (dollar is the calculation source). */
+  bundle_price: MoneyValue;
   profit_margin: number | null;
-  /** Display-only: supply_price_rial × extra_fees%. */
+  /** `bundle_price.rial - sale_price.rial`; null until extra_fees and sale_price exist. */
   extra_fees_amount?: number | null;
-  /** Max chosen-supplier lead time across BOM nodes + brandings. */
+  /** Max chosen-supplier systematic lead time across BOM nodes + brandings. */
   lead_time?: number | null;
   /** Constant 1 (day). */
   process_time?: number | null;

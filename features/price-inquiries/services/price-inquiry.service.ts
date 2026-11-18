@@ -18,6 +18,50 @@ import type {
 const SALES = `${ADMIN_API_PREFIX}/sales`;
 const SUPPLY = `${ADMIN_API_PREFIX}/supply`;
 
+function withResolvedId(request: PriceInquiryRequest): PriceInquiryRequest {
+  if (request.id == null && request.active_price_inquiry?.id != null) {
+    return { ...request, id: request.active_price_inquiry.id };
+  }
+  return request;
+}
+
+/** Extracts `data.price_inquiry` (or `data.request`) from a mutation response. */
+function extractPriceInquiry(payload: unknown): PriceInquiryRequest | null {
+  const outer = payload as Record<string, unknown> | null | undefined;
+  const body =
+    outer && typeof outer === "object" && outer.data !== undefined
+      ? (outer.data as Record<string, unknown>)
+      : outer;
+  const inquiry = body?.price_inquiry ?? body?.request;
+  if (!inquiry || typeof inquiry !== "object") return null;
+  return withResolvedId(inquiry as PriceInquiryRequest);
+}
+
+/**
+ * Normalizes the request payload: unwraps `{ data }` / `{ request }` /
+ * `{ price_inquiry }` envelopes and backfills `id` from `active_price_inquiry`
+ * when the row only exposes the nested request.
+ */
+function normalizeRequest(payload: unknown): PriceInquiryRequest {
+  const outer = payload as Record<string, unknown> | null | undefined;
+  const inner =
+    outer && typeof outer === "object" && outer.data !== undefined
+      ? (outer.data as Record<string, unknown>)
+      : outer;
+
+  if (inner && typeof inner === "object") {
+    if (inner.request !== undefined) {
+      return withResolvedId(inner.request as PriceInquiryRequest);
+    }
+    if (inner.price_inquiry !== undefined) {
+      return withResolvedId(inner.price_inquiry as PriceInquiryRequest);
+    }
+    return withResolvedId(inner as unknown as PriceInquiryRequest);
+  }
+
+  return inner as unknown as PriceInquiryRequest;
+}
+
 export const priceInquiryService = {
   /** GET /admin/sales/products — variation-level sale card view. */
   async getSaleProducts(
@@ -31,18 +75,34 @@ export const priceInquiryService = {
 
   /** GET /admin/sales/products/{product} — product-level view with variations. */
   async getSaleProduct(productId: number): Promise<SaleProductDetail> {
-    const { data } = await adminApiClient.get<{ data: SaleProductDetail }>(
+    const { data } = await adminApiClient.get<unknown>(
       `${SALES}/products/${productId}`
     );
-    return data.data;
+    const record = data as Record<string, unknown>;
+    const body =
+      record?.data !== undefined
+        ? (record.data as Record<string, unknown>)
+        : record;
+    const product = body?.product ?? body;
+    return product as SaleProductDetail;
   },
 
   /** GET /admin/sales/products/{variation}/price-history */
   async getPriceHistory(variationId: number): Promise<PriceHistoryEntry[]> {
-    const { data } = await adminApiClient.get<{ data: PriceHistoryEntry[] }>(
+    const { data } = await adminApiClient.get<unknown>(
       `${SALES}/products/${variationId}/price-history`
     );
-    return data.data;
+    const record = data as Record<string, unknown>;
+    const body =
+      record?.data !== undefined ? record.data : record;
+    if (Array.isArray(body)) return body as PriceHistoryEntry[];
+    if (body && typeof body === "object") {
+      const list =
+        (body as Record<string, unknown>).history ??
+        (body as Record<string, unknown>).price_history;
+      if (Array.isArray(list)) return list as PriceHistoryEntry[];
+    }
+    return [];
   },
 
   /** POST /admin/sales/price-inquiries — request a 24h price quote. */
@@ -58,10 +118,10 @@ export const priceInquiryService = {
 
   /** GET /admin/sales/price-inquiries/{request} */
   async getRequest(requestId: number): Promise<PriceInquiryRequest> {
-    const { data } = await adminApiClient.get<{ data: PriceInquiryRequest }>(
+    const { data } = await adminApiClient.get<unknown>(
       `${SALES}/price-inquiries/${requestId}`
     );
-    return data.data;
+    return normalizeRequest(data);
   },
 
   /** GET /admin/supply/price-inquiries — supply queue. */
@@ -75,15 +135,20 @@ export const priceInquiryService = {
     return data;
   },
 
-  /** POST /admin/supply/price-inquiries/{request}/suppliers */
+  /**
+   * POST /admin/supply/price-inquiries/{request}/suppliers
+   * Returns the updated `price_inquiry` (with the placeholder quote) so the
+   * caller can render the new empty pricing row without a refetch.
+   */
   async attachSupplier(
     requestId: number,
     payload: AttachSupplierPayload
-  ): Promise<void> {
-    await adminApiClient.post(
+  ): Promise<PriceInquiryRequest | null> {
+    const { data } = await adminApiClient.post<unknown>(
       `${SUPPLY}/price-inquiries/${requestId}/suppliers`,
       payload
     );
+    return extractPriceInquiry(data);
   },
 
   /** DELETE /admin/supply/price-inquiries/{request}/suppliers/{supplier} */

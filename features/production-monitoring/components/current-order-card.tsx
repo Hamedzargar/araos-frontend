@@ -28,8 +28,7 @@ interface CurrentOrderCardProps {
 }
 
 export function CurrentOrderCard({ order, batch }: CurrentOrderCardProps) {
-  const isRunning =
-    !!order && (!batch || (!batch.completed_at && !batch.stopped_at));
+  const isRunning = order?.display_status === "started";
   const elapsed = useLiveElapsed(order?.elapsed_seconds ?? 0, isRunning);
 
   if (!order) {

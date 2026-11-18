@@ -25,8 +25,7 @@ export function LineBatchCard({ line, batch }: LineBatchCardProps) {
   const isDelivered =
     batch.display_status === "delivered" ||
     batch.display_status === "completed";
-  const isRunning =
-    batch.started_at != null && !batch.completed_at && !batch.stopped_at;
+  const isRunning = batch.display_status === "started";
   const elapsed = useLiveElapsed(batch.elapsed_seconds, isRunning);
   const tone = MONITORING_STATUS_TONE[batch.display_status] ?? "gray";
   const lineLabel =

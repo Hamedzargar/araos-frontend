@@ -100,10 +100,16 @@ export function useInquiryMutations() {
       payload: SavePricingPayload;
     }) => inquiryService.savePricing(inquiryId, supplierId, payload),
     onSuccess: (data) => {
-      queryClient.setQueryData<Inquiry>(
-        [...INQUIRY_QUERY_KEYS, "detail", data.inquiry.id],
-        (prev) => mergeInquiry(prev, data.inquiry)
-      );
+      const inquiry = data?.inquiry;
+      if (inquiry?.id) {
+        queryClient.setQueryData<Inquiry>(
+          [...INQUIRY_QUERY_KEYS, "detail", inquiry.id],
+          (prev) => mergeInquiry(prev, inquiry)
+        );
+        queryClient.invalidateQueries({
+          queryKey: [...INQUIRY_QUERY_KEYS, "detail", inquiry.id],
+        });
+      }
       queryClient.invalidateQueries({ queryKey: [...INQUIRY_QUERY_KEYS, "list"] });
     },
   });

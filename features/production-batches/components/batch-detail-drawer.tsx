@@ -5,12 +5,16 @@ import { useState } from "react";
 import { ChevronUp, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Alert } from "@/components/ui/alert";
+import { ApprovalQuantities } from "@/components/ui/approval-quantities";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
-import { Input } from "@/components/ui/input";
 import { MediaImage } from "@/components/ui/media-image";
 import { cn } from "@/lib/utils";
+import {
+  createApprovalState,
+  type ApprovalState,
+} from "@/lib/approval-quantities";
 import {
   useApproveBatchItems,
   useProductionBatch,
@@ -58,26 +62,10 @@ export function BatchDetailDrawer({
   const approve = useApproveBatchItems();
   const receiptReady = batch?.warehouse_receipt_ready === true;
   const [expanded, setExpanded] = useState(false);
-  const [approvals, setApprovals] = useState<
-    Record<number, { accepted: string; missing: string; damaged: string }>
-  >({});
+  const [approvals, setApprovals] = useState<Record<number, ApprovalState>>({});
 
-  const approvalFor = (itemId: number, required: number) =>
-    approvals[itemId] ?? {
-      accepted: String(required),
-      missing: "0",
-      damaged: "0",
-    };
-
-  const updateApproval = (
-    itemId: number,
-    required: number,
-    patch: Partial<{ accepted: string; missing: string; damaged: string }>
-  ) =>
-    setApprovals((prev) => ({
-      ...prev,
-      [itemId]: { ...approvalFor(itemId, required), ...patch },
-    }));
+  const approvalFor = (itemId: number, required: number): ApprovalState =>
+    approvals[itemId] ?? createApprovalState(required);
 
   const handleApprove = () => {
     if (!batch || !receiptReady) return;
@@ -200,56 +188,17 @@ export function BatchDetailDrawer({
                     </div>
 
                     {batch.status === "waiting_for_warehouse_receipt" && (
-                      <div className="grid grid-cols-3 gap-2">
-                        <label className="flex flex-col gap-1">
-                          <span className="text-[10px] text-gray-500">
-                            تاییدشده
-                          </span>
-                          <Input
-                            type="number"
-                            dir="ltr"
-                            disabled={!receiptReady}
-                            value={approval.accepted}
-                            onChange={(e) =>
-                              updateApproval(item.id, item.required_quantity, {
-                                accepted: e.target.value,
-                              })
-                            }
-                          />
-                        </label>
-                        <label className="flex flex-col gap-1">
-                          <span className="text-[10px] text-gray-500">
-                            کسری
-                          </span>
-                          <Input
-                            type="number"
-                            dir="ltr"
-                            disabled={!receiptReady}
-                            value={approval.missing}
-                            onChange={(e) =>
-                              updateApproval(item.id, item.required_quantity, {
-                                missing: e.target.value,
-                              })
-                            }
-                          />
-                        </label>
-                        <label className="flex flex-col gap-1">
-                          <span className="text-[10px] text-gray-500">
-                            آسیب‌دیده
-                          </span>
-                          <Input
-                            type="number"
-                            dir="ltr"
-                            disabled={!receiptReady}
-                            value={approval.damaged}
-                            onChange={(e) =>
-                              updateApproval(item.id, item.required_quantity, {
-                                damaged: e.target.value,
-                              })
-                            }
-                          />
-                        </label>
-                      </div>
+                      <ApprovalQuantities
+                        total={item.required_quantity}
+                        value={approval}
+                        onChange={(next) =>
+                          setApprovals((prev) => ({
+                            ...prev,
+                            [item.id]: next,
+                          }))
+                        }
+                        disabled={!receiptReady}
+                      />
                     )}
                   </div>
                 );

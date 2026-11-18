@@ -5,12 +5,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InfoTile } from "@/components/ui/info-tile";
 import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { Tabs } from "@/components/ui/tabs";
 import { StepBanner } from "@/features/inquiries/components/step-banner";
+import { isApiNotFound } from "@/lib/api-error";
 import { usePriceInquiryRequest } from "../hooks/use-price-inquiries";
+import { resolvePriceInquiryId } from "../types";
 import { AssignPriceInquirySuppliers } from "./assign-price-inquiry-suppliers";
 import { PriceInquiryPricing } from "./price-inquiry-pricing";
 import { PriceInquiryStatusBadge } from "./price-inquiry-status-badge";
@@ -51,8 +54,29 @@ export function SupplyPriceInquiryDetailPage({
   requestId: number;
 }) {
   const router = useRouter();
-  const { data: request, isLoading } = usePriceInquiryRequest(requestId);
+  const { data: request, isLoading, error } = usePriceInquiryRequest(requestId);
   const [tab, setTab] = useState<TabKey>("suppliers");
+
+  const notFound = (
+    <div className="w-full space-y-6">
+      <PageHeader
+        title="استعلام قیمت"
+        description="جزئیات درخواست استعلام قیمت"
+      >
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => router.push("/dashboard/price-inquiries")}
+        >
+          <ArrowRight className="h-4 w-4" />
+          بازگشت
+        </Button>
+      </PageHeader>
+      <Alert tone="danger" title="درخواست استعلام یافت نشد">
+        درخواست مورد نظر وجود ندارد یا حذف شده است.
+      </Alert>
+    </div>
+  );
 
   if (isLoading) {
     return (
@@ -62,7 +86,11 @@ export function SupplyPriceInquiryDetailPage({
     );
   }
 
+  if (isApiNotFound(error)) return notFound;
   if (!request) return null;
+
+  const resolvedRequestId = resolvePriceInquiryId(request);
+  if (resolvedRequestId == null) return notFound;
 
   const copy = TAB_COPY[tab];
 
@@ -109,12 +137,13 @@ export function SupplyPriceInquiryDetailPage({
       <div className={tab === "suppliers" ? "block" : "hidden"}>
         <AssignPriceInquirySuppliers
           request={request}
+          requestId={resolvedRequestId}
           onSaved={() => setTab("pricing")}
         />
       </div>
 
       <div className={tab === "pricing" ? "block" : "hidden"}>
-        <PriceInquiryPricing request={request} />
+        <PriceInquiryPricing request={request} requestId={resolvedRequestId} />
       </div>
     </div>
   );

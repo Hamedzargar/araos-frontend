@@ -26,6 +26,13 @@ export function getApiErrorUsage(
   return bodyOf(error)?.error?.details?.usage ?? null;
 }
 
+/** True when the API rejected the call with `404 Not Found`. */
+export function isApiNotFound(error: unknown): boolean {
+  return (
+    (error as { response?: { status?: number } })?.response?.status === 404
+  );
+}
+
 /** Message plus the blocking usage counts from a `409 resource_in_use`. */
 export function formatApiError(
   error: unknown,

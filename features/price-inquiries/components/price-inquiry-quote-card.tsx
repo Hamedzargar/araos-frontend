@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown } from "lucide-react";
 import { toast } from "react-toastify";
+import { isApiNotFound } from "@/lib/api-error";
 import { cn, formatPrice, getApiErrorMessage } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -74,17 +75,31 @@ export const PriceInquiryQuoteCard = forwardRef<
     savedValuesRef.current = values;
   };
 
+  const hasRequestId = Number.isFinite(requestId) && requestId > 0;
+
   const handleSave = handleSubmit(async (values) => {
+    if (!hasRequestId) {
+      toast.error("درخواست استعلام یافت نشد");
+      return;
+    }
     try {
       await save(values);
       toast.success("قیمت ثبت شد");
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "ثبت قیمت ناموفق بود"));
+      toast.error(
+        isApiNotFound(error)
+          ? "درخواست استعلام یافت نشد"
+          : getApiErrorMessage(error, "ثبت قیمت ناموفق بود")
+      );
     }
   });
 
   useImperativeHandle(ref, () => ({
     saveIfDirty: async () => {
+      if (!hasRequestId) {
+        toast.error("درخواست استعلام یافت نشد");
+        return { ok: false, saved: false };
+      }
       const current = getValues();
       if (JSON.stringify(current) === JSON.stringify(savedValuesRef.current)) {
         return { ok: true, saved: false };
@@ -98,7 +113,11 @@ export const PriceInquiryQuoteCard = forwardRef<
         await save(current);
         return { ok: true, saved: true };
       } catch (error) {
-        toast.error(getApiErrorMessage(error, "ثبت قیمت ناموفق بود"));
+        toast.error(
+          isApiNotFound(error)
+            ? "درخواست استعلام یافت نشد"
+            : getApiErrorMessage(error, "ثبت قیمت ناموفق بود")
+        );
         return { ok: false, saved: false };
       }
     },

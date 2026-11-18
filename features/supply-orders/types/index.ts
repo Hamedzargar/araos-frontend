@@ -486,6 +486,7 @@ export interface SettlementPayload {
   net_total?: number;
   tax_amount?: number;
   final_amount?: number;
+  document_amount?: number;
   requested_amount?: number;
   payment_execution?: PaymentExecution;
   bank_account?: string;

@@ -347,13 +347,19 @@ export function ProductionOperationsPage({
                   onCancel={() => setActiveAction("qc")}
                   isPending={bulkScrap.isPending}
                 />
-              ) : activeAction === "finish" ? (
+              ) : null}
+
+              {/* Keep the finalize form mounted so its elapsed timer survives tab switches. */}
+              <div className={activeAction === "finish" ? "block" : "hidden"}>
                 <FinalizeBatchForm
+                  key={batch.id}
                   batch={batch}
                   onComplete={handleComplete}
                   isPending={completeBatch.isPending}
                 />
-              ) : (
+              </div>
+
+              {activeAction === "qc" ? (
                 <QcScanner
                   ref={scannerInputRef}
                   batch={batch}
@@ -364,7 +370,7 @@ export function ProductionOperationsPage({
                   isScanning={isBusy}
                   isScanningAll={qcScanAll.isPending}
                 />
-              )}
+              ) : null}
             </>
           )}
         </>

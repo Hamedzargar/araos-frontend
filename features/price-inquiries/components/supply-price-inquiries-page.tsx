@@ -98,7 +98,9 @@ export function SupplyPriceInquiriesPage() {
               icon={Eye}
               label="مشاهده"
               tone="blue"
-              href={`/dashboard/price-inquiries/${row.original.id}`}
+              href={`/dashboard/price-inquiries/${
+                row.original.active_price_inquiry?.id ?? row.original.id
+              }`}
             />
           ),
         }),

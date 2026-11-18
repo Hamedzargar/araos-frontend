@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { operationBundleService } from "../services/operation-bundle.service";
 import type {
+  OperationBundle,
   OperationBundleQueryParams,
   UpdateOperationBundlePayload,
 } from "../types";
@@ -46,7 +47,12 @@ export function useOperationBundleMutations() {
       payload: UpdateOperationBundlePayload;
     }) => operationBundleService.update(id, payload),
     onSuccess: (data) => {
-      queryClient.setQueryData(OPERATION_BUNDLE_QUERY_KEYS.detail(data.id), data);
+      // The update response may only carry the editable operation fields; keep
+      // the summary fields from the cached detail until the refetch lands.
+      queryClient.setQueryData<OperationBundle>(
+        OPERATION_BUNDLE_QUERY_KEYS.detail(data.id),
+        (prev) => (prev ? { ...prev, ...data } : data)
+      );
       queryClient.invalidateQueries({
         queryKey: OPERATION_BUNDLE_QUERY_KEYS.all,
       });

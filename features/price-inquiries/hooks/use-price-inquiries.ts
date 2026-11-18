@@ -11,6 +11,7 @@ import { priceInquiryService } from "../services/price-inquiry.service";
 import type {
   AttachSupplierPayload,
   CreatePriceInquiryPayload,
+  PriceInquiryRequest,
   SaleProductsQueryParams,
   SaveQuotePayload,
   SupplyPriceInquiriesQueryParams,
@@ -24,6 +25,7 @@ export const PRICE_INQUIRY_QUERY_KEYS = {
     ["price-inquiries", "sale-product", id] as const,
   history: (id: number) => ["price-inquiries", "history", id] as const,
   request: (id: number) => ["price-inquiries", "request", id] as const,
+  supplyQueueAll: ["price-inquiries", "supply-queue"] as const,
   supplyQueue: (params?: SupplyPriceInquiriesQueryParams) =>
     ["price-inquiries", "supply-queue", params ?? {}] as const,
 };
@@ -89,7 +91,19 @@ export function usePriceInquiryMutations() {
       requestId: number;
       payload: AttachSupplierPayload;
     }) => priceInquiryService.attachSupplier(requestId, payload),
-    onSuccess: invalidate,
+    onSuccess: (inquiry, variables) => {
+      // The attach response already carries the placeholder quote — update the
+      // detail cache directly so the empty pricing row renders without a refetch.
+      if (inquiry?.quotes) {
+        queryClient.setQueryData<PriceInquiryRequest>(
+          PRICE_INQUIRY_QUERY_KEYS.request(variables.requestId),
+          (prev) => (prev ? { ...prev, quotes: inquiry.quotes } : prev)
+        );
+      }
+      queryClient.invalidateQueries({
+        queryKey: PRICE_INQUIRY_QUERY_KEYS.supplyQueueAll,
+      });
+    },
   });
 
   const detachSupplier = useMutation({

@@ -42,10 +42,12 @@ const SORT_OPTIONS = [
 
 function statusLabel(variation: SaleProductVariation) {
   if (variation.active_price_inquiry) return "در حال استعلام";
+  // `request_label` is backend-owned and already accounts for history even when
+  // no display price / primary supplier exists — use it as-is.
+  if (variation.request_label === "request_again") return "نیازمند استعلام مجدد";
+  if (variation.request_label === "request") return "نیازمند اولین استعلام";
   if (variation.display_price_expired) return "منقضی";
   if (variation.display_price != null) return "قیمت معتبر";
-  if (variation.request_label === "request") return "نیازمند اولین استعلام";
-  if (variation.request_label === "request_again") return "نیازمند استعلام مجدد";
   return "بدون قیمت";
 }
 

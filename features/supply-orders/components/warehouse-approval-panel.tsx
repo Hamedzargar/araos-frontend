@@ -4,11 +4,11 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
+import { ApprovalQuantities } from "@/components/ui/approval-quantities";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
@@ -16,14 +16,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { useSuppliers } from "@/features/reference-data/hooks/use-reference-data";
 import {
+  createApprovalState,
+  type ApprovalState,
+} from "@/lib/approval-quantities";
+import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
-import type { WarehouseStatus } from "../types";
+import type { SupplyOrder, WarehouseStatus } from "../types";
 
 const STATUS_OPTIONS = [
-  { value: "accepted", label: "تایید کامل" },
-  { value: "accepted_with_issues", label: "تایید با مغایرت" },
+  { value: "accepted_with_issues", label: "تایید" },
   { value: "rejected", label: "رد" },
 ];
 
@@ -47,21 +50,6 @@ export function WarehouseApprovalPanel({
   onDone?: () => void;
 }) {
   const { data: order, isLoading } = useSupplyOrder(orderId);
-  const { warehouseApprove, decideIssue } = useSupplyOrderMutations();
-  const { data: reasons } = useRejectionReasons("supply_order");
-  const { data: suppliersData } = useSuppliers({ per_page: 100 });
-
-  const [status, setStatus] = useState<WarehouseStatus>("accepted");
-  const [deliveredQty, setDeliveredQty] = useState("");
-  const [acceptedQty, setAcceptedQty] = useState("");
-  const [missingQty, setMissingQty] = useState("");
-  const [damagedQty, setDamagedQty] = useState("");
-  const [reasonId, setReasonId] = useState<number | null>(null);
-  const [notes, setNotes] = useState("");
-
-  const [action, setAction] = useState<"split" | "resource">("split");
-  const [supplierId, setSupplierId] = useState<number | null>(null);
-  const [expectedDate, setExpectedDate] = useState("");
 
   if (isLoading) {
     return (
@@ -72,6 +60,40 @@ export function WarehouseApprovalPanel({
   }
 
   if (!order) return null;
+
+  return (
+    <WarehouseApprovalForm order={order} orderId={orderId} onDone={onDone} />
+  );
+}
+
+function WarehouseApprovalForm({
+  order,
+  orderId,
+  onDone,
+}: {
+  order: SupplyOrder;
+  orderId: number;
+  onDone?: () => void;
+}) {
+  const { warehouseApprove, decideIssue } = useSupplyOrderMutations();
+  const { data: reasons } = useRejectionReasons("supply_order");
+  const { data: suppliersData } = useSuppliers({ per_page: 100 });
+
+  const orderedQty =
+    order.component?.ordered_quantity ?? order.component?.quantity ?? null;
+
+  const [status, setStatus] = useState<WarehouseStatus>(
+    "accepted_with_issues"
+  );
+  const [approval, setApproval] = useState<ApprovalState>(() =>
+    createApprovalState(orderedQty ?? 0)
+  );
+  const [reasonId, setReasonId] = useState<number | null>(null);
+  const [notes, setNotes] = useState("");
+
+  const [action, setAction] = useState<"split" | "resource">("split");
+  const [supplierId, setSupplierId] = useState<number | null>(null);
+  const [expectedDate, setExpectedDate] = useState("");
 
   const approved = Boolean(order.warehouse_status);
   const needsDecision =
@@ -86,23 +108,33 @@ export function WarehouseApprovalPanel({
     value: reason.id,
     label: reason.title,
   }));
-  const orderedQty =
-    order.component?.ordered_quantity ?? order.component?.quantity ?? null;
-  const deliveredQtyValue =
-    deliveredQty || (orderedQty != null ? String(orderedQty) : "");
 
   const handleApprove = () => {
+    const hasIssues =
+      Number(approval.missing) > 0 || Number(approval.damaged) > 0;
+    const payloadStatus: WarehouseStatus =
+      status === "accepted_with_issues" && !hasIssues
+        ? "accepted"
+        : status;
+    const isRejected = payloadStatus === "rejected";
+
     warehouseApprove.mutate(
       {
         id: orderId,
         payload: {
-          status,
-          delivered_quantity: deliveredQtyValue
-            ? Number(deliveredQtyValue)
-            : null,
-          accepted_quantity: acceptedQty ? Number(acceptedQty) : null,
-          missing_quantity: missingQty ? Number(missingQty) : null,
-          damaged_quantity: damagedQty ? Number(damagedQty) : null,
+          status: payloadStatus,
+          accepted_quantity:
+            !isRejected && approval.accepted
+              ? Number(approval.accepted)
+              : null,
+          missing_quantity:
+            !isRejected && approval.missing
+              ? Number(approval.missing)
+              : null,
+          damaged_quantity:
+            !isRejected && approval.damaged
+              ? Number(approval.damaged)
+              : null,
           rejection_reason_id: reasonId,
           notes: notes || null,
         },
@@ -170,42 +202,12 @@ export function WarehouseApprovalPanel({
             onChange={(value) => setStatus(value as WarehouseStatus)}
           />
 
-          <FormField label="مقدار تحویل‌شده">
-            <Input
-              type="number"
-              dir="ltr"
-              value={deliveredQtyValue}
-              onChange={(e) => setDeliveredQty(e.target.value)}
+          {status === "accepted_with_issues" && (
+            <ApprovalQuantities
+              total={orderedQty ?? 0}
+              value={approval}
+              onChange={setApproval}
             />
-          </FormField>
-
-          {status !== "accepted" && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <FormField label="مقدار تاییدشده">
-                <Input
-                  type="number"
-                  dir="ltr"
-                  value={acceptedQty}
-                  onChange={(e) => setAcceptedQty(e.target.value)}
-                />
-              </FormField>
-              <FormField label="کسری">
-                <Input
-                  type="number"
-                  dir="ltr"
-                  value={missingQty}
-                  onChange={(e) => setMissingQty(e.target.value)}
-                />
-              </FormField>
-              <FormField label="آسیب‌دیده">
-                <Input
-                  type="number"
-                  dir="ltr"
-                  value={damagedQty}
-                  onChange={(e) => setDamagedQty(e.target.value)}
-                />
-              </FormField>
-            </div>
           )}
 
           {status === "rejected" && (

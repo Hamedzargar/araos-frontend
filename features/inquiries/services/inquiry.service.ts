@@ -72,11 +72,13 @@ export const inquiryService = {
     supplierId: number,
     payload: SavePricingPayload
   ): Promise<SavePricingResponse> {
-    const { data } = await adminApiClient.put<SavePricingResponse>(
+    const { data } = await adminApiClient.put<unknown>(
       `${ADMIN_API_PREFIX}/inquiries/${inquiryId}/suppliers/${supplierId}/pricing`,
       payload
     );
-    return data;
+    const record = data as Record<string, unknown>;
+    if (record.data !== undefined) return record.data as SavePricingResponse;
+    return data as SavePricingResponse;
   },
 
   /** POST /admin/inquiries/{inquiry}/approve — approve the selected supplier (step 3). */

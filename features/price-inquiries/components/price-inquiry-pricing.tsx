@@ -16,8 +16,11 @@ import {
  */
 export function PriceInquiryPricing({
   request,
+  requestId,
 }: {
   request: PriceInquiryRequest;
+  /** Resolved numeric request id (never the raw row id). */
+  requestId: number;
 }) {
   const [isSavingAll, setIsSavingAll] = useState(false);
   const cardRefs = useRef<Map<number, PriceInquiryQuoteCardHandle>>(new Map());
@@ -61,7 +64,7 @@ export function PriceInquiryPricing({
               if (element) cardRefs.current.set(quote.supplier_id, element);
               else cardRefs.current.delete(quote.supplier_id);
             }}
-            requestId={request.id}
+            requestId={requestId}
             quote={quote}
           />
         ))}

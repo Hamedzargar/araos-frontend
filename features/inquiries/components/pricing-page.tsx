@@ -4,10 +4,10 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
-import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { ProductSpecsCard } from "@/components/ui/product-specs-card";
+import { Stepper } from "@/components/ui/stepper";
 import { useInquiry } from "../hooks/use-inquiries";
 import { isPricingStepComplete } from "../types";
 import { StepBanner } from "./step-banner";
@@ -15,6 +15,11 @@ import { ProductDetailsDrawer } from "./product-details-drawer";
 import { PricingCard, PricingCardHandle } from "./pricing-card";
 import { ReviewPricingCard } from "./review-pricing-card";
 import { PendingBanner } from "./pending-banner";
+
+const PRICING_STEPS = [
+  { key: "edit", label: "اطلاعات و شرایط تامین" },
+  { key: "review", label: "بررسی شرایط تامین" },
+] as const;
 
 /**
  * Step 2 — قیمت‌گذاری کالا. Supplier pricing is editable in ANY status
@@ -83,23 +88,7 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
         </div>
       )}
 
-      <div className="flex justify-end gap-3">
-        {(["edit", "review"] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={cn(
-              "rounded-lg px-4 py-2 text-sm font-medium transition-colors",
-              tab === key
-                ? "bg-main-600 text-white"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-            )}
-          >
-            {key === "edit" ? "اطلاعات و شرایط تامین" : "بررسی شرایط تامین"}
-          </button>
-        ))}
-      </div>
+      <Stepper steps={PRICING_STEPS} current={tab === "edit" ? 0 : 1} />
 
       <ProductSpecsCard
         product={inquiry.product ?? null}

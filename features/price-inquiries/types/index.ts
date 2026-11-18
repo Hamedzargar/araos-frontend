@@ -128,7 +128,21 @@ export interface PriceInquiryRequest {
   requester?: { id: number; name: string } | null;
   expires_at?: string | null;
   quotes?: PriceInquiryQuote[];
+  /** Present on supply-queue rows; carries the real request id when `id` is the row id. */
+  active_price_inquiry?: PriceInquiryActiveRequest | null;
   created_at?: string;
+}
+
+/**
+ * Resolves the numeric price-inquiry request id from a row. Supply-queue rows
+ * may expose the request under `active_price_inquiry`, so never pass a raw
+ * `request.id` straight to the attach/detach/quote routes.
+ */
+export function resolvePriceInquiryId(
+  request: PriceInquiryRequest | null | undefined
+): number | null {
+  const id = request?.id ?? request?.active_price_inquiry?.id;
+  return typeof id === "number" && Number.isFinite(id) && id > 0 ? id : null;
 }
 
 export type PriceInquiryListResponse = PaginatedResponse<PriceInquiryRequest>;

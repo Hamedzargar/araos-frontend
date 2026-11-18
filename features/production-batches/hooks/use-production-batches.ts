@@ -32,6 +32,10 @@ export function useProductionBatch(id: number) {
     queryKey: PRODUCTION_BATCH_QUERY_KEYS.detail(id),
     queryFn: () => productionBatchService.getById(id),
     enabled: !!id,
+    // Keep `elapsed_seconds` fresh while the batch is running; it freezes on
+    // pause/stop/complete, so polling can stop once the status changes.
+    refetchInterval: (query) =>
+      query.state.data?.status === "started" ? 15_000 : false,
   });
 }
 

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { SupplierSelectModal } from "@/features/inquiries/components/supplier-select-modal";
 import type { SupplierBankEntry } from "@/features/inquiries/types";
+import { isApiNotFound } from "@/lib/api-error";
 import { getApiErrorMessage } from "@/lib/utils";
 import { usePriceInquiryMutations } from "../hooks/use-price-inquiries";
 import type { PriceInquiryRequest } from "../types";
@@ -27,9 +28,12 @@ interface LocalSupplier {
  */
 export function AssignPriceInquirySuppliers({
   request,
+  requestId,
   onSaved,
 }: {
   request: PriceInquiryRequest;
+  /** Resolved numeric request id (never the raw row id). */
+  requestId: number;
   onSaved?: () => void;
 }) {
   const { attachSupplier, detachSupplier } = usePriceInquiryMutations();
@@ -66,6 +70,11 @@ export function AssignPriceInquirySuppliers({
   };
 
   const handleConfirm = async () => {
+    if (!Number.isFinite(requestId) || requestId <= 0) {
+      toast.error("درخواست استعلام یافت نشد");
+      return;
+    }
+
     if (localSuppliers.length === 0) {
       toast.error("حداقل یک تامین‌کننده انتخاب کنید");
       return;
@@ -79,18 +88,22 @@ export function AssignPriceInquirySuppliers({
       await Promise.all([
         ...toAttach.map((id) =>
           attachSupplier.mutateAsync({
-            requestId: request.id,
+            requestId,
             payload: { supplier_id: id },
           })
         ),
         ...toDetach.map((id) =>
-          detachSupplier.mutateAsync({ requestId: request.id, supplierId: id })
+          detachSupplier.mutateAsync({ requestId, supplierId: id })
         ),
       ]);
       toast.success("تامین‌کنندگان ذخیره شدند");
       onSaved?.();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "ذخیره تامین‌کنندگان ناموفق بود"));
+      toast.error(
+        isApiNotFound(error)
+          ? "درخواست استعلام یافت نشد"
+          : getApiErrorMessage(error, "ذخیره تامین‌کنندگان ناموفق بود")
+      );
     }
   };
 

@@ -147,6 +147,7 @@ export function ProductionMonitoringPage() {
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                   <EventsPanel events={events} />
                   <CurrentOrderCard
+                    key={currentOrder?.id ?? "none"}
                     order={currentOrder}
                     batch={currentBatch}
                   />

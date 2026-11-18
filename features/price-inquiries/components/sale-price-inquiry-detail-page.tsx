@@ -26,6 +26,20 @@ function priceLabel(value?: number | null) {
   return value != null ? `${formatPrice(value)} ریال` : "—";
 }
 
+/**
+ * Backend-owned request state. `request_label` already accounts for history
+ * (even when `display_price` is null and no supplier is primary), so it takes
+ * precedence over the display-price state.
+ */
+function priceStateLabel(variation: SaleProductVariation | null) {
+  if (!variation) return "—";
+  if (variation.request_label === "request_again") return "نیازمند استعلام مجدد";
+  if (variation.request_label === "request") return "نیازمند اولین استعلام";
+  if (variation.display_price_expired) return "قیمت منقضی";
+  if (variation.display_price != null) return "قیمت معتبر";
+  return "بدون قیمت";
+}
+
 export function SalePriceInquiryDetailPage({
   productId,
 }: {
@@ -255,9 +269,7 @@ export function SalePriceInquiryDetailPage({
             <div className="flex items-center justify-between rounded-lg border border-gray-200 p-3">
               <div className="flex flex-col gap-0.5 text-right">
                 <span className="text-xs font-bold text-gray-800">
-                  {selected?.display_price_expired
-                    ? "قیمت منقضی"
-                    : "قیمت معتبر"}
+                  {priceStateLabel(selected)}
                 </span>
                 <span className="text-[10px] text-gray-500">
                   {selected?.display_price_ttl
