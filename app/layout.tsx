@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { QueryProvider } from "@/components/providers/query-provider"
@@ -71,16 +70,6 @@ const fontYekanBakhFN = localFont({
     { path: "../fonts/yekanbakh/YekanBakhFaNum-ExtraBlack.woff2", weight: "950", style: "normal" },
   ],
   variable: "--font-yekanbakh-farsi",
-});
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
