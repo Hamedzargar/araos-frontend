@@ -125,14 +125,16 @@ function BatchActions({
           >
             جزییات
           </Button>
-          <Button
-            variant="default"
-            size="sm"
-            className="flex-1 md:flex-none"
-            onClick={onOpen}
-          >
-            {batch.warehouse_receipt_ready ? "تایید اقلام BOM" : "جزییات"}
-          </Button>
+          {batch.warehouse_receipt_ready && (
+            <Button
+              variant="default"
+              size="sm"
+              className="flex-1 md:flex-none"
+              onClick={onOpen}
+            >
+              تایید اقلام BOM
+            </Button>
+          )}
         </>
       );
     case "waiting_for_production_line":
@@ -309,12 +311,17 @@ function BatchCard({
                   در انتظار موجودی انبار
                 </Badge>
               )}
-            <Badge
-              tone={STATUS_TONE[batch.status] ?? "gray"}
-              className="whitespace-nowrap"
-            >
-              {batch.status_label ?? batch.status}
-            </Badge>
+            {!(
+              batch.status === "waiting_for_warehouse_receipt" &&
+              !batch.warehouse_receipt_ready
+            ) && (
+              <Badge
+                tone={STATUS_TONE[batch.status] ?? "gray"}
+                className="whitespace-nowrap"
+              >
+                {batch.status_label ?? batch.status}
+              </Badge>
+            )}
           </div>
         </div>
 

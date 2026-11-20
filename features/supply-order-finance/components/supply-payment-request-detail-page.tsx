@@ -29,6 +29,12 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
 
   const order = request.supply_order;
   const supplier = request.supplier;
+  const orderedQuantity = order?.ordered_quantity ?? order?.net_need;
+  const netTotal =
+    order?.net_total ??
+    (orderedQuantity != null && order?.claimed_price != null
+      ? orderedQuantity * order.claimed_price
+      : null);
   const systemAmount = request.system_amount ?? 0;
   const documentAmount = request.document_amount ?? systemAmount;
   const paid = request.paid_amount ?? 0;
@@ -82,7 +88,7 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
                 : "—"
             }
           />
-          <InfoTile label="نیاز خالص" value={order?.net_need ?? "—"} />
+          <InfoTile label="نیاز خالص" value={orderedQuantity ?? "—"} />
           <InfoTile label="تامین‌کننده" value={supplier?.name ?? "—"} />
           <InfoTile
             label="قیمت خرید ادعایی"
@@ -123,7 +129,7 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
           />
           <InfoTile
             label="قیمت خالص کل"
-            value={`${formatPrice(order?.net_total ?? 0)} ریال`}
+            value={`${formatPrice(netTotal ?? 0)} ریال`}
           />
           <InfoTile
             label="مالیات بر ارزش افزوده (VAT ۱۰٪)"

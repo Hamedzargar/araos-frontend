@@ -13,6 +13,7 @@ export type DeliveryMode = "consolidated" | "split";
 export type DeliveryTiming = "normal" | "vip";
 export type SaleMethod = "online" | "broker" | "internal";
 export type PaymentMode = "full" | "advance";
+export type InvoiceDelayCause = "supply" | "warehouse" | "production";
 export type PaymentMethod =
   | "cash"
   | "bank_transfer"
@@ -131,6 +132,23 @@ export const INVOICE_STAGES: readonly EnumOption<PreInvoiceStage>[] = [
 
 /** Per-stage tallies returned in the list `meta.stages`. */
 export type PreInvoiceStageCounts = Partial<Record<PreInvoiceStage, number>>;
+
+/** One row of the pre-invoice detail pipeline checklist. */
+export interface PreInvoicePipelineStage {
+  key: string;
+  label: string;
+  state: string;
+  state_label?: string | null;
+  next_action?: string | null;
+  next_action_label?: string | null;
+  can_act?: boolean;
+  blocked_reason?: string | null;
+}
+
+export interface PreInvoiceStagesProgress {
+  done: number;
+  total: number;
+}
 
 export interface AlternativeSelection {
   bundle_bom_item_id: number;
@@ -474,6 +492,10 @@ export interface PreInvoiceTracking {
   customer_approved: boolean;
   paid_amount: number;
   credited_amount: number;
+  /** Σ paid coupon payments (a discount, excluded from conversion). */
+  coupon_discount_amount: number;
+  /** `total - coupon_discount_amount`. */
+  conversion_base_amount: number;
   conversion_paid_amount: number;
   paid_percent: number;
   threshold_percent: number;
@@ -539,6 +561,14 @@ export interface PreInvoice {
   rejection_notes?: string | null;
   /** Sale-side tracking block (see pre-invoice.md §10). */
   tracking?: PreInvoiceTracking;
+  /** Operation delay badge fields (flow 26). */
+  is_delayed?: boolean;
+  delayed_delivery_date?: string | null;
+  delay_cause?: InvoiceDelayCause | null;
+  delay_cause_label?: string | null;
+  /** Detail pipeline checklist (9 rows) with derived state/next action. */
+  stages?: PreInvoicePipelineStage[];
+  stages_progress?: PreInvoiceStagesProgress;
   /** Finance extras — joined bundle names of the items (e.g. «پک یلدا، پک نوروز»). */
   order_name?: string | null;
   /** Finance extras — Σ the invoice's `paid` payments. */
@@ -602,6 +632,11 @@ export interface PreInvoiceCard {
   /** Server-derived furthest stage reached (drives the header pill). */
   stage: string;
   stage_label: string;
+  /** Operation delay badge fields (flow 26). */
+  is_delayed?: boolean;
+  delayed_delivery_date?: string | null;
+  delay_cause?: InvoiceDelayCause | null;
+  delay_cause_label?: string | null;
   customer_approved: boolean;
   /** Σ the invoice's `paid` payments. */
   paid_amount: number;

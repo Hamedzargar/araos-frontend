@@ -52,15 +52,18 @@ export function PayPaymentOrderPage({
     SUPPLY_PAYMENT_METHOD_LABELS[method] ??
     order.method;
   const supplierName =
-    order.supply_order?.supplier?.name ?? order.supplier?.name ?? "—";
+    order.supply_order?.supplier?.name ?? order.supplier?.name ?? "-";
+  // The field is prefilled with the due date; treat that as the submitted value
+  // until the user explicitly changes it.
+  const effectivePaymentDate = paymentDate || order.due_date || "";
 
   const handleSubmit = () => {
-    if (!paymentDate) {
-      toast.error("تاریخ پرداخت را انتخاب کنید.");
+    if (!effectivePaymentDate) {
+      toast.error("تاریخ پرداخت را وارد کنید.");
       return;
     }
     if (!reference.trim()) {
-      toast.error("شماره پیگیری / شناسه چک را وارد کنید.");
+      toast.error("شماره پیگیری / مرجع را وارد کنید.");
       return;
     }
     payPaymentOrder.mutate(
@@ -68,7 +71,7 @@ export function PayPaymentOrderPage({
         paymentOrderId,
         payload: {
           method,
-          payment_date: paymentDate,
+          payment_date: effectivePaymentDate,
           reference: reference.trim(),
           receipt_media_id:
             method === "bank_transfer" ? (receipt?.id ?? null) : null,
@@ -146,7 +149,7 @@ export function PayPaymentOrderPage({
           />
           <FormField label="تاریخ پرداخت *">
             <DateField
-              value={paymentDate || order.due_date}
+              value={effectivePaymentDate}
               onChange={setPaymentDate}
             />
           </FormField>

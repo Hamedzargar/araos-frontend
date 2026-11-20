@@ -7,6 +7,7 @@ import { ArrowRight, Loader2 } from "lucide-react";
 import { DateObject } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import { toast } from "react-toastify";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
@@ -25,6 +26,7 @@ import {
 } from "../hooks/use-supply-orders";
 import { SupplyComponentSpecs } from "./supply-component-info";
 import type { SupplyOrder } from "../types";
+import { supplyOrderItemNetTotal } from "../types";
 
 type Step = "confirm" | "promised" | "couldnt" | "delay";
 
@@ -84,7 +86,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
   const [description, setDescription] = useState("");
   const [reasonId, setReasonId] = useState<number | null>(null);
   const [announcedDate, setAnnouncedDate] = useState("");
-  const [supplyable, setSupplyable] = useState<boolean | null>(null);
+  const [supplyable, setSupplyable] = useState<boolean | null>(true);
 
   if (isLoading) {
     return (
@@ -97,6 +99,14 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
   if (!order) return null;
 
   const component = order.component;
+  const netTotal = order.net_total ?? supplyOrderItemNetTotal(component);
+  const buyingStage = order.stages?.find((stage) => stage.key === "buying");
+  const deliveryStage = order.stages?.find(
+    (stage) => stage.key === "warehouse_delivery"
+  );
+  const deliveryBlocked =
+    order.stages != null &&
+    (buyingStage?.status !== "done" || deliveryStage?.can_act === false);
   const supplierName = order.supplier?.name ?? order.supplier_name;
   const reasonOptions = (reasons ?? []).map((reason) => ({
     value: reason.id,
@@ -216,6 +226,12 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           </Badge>
         </div>
 
+        {deliveryBlocked && (
+          <Alert tone="warning" title="مرحله خرید تکمیل نشده است">
+            تا زمانی که مرحله خرید تکمیل نشود، ثبت تحویل به انبار ممکن نیست.
+          </Alert>
+        )}
+
         <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-4">
           <span className="text-xs text-gray-600">
             موعد تحویل مورد انتظار: {order.expected_date ?? "—"}
@@ -296,8 +312,8 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           <InfoTile
             label="نیاز خالص"
             value={
-              component?.net_need != null
-                ? `${component.net_need} عدد`
+              (component?.ordered_quantity ?? component?.net_need) != null
+                ? `${component?.ordered_quantity ?? component?.net_need} عدد`
                 : undefined
             }
           />
@@ -305,7 +321,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
             label="قیمت ادعایی"
             value={money(component?.claimed_price)}
           />
-          <InfoTile label="قیمت خالص کل" value={money(order.net_total)} />
+          <InfoTile label="قیمت خالص کل" value={money(netTotal)} />
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
@@ -469,6 +485,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
         {step === "confirm" && (
           <Button
             variant="default"
+            disabled={deliveryBlocked}
             onClick={() =>
               setStep(overdue || supplyable === false ? "couldnt" : "promised")
             }
@@ -480,18 +497,26 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           <Button
             variant="default"
             onClick={handleAnnounceDate}
-            disabled={pending}
+            disabled={deliveryBlocked || pending}
           >
             {setDeliveryDate.isPending ? "در حال ثبت..." : "ثبت تاریخ تحویل"}
           </Button>
         )}
         {step === "couldnt" && (
-          <Button variant="default" onClick={handleCouldnt} disabled={pending}>
+          <Button
+            variant="default"
+            onClick={handleCouldnt}
+            disabled={deliveryBlocked || pending}
+          >
             {rejectStage.isPending ? "در حال ثبت..." : "ثبت عدم تامین"}
           </Button>
         )}
         {step === "delay" && (
-          <Button variant="default" onClick={handleDelay} disabled={pending}>
+          <Button
+            variant="default"
+            onClick={handleDelay}
+            disabled={deliveryBlocked || pending}
+          >
             {delay.isPending ? "در حال ثبت..." : "ثبت تاخیر"}
           </Button>
         )}

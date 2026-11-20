@@ -313,6 +313,32 @@ export function useSupplyOrderMutations() {
     },
   });
 
+  const approvePaymentOrder = useMutation({
+    mutationFn: ({
+      id,
+      paymentOrderId,
+    }: {
+      id: number;
+      paymentOrderId: number;
+    }) => supplyOrderService.approvePaymentOrder(id, paymentOrderId),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  const approveInvoice = useMutation({
+    mutationFn: (id: number) => supplyOrderService.approveInvoice(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(id),
+      });
+      invalidate();
+    },
+  });
+
   return {
     create,
     setDeliveryDate,
@@ -331,5 +357,7 @@ export function useSupplyOrderMutations() {
     rejectStage,
     warehouseApprove,
     decideIssue,
+    approvePaymentOrder,
+    approveInvoice,
   };
 }

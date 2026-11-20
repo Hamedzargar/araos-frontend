@@ -232,4 +232,21 @@ export const supplyOrderService = {
     );
     return unwrapOrder(data);
   },
+
+  /** POST .../{id}/payment-orders/{paymentOrder}/approve — supplier approves a paid order. */
+  async approvePaymentOrder(
+    id: number,
+    paymentOrderId: number
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/payment-orders/${paymentOrderId}/approve`
+    );
+    return unwrapOrder(data);
+  },
+
+  /** POST .../{id}/invoice/approve — supplier approves the uploaded invoice (credit). */
+  async approveInvoice(id: number): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(`${BASE}/${id}/invoice/approve`);
+    return unwrapOrder(data);
+  },
 };

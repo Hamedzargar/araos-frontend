@@ -232,6 +232,10 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
                         variant="ghost"
                         size="sm"
                         className="border border-gray-300"
+                        disabled={
+                          node.supply_price.rial == null &&
+                          node.supply_price.dollar == null
+                        }
                         onClick={() => openPriceModal(node)}
                       >
                         <Pencil className="h-3.5 w-3.5" />

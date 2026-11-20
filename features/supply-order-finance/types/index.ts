@@ -59,6 +59,7 @@ export interface SupplyPaymentRequestOrder {
   delivery_date?: string | null;
   lead_time_normal?: number | null;
   net_need?: number | null;
+  ordered_quantity?: number | null;
   claimed_price?: number | null;
   reference_invoice_number?: string | null;
   reference_invoice_amount?: number | null;
@@ -95,6 +96,8 @@ export interface SupplyPaymentOrder {
   mismatch_type?: string | null;
   mismatch_type_label?: string | null;
   mismatch_acknowledged?: boolean;
+  /** Set when the supplier approves the paid payment order. */
+  supplier_approved_at?: string | null;
   created_at?: string;
   supply_order?: {
     id: number;

@@ -40,6 +40,15 @@ export function PreInvoiceOrderCard({
             </Button>
           )}
           <Badge tone="gray">{card.stage_label}</Badge>
+          {card.is_delayed && (
+            <Badge tone="red">
+              تاخیر
+              {card.delay_cause_label ? ` — ${card.delay_cause_label}` : ""}
+              {card.delayed_delivery_date
+                ? ` (تحویل ${card.delayed_delivery_date})`
+                : ""}
+            </Badge>
+          )}
           {showValidUntil && (
             <span className="text-[11px] text-gray-500">
               تاریخ اعتبار: {card.valid_until ?? "—"}

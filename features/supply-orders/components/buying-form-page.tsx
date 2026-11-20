@@ -27,7 +27,11 @@ import {
 import { FeasibilityCard } from "./feasibility-card";
 import { FileApprovalCard, type Decision } from "./file-approval-card";
 import { SupplyComponentSpecs } from "./supply-component-info";
-import type { PaymentExecution, SettlementPayload } from "../types";
+import type {
+  PaymentExecution,
+  SettlementPayload,
+} from "../types";
+import { supplyOrderItemsNetTotal } from "../types";
 
 type StepKey = "files" | "feasibility" | "settlement" | "review";
 
@@ -107,10 +111,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   if (!order) return null;
 
   const supplierName = order.supplier?.name ?? order.supplier_name;
-  const netTotal = items.reduce(
-    (sum, item) => sum + (item.net_need ?? 0) * (item.claimed_price ?? 0),
-    0
-  );
+  const netTotal = supplyOrderItemsNetTotal(items);
   const settlementMethod =
     settlement.settlement_method ?? order.settlement_method ?? "cash";
   const isCredit =

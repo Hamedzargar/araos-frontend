@@ -45,15 +45,16 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
 
-  const status = inquiry?.status;
-  const [prevStatus, setPrevStatus] = useState(status);
+  // Keep the chosen (primary) supplier selected on load/reload. Manual
+  // selections are preserved until the backend's primary supplier changes.
+  const primarySupplierId =
+    inquiry?.inquiry_suppliers?.find((supplier) => supplier.is_primary)?.id ??
+    null;
+  const [prevPrimaryId, setPrevPrimaryId] = useState<number | null>(null);
 
-  // A regression into `pending` clears the primary supplier — re-approval is
-  // required, so the previous selection must not linger. Adjusting state during
-  // render (React's recommended pattern) avoids an extra effect pass.
-  if (status !== prevStatus) {
-    setPrevStatus(status);
-    if (status === "pending") setSelectedId(null);
+  if (primarySupplierId !== prevPrimaryId) {
+    setPrevPrimaryId(primarySupplierId);
+    setSelectedId(primarySupplierId);
   }
 
   if (isLoading) {

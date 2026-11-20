@@ -35,6 +35,11 @@ export interface DeliveryOrder {
   delivered_to_delivery_count: number;
   can_deliver: boolean;
   blocked_reason?: string | null;
+  /** Operation delay badge fields (flow 26). */
+  is_delayed?: boolean;
+  delayed_delivery_date?: string | null;
+  delay_cause?: "supply" | "warehouse" | "production" | null;
+  delay_cause_label?: string | null;
   delivery?: DeliveryRecord | null;
   qualification_average?: number | null;
   qualification_completed_at?: string | null;

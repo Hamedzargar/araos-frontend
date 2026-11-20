@@ -12,13 +12,19 @@ import { RejectionModal } from "@/features/approval-requests/components/rejectio
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
 import { formatApiError } from "@/lib/api-error";
-import { useCancelPreInvoice, usePreInvoice } from "../hooks/use-pre-invoices";
+import {
+  useCancelPreInvoice,
+  usePreInvoice,
+  useTransitionPreInvoiceStatus,
+} from "../hooks/use-pre-invoices";
+import type { PreInvoicePipelineStage } from "../types";
 import { PreInvoiceConversionProgress } from "./pre-invoice-conversion-progress";
 
 export function PreInvoiceChecklistPage({ id }: { id: number }) {
   const router = useRouter();
   const { data: invoice, isLoading } = usePreInvoice(id);
   const cancel = useCancelPreInvoice(id);
+  const transition = useTransitionPreInvoiceStatus(id);
   const { data: reasons } = useRejectionReasons("pre_invoice");
   const [cancelOpen, setCancelOpen] = useState(false);
 
@@ -33,15 +39,15 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
   if (!invoice) return null;
 
   const tracking = invoice.tracking;
-  const slaUploaded =
-    tracking?.sla_uploaded ?? invoice.customer_approved ?? false;
   const paidPercent = tracking?.paid_percent ?? 0;
   const thresholdPercent = tracking?.threshold_percent ?? 70;
-  const paymentReachedThreshold = paidPercent >= thresholdPercent;
-  const financeApproved = tracking?.finance_approved ?? invoice.is_invoice;
 
-  const openDocument = () =>
-    router.push(`/dashboard/pre-invoices/${id}/document`);
+  const stages = invoice.stages ?? [];
+  const stagesProgress = invoice.stages_progress;
+  const doneCount =
+    stagesProgress?.done ??
+    stages.filter((stage) => stage.state === "done").length;
+  const total = stagesProgress?.total ?? stages.length;
 
   const handleCancel = (reasonId: number, notes: string) => {
     cancel.mutate(
@@ -51,99 +57,121 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
       },
       {
         onSuccess: () => {
-          toast.success("سفارش لغو شد");
+          toast.success("????? ??? ??");
           setCancelOpen(false);
         },
         onError: (error) =>
-          toast.error(formatApiError(error, "خطا در لغو سفارش")),
+          toast.error(formatApiError(error, "??? ?? ??? ?????")),
       }
     );
   };
 
-  const steps: ChecklistStep[] = [
-    {
-      key: "created",
-      title: "ایجاد پیش‌فاکتور",
-      description: "توسط کارشناس فروش",
-      done: true,
-      status: "done",
-      action: (
-        <Button variant="outline" size="sm" onClick={openDocument}>
-          نمایش
-        </Button>
-      ),
-    },
-    {
-      key: "sla",
-      title: "تایید SLA توسط مشتری",
-      description: "ارسال لینک برای مشتری",
-      done: slaUploaded,
-      status: slaUploaded ? "done" : "pending",
-      statusLabel: slaUploaded ? undefined : "در انتظار آپلود فایل",
-      statusTone: slaUploaded ? undefined : "amber",
-      action: slaUploaded ? (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            invoice.sla_url &&
-            window.open(resolveMediaUrl(invoice.sla_url), "_blank")
+  const handleStageAction = (stage: PreInvoicePipelineStage) => {
+    switch (stage.next_action) {
+      case "view_document":
+        router.push(`/dashboard/pre-invoices/${id}/document`);
+        break;
+      case "view_sla":
+        if (invoice.sla_url) {
+          window.open(resolveMediaUrl(invoice.sla_url), "_blank");
+        } else {
+          router.push(`/dashboard/pre-invoices/${id}/sla`);
+        }
+        break;
+      case "upload_sla":
+        router.push(`/dashboard/pre-invoices/${id}/sla`);
+        break;
+      case "add_payment":
+      case "upload_receipt":
+        router.push(`/dashboard/pre-invoices/${id}/payment`);
+        break;
+      case "start_supply":
+        transition.mutate(
+          { status: "supply" },
+          {
+            onSuccess: () => toast.success("????? ????? ????? ?? ????"),
+            onError: (error) =>
+              toast.error(formatApiError(error, "??? ?? ????? ?????")),
           }
-        >
-          نمایش
-        </Button>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => router.push(`/dashboard/pre-invoices/${id}/sla`)}
-        >
-          ارسال SLA
-        </Button>
-      ),
-    },
-    {
-      key: "payment",
-      title: "ثبت پرداخت",
-      description: "درگاه آنلاین یا بارگذاری فیش",
-      done: paymentReachedThreshold,
-      status: paymentReachedThreshold ? "done" : "pending",
-      statusLabel: paymentReachedThreshold ? undefined : "در انتظار پرداخت",
-      statusTone: paymentReachedThreshold ? undefined : "amber",
-      action: (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!slaUploaded}
-          onClick={() => router.push(`/dashboard/pre-invoices/${id}/payment`)}
-        >
-          ثبت فیش
-        </Button>
-      ),
-    },
-    {
-      key: "finance",
-      title: "تایید واحد مالی",
-      description: "تصمیم نهایی در کارتابل مالی",
-      done: financeApproved,
-      status: financeApproved ? "done" : "pending",
-      statusLabel: financeApproved ? undefined : "در انتظار تایید",
-      statusTone: financeApproved ? undefined : "amber",
-      action: (
-        <Button variant="outline" size="sm" onClick={openDocument}>
-          نمایش
-        </Button>
-      ),
-    },
-  ];
+        );
+        break;
+      case "complete_delivery":
+        transition.mutate(
+          { status: "completed" },
+          {
+            onSuccess: () => toast.success("????? ????? ????? ?? ????"),
+            onError: (error) =>
+              toast.error(formatApiError(error, "??? ?? ????? ?????")),
+          }
+        );
+        break;
+      default:
+        break;
+    }
+  };
 
-  const doneCount = steps.filter((step) => step.done).length;
+  const steps: ChecklistStep[] = stages.map((stage, index) => {
+    const isDone = stage.state === "done";
+    const isRejected = stage.state === "rejected";
+    // A step can only be acted on when the previous step is done.
+    const previousDone = index === 0 || stages[index - 1]?.state === "done";
+    const disabled = !stage.can_act || !previousDone;
+    const isCurrent = stage.can_act === true && previousDone;
+    const status: ChecklistStep["status"] = isDone
+      ? "done"
+      : isRejected
+        ? "rejected"
+        : isCurrent
+          ? "current"
+          : "pending";
+    const statusTone = isDone
+      ? "green"
+      : isRejected
+        ? "red"
+        : isCurrent
+          ? "blue"
+          : "gray";
+
+    return {
+      key: stage.key,
+      title: stage.label,
+      description: stage.blocked_reason ?? undefined,
+      done: isDone,
+      status,
+      statusLabel: stage.state_label ?? undefined,
+      statusTone,
+      disabled,
+      action: (
+        <Button
+          variant={isCurrent ? "primary" : "outline"}
+          size="sm"
+          disabled={disabled}
+          onClick={() => handleStageAction(stage)}
+        >
+          {stage.next_action_label ?? "???? ?????"}
+        </Button>
+      ),
+    };
+  });
 
   return (
     <div className="w-full space-y-6">
       <div className="flex flex-col gap-2">
         <div className="mt-4 flex flex-col justify-between gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center">
-          <Badge tone="gray">{invoice.status_label ?? "پیش‌فاکتور"}</Badge>
+          <div className="flex items-center gap-2">
+            <Badge tone="gray">{invoice.status_label ?? "پیش‌فاکتور"}</Badge>
+            {invoice.is_delayed && (
+              <Badge tone="red">
+                تاخیر
+                {invoice.delay_cause_label
+                  ? ` — ${invoice.delay_cause_label}`
+                  : ""}
+                {invoice.delayed_delivery_date
+                  ? ` (تحویل ${invoice.delayed_delivery_date})`
+                  : ""}
+              </Badge>
+            )}
+          </div>
           <div className="text-right">
             <h1 className="mb-1 text-lg font-bold text-gray-900">
               سفارش {invoice.customer?.legal_name ?? ""}
@@ -159,9 +187,9 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
       />
 
       <Checklist
-        title="چک لیست تبدیل به فاکتور"
+        title="?? ???? ????? ?? ??????"
         done={doneCount}
-        total={steps.length}
+        total={total}
         steps={steps}
         headerAction={
           <Button

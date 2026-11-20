@@ -58,6 +58,10 @@ export interface FinancePreInvoiceDetail extends PreInvoice {
   customer_approved: boolean;
   paid_amount: number;
   credited_amount: number;
+  /** Σ paid coupon payments (a discount, excluded from conversion). */
+  coupon_discount_amount: number;
+  /** `total - coupon_discount_amount`. */
+  conversion_base_amount: number;
   conversion_paid_amount: number;
   paid_percent: number;
   invoice_threshold_percent: number;

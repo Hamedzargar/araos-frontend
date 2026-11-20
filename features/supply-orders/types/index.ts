@@ -131,6 +131,8 @@ export interface SupplyOrderPaymentOrder {
   notes?: string | null;
   mismatch_type?: string | null;
   mismatch_acknowledged?: boolean;
+  /** Set when the supplier approves the paid payment order. */
+  supplier_approved_at?: string | null;
   created_at?: string | null;
 }
 
@@ -149,6 +151,16 @@ export interface SupplyOrderStage {
   label: string;
   status: SupplyStageStatus;
   status_label?: string;
+  /** Derived status label for the checklist row (preferred over `status_label`). */
+  stage_status_label?: string | null;
+  /** Derived sub-state (e.g. `awaiting_supplier_approval`). */
+  state?: string | null;
+  state_label?: string | null;
+  /** Single allowed next action (e.g. `approve_payment`, `approve_invoice`). */
+  next_action?: string | null;
+  next_action_label?: string | null;
+  can_act?: boolean;
+  blocked_reason?: string | null;
   started_at?: string | null;
   completed_at?: string | null;
   rejected_at?: string | null;
@@ -217,6 +229,28 @@ export interface SupplyOrderItem {
   rejection_reason_id?: number | null;
   rejection_notes?: string | null;
   rejection_context?: string | null;
+}
+
+/**
+ * Frontend fallback for `net_total`: `claimed_price × ordered_quantity`
+ * (falls back to `net_need` when `ordered_quantity` is absent).
+ */
+export function supplyOrderItemNetTotal(
+  item: SupplyOrderItem | null | undefined
+): number | null {
+  if (!item) return null;
+  const quantity = item.ordered_quantity ?? item.net_need;
+  if (quantity == null || item.claimed_price == null) return null;
+  return quantity * item.claimed_price;
+}
+
+export function supplyOrderItemsNetTotal(
+  items: SupplyOrderItem[] | null | undefined
+): number {
+  return (items ?? []).reduce(
+    (sum, item) => sum + (supplyOrderItemNetTotal(item) ?? 0),
+    0
+  );
 }
 
 export type SettlementMethod = "cash" | "credit";
@@ -401,6 +435,8 @@ export interface SupplyOrder {
   /** Optional delivery description. */
   delivery_description?: string | null;
   is_overdue?: boolean;
+  /** Flagged when this order is part of an operation delay (flow 26). */
+  is_delayed?: boolean;
   deliveries?: SupplyDelivery[];
   delays?: SupplyDelay[];
   // Warehouse approval (production-warehouse.md §16.11)
@@ -428,6 +464,8 @@ export interface SupplyOrder {
   check_description?: string | null;
   invoice_media_id?: number | null;
   invoice_media?: SupplyOrderFile | null;
+  /** Set when the supplier approves the uploaded invoice (credit flow). */
+  supplier_invoice_approved_at?: string | null;
   created_at: string;
   updated_at: string;
 }

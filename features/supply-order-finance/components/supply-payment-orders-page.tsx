@@ -40,6 +40,7 @@ function exportOrdersCsv(orders: SupplyPaymentOrder[]) {
     "method",
     "due_date",
     "status",
+    "supplier_approved_at",
   ];
   const rows = orders.map((order) => [
     order.supply_order_request_id,
@@ -48,6 +49,7 @@ function exportOrdersCsv(orders: SupplyPaymentOrder[]) {
     methodLabel(order),
     order.due_date,
     order.status_label,
+    order.supplier_approved_at ?? "",
   ]);
   const csv = [header, ...rows]
     .map((row) =>
@@ -177,6 +179,9 @@ export function SupplyPaymentOrdersPage() {
                   <th className="whitespace-nowrap p-4 font-bold text-gray-900">
                     وضعیت
                   </th>
+                  <th className="whitespace-nowrap p-4 font-bold text-gray-900">
+                    تایید تامین‌کننده
+                  </th>
                   <th className="whitespace-nowrap p-4 text-center font-bold text-gray-900">
                     عملیات
                   </th>
@@ -213,6 +218,9 @@ export function SupplyPaymentOrdersPage() {
                       >
                         {order.status_label}
                       </Badge>
+                    </td>
+                    <td className="p-4 text-gray-600">
+                      {order.supplier_approved_at ?? "—"}
                     </td>
                     <td className="p-4 text-center">
                       <Button

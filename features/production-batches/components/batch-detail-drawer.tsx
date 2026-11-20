@@ -102,30 +102,33 @@ export function BatchDetailDrawer({
       title={
         <div className="flex items-center gap-3">
           <Badge tone="gray">{batch?.status_label ?? "—"}</Badge>
+          {batch?.is_delayed && <Badge tone="red">تاخیر</Badge>}
           <span className="text-base font-bold text-gray-900">
             {batch?.bundle?.name ?? "جزئیات بچ تولید"}
           </span>
         </div>
       }
       footer={
-        batch?.status === "waiting_for_warehouse_receipt" ? (
-          <Button
-            variant="default"
-            onClick={handleApprove}
-            disabled={approve.isPending || !batch || !receiptReady}
-            title={
-              !receiptReady
-                ? "اقلام هنوز در انبار رزرو/دریافت نشده‌اند"
-                : undefined
-            }
-          >
-            {approve.isPending ? "در حال ثبت..." : "تایید اقلام BOM"}
-          </Button>
-        ) : batch?.status === "started" ? (
-          <Button variant="outline" onClick={onSplit}>
-            تقسیم بچ
-          </Button>
-        ) : undefined
+        <div className="flex items-center gap-2">
+          {batch?.status === "waiting_for_warehouse_receipt" ? (
+            <Button
+              variant="default"
+              onClick={handleApprove}
+              disabled={approve.isPending || !batch || !receiptReady}
+              title={
+                !receiptReady
+                  ? "اقلام هنوز در انبار رزرو/دریافت نشده‌اند"
+                  : undefined
+              }
+            >
+              {approve.isPending ? "در حال ثبت..." : "تایید اقلام BOM"}
+            </Button>
+          ) : batch?.status === "started" ? (
+            <Button variant="outline" onClick={onSplit}>
+              تقسیم بچ
+            </Button>
+          ) : null}
+        </div>
       }
     >
       {isLoading || !batch ? (

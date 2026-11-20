@@ -20,6 +20,7 @@ import {
 import { InvoiceUploadModal } from "./invoice-upload-modal";
 import { SupplyComponentSpecs } from "./supply-component-info";
 import {
+  supplyOrderItemNetTotal,
   supplyOrderOverallStatusLabel,
   supplyOrderOverallStatusTone,
   type SupplyOrderStage,
@@ -32,12 +33,19 @@ const STAGE_ACTION: Record<string, string> = {
   rejected: "ویرایش",
 };
 
+const FINAL_SETTLEMENT_ACTION_LABELS: Record<string, string> = {
+  add_payment_order: "افزودن دستور پرداخت",
+  pay_payment_order: "پرداخت دستور پرداخت",
+  approve_payment: "تایید پرداخت توسط تامین‌کننده",
+};
+
 const REQUEST_TONE: Record<string, "gray" | "green" | "red"> = {
   pending: "gray",
   approved: "green",
   rejected: "red",
 };
 
+/*
 const PART_LABELS: Record<string, string> = {
   needs_file: "فایل مورد نیاز",
   mandatory: "فایل مورد نیاز",
@@ -57,6 +65,7 @@ const SNAPSHOT_STATUS_LABELS: Record<string, string> = {
   draft: "پیش‌نویس",
   rejected: "رد شده",
 };
+*/
 
 function money(value: number | null | undefined) {
   return value != null ? `${formatPrice(value)} ریال` : "—";
@@ -65,7 +74,8 @@ function money(value: number | null | undefined) {
 export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
-  const { updateStage } = useSupplyOrderMutations();
+  const { updateStage, approvePaymentOrder, approveInvoice } =
+    useSupplyOrderMutations();
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
 
   if (isLoading) {
@@ -82,15 +92,12 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
 
   const component = order.component;
   const stages = order.stages ?? [];
-  const snapshotParts = (order.design_snapshot?.parts ?? []).filter(
-    (part) => part.applicable !== false && part.status !== "not_applicable"
-  );
+  // const snapshotParts = (order.design_snapshot?.parts ?? []).filter(
+  //   (part) => part.applicable !== false && part.status !== "not_applicable"
+  // );
   const doneCount =
     order.stages_progress?.done ??
     stages.filter((stage) => stage.status === "done").length;
-  const currentStage = stages.find(
-    (stage) => stage.status !== "done" && stage.status !== "rejected"
-  );
   const supplierName = order.supplier?.name ?? order.supplier_name;
   const request = order.request;
 
@@ -105,6 +112,32 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   };
 
   const openStage = (stage: SupplyOrderStage) => {
+    if (stage.next_action === "approve_payment") {
+      const paymentOrder = order.payment_orders?.find(
+        (po) => po.status === "paid" && !po.supplier_approved_at
+      );
+      if (!paymentOrder) {
+        toast.error("دستور پرداخت پرداخت‌شده‌ای برای تایید یافت نشد.");
+        return;
+      }
+      approvePaymentOrder.mutate(
+        { id: orderId, paymentOrderId: paymentOrder.id },
+        {
+          onSuccess: () => toast.success("پرداخت توسط تامین‌کننده تایید شد"),
+          onError: () => toast.error("تایید پرداخت ناموفق بود"),
+        }
+      );
+      return;
+    }
+
+    if (stage.next_action === "approve_invoice") {
+      approveInvoice.mutate(orderId, {
+        onSuccess: () => toast.success("فاکتور توسط تامین‌کننده تایید شد"),
+        onError: () => toast.error("تایید فاکتور ناموفق بود"),
+      });
+      return;
+    }
+
     if (stage.key === "buying") {
       router.push(`/dashboard/supply-orders/${orderId}/buying`);
     } else if (stage.key === "warehouse_delivery") {
@@ -130,28 +163,59 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         completeStage("invoice_upload");
       }
     } else if (stage.key === "final_settlement") {
-      if (stage.status === "done") {
-        toast.info("تسویه نهایی قبلاً تکمیل شده است.");
+      if (stage.next_action === "add_payment_order") {
+        const requestId =
+          order.request?.id ??
+          order.payment_orders?.[0]?.supply_order_request_id;
+        if (!requestId) {
+          toast.error("درخواست پرداختی برای افزودن دستور یافت نشد.");
+          return;
+        }
+        router.push(
+          `/dashboard/finance/supply-order-payment-requests/${requestId}/payment-orders`
+        );
         return;
       }
-      if (confirm("تایید تسویه نهایی سفارش؟")) {
-        completeStage("final_settlement");
+      if (stage.next_action === "pay_payment_order") {
+        const paymentOrder = order.payment_orders?.find(
+          (po) => po.status === "pending"
+        );
+        if (!paymentOrder) {
+          toast.error("دستور پرداخت قابل پرداختی یافت نشد.");
+          return;
+        }
+        router.push(
+          `/dashboard/finance/supply-order-payment-orders/${paymentOrder.id}`
+        );
+        return;
       }
+      // `approve_payment` is handled at the top of this function.
     } else {
       toast.info("این بخش به‌زودی اضافه می‌شود.");
     }
   };
 
+  // `state` is the derived sub-state; `status` stays the raw stage status.
+  // Cash `invoice_upload` is reported as `state: "done"` while its raw status
+  // may still be `in_progress`, so use `state` for the checklist progression.
+  const stageState = (stage: SupplyOrderStage) => stage.state ?? stage.status;
   const firstIncompleteIndex = stages.findIndex(
-    (stage) => stage.status !== "done"
+    (stage) => stageState(stage) !== "done"
   );
   const steps: ChecklistStep[] = stages.map((stage, index) => {
-    const isDone = stage.status === "done";
-    const isRejected = stage.status === "rejected";
-    const disabled =
-      !isDone && firstIncompleteIndex !== -1 && index > firstIncompleteIndex;
+    const state = stageState(stage);
+    const isDone = state === "done";
+    const isRejected = state === "rejected";
+    // Stages advance in order: a stage is actionable only after the previous
+    // stage is done (e.g. delivery is blocked while buying is in progress).
+    const previousDone =
+      index === 0 || stageState(stages[index - 1]) === "done";
+    const disabled = !stage.can_act || !previousDone;
     const isCurrent =
-      !isDone && !isRejected && index === firstIncompleteIndex;
+      !isDone &&
+      !isRejected &&
+      index === firstIncompleteIndex &&
+      previousDone;
     const status: ChecklistStep["status"] = isDone
       ? "done"
       : isRejected
@@ -174,33 +238,44 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
       status,
       statusTone,
       done: isDone,
-      statusLabel: stage.status_label,
+      statusLabel: stage.stage_status_label ?? stage.status_label,
       disabled,
-      action:
-        stage.key === "warehouse_approval" ? undefined : (
+      action: (() => {
+        const isFinalSettlement = stage.key === "final_settlement";
+        const finalSettlementLabel =
+          isFinalSettlement && stage.next_action
+            ? FINAL_SETTLEMENT_ACTION_LABELS[stage.next_action]
+            : undefined;
+        const hideAction =
+          stage.key === "warehouse_approval" ||
+          (isFinalSettlement &&
+            (!stage.next_action || stage.state === "done"));
+        if (hideAction) return undefined;
+
+        const isPrimary =
+          stage.next_action === "approve_payment" ||
+          stage.next_action === "approve_invoice" ||
+          finalSettlementLabel != null;
+        const label =
+          finalSettlementLabel ??
+          (stage.next_action === "approve_payment" ||
+          stage.next_action === "approve_invoice"
+            ? (stage.next_action_label ?? "تایید تامین‌کننده")
+            : (STAGE_ACTION[stage.status] ?? "باز کردن"));
+
+        return (
           <div className="flex items-center gap-2">
             <Button
-              variant="outline"
+              variant={isPrimary ? "primary" : "outline"}
               size="sm"
               disabled={disabled}
               onClick={() => openStage(stage)}
             >
-              {STAGE_ACTION[stage.status] ?? "باز کردن"}
+              {label}
             </Button>
-            {stage.key === "buying" &&
-              currentStage?.key === "buying" &&
-              order.finance_status === "approved" && (
-                <Button
-                  variant="default"
-                  size="sm"
-                  disabled={updateStage.isPending}
-                  onClick={() => completeStage("buying")}
-                >
-                  تکمیل خریداری
-                </Button>
-              )}
           </div>
-        ),
+        );
+      })(),
     };
   });
 
@@ -215,6 +290,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
             {order.settlement_method === "credit" ? "اعتباری/مدت‌دار" : "نقدی"}
           </Badge>
         )}
+        {order.is_delayed && <Badge tone="red">تاخیر</Badge>}
       </div>
 
       {component?.design_review_needed && (
@@ -243,6 +319,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         </div>
       )}
 
+      {/*
       {order.design_snapshot && snapshotParts.length > 0 && (
         <SectionCard title="نسخه طراحی سفارش" headerStyle="bar">
           <div className="flex flex-col gap-3">
@@ -329,10 +406,15 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
           </div>
         </SectionCard>
       )}
+      */}
 
       <SectionCard title="مبالغ" headerStyle="bar">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <InfoTile label="مبلغ سیستمی" value={money(order.system_amount)} />
+          <InfoTile
+            label="قیمت خالص کل"
+            value={money(order.net_total ?? supplyOrderItemNetTotal(component))}
+          />
           <InfoTile label="مبلغ فاکتور" value={money(order.document_amount)} />
           <InfoTile
             label="مبلغ درخواستی"
@@ -385,6 +467,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         )}
       </SectionCard>
 
+      {/*
       <SectionCard
         title="پرداخت‌ها"
         headerStyle="bar"
@@ -432,6 +515,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
           </table>
         </div>
       </SectionCard>
+      */}
 
       {order.payment_orders?.length ? (
         <SectionCard
@@ -455,6 +539,12 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                   </th>
                   <th className="p-3 text-center font-bold text-gray-900">
                     تاریخ پرداخت
+                  </th>
+                  <th className="p-3 text-center font-bold text-gray-900">
+                    تایید تامین‌کننده
+                  </th>
+                  <th className="p-3 text-center font-bold text-gray-900">
+                    عملیات
                   </th>
                 </tr>
               </thead>
@@ -482,6 +572,42 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                     </td>
                     <td className="p-3 text-center text-gray-600">
                       {paymentOrder.paid_at ?? "—"}
+                    </td>
+                    <td className="p-3 text-center text-gray-600">
+                      {paymentOrder.supplier_approved_at ?? "—"}
+                    </td>
+                    <td className="p-3 text-center">
+                      {paymentOrder.supplier_approved_at ? (
+                        <span className="text-[10px] text-green-600">
+                          تایید شده
+                        </span>
+                      ) : paymentOrder.status === "paid" ? (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={approvePaymentOrder.isPending}
+                          onClick={() =>
+                            approvePaymentOrder.mutate(
+                              {
+                                id: orderId,
+                                paymentOrderId: paymentOrder.id,
+                              },
+                              {
+                                onSuccess: () =>
+                                  toast.success(
+                                    "پرداخت توسط تامین‌کننده تایید شد"
+                                  ),
+                                onError: () =>
+                                  toast.error("تایید پرداخت ناموفق بود"),
+                              }
+                            )
+                          }
+                        >
+                          تایید تامین‌کننده
+                        </Button>
+                      ) : (
+                        <span className="text-[10px] text-gray-400">—</span>
+                      )}
                     </td>
                   </tr>
                 ))}

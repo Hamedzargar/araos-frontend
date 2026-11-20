@@ -107,18 +107,24 @@ export function SupplyOrderSection() {
               : enumLabel(SUPPLY_ORDER_STATUSES, order.status);
             return (
               <div className="flex flex-col items-start gap-1">
-                <Badge tone={supplyOrderOverallStatusTone(order.overall_status)}>
+                <Badge
+                  tone={supplyOrderOverallStatusTone(order.overall_status)}
+                >
                   {label}
                 </Badge>
-                {order.settlement_method && (
-                  <Badge tone="gray">
-                    {order.settlement_method === "credit"
-                      ? "اعتباری/مدت‌دار"
-                      : "نقدی"}
-                  </Badge>
-                )}
+                {order.is_delayed && <Badge tone="red">تاخیر</Badge>}
               </div>
             );
+          },
+        }),
+        columnHelper.display({
+          id: "settlement_method",
+          header: "نحوه خرید",
+          cell: ({ row }) => {
+            const method = row.original.settlement_method;
+            if (method === "credit") return "اعتباری/مدت‌دار";
+            if (method === "cash") return "نقدی";
+            return "—";
           },
         }),
         columnHelper.accessor("items_count", {

@@ -19,6 +19,8 @@ export function SupplyComponentSpecs({
   item: SupplyOrderItem;
   supplierName?: string | null;
 }) {
+  const netNeed = item.ordered_quantity ?? item.net_need;
+
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
       <InfoTile
@@ -28,7 +30,7 @@ export function SupplyComponentSpecs({
       <InfoTile label="تامین‌کننده" value={supplierName} />
       <InfoTile
         label="نیاز خالص"
-        value={item.net_need != null ? `${item.net_need} عدد` : undefined}
+        value={netNeed != null ? `${netNeed} عدد` : undefined}
       />
       <InfoTile
         label="قیمت ادعایی"

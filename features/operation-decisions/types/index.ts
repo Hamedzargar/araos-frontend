@@ -1,0 +1,117 @@
+// features/operation-decisions/types/index.ts
+import type {
+  DataTableQueryParams,
+  PaginatedResponse,
+} from "@/features/data-table/types";
+
+export type DelayCause = "supply" | "warehouse" | "production";
+
+export type SupplyDecision = "same" | "new";
+
+export type OperationDecisionStatus = "pending" | "completed";
+
+export interface OperationDecisionSupplier {
+  id: number;
+  name: string;
+}
+
+export interface OperationDecisionSlot {
+  id: number;
+  date: string;
+  shift: string;
+  shift_label: string;
+}
+
+export interface OperationDecisionDelayedSupplyOrder {
+  id: number;
+  supplier_id: number;
+  status: string;
+  status_label?: string;
+  expected_date?: string | null;
+  is_delayed?: boolean;
+}
+
+export interface OperationDecisionDelayedBatch {
+  id: number;
+  production_number?: number;
+  status?: string;
+  status_label?: string;
+  is_delayed?: boolean;
+}
+
+export interface OperationDecision {
+  id: number;
+  status: OperationDecisionStatus;
+  status_label?: string;
+  invoice_id: number;
+  source_type: string;
+  source_id: number;
+  delay_cause: DelayCause;
+  delay_cause_label?: string;
+  delayed_quantity: number;
+  supply_decision: SupplyDecision;
+  supplier_id?: number | null;
+  supplier?: OperationDecisionSupplier | null;
+  production_slot_id?: number | null;
+  production_slot?: OperationDecisionSlot | null;
+  delayed_supply_order_id?: number | null;
+  delayed_supply_orders?: OperationDecisionDelayedSupplyOrder[];
+  delayed_batch_id?: number | null;
+  delayed_batch?: OperationDecisionDelayedBatch | null;
+  notes?: string | null;
+  decided_by?: number | null;
+  decided_at?: string;
+  created_at?: string;
+}
+
+export type OperationDecisionListResponse = PaginatedResponse<OperationDecision>;
+
+export interface OperationDecisionQueryParams extends DataTableQueryParams {
+  invoice_id?: number;
+  delay_cause?: DelayCause;
+  status?: OperationDecisionStatus;
+}
+
+export interface OperationDecisionSupplierInput {
+  component_id: number;
+  supplier_id: number;
+}
+
+/** `POST /admin/supply-orders/{order}/operation-decision` or the batch variant. */
+export interface StoreOperationDecisionPayload {
+  supply_decision: SupplyDecision;
+  supplier_id?: number | null;
+  suppliers?: OperationDecisionSupplierInput[];
+  production_slot_id?: number | null;
+  notes?: string | null;
+}
+
+/** Row of `GET /admin/products/{product}/systematic-suppliers`. */
+export interface SystematicSupplier {
+  supplier_id: number;
+  supplier: { id: number; name: string; legal_name?: string | null };
+  offered_price?: number | null;
+  offered_price_dollar?: number | null;
+  price_ttl?: string | null;
+  normal_days?: number | null;
+  max_capacity?: number | null;
+  used_capacity?: number | null;
+  /** `max_capacity - used_capacity`; null means unlimited. */
+  available_capacity?: number | null;
+  lead_times?: Array<{
+    max_quantity: number;
+    normal_days: number;
+    vip_days: number;
+  }>;
+}
+
+export const DELAY_CAUSE_LABELS: Record<DelayCause, string> = {
+  supply: "تامین",
+  warehouse: "انبار",
+  production: "تولید",
+};
+
+export const SUPPLY_DECISION_LABELS: Record<SupplyDecision, string> = {
+  same: "همان تامین‌کننده",
+  new: "تامین‌کننده جدید",
+};

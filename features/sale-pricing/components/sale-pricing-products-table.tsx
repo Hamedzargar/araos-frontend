@@ -110,14 +110,20 @@ export function SalePricingProductsTable({
         columnHelper.display({
           id: "actions",
           header: "عملیات",
-          cell: ({ row }) => (
-            <ActionIcon
-              icon={Pencil}
-              label="ثبت قیمت فروش"
-              tone="blue"
-              onClick={() => onEdit(row.original)}
-            />
-          ),
+          cell: ({ row }) => {
+            const supply = row.original.supply_price;
+            const hasSupplyPrice =
+              supply.rial != null || supply.dollar != null;
+            return (
+              <ActionIcon
+                icon={Pencil}
+                label="ثبت قیمت فروش"
+                tone="blue"
+                disabled={!hasSupplyPrice}
+                onClick={() => onEdit(row.original)}
+              />
+            );
+          },
         }),
       ]),
     [onEdit]

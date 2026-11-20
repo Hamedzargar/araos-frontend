@@ -85,11 +85,24 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
   const couponAmount = invoice.discount_amount ?? 0;
   const usedCoupons = invoice.coupons ?? [];
 
+  const conversionBaseAmount =
+    invoice.tracking?.conversion_base_amount ?? total - couponAmount;
+  const conversionPaidAmount =
+    invoice.tracking?.conversion_paid_amount ?? paidAmount;
+
   const parsedAmount = Number(amount || 0);
+  const newConversionPaidAmount = conversionPaidAmount + parsedAmount;
   const newPaidPercent =
-    total > 0 ? ((paidAmount + parsedAmount) / total) * 100 : 0;
+    conversionBaseAmount > 0
+      ? (newConversionPaidAmount / conversionBaseAmount) * 100
+      : 0;
   const neededPercent = Math.max(0, thresholdPercent - newPaidPercent);
-  const neededAmount = Math.round((total * neededPercent) / 100);
+  const neededPercentLabel = Number(neededPercent.toFixed(1));
+  const thresholdAmount = (conversionBaseAmount * thresholdPercent) / 100;
+  const neededAmount = Math.max(
+    0,
+    Math.round(thresholdAmount - newConversionPaidAmount)
+  );
   const belowThreshold = newPaidPercent < thresholdPercent;
 
   const handleApplyCredit = () => {
@@ -368,7 +381,7 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
             <div className="mt-1 rounded-lg border border-red-100 bg-red-50 p-3 text-right text-[11px] leading-relaxed text-red-700">
               مجموع پرداخت‌ها حداقل میزان {Math.round(thresholdPercent)}٪ را
               پوشش نداده است؛ برای تبدیل پیش‌فاکتور به فاکتور،{" "}
-              {Math.round(neededPercent)}٪ دیگر معادل{" "}
+              {neededPercentLabel}٪ دیگر معادل{" "}
               {formatPrice(neededAmount)} ریال مورد نیاز است. با ثبت این فیش،
               پیش‌فاکتور به فاکتور تبدیل نمی‌شود.
             </div>

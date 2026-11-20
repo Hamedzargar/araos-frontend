@@ -70,16 +70,13 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
     return <p className="text-sm text-gray-500">سفارش یافت نشد.</p>;
   }
 
-  const visiblePayments = invoice.payments.filter(
-    (payment) => payment.method !== "coupon"
-  );
-  const pendingPayment = visiblePayments.find((p) => p.status === "pending");
+  const pendingPayment = invoice.payments.find((p) => p.status === "pending");
   const canDecide = Boolean(pendingPayment);
   const isPreInvoice = invoice.status === "pre_invoice";
 
   const methodLabels = Array.from(
     new Set(
-      visiblePayments.map((p) =>
+      invoice.payments.map((p) =>
         p.method_label ?? enumLabel(PAYMENT_METHODS, p.method)
       )
     )
@@ -232,12 +229,30 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
             <span>جمع کل سفارش</span>
             <span>{money(invoice.total)}</span>
           </div>
+          {invoice.coupon_discount_amount > 0 && (
+            <div className="flex items-center justify-between text-gray-700">
+              <span>تخفیف کد تخفیف</span>
+              <span>-{money(invoice.coupon_discount_amount)}</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between text-base font-bold text-gray-900">
+            <span>مبلغ قابل پرداخت</span>
+            <span>{money(invoice.conversion_base_amount)}</span>
+          </div>
         </div>
       </SectionCard>
 
       <SectionCard title="صورت کامل مالی خرید" headerStyle="bar">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <InfoTile label="کل مبلغ سفارش" value={money(invoice.total)} />
+          <InfoTile
+            label="تخفیف کد تخفیف"
+            value={money(invoice.coupon_discount_amount)}
+          />
+          <InfoTile
+            label="مبلغ پایه تبدیل"
+            value={money(invoice.conversion_base_amount)}
+          />
           <InfoTile
             label="مجموع پرداخت قبلی"
             value={money(invoice.paid_amount)}
@@ -309,7 +324,7 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
               </tr>
             </thead>
             <tbody>
-              {visiblePayments.length === 0 && (
+              {invoice.payments.length === 0 && (
                 <tr>
                   <td
                     colSpan={7}
@@ -319,7 +334,7 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
                   </td>
                 </tr>
               )}
-              {visiblePayments.map((payment) => (
+              {invoice.payments.map((payment) => (
                 <tr key={payment.id} className="border-b border-gray-100">
                   <td className="p-3 text-center">
                     {payment.receipt_url ? (
@@ -391,7 +406,8 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
           paidPercent={invoice.paid_percent}
           thresholdPercent={invoice.invoice_threshold_percent}
           remainingAmount={invoice.remaining_amount}
-          total={invoice.total}
+          conversionBaseAmount={invoice.conversion_base_amount}
+          conversionPaidAmount={invoice.conversion_paid_amount}
           isPreInvoice={isPreInvoice}
         />
       </SectionCard>

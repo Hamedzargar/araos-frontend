@@ -74,9 +74,20 @@ export function DeliveryDetailPage({ invoiceId }: { invoiceId: number }) {
               </p>
             </div>
           </div>
-          <Badge tone={order.status === "delivered" ? "green" : "amber"}>
-            {order.status_label ?? order.status}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge tone={order.status === "delivered" ? "green" : "amber"}>
+              {order.status_label ?? order.status}
+            </Badge>
+            {order.is_delayed && (
+              <Badge tone="red">
+                تاخیر
+                {order.delay_cause_label ? ` — ${order.delay_cause_label}` : ""}
+                {order.delayed_delivery_date
+                  ? ` (تحویل ${order.delayed_delivery_date})`
+                  : ""}
+              </Badge>
+            )}
+          </div>
         </div>
       </SectionCard>
 

@@ -1,0 +1,61 @@
+// features/operation-decisions/services/operation-decision.service.ts
+import { adminApiClient } from "@/lib/admin-api-client";
+import { ADMIN_API_PREFIX } from "@/lib/api-paths";
+import type { PaginatedResponse } from "@/features/data-table/types";
+import type {
+  OperationDecision,
+  OperationDecisionQueryParams,
+  StoreOperationDecisionPayload,
+  SystematicSupplier,
+} from "../types";
+
+function unwrapDecision(payload: unknown): OperationDecision {
+  const data = (
+    payload as { data?: { operation_decision?: OperationDecision } } | null
+  )?.data;
+  return (data?.operation_decision ?? payload) as OperationDecision;
+}
+
+export const operationDecisionService = {
+  /** GET /admin/operation-decisions — paginated decision list. */
+  async getList(
+    params?: OperationDecisionQueryParams
+  ): Promise<PaginatedResponse<OperationDecision>> {
+    const { data } = await adminApiClient.get<
+      PaginatedResponse<OperationDecision>
+    >(`${ADMIN_API_PREFIX}/operation-decisions`, { params });
+    return data;
+  },
+
+  /** POST /admin/supply-orders/{order}/operation-decision — control-1. */
+  async createForSupplyOrder(
+    supplyOrderId: number,
+    payload: StoreOperationDecisionPayload
+  ): Promise<OperationDecision> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/supply-orders/${supplyOrderId}/operation-decision`,
+      payload
+    );
+    return unwrapDecision(data);
+  },
+
+  /** POST /admin/production-batches/{batch}/operation-decision — control-2/3. */
+  async createForBatch(
+    batchId: number,
+    payload: StoreOperationDecisionPayload
+  ): Promise<OperationDecision> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/production-batches/${batchId}/operation-decision`,
+      payload
+    );
+    return unwrapDecision(data);
+  },
+
+  /** GET /admin/products/{product}/systematic-suppliers — supplier picker. */
+  async getSystematicSuppliers(productId: number): Promise<SystematicSupplier[]> {
+    const { data } = await adminApiClient.get<{ data: SystematicSupplier[] }>(
+      `${ADMIN_API_PREFIX}/products/${productId}/systematic-suppliers`
+    );
+    return data.data ?? [];
+  },
+};

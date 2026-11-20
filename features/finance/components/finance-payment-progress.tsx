@@ -9,7 +9,10 @@ interface FinancePaymentProgressProps {
   paidPercent: number;
   thresholdPercent: number;
   remainingAmount: number;
-  total: number;
+  /** `total - coupon_discount_amount`; the threshold is calculated on this. */
+  conversionBaseAmount: number;
+  /** Paid non-coupon/non-credit payments + consumed credits. */
+  conversionPaidAmount: number;
   /** Whether the invoice is still a pre-invoice (drives the alert copy). */
   isPreInvoice: boolean;
 }
@@ -23,14 +26,20 @@ export function FinancePaymentProgress({
   paidPercent,
   thresholdPercent,
   remainingAmount,
-  total,
+  conversionBaseAmount,
+  conversionPaidAmount,
   isPreInvoice,
 }: FinancePaymentProgressProps) {
   const paid = Math.max(0, Math.min(100, paidPercent));
   const threshold = Math.max(0, Math.min(100, thresholdPercent));
   const reached = paid >= threshold;
   const neededPercent = Math.max(0, threshold - paid);
-  const neededAmount = Math.round((total * neededPercent) / 100);
+  const neededPercentLabel = Number(neededPercent.toFixed(1));
+  const thresholdAmount = (conversionBaseAmount * threshold) / 100;
+  const neededAmount = Math.max(
+    0,
+    Math.round(thresholdAmount - conversionPaidAmount)
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -78,7 +87,7 @@ export function FinancePaymentProgress({
         <Alert tone="danger" className="mt-4">
           این سفارش در وضعیت پیش‌فاکتور قرار دارد.
           <br />
-          افزایش پرداخت به میزان {Math.round(neededPercent)} درصد دیگر معادل{" "}
+          افزایش پرداخت به میزان {neededPercentLabel} درصد دیگر معادل{" "}
           {money(neededAmount)} برای تبدیل پیش‌فاکتور به فاکتور مورد نیاز است.
         </Alert>
       )}

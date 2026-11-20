@@ -213,6 +213,11 @@ export const navigationData: MenuGroup[] = [
             href: '/dashboard/operations/bundles',
             icon: Wrench,
           },
+          {
+            title: 'تصمیم‌های عملیات',
+            href: '/dashboard/operations/decisions',
+            icon: ListChecks,
+          },
         ],
       },
     ],

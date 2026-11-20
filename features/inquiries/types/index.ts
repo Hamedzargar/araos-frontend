@@ -200,7 +200,11 @@ export const APPROVABLE_INQUIRY_STATUSES: InquiryStatus[] = [
 ];
 
 /** Statuses in which every supplier may be rejected (step 3). */
-export const REJECTABLE_INQUIRY_STATUSES: InquiryStatus[] = ["review", "pending"];
+export const REJECTABLE_INQUIRY_STATUSES: InquiryStatus[] = [
+  "review",
+  "pending",
+  "approved",
+];
 
 export const INQUIRY_SUPPLIER_STATUS_LABELS: Record<InquirySupplierStatus, string> = {
   assigned: "تخصیص شده",

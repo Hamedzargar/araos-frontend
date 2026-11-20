@@ -147,7 +147,7 @@ export function BomItemModal({
           </div>
         </div>
 
-        {!isOdm && (
+        {!isOdm && productId != null && (
           <>
             <div>
               <label className="mb-1.5 block text-xs text-gray-600">
@@ -345,7 +345,7 @@ export function BomItemModal({
           </>
         )}
 
-        {!isOdm && lockMessage && (
+        {!isOdm && productId != null && lockMessage && (
           <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
             {lockMessage}
           </p>

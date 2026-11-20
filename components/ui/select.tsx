@@ -11,6 +11,8 @@ import {
 export interface SelectOption {
   value: number | string;
   label: string;
+  /** Per-option disabled state (react-select supports this). */
+  isDisabled?: boolean;
 }
 
 interface SelectProps<Option extends SelectOption = SelectOption> {
