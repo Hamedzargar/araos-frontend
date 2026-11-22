@@ -17,6 +17,7 @@ import { SUPPLY_ORDER_QUERY_KEYS } from "@/features/supply-orders/hooks/use-supp
 import { operationDecisionService } from "../services/operation-decision.service";
 import type {
   OperationDecisionQueryParams,
+  OperationShiftsQueryParams,
   StoreOperationDecisionPayload,
 } from "../types";
 
@@ -33,12 +34,43 @@ export function useOperationDecisions(params?: OperationDecisionQueryParams) {
 
 export function useSystematicSuppliers(
   productId: number | null | undefined,
+  excludeSupplierId?: number | null,
   enabled = true
 ) {
   return useQuery({
-    queryKey: ["systematic-suppliers", productId],
-    queryFn: () => operationDecisionService.getSystematicSuppliers(productId!),
+    queryKey: ["systematic-suppliers", productId, excludeSupplierId ?? null],
+    queryFn: () =>
+      operationDecisionService.getSystematicSuppliers(
+        productId!,
+        excludeSupplierId
+      ),
     enabled: enabled && !!productId,
+  });
+}
+
+export function useSupplyOrderOperationShifts(
+  orderId: number,
+  params: OperationShiftsQueryParams,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: ["operation-shifts", "supply-order", orderId, params],
+    queryFn: () =>
+      operationDecisionService.getSupplyOrderOperationShifts(orderId, params),
+    enabled: enabled && !!orderId,
+  });
+}
+
+export function useBatchOperationShifts(
+  batchId: number,
+  params: OperationShiftsQueryParams,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: ["operation-shifts", "batch", batchId, params],
+    queryFn: () =>
+      operationDecisionService.getBatchOperationShifts(batchId, params),
+    enabled: enabled && !!batchId,
   });
 }
 

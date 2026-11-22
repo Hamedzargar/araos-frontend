@@ -1,7 +1,7 @@
 "use client";
 
 // features/supply-orders/components/supply-order-detail-page.tsx
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -12,12 +12,15 @@ import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
 import { InfoTile } from "@/components/ui/info-tile";
 import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { SectionCard } from "@/components/ui/section-card";
-import { formatPrice } from "@/lib/utils";
+import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
+import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
 import { InvoiceUploadModal } from "./invoice-upload-modal";
+import { DelayedReceiptModal } from "./delayed-receipt-modal";
 import { SupplyComponentSpecs } from "./supply-component-info";
 import {
   supplyOrderItemNetTotal,
@@ -33,17 +36,45 @@ const STAGE_ACTION: Record<string, string> = {
   rejected: "ویرایش",
 };
 
-const FINAL_SETTLEMENT_ACTION_LABELS: Record<string, string> = {
-  add_payment_order: "افزودن دستور پرداخت",
-  pay_payment_order: "پرداخت دستور پرداخت",
-  approve_payment: "تایید پرداخت توسط تامین‌کننده",
-};
-
 const REQUEST_TONE: Record<string, "gray" | "green" | "red"> = {
   pending: "gray",
   approved: "green",
   rejected: "red",
 };
+
+const PAYMENT_ORDER_STATUS_LABELS: Record<string, string> = {
+  pending: "در انتظار پرداخت",
+  paid: "پرداخت شده",
+  cancelled: "لغو شده",
+  rejected: "رد شده",
+};
+
+const PAYMENT_ORDER_STATUS_TONE: Record<
+  string,
+  "gray" | "green" | "red" | "amber"
+> = {
+  pending: "amber",
+  paid: "green",
+  cancelled: "gray",
+  rejected: "red",
+};
+
+function isPaymentOrderRejected(order: {
+  status?: string | null;
+  is_rejected?: boolean;
+}) {
+  return order.is_rejected === true || order.status === "rejected";
+}
+
+function isPaymentOrderApproved(order: {
+  supplier_approved_at?: string | null;
+  is_supplier_approved?: boolean;
+}) {
+  return (
+    order.is_supplier_approved === true ||
+    Boolean(order.supplier_approved_at)
+  );
+}
 
 /*
 const PART_LABELS: Record<string, string> = {
@@ -74,9 +105,12 @@ function money(value: number | null | undefined) {
 export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
-  const { updateStage, approvePaymentOrder, approveInvoice } =
+  const { updateStage, approvePaymentOrder, rejectPaymentOrder } =
     useSupplyOrderMutations();
+  const { data: paymentReasons } = useRejectionReasons("payment");
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+  const [delayedReceiptOpen, setDelayedReceiptOpen] = useState(false);
+  const [rejectTarget, setRejectTarget] = useState<number | null>(null);
 
   if (isLoading) {
     return (
@@ -100,6 +134,9 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
     stages.filter((stage) => stage.status === "done").length;
   const supplierName = order.supplier?.name ?? order.supplier_name;
   const request = order.request;
+  const hasRejectedPaymentOrder = (order.payment_orders ?? []).some(
+    isPaymentOrderRejected
+  );
 
   const completeStage = (stage: string) => {
     updateStage.mutate(
@@ -111,30 +148,33 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
     );
   };
 
-  const openStage = (stage: SupplyOrderStage) => {
-    if (stage.next_action === "approve_payment") {
-      const paymentOrder = order.payment_orders?.find(
-        (po) => po.status === "paid" && !po.supplier_approved_at
-      );
-      if (!paymentOrder) {
-        toast.error("دستور پرداخت پرداخت‌شده‌ای برای تایید یافت نشد.");
-        return;
+  const handleRejectPaymentOrder = (reasonId: number, notes: string) => {
+    if (rejectTarget == null) return;
+    rejectPaymentOrder.mutate(
+      {
+        id: orderId,
+        paymentOrderId: rejectTarget,
+        payload: {
+          rejection_reason_id: reasonId,
+          rejection_notes: notes || null,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success("دستور پرداخت رد شد");
+          setRejectTarget(null);
+        },
+        onError: (error) =>
+          toast.error(
+            getApiErrorMessage(error, "رد دستور پرداخت ناموفق بود")
+          ),
       }
-      approvePaymentOrder.mutate(
-        { id: orderId, paymentOrderId: paymentOrder.id },
-        {
-          onSuccess: () => toast.success("پرداخت توسط تامین‌کننده تایید شد"),
-          onError: () => toast.error("تایید پرداخت ناموفق بود"),
-        }
-      );
-      return;
-    }
+    );
+  };
 
-    if (stage.next_action === "approve_invoice") {
-      approveInvoice.mutate(orderId, {
-        onSuccess: () => toast.success("فاکتور توسط تامین‌کننده تایید شد"),
-        onError: () => toast.error("تایید فاکتور ناموفق بود"),
-      });
+  const openStage = (stage: SupplyOrderStage) => {
+    if (stage.next_action === "upload_invoice") {
+      setInvoiceModalOpen(true);
       return;
     }
 
@@ -143,7 +183,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
     } else if (stage.key === "warehouse_delivery") {
       router.push(`/dashboard/supply-orders/${orderId}/delivery`);
     } else if (stage.key === "invoice_upload") {
-      if (stage.status === "done") {
+      if (stage.status === "done" || stage.state === "done") {
         toast.info("بارگذاری فاکتور قبلاً تکمیل شده است.");
         return;
       }
@@ -162,34 +202,6 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
       if (confirm("تایید بارگذاری فاکتور و تکمیل مرحله؟")) {
         completeStage("invoice_upload");
       }
-    } else if (stage.key === "final_settlement") {
-      if (stage.next_action === "add_payment_order") {
-        const requestId =
-          order.request?.id ??
-          order.payment_orders?.[0]?.supply_order_request_id;
-        if (!requestId) {
-          toast.error("درخواست پرداختی برای افزودن دستور یافت نشد.");
-          return;
-        }
-        router.push(
-          `/dashboard/finance/supply-order-payment-requests/${requestId}/payment-orders`
-        );
-        return;
-      }
-      if (stage.next_action === "pay_payment_order") {
-        const paymentOrder = order.payment_orders?.find(
-          (po) => po.status === "pending"
-        );
-        if (!paymentOrder) {
-          toast.error("دستور پرداخت قابل پرداختی یافت نشد.");
-          return;
-        }
-        router.push(
-          `/dashboard/finance/supply-order-payment-orders/${paymentOrder.id}`
-        );
-        return;
-      }
-      // `approve_payment` is handled at the top of this function.
     } else {
       toast.info("این بخش به‌زودی اضافه می‌شود.");
     }
@@ -210,7 +222,13 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
     // stage is done (e.g. delivery is blocked while buying is in progress).
     const previousDone =
       index === 0 || stageState(stages[index - 1]) === "done";
-    const disabled = !stage.can_act || !previousDone;
+    // Finance approval is a waiting state: the stage must not be actionable.
+    const isAwaitingFinanceApproval =
+      stage.state === "awaiting_finance_approval" ||
+      stage.state_label === "در انتظار تایید مالی" ||
+      stage.stage_status_label === "در انتظار تایید مالی";
+    const disabled =
+      !stage.can_act || !previousDone || isAwaitingFinanceApproval;
     const isCurrent =
       !isDone &&
       !isRejected &&
@@ -239,34 +257,33 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
       statusTone,
       done: isDone,
       statusLabel: stage.stage_status_label ?? stage.status_label,
+      badge: stage.badge ?? undefined,
       disabled,
       action: (() => {
-        const isFinalSettlement = stage.key === "final_settlement";
-        const finalSettlementLabel =
-          isFinalSettlement && stage.next_action
-            ? FINAL_SETTLEMENT_ACTION_LABELS[stage.next_action]
-            : undefined;
         const hideAction =
+          isAwaitingFinanceApproval ||
           stage.key === "warehouse_approval" ||
-          (isFinalSettlement &&
-            (!stage.next_action || stage.state === "done"));
+          stage.key === "final_settlement" ||
+          stage.next_action === "approve_payment" ||
+          (stage.key === "buying" && isDone) ||
+          (stage.key === "invoice_upload" && isDone);
         if (hideAction) return undefined;
 
-        const isPrimary =
-          stage.next_action === "approve_payment" ||
-          stage.next_action === "approve_invoice" ||
-          finalSettlementLabel != null;
+        const invoiceUploadLabel =
+          stage.key === "invoice_upload"
+            ? stage.next_action === "upload_invoice"
+              ? "بارگذاری فاکتور"
+              : stage.state === "awaiting_invoice_upload"
+                ? "بارگذاری فاکتور"
+                : undefined
+            : undefined;
         const label =
-          finalSettlementLabel ??
-          (stage.next_action === "approve_payment" ||
-          stage.next_action === "approve_invoice"
-            ? (stage.next_action_label ?? "تایید تامین‌کننده")
-            : (STAGE_ACTION[stage.status] ?? "باز کردن"));
+          invoiceUploadLabel ?? (STAGE_ACTION[stage.status] ?? "باز کردن");
 
         return (
           <div className="flex items-center gap-2">
             <Button
-              variant={isPrimary ? "primary" : "outline"}
+              variant="outline"
               size="sm"
               disabled={disabled}
               onClick={() => openStage(stage)}
@@ -291,7 +308,24 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
           </Badge>
         )}
         {order.is_delayed && <Badge tone="red">تاخیر</Badge>}
+        {order.has_discrepancy && <Badge tone="amber">مغایرت</Badge>}
+        {order.label && order.label !== "normal" && (
+          <Badge tone={order.label === "delayed" ? "amber" : "blue"}>
+            {order.label_label ?? order.label}
+          </Badge>
+        )}
       </div>
+
+      {order.label === "delayed" && order.settlement_method === "cash" && (
+        <div className="flex justify-end">
+          <Button
+            variant="primary"
+            onClick={() => setDelayedReceiptOpen(true)}
+          >
+            بارگذاری رسید تاخیر
+          </Button>
+        </div>
+      )}
 
       {component?.design_review_needed && (
         <Alert tone="warning" title="فایل توسط تامین رد شده است">
@@ -425,6 +459,14 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
             label="پرداخت دستورها"
             value={money(order.paid_order_amount)}
           />
+          <InfoTile
+            label="کل مبلغ قابل پرداخت"
+            value={money(order.total_payable_amount)}
+          />
+          <InfoTile
+            label="مبلغ پرداخت‌نشده"
+            value={money(order.unpaid_amount)}
+          />
         </div>
       </SectionCard>
 
@@ -517,6 +559,13 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
       </SectionCard>
       */}
 
+      {hasRejectedPaymentOrder && (
+        <Alert tone="warning" title="دستور پرداخت رد شده است">
+          دستور پرداخت رد شده قابل پرداخت یا تایید مجدد نیست. واحد مالی باید برای
+          همین درخواست، دستور پرداخت جدید ایجاد کند.
+        </Alert>
+      )}
+
       {order.payment_orders?.length ? (
         <SectionCard
           title="دستورهای پرداخت"
@@ -549,68 +598,144 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                 </tr>
               </thead>
               <tbody>
-                {order.payment_orders.map((paymentOrder) => (
-                  <tr
-                    key={paymentOrder.id}
-                    className="border-b border-gray-100"
-                  >
-                    <td className="p-3 text-gray-800">
-                      {paymentOrder.status_label ??
-                        paymentOrder.status ??
-                        "—"}
-                    </td>
-                    <td className="p-3 text-center text-gray-800">
-                      {money(paymentOrder.amount)}
-                    </td>
-                    <td className="p-3 text-center text-gray-600">
-                      {paymentOrder.method_label ??
-                        paymentOrder.method ??
-                        "—"}
-                    </td>
-                    <td className="p-3 text-center text-gray-600">
-                      {paymentOrder.due_date ?? "—"}
-                    </td>
-                    <td className="p-3 text-center text-gray-600">
-                      {paymentOrder.paid_at ?? "—"}
-                    </td>
-                    <td className="p-3 text-center text-gray-600">
-                      {paymentOrder.supplier_approved_at ?? "—"}
-                    </td>
-                    <td className="p-3 text-center">
-                      {paymentOrder.supplier_approved_at ? (
-                        <span className="text-[10px] text-green-600">
-                          تایید شده
-                        </span>
-                      ) : paymentOrder.status === "paid" ? (
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          disabled={approvePaymentOrder.isPending}
-                          onClick={() =>
-                            approvePaymentOrder.mutate(
-                              {
-                                id: orderId,
-                                paymentOrderId: paymentOrder.id,
-                              },
-                              {
-                                onSuccess: () =>
-                                  toast.success(
-                                    "پرداخت توسط تامین‌کننده تایید شد"
-                                  ),
-                                onError: () =>
-                                  toast.error("تایید پرداخت ناموفق بود"),
-                              }
-                            )
-                          }
-                        >
-                          تایید تامین‌کننده
-                        </Button>
-                      ) : (
-                        <span className="text-[10px] text-gray-400">—</span>
+                {order.payment_orders.map((paymentOrder) => {
+                  const rejected = isPaymentOrderRejected(paymentOrder);
+                  const approved = isPaymentOrderApproved(paymentOrder);
+                  const canDecide =
+                    paymentOrder.status === "paid" && !approved && !rejected;
+
+                  return (
+                    <Fragment key={paymentOrder.id}>
+                      <tr className="border-b border-gray-100">
+                        <td className="p-3">
+                          <Badge
+                            tone={
+                              rejected
+                                ? "red"
+                                : (PAYMENT_ORDER_STATUS_TONE[
+                                    paymentOrder.status ?? ""
+                                  ] ?? "gray")
+                            }
+                          >
+                            {paymentOrder.status_label ??
+                              PAYMENT_ORDER_STATUS_LABELS[
+                                paymentOrder.status ?? ""
+                              ] ??
+                              paymentOrder.status ??
+                              "—"}
+                          </Badge>
+                        </td>
+                        <td className="p-3 text-center text-gray-800">
+                          {money(paymentOrder.amount)}
+                        </td>
+                        <td className="p-3 text-center text-gray-600">
+                          {paymentOrder.method_label ??
+                            paymentOrder.method ??
+                            "—"}
+                        </td>
+                        <td className="p-3 text-center text-gray-600">
+                          {paymentOrder.due_date ?? "—"}
+                        </td>
+                        <td className="p-3 text-center text-gray-600">
+                          {paymentOrder.paid_at ?? "—"}
+                        </td>
+                        <td className="p-3 text-center text-gray-600">
+                          {paymentOrder.supplier_approved_at ?? "—"}
+                        </td>
+                        <td className="p-3 text-center">
+                          {rejected ? (
+                            <span className="text-[10px] text-gray-400">
+                              —
+                            </span>
+                          ) : approved ? (
+                            <span className="text-[10px] text-green-600">
+                              تایید شده
+                            </span>
+                          ) : canDecide ? (
+                            <div className="flex items-center justify-center gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={rejectPaymentOrder.isPending}
+                                onClick={() => setRejectTarget(paymentOrder.id)}
+                              >
+                                رد
+                              </Button>
+                              <Button
+                                variant="primary"
+                                size="sm"
+                                disabled={approvePaymentOrder.isPending}
+                                onClick={() =>
+                                  approvePaymentOrder.mutate(
+                                    {
+                                      id: orderId,
+                                      paymentOrderId: paymentOrder.id,
+                                    },
+                                    {
+                                      onSuccess: () =>
+                                        toast.success(
+                                          "پرداخت توسط تامین‌کننده تایید شد"
+                                        ),
+                                      onError: () =>
+                                        toast.error("تایید پرداخت ناموفق بود"),
+                                    }
+                                  )
+                                }
+                              >
+                                تایید تامین‌کننده
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className="text-[10px] text-gray-400">
+                              —
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                      {rejected && (
+                        <tr className="border-b border-gray-100 bg-red-50/40">
+                          <td colSpan={7} className="p-3">
+                            <div className="flex flex-col gap-1 text-xs text-red-700">
+                              {paymentOrder.rejection_reason_title && (
+                                <span>
+                                  دلیل رد:{" "}
+                                  {paymentOrder.rejection_reason_title}
+                                </span>
+                              )}
+                              {paymentOrder.rejection_notes && (
+                                <span>
+                                  توضیحات: {paymentOrder.rejection_notes}
+                                </span>
+                              )}
+                              <div className="flex flex-wrap gap-3 text-[11px] text-red-600">
+                                {paymentOrder.rejected_at && (
+                                  <span>
+                                    تاریخ رد: {paymentOrder.rejected_at}
+                                  </span>
+                                )}
+                                {paymentOrder.rejected_by && (
+                                  <span>
+                                    رد شده توسط:{" "}
+                                    {typeof paymentOrder.rejected_by ===
+                                    "string"
+                                      ? paymentOrder.rejected_by
+                                      : typeof paymentOrder.rejected_by ===
+                                          "object"
+                                        ? paymentOrder.rejected_by.name
+                                        : paymentOrder.rejected_by}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-semibold">
+                                واحد مالی باید دستور پرداخت جدید ایجاد کند.
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
                       )}
-                    </td>
-                  </tr>
-                ))}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -653,6 +778,22 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         />
       )}
 
+      {delayedReceiptOpen && (
+        <DelayedReceiptModal
+          order={order}
+          open={delayedReceiptOpen}
+          onClose={() => setDelayedReceiptOpen(false)}
+        />
+      )}
+
+      <RejectionModal
+        open={rejectTarget != null}
+        onClose={() => setRejectTarget(null)}
+        reasons={paymentReasons ?? []}
+        onSubmit={handleRejectPaymentOrder}
+        isLoading={rejectPaymentOrder.isPending}
+        title="رد دستور پرداخت"
+      />
     </div>
   );
 }

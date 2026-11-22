@@ -5,6 +5,8 @@ import type { PaginatedResponse } from "@/features/data-table/types";
 import type {
   OperationDecision,
   OperationDecisionQueryParams,
+  OperationShiftsQueryParams,
+  OperationShiftsResponse,
   StoreOperationDecisionPayload,
   SystematicSupplier,
 } from "../types";
@@ -52,10 +54,42 @@ export const operationDecisionService = {
   },
 
   /** GET /admin/products/{product}/systematic-suppliers — supplier picker. */
-  async getSystematicSuppliers(productId: number): Promise<SystematicSupplier[]> {
+  async getSystematicSuppliers(
+    productId: number,
+    excludeSupplierId?: number | null
+  ): Promise<SystematicSupplier[]> {
     const { data } = await adminApiClient.get<{ data: SystematicSupplier[] }>(
-      `${ADMIN_API_PREFIX}/products/${productId}/systematic-suppliers`
+      `${ADMIN_API_PREFIX}/products/${productId}/systematic-suppliers`,
+      {
+        params: excludeSupplierId
+          ? { exclude_supplier_id: excludeSupplierId }
+          : undefined,
+      }
     );
     return data.data ?? [];
+  },
+
+  /** GET /admin/supply-orders/{order}/operation-shifts */
+  async getSupplyOrderOperationShifts(
+    orderId: number,
+    params: OperationShiftsQueryParams
+  ): Promise<OperationShiftsResponse> {
+    const { data } = await adminApiClient.get<{ data: OperationShiftsResponse }>(
+      `${ADMIN_API_PREFIX}/supply-orders/${orderId}/operation-shifts`,
+      { params }
+    );
+    return data.data;
+  },
+
+  /** GET /admin/production-batches/{batch}/operation-shifts */
+  async getBatchOperationShifts(
+    batchId: number,
+    params: OperationShiftsQueryParams
+  ): Promise<OperationShiftsResponse> {
+    const { data } = await adminApiClient.get<{ data: OperationShiftsResponse }>(
+      `${ADMIN_API_PREFIX}/production-batches/${batchId}/operation-shifts`,
+      { params }
+    );
+    return data.data;
   },
 };

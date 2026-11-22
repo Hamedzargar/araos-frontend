@@ -27,11 +27,18 @@ import {
 
 const columnHelper = createServerColumnHelper<SupplyOrder>();
 
+const LABEL_OPTIONS = [
+  { value: "normal", label: "عادی" },
+  { value: "delayed", label: "تاخیر" },
+  { value: "complementary", label: "تکمیلی" },
+];
+
 export function SupplyOrderSection() {
   const router = useRouter();
   const [status, setStatus] = useState<string>();
   const [supplierId, setSupplierId] = useState<number>();
   const [warehouseId, setWarehouseId] = useState<number>();
+  const [label, setLabel] = useState<string>();
 
   const {
     page,
@@ -48,6 +55,11 @@ export function SupplyOrderSection() {
     status: status as SupplyOrderStatus | undefined,
     supplier_id: supplierId,
     warehouse_id: warehouseId,
+    label: label as
+      | "normal"
+      | "delayed"
+      | "complementary"
+      | undefined,
   });
   const { data: suppliersData } = useSuppliers({ per_page: 100 });
   const { data: warehousesData } = useWarehouses({ per_page: 100 });
@@ -113,6 +125,9 @@ export function SupplyOrderSection() {
                   {label}
                 </Badge>
                 {order.is_delayed && <Badge tone="red">تاخیر</Badge>}
+                {order.has_discrepancy && (
+                  <Badge tone="amber">مغایرت</Badge>
+                )}
               </div>
             );
           },
@@ -125,6 +140,25 @@ export function SupplyOrderSection() {
             if (method === "credit") return "اعتباری/مدت‌دار";
             if (method === "cash") return "نقدی";
             return "—";
+          },
+        }),
+        columnHelper.display({
+          id: "label",
+          header: "نوع سفارش",
+          cell: ({ row }) => {
+            const value = row.original.label;
+            if (!value) return "—";
+            const tone =
+              value === "delayed"
+                ? "amber"
+                : value === "complementary"
+                  ? "blue"
+                  : "gray";
+            return (
+              <Badge tone={tone}>
+                {row.original.label_label ?? value}
+              </Badge>
+            );
           },
         }),
         columnHelper.accessor("items_count", {
@@ -244,6 +278,20 @@ export function SupplyOrderSection() {
             }
             onChange={(option) =>
               setWarehouseId(option ? Number(option.value) : undefined)
+            }
+          />
+        </div>
+        <div className="w-full sm:w-48">
+          <Select
+            instanceId="so-label-filter"
+            isClearable
+            placeholder="نوع سفارش"
+            options={LABEL_OPTIONS}
+            value={
+              LABEL_OPTIONS.find((option) => option.value === label) ?? null
+            }
+            onChange={(option) =>
+              setLabel(option?.value as string | undefined)
             }
           />
         </div>

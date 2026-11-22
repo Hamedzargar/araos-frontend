@@ -122,7 +122,7 @@ export interface SupplyOrderPaymentOrder {
   receipt_url?: string | null;
   cheque_media_id?: number | null;
   cheque_url?: string | null;
-  status?: string | null;
+  status?: "pending" | "paid" | "cancelled" | "rejected" | string | null;
   status_label?: string | null;
   paid_at?: string | null;
   payment_date?: string | null;
@@ -133,6 +133,15 @@ export interface SupplyOrderPaymentOrder {
   mismatch_acknowledged?: boolean;
   /** Set when the supplier approves the paid payment order. */
   supplier_approved_at?: string | null;
+  supplier_approved_by?: { id: number; name: string } | number | string | null;
+  is_supplier_approved?: boolean;
+  /** A rejected order is dead: it cannot be paid or approved again. */
+  is_rejected?: boolean;
+  rejection_reason_id?: number | null;
+  rejection_reason_title?: string | null;
+  rejection_notes?: string | null;
+  rejected_at?: string | null;
+  rejected_by?: { id: number; name: string } | number | string | null;
   created_at?: string | null;
 }
 
@@ -153,6 +162,8 @@ export interface SupplyOrderStage {
   status_label?: string;
   /** Derived status label for the checklist row (preferred over `status_label`). */
   stage_status_label?: string | null;
+  /** Optional extra badge (e.g. "مغایرت" on warehouse_approval). */
+  badge?: string | null;
   /** Derived sub-state (e.g. `awaiting_supplier_approval`). */
   state?: string | null;
   state_label?: string | null;
@@ -416,6 +427,10 @@ export interface SupplyOrder {
   payments?: SupplyPayment[];
   payment_orders?: SupplyOrderPaymentOrder[];
   paid_order_amount?: number | null;
+  /** Sum of all active (non-cancelled) payment orders across requests. */
+  total_payable_amount?: number | null;
+  /** Sum of pending payment orders (still to pay). */
+  unpaid_amount?: number | null;
   rejections?: SupplyRejection[];
   // Finance gate (supply-order-finance.md)
   requires_finance_approval?: boolean | null;
@@ -437,6 +452,13 @@ export interface SupplyOrder {
   is_overdue?: boolean;
   /** Flagged when this order is part of an operation delay (flow 26). */
   is_delayed?: boolean;
+  /** True when the warehouse receipt had discrepancies (issues/rejected). */
+  has_discrepancy?: boolean;
+  /** True for same-supplier complementary orders (zero amounts, no finance). */
+  is_free?: boolean;
+  /** normal | delayed | complementary — operation-delay label (flow 26). */
+  label?: "normal" | "delayed" | "complementary";
+  label_label?: string;
   deliveries?: SupplyDelivery[];
   delays?: SupplyDelay[];
   // Warehouse approval (production-warehouse.md §16.11)
@@ -478,6 +500,8 @@ export interface SupplyOrderQueryParams extends DataTableQueryParams {
   stage?: SupplyStageKey;
   stage_status?: SupplyStageStatus;
   awaiting_warehouse_approval?: 1;
+  /** Filter by operation-delay label. */
+  label?: "normal" | "delayed" | "complementary";
 }
 
 /** Cartable metrics (production-warehouse.md §16.4b). */
@@ -565,6 +589,13 @@ export interface PaymentRequestPayload {
   requested_amount?: number | null;
 }
 
+/** Body of `POST /admin/supply-orders/{id}/delayed-receipt` (flow 26). */
+export interface DelayedReceiptPayload {
+  receipt_media_id: number;
+  document_amount: number;
+  requested_amount?: number | null;
+}
+
 /** Body of `PUT /admin/supply-orders/{id}/payment-requests/{request}/receipt`. */
 export interface PaymentRequestReceiptPayload {
   receipt_media_id: number;
@@ -585,6 +616,12 @@ export interface SupplyPaymentPayload {
 export interface StageRejectPayload {
   rejection_reason_id: number;
   notes?: string | null;
+}
+
+/** Body of `POST .../{id}/payment-orders/{paymentOrder}/reject` (supplier rejection). */
+export interface PaymentOrderRejectPayload {
+  rejection_reason_id: number;
+  rejection_notes?: string | null;
 }
 
 /** Body of `POST /admin/supply-orders/{id}/delivery-date` (§16.10). */

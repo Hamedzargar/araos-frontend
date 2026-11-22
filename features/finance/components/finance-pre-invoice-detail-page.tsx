@@ -1,7 +1,7 @@
 "use client";
 
 // features/finance/components/finance-pre-invoice-detail-page.tsx
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { isAxiosError } from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -40,6 +40,14 @@ function paymentTone(status?: string): "green" | "amber" | "red" | "gray" {
     return "red";
   return "gray";
 }
+
+const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  pending: "در انتظار",
+  paid: "پرداخت شده",
+  rejected: "رد شده",
+  bounced: "برگشتی",
+  overdue: "معوق",
+};
 
 function apiErrorMessage(error: unknown, fallback: string): string {
   if (isAxiosError(error)) {
@@ -335,66 +343,103 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
                 </tr>
               )}
               {invoice.payments.map((payment) => (
-                <tr key={payment.id} className="border-b border-gray-100">
-                  <td className="p-3 text-center">
-                    {payment.receipt_url ? (
-                      <a
-                        href={resolveMediaUrl(payment.receipt_url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-md border border-gray-300 bg-white px-3 py-1 text-[10px] text-gray-700 transition-colors hover:bg-gray-50"
-                      >
-                        مشاهده
-                      </a>
-                    ) : (
-                      <span className="text-[10px] text-gray-400">—</span>
-                    )}
-                  </td>
-                  <td className="p-3 text-center">
-                    <Badge tone={paymentTone(payment.status)}>
-                      {payment.status ?? "—"}
-                    </Badge>
-                  </td>
-                  <td className="p-3 text-center text-gray-600" dir="ltr">
-                    {fileNameFromUrl(payment.receipt_url) || "—"}
-                  </td>
-                  <td className="p-3 text-center text-gray-600">
-                    {payment.method_label ??
-                      enumLabel(PAYMENT_METHODS, payment.method)}
-                  </td>
-                  <td className="p-3 text-center text-gray-800">
-                    {money(payment.amount)}
-                  </td>
-                  <td className="p-3 text-center text-gray-600">
-                    {payment.paid_at ?? payment.check_due_date ?? "—"}
-                  </td>
-                  <td className="p-3 text-center">
-                    {payment.status === "pending" ? (
-                      <div className="flex items-center justify-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={reject.isPending}
-                          onClick={() =>
-                            setRejectTarget({ kind: "payment", id: payment.id })
-                          }
+                <Fragment key={payment.id}>
+                  <tr className="border-b border-gray-100">
+                    <td className="p-3 text-center">
+                      {payment.receipt_url ? (
+                        <a
+                          href={resolveMediaUrl(payment.receipt_url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-md border border-gray-300 bg-white px-3 py-1 text-[10px] text-gray-700 transition-colors hover:bg-gray-50"
                         >
-                          رد
-                        </Button>
-                        <Button
-                          variant="default"
-                          size="sm"
-                          disabled={approve.isPending}
-                          onClick={() => handleApprove(payment.id)}
-                        >
-                          تایید
-                        </Button>
-                      </div>
-                    ) : (
-                      <span className="text-[10px] text-gray-400">—</span>
-                    )}
-                  </td>
-                </tr>
+                          مشاهده
+                        </a>
+                      ) : (
+                        <span className="text-[10px] text-gray-400">—</span>
+                      )}
+                    </td>
+                    <td className="p-3 text-center">
+                      <Badge tone={paymentTone(payment.status)}>
+                        {payment.status
+                          ? (PAYMENT_STATUS_LABELS[payment.status] ??
+                            payment.status)
+                          : "—"}
+                      </Badge>
+                    </td>
+                    <td className="p-3 text-center text-gray-600" dir="ltr">
+                      {fileNameFromUrl(payment.receipt_url) || "—"}
+                    </td>
+                    <td className="p-3 text-center text-gray-600">
+                      {payment.method_label ??
+                        enumLabel(PAYMENT_METHODS, payment.method)}
+                    </td>
+                    <td className="p-3 text-center text-gray-800">
+                      {money(payment.amount)}
+                    </td>
+                    <td className="p-3 text-center text-gray-600">
+                      {payment.paid_at ?? payment.check_due_date ?? "—"}
+                    </td>
+                    <td className="p-3 text-center">
+                      {payment.status === "pending" ? (
+                        <div className="flex items-center justify-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={reject.isPending}
+                            onClick={() =>
+                              setRejectTarget({
+                                kind: "payment",
+                                id: payment.id,
+                              })
+                            }
+                          >
+                            رد
+                          </Button>
+                          <Button
+                            variant="default"
+                            size="sm"
+                            disabled={approve.isPending}
+                            onClick={() => handleApprove(payment.id)}
+                          >
+                            تایید
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-[10px] text-gray-400">—</span>
+                      )}
+                    </td>
+                  </tr>
+                  {payment.status === "rejected" && (
+                    <tr className="border-b border-gray-100 bg-red-50/40">
+                      <td colSpan={7} className="p-3">
+                        <div className="flex flex-col gap-1 text-xs text-red-700">
+                          {payment.rejection_reason_title && (
+                            <span>
+                              دلیل رد: {payment.rejection_reason_title}
+                            </span>
+                          )}
+                          {payment.rejection_notes && (
+                            <span>توضیحات: {payment.rejection_notes}</span>
+                          )}
+                          <div className="flex flex-wrap gap-3 text-[11px] text-red-600">
+                            {payment.rejected_at && (
+                              <span>تاریخ رد: {payment.rejected_at}</span>
+                            )}
+                            {payment.rejected_by && (
+                              <span>
+                                رد شده توسط:{" "}
+                                {typeof payment.rejected_by === "string"
+                                  ? payment.rejected_by
+                                  : payment.rejected_by.name}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>

@@ -105,6 +105,48 @@ export interface SystematicSupplier {
   }>;
 }
 
+export interface OperationShift {
+  id: number;
+  date: string;
+  shift: string;
+  shift_label: string;
+  /** True when the slot held the order's original auto batch. */
+  is_original_slot?: boolean;
+  total_capacity?: number;
+  critical_capacity?: number;
+  auto_ceiling?: number;
+  manual_ceiling?: number;
+  auto_consumed_capacity?: number;
+  manual_consumed_capacity?: number;
+  auto_remaining_capacity?: number;
+  remaining_capacity?: number;
+  /** Selectable minutes for an operation decision. */
+  operation_available_capacity?: number;
+  /** Alias of operation_available_capacity. */
+  available_capacity: number;
+  required_minutes: number;
+}
+
+export interface OperationShiftDateGroup {
+  date: string;
+  shifts: OperationShift[];
+}
+
+/** `GET .../operation-shifts` response. */
+export interface OperationShiftsResponse {
+  material_ready_date: string;
+  earliest_shift_date: string;
+  total_minutes: number;
+  /** Grouped by Jalali date (`Y/m/d`). */
+  dates?: OperationShiftDateGroup[];
+  shifts: OperationShift[];
+}
+
+export interface OperationShiftsQueryParams {
+  supply_decision: SupplyDecision;
+  supplier_id?: number | null;
+}
+
 export const DELAY_CAUSE_LABELS: Record<DelayCause, string> = {
   supply: "تامین",
   warehouse: "انبار",

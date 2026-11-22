@@ -14,7 +14,9 @@ import type {
   CreateSupplyOrderPayload,
   DecideIssuePayload,
   DelayPayload,
+  DelayedReceiptPayload,
   DeliveryDatePayload,
+  PaymentOrderRejectPayload,
   PaymentRequestPayload,
   PaymentRequestReceiptPayload,
   PaymentRequirementPayload,
@@ -329,11 +331,39 @@ export function useSupplyOrderMutations() {
     },
   });
 
-  const approveInvoice = useMutation({
-    mutationFn: (id: number) => supplyOrderService.approveInvoice(id),
-    onSuccess: (_data, id) => {
+  const rejectPaymentOrder = useMutation({
+    mutationFn: ({
+      id,
+      paymentOrderId,
+      payload,
+    }: {
+      id: number;
+      paymentOrderId: number;
+      payload: PaymentOrderRejectPayload;
+    }) => supplyOrderService.rejectPaymentOrder(id, paymentOrderId, payload),
+    onSuccess: (data, variables) => {
+      queryClient.setQueryData(
+        SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+        data
+      );
       queryClient.invalidateQueries({
-        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(id),
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  const createDelayedReceipt = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: DelayedReceiptPayload;
+    }) => supplyOrderService.createDelayedReceipt(id, payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(variables.id),
       });
       invalidate();
     },
@@ -358,6 +388,7 @@ export function useSupplyOrderMutations() {
     warehouseApprove,
     decideIssue,
     approvePaymentOrder,
-    approveInvoice,
+    rejectPaymentOrder,
+    createDelayedReceipt,
   };
 }

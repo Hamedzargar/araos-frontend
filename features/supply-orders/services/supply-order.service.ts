@@ -6,7 +6,9 @@ import type {
   CreateSupplyOrderPayload,
   DecideIssuePayload,
   DelayPayload,
+  DelayedReceiptPayload,
   DeliveryDatePayload,
+  PaymentOrderRejectPayload,
   PaymentRequestPayload,
   PaymentRequestReceiptPayload,
   PaymentRequirementPayload,
@@ -244,9 +246,28 @@ export const supplyOrderService = {
     return unwrapOrder(data);
   },
 
-  /** POST .../{id}/invoice/approve — supplier approves the uploaded invoice (credit). */
-  async approveInvoice(id: number): Promise<SupplyOrder> {
-    const { data } = await adminApiClient.post(`${BASE}/${id}/invoice/approve`);
+  /** POST .../{id}/payment-orders/{paymentOrder}/reject — supplier rejects a paid order. */
+  async rejectPaymentOrder(
+    id: number,
+    paymentOrderId: number,
+    payload: PaymentOrderRejectPayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/payment-orders/${paymentOrderId}/reject`,
+      payload
+    );
+    return unwrapOrder(data);
+  },
+
+  /** POST .../{id}/delayed-receipt — cash-mode delayed order receipt. */
+  async createDelayedReceipt(
+    id: number,
+    payload: DelayedReceiptPayload
+  ): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(
+      `${BASE}/${id}/delayed-receipt`,
+      payload
+    );
     return unwrapOrder(data);
   },
 };

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
@@ -180,6 +181,29 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
           </div>
         </div>
       </div>
+
+      {tracking?.has_rejected_payment && (
+        <Alert
+          tone={tracking.has_registered_payment ? "warning" : "danger"}
+          title="پرداخت رد شده است"
+        >
+          <p className="mb-3">
+            {tracking.has_registered_payment
+              ? "پرداخت قبلی توسط واحد مالی رد شده است. پرداخت جدید ثبت شده و در انتظار تایید است."
+              : "آخرین پرداخت این سفارش توسط واحد مالی رد شده است. برای ادامه، یک پرداخت جدید ثبت کنید."}
+          </p>
+          {!tracking.has_registered_payment && (
+            <Button
+              variant="default"
+              onClick={() =>
+                router.push(`/dashboard/pre-invoices/${id}/payment`)
+              }
+            >
+              ثبت پرداخت جدید
+            </Button>
+          )}
+        </Alert>
+      )}
 
       <PreInvoiceConversionProgress
         paidPercent={paidPercent}

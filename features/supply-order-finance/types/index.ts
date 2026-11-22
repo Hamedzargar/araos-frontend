@@ -7,7 +7,11 @@ export type SupplyPaymentRequestStatus =
   | "rejected"
   | "not_required";
 
-export type SupplyPaymentOrderStatus = "pending" | "paid" | "cancelled";
+export type SupplyPaymentOrderStatus =
+  | "pending"
+  | "paid"
+  | "cancelled"
+  | "rejected";
 
 export type SupplyPaymentMethod = "bank_transfer" | "check";
 
@@ -34,6 +38,25 @@ export const SUPPLY_PAYMENT_METHOD_LABELS: Record<
   check: "چک صیادی",
 };
 
+export const SUPPLY_PAYMENT_ORDER_STATUS_LABELS: Record<
+  SupplyPaymentOrderStatus,
+  string
+> = {
+  pending: "در انتظار پرداخت",
+  paid: "پرداخت شده",
+  cancelled: "لغو شده",
+  rejected: "رد شده",
+};
+
+export function supplyPaymentOrderStatusTone(
+  status?: string | null
+): "green" | "amber" | "red" | "gray" {
+  if (status === "paid") return "green";
+  if (status === "pending") return "amber";
+  if (status === "rejected") return "red";
+  return "gray";
+}
+
 export interface SupplyPaymentRequestSupplier {
   id: number;
   name: string;
@@ -51,6 +74,7 @@ export interface SupplyPaymentRequestOrder {
   invoice_number?: string | null;
   invoice_type?: string | null;
   invoice_type_label?: string | null;
+  settlement_method?: "cash" | "credit" | null;
   net_total?: number | null;
   tax_amount?: number | null;
   final_amount?: number | null;
@@ -98,6 +122,15 @@ export interface SupplyPaymentOrder {
   mismatch_acknowledged?: boolean;
   /** Set when the supplier approves the paid payment order. */
   supplier_approved_at?: string | null;
+  supplier_approved_by?: { id: number; name: string } | number | string | null;
+  is_supplier_approved?: boolean;
+  /** A rejected order is dead: it cannot be paid or approved again. */
+  is_rejected?: boolean;
+  rejection_reason_id?: number | null;
+  rejection_reason_title?: string | null;
+  rejection_notes?: string | null;
+  rejected_at?: string | null;
+  rejected_by?: { id: number; name: string } | number | string | null;
   created_at?: string;
   supply_order?: {
     id: number;
@@ -124,6 +157,7 @@ export interface SupplyPaymentRequest {
   status: SupplyPaymentRequestStatus;
   status_label: string;
   approval_mode?: "manual" | "automatic";
+  settlement_method?: "cash" | "credit" | null;
   system_amount?: number | null;
   document_amount?: number | null;
   requested_amount?: number | null;

@@ -132,6 +132,9 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
     ? String(finalAmount)
     : requestedAmount ??
       (order.requested_amount != null ? String(order.requested_amount) : "");
+  const requestedExceedsDocument =
+    Number(effectiveRequestedAmount) > Number(effectiveDocumentAmount) &&
+    Number(effectiveDocumentAmount) > 0;
 
   // Prefill the settlement bank/check fields from the supplier block (§16.4b).
   const supplier = order.supplier;
@@ -170,6 +173,10 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
     }
     if (Number(effectiveRequestedAmount) < 1) {
       toast.error("مبلغ درخواستی را وارد کنید");
+      return false;
+    }
+    if (requestedExceedsDocument) {
+      toast.error("مبلغ درخواستی نمی‌تواند بیشتر از مبلغ کل فاکتور باشد");
       return false;
     }
     return true;
@@ -584,7 +591,14 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                         placeholder="مبلغ کل فاکتور"
                       />
                     </FormField>
-                    <FormField label="مبلغ درخواستی">
+                    <FormField
+                      label="مبلغ درخواستی"
+                      error={
+                        requestedExceedsDocument
+                          ? "مبلغ درخواستی نمی‌تواند بیشتر از مبلغ کل فاکتور باشد"
+                          : undefined
+                      }
+                    >
                       <PriceInput
                         value={effectiveRequestedAmount}
                         onValueChange={setRequestedAmount}

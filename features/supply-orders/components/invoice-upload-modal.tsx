@@ -20,8 +20,8 @@ const INVOICE_TYPE_OPTIONS = [
 
 /**
  * Credit/term invoice upload: the dedicated step for orders that didn't attach
- * the invoice during buying. Saves the invoice + amounts, then completes the
- * backend-owned `invoice_upload` stage.
+ * the invoice during buying. Saves the invoice + amounts; the stage is then
+ * completed by the backend flow.
  */
 export function InvoiceUploadModal({
   order,
@@ -32,7 +32,7 @@ export function InvoiceUploadModal({
   open: boolean;
   onClose: () => void;
 }) {
-  const { updateSettlement, updateStage } = useSupplyOrderMutations();
+  const { updateSettlement } = useSupplyOrderMutations();
   const [invoice, setInvoice] = useState<MediaItem | null>(() =>
     order.invoice_media
       ? {
@@ -52,7 +52,11 @@ export function InvoiceUploadModal({
     order.invoice_type ?? "unofficial"
   );
 
-  const pending = updateSettlement.isPending || updateStage.isPending;
+  const requestedExceedsDocument =
+    Number(requestedAmount) > Number(documentAmount) &&
+    Number(documentAmount) > 0;
+
+  const pending = updateSettlement.isPending;
 
   const handleSubmit = async () => {
     if (!invoice) {
@@ -67,6 +71,10 @@ export function InvoiceUploadModal({
       toast.error("مبلغ درخواستی را وارد کنید");
       return;
     }
+    if (requestedExceedsDocument) {
+      toast.error("مبلغ درخواستی نمی‌تواند بیشتر از مبلغ کل فاکتور باشد");
+      return;
+    }
 
     try {
       await updateSettlement.mutateAsync({
@@ -78,12 +86,7 @@ export function InvoiceUploadModal({
           invoice_type: invoiceType,
         },
       });
-      await updateStage.mutateAsync({
-        id: order.id,
-        stage: "invoice_upload",
-        payload: { status: "done" },
-      });
-      toast.success("فاکتور بارگذاری و مرحله تکمیل شد");
+      toast.success("فاکتور ثبت شد و مرحله تکمیل شد");
       onClose();
     } catch {
       toast.error("ثبت فاکتور ناموفق بود");
@@ -114,7 +117,14 @@ export function InvoiceUploadModal({
                 placeholder="مبلغ کل فاکتور"
               />
             </FormField>
-            <FormField label="مبلغ درخواستی">
+            <FormField
+              label="مبلغ درخواستی"
+              error={
+                requestedExceedsDocument
+                  ? "مبلغ درخواستی نمی‌تواند بیشتر از مبلغ کل فاکتور باشد"
+                  : undefined
+              }
+            >
               <PriceInput
                 value={requestedAmount}
                 onValueChange={setRequestedAmount}

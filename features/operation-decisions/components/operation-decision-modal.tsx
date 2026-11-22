@@ -9,12 +9,13 @@ import { Modal } from "@/components/ui/modal";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useProductionSlots } from "@/features/production-slots/hooks/use-production-slots";
 import { useProductionBatch } from "@/features/production-batches/hooks/use-production-batches";
 import { useSupplyOrder } from "@/features/supply-orders/hooks/use-supply-orders";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
+  useBatchOperationShifts,
   useOperationDecisionMutations,
+  useSupplyOrderOperationShifts,
   useSystematicSuppliers,
 } from "../hooks/use-operation-decisions";
 import {
@@ -55,17 +56,19 @@ const SUPPLY_DECISION_OPTIONS = [
 function SystematicSupplierSelect({
   productId,
   requiredQuantity,
+  excludeSupplierId,
   value,
   onChange,
   instanceId,
 }: {
   productId: number | null | undefined;
   requiredQuantity: number;
+  excludeSupplierId?: number | null;
   value: number | null;
   onChange: (supplierId: number | null) => void;
   instanceId: string;
 }) {
-  const { data = [] } = useSystematicSuppliers(productId);
+  const { data = [] } = useSystematicSuppliers(productId, excludeSupplierId);
   const options = useMemo(
     () =>
       data.map((row) => {
@@ -111,7 +114,6 @@ export function OperationDecisionModal({
 }: OperationDecisionModalProps) {
   const { createForSupplyOrder, createForBatch } =
     useOperationDecisionMutations();
-  const { data: slotsData } = useProductionSlots({ status: "open", per_page: 100 });
   const { data: supplyOrder } = useSupplyOrder(
     source === "supply_order" ? sourceId : 0
   );
@@ -131,6 +133,30 @@ export function OperationDecisionModal({
             quantity: item.shortage_quantity ?? 0,
           }));
 
+  // Missing/scrap is product-scoped: one supplier row per product, while the
+  // payload still sends one row per component_id (backend groups by product).
+  const productGroups = useMemo(() => {
+    const groups = new Map<
+      number,
+      { product_id: number; name: string; quantity: number; componentIds: number[] }
+    >();
+    resolvedComponents.forEach((component) => {
+      const existing = groups.get(component.product_id);
+      if (existing) {
+        existing.quantity += component.quantity;
+        existing.componentIds.push(component.id);
+      } else {
+        groups.set(component.product_id, {
+          product_id: component.product_id,
+          name: component.name,
+          quantity: component.quantity,
+          componentIds: [component.id],
+        });
+      }
+    });
+    return Array.from(groups.values());
+  }, [resolvedComponents]);
+
   const productId =
     source === "supply_order"
       ? (supplyOrder?.component?.product_id ?? null)
@@ -144,32 +170,86 @@ export function OperationDecisionModal({
   const [supplierId, setSupplierId] = useState<number | null>(
     decision?.supplier_id ?? null
   );
-  const [componentSuppliers, setComponentSuppliers] = useState<
+  const [productSuppliers, setProductSuppliers] = useState<
     Record<number, number | null>
   >({});
   const [slotId, setSlotId] = useState<number | null>(
     decision?.production_slot_id ?? null
   );
+  const [selectedDate, setSelectedDate] = useState<string | null>(
+    decision?.production_slot?.date ?? null
+  );
   const [notes, setNotes] = useState(decision?.notes ?? "");
 
-  const slotOptions = useMemo(
-    () =>
-      (slotsData?.data ?? [])
-        .map((slot) => {
-          const operationAvailable =
-            slot.remaining_capacity +
-            Math.floor((slot.critical_capacity ?? 0) * 0.3);
-          return {
-            value: slot.id,
-            label: `${slot.date} — ${slot.shift_label} (${formatPrice(
-              operationAvailable
-            )} دقیقه)`,
-            operationAvailable,
-          };
-        })
-        .filter((slot) => slot.operationAvailable > 0),
-    [slotsData]
+  const selectedProductSupplier =
+    Object.values(productSuppliers).find((value) => value != null) ?? null;
+  const shiftSupplierId =
+    supplyDecision === "new"
+      ? source === "supply_order"
+        ? supplierId
+        : selectedProductSupplier
+      : null;
+  const shiftParams = {
+    supply_decision: supplyDecision,
+    supplier_id: shiftSupplierId,
+  };
+  const shiftsReady =
+    supplyDecision === "same" ||
+    (source === "supply_order"
+      ? supplierId != null
+      : selectedProductSupplier != null);
+
+  const supplyOrderShifts = useSupplyOrderOperationShifts(
+    source === "supply_order" ? sourceId : 0,
+    shiftParams,
+    open && source === "supply_order" && shiftsReady
   );
+  const batchShifts = useBatchOperationShifts(
+    source === "production_batch" ? sourceId : 0,
+    shiftParams,
+    open && source === "production_batch" && shiftsReady
+  );
+  const operationShifts =
+    source === "supply_order" ? supplyOrderShifts.data : batchShifts.data;
+
+  const dateOptions = useMemo(() => {
+    if (operationShifts?.dates?.length) {
+      return operationShifts.dates.map((group) => ({
+        value: group.date,
+        label: group.date,
+      }));
+    }
+    return Array.from(
+      new Set((operationShifts?.shifts ?? []).map((shift) => shift.date))
+    ).map((date) => ({ value: date, label: date }));
+  }, [operationShifts]);
+
+  const effectiveDate = selectedDate;
+
+  const shiftOptions = useMemo(() => {
+    if (!effectiveDate) return [];
+    const shifts =
+      operationShifts?.dates?.find((group) => group.date === effectiveDate)
+        ?.shifts ??
+      (operationShifts?.shifts ?? []).filter(
+        (shift) => shift.date === effectiveDate
+      );
+    return shifts.map((shift) => {
+      const available =
+        shift.operation_available_capacity ?? shift.available_capacity ?? 0;
+      const required =
+        shift.required_minutes ?? operationShifts?.total_minutes ?? 0;
+      return {
+        value: shift.id,
+        label: `${shift.shift_label} — ظرفیت قابل انتخاب: ${formatPrice(
+          available
+        )} از ${formatPrice(required)} دقیقه${
+          shift.is_original_slot ? " — ظرفیت آزادشده" : ""
+        }`,
+        isDisabled: available < required,
+      };
+    });
+  }, [operationShifts, effectiveDate]);
 
   const pending = createForSupplyOrder.isPending || createForBatch.isPending;
 
@@ -181,12 +261,12 @@ export function OperationDecisionModal({
       }
       if (
         source === "production_batch" &&
-        resolvedComponents.length > 0 &&
-        resolvedComponents.some(
-          (component) => componentSuppliers[component.id] == null
+        productGroups.length > 0 &&
+        productGroups.some(
+          (group) => productSuppliers[group.product_id] == null
         )
       ) {
-        toast.error("برای همه اجزای کسری تامین‌کننده انتخاب کنید.");
+        toast.error("برای همه محصولات کسری تامین‌کننده انتخاب کنید.");
         return;
       }
     }
@@ -196,12 +276,14 @@ export function OperationDecisionModal({
       supplier_id: supplyDecision === "new" ? supplierId : null,
       suppliers:
         supplyDecision === "new" && source === "production_batch"
-          ? resolvedComponents
-              .filter((component) => componentSuppliers[component.id] != null)
-              .map((component) => ({
-                component_id: component.id,
-                supplier_id: componentSuppliers[component.id]!,
-              }))
+          ? productGroups.flatMap((group) => {
+              const selectedSupplier = productSuppliers[group.product_id];
+              if (selectedSupplier == null) return [];
+              return group.componentIds.map((componentId) => ({
+                component_id: componentId,
+                supplier_id: selectedSupplier,
+              }));
+            })
           : undefined,
       production_slot_id: slotId,
       notes: notes.trim() || null,
@@ -260,6 +342,7 @@ export function OperationDecisionModal({
               instanceId="decision-supplier"
               productId={productId}
               requiredQuantity={delayedQuantity}
+              excludeSupplierId={supplyOrder?.supplier_id}
               value={supplierId}
               onChange={setSupplierId}
             />
@@ -268,29 +351,29 @@ export function OperationDecisionModal({
 
         {supplyDecision === "new" &&
           source === "production_batch" &&
-          resolvedComponents.length > 0 && (
+          productGroups.length > 0 && (
             <div className="space-y-2 rounded-lg border border-gray-200 p-3">
               <p className="text-xs font-semibold text-gray-700">
-                تامین‌کننده هر جزء کسری (سیستمی)
+                تامین‌کننده هر محصول کسری (سیستمی)
               </p>
-              {resolvedComponents.map((component) => (
+              {productGroups.map((group) => (
                 <div
-                  key={component.id}
+                  key={group.product_id}
                   className="flex items-center justify-between gap-3"
                 >
                   <span className="text-xs text-gray-600">
-                    {component.name} ({component.quantity})
+                    {group.name} ({group.quantity})
                   </span>
                   <div className="w-56">
                     <SystematicSupplierSelect
-                      instanceId={`decision-component-${component.id}`}
-                      productId={component.product_id}
-                      requiredQuantity={component.quantity}
-                      value={componentSuppliers[component.id] ?? null}
+                      instanceId={`decision-product-${group.product_id}`}
+                      productId={group.product_id}
+                      requiredQuantity={group.quantity}
+                      value={productSuppliers[group.product_id] ?? null}
                       onChange={(value) =>
-                        setComponentSuppliers((prev) => ({
+                        setProductSuppliers((prev) => ({
                           ...prev,
-                          [component.id]: value,
+                          [group.product_id]: value,
                         }))
                       }
                     />
@@ -300,14 +383,55 @@ export function OperationDecisionModal({
             </div>
           )}
 
+        {operationShifts && (
+          <div className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
+            <div>
+              مجموع دقیقه مورد نیاز:{" "}
+              <span className="font-semibold text-gray-900">
+                {operationShifts.total_minutes}
+              </span>
+            </div>
+            <div>
+              زودترین تاریخ تولید عادی:{" "}
+              <span className="font-semibold text-gray-900">
+                {operationShifts.earliest_shift_date}
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] text-gray-500">
+              شیفت‌های قبل از این تاریخ فقط در صورت آزادشدن ظرفیت اصلی قابل
+              انتخاب هستند.
+            </p>
+          </div>
+        )}
+
+        <FormField label="تاریخ شیفت تولید (اختیاری)">
+          <Select
+            instanceId="decision-shift-date"
+            isClearable
+            placeholder="انتخاب تاریخ..."
+            options={dateOptions}
+            value={
+              dateOptions.find((option) => option.value === effectiveDate) ??
+              null
+            }
+            onChange={(option) => {
+              setSelectedDate(option ? String(option.value) : null);
+              setSlotId(null);
+            }}
+          />
+        </FormField>
+
         <FormField label="شیفت تولید (اختیاری)">
           <Select
             instanceId="decision-slot"
             isClearable
-            placeholder="انتخاب شیفت..."
-            options={slotOptions}
+            isDisabled={!effectiveDate}
+            placeholder={
+              effectiveDate ? "انتخاب شیفت..." : "ابتدا تاریخ را انتخاب کنید"
+            }
+            options={shiftOptions}
             value={
-              slotOptions.find((option) => option.value === slotId) ?? null
+              shiftOptions.find((option) => option.value === slotId) ?? null
             }
             onChange={(option) => setSlotId(option ? Number(option.value) : null)}
           />

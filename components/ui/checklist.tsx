@@ -28,6 +28,8 @@ export interface ChecklistStep {
   statusLabel?: string;
   /** Override the default status badge tone. */
   statusTone?: ChecklistTone;
+  /** Optional extra badge rendered next to the status (e.g. "مغایرت"). */
+  badge?: string;
   /** Disables the row and its action (used for stepped checklists). */
   disabled?: boolean;
   /** Optional trailing action (link/button). */
@@ -109,6 +111,7 @@ export function Checklist({
                 <Badge tone={step.statusTone ?? meta.tone}>
                   {step.statusLabel ?? meta.label}
                 </Badge>
+                {step.badge && <Badge tone="amber">{step.badge}</Badge>}
               </div>
 
               {step.action && (

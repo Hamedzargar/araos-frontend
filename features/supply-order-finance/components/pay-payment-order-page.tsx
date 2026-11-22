@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { FormField } from "@/components/ui/form-field";
@@ -20,6 +21,7 @@ import {
 } from "../hooks/use-supply-order-finance";
 import {
   SUPPLY_PAYMENT_METHOD_LABELS,
+  SUPPLY_PAYMENT_ORDER_STATUS_LABELS,
   type SupplyPaymentMethod,
 } from "../types";
 
@@ -45,6 +47,91 @@ export function PayPaymentOrderPage({
   }
 
   if (!order) return null;
+
+  const isRejected = order.is_rejected === true || order.status === "rejected";
+
+  if (isRejected) {
+    return (
+      <div className="flex w-full flex-col gap-6">
+        <div className="border-b border-gray-200 pb-5">
+          <h1 className="text-right text-xl font-bold text-gray-900">
+            پرداخت خرید کالا
+          </h1>
+        </div>
+
+        <Alert tone="danger" title="این دستور پرداخت رد شده است">
+          <div className="flex flex-col gap-1">
+            {order.rejection_reason_title && (
+              <span>دلیل رد: {order.rejection_reason_title}</span>
+            )}
+            {order.rejection_notes && (
+              <span>توضیحات: {order.rejection_notes}</span>
+            )}
+            {order.rejected_at && (
+              <span>تاریخ رد: {order.rejected_at}</span>
+            )}
+            <span>
+              این دستور پرداخت قابل پرداخت یا تایید مجدد نیست. واحد مالی باید
+              دستور پرداخت جدید ایجاد کند.
+            </span>
+          </div>
+        </Alert>
+
+        <div className="flex items-center gap-3 border-t border-gray-200 pt-4">
+          <Button
+            variant="default"
+            onClick={() =>
+              router.push(
+                `/dashboard/finance/supply-order-payment-requests/${order.supply_order_request_id}/payment-orders`
+              )
+            }
+          >
+            ایجاد دستور پرداخت جدید
+          </Button>
+          <Button
+            variant="outline"
+            className="border-gray-800 text-gray-900"
+            onClick={() =>
+              router.push("/dashboard/finance/supply-order-payment-orders")
+            }
+          >
+            بازگشت
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (order.status !== "pending") {
+    return (
+      <div className="flex w-full flex-col gap-6">
+        <div className="border-b border-gray-200 pb-5">
+          <h1 className="text-right text-xl font-bold text-gray-900">
+            پرداخت خرید کالا
+          </h1>
+        </div>
+
+        <Alert tone="info" title="این دستور پرداخت قابل پرداخت نیست">
+          وضعیت فعلی:{" "}
+          {order.status_label ??
+            SUPPLY_PAYMENT_ORDER_STATUS_LABELS[order.status] ??
+            order.status}
+        </Alert>
+
+        <div className="flex items-center gap-3 border-t border-gray-200 pt-4">
+          <Button
+            variant="outline"
+            className="border-gray-800 text-gray-900"
+            onClick={() =>
+              router.push("/dashboard/finance/supply-order-payment-orders")
+            }
+          >
+            بازگشت
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const method = order.method as SupplyPaymentMethod;
   const methodLabel =

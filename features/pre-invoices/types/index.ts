@@ -99,6 +99,7 @@ export type PreInvoiceStage =
   | "all"
   | "customer_approved"
   | "receipt_registered"
+  | "payment_rejected"
   | "finance_approved"
   | "ready_for_operations"
   | "supply"
@@ -113,8 +114,9 @@ export type PreInvoiceStage =
 export const PRE_INVOICE_STAGES: readonly EnumOption<PreInvoiceStage>[] = [
   { value: "all", label: "همه" },
   { value: "customer_approved", label: "تایید مشتری" },
-  { value: "receipt_registered", label: "ثبت فیش" },
-  { value: "expired", label: "مقضی شده" },
+  { value: "receipt_registered", label: "ثبت پرداخت" },
+  { value: "payment_rejected", label: "پرداخت رد شده" },
+  { value: "expired", label: "منقضی شده" },
   { value: "cancelled", label: "لغو شده" },
 ];
 
@@ -482,6 +484,8 @@ export interface InvoicePayment {
   rejection_reason_id?: number | null;
   rejection_reason_title?: string | null;
   rejection_notes?: string | null;
+  rejected_at?: string | null;
+  rejected_by?: { id: number; name: string } | null;
   /** Jalali display string; set when the payment is marked paid. */
   paid_at?: string | null;
 }
@@ -500,6 +504,8 @@ export interface PreInvoiceTracking {
   paid_percent: number;
   threshold_percent: number;
   finance_approved: boolean;
+  has_rejected_payment?: boolean;
+  has_registered_payment?: boolean;
 }
 
 /** Body of `POST /admin/pre-invoices/{invoice}/sla`. */

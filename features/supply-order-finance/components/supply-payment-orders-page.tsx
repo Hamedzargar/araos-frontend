@@ -1,7 +1,7 @@
 // features/supply-order-finance/components/supply-payment-orders-page.tsx
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Filter, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,8 @@ import type { PaginationMeta } from "@/features/data-table/types";
 import { useSupplyPaymentOrders } from "../hooks/use-supply-order-finance";
 import {
   SUPPLY_PAYMENT_METHOD_LABELS,
+  SUPPLY_PAYMENT_ORDER_STATUS_LABELS,
+  supplyPaymentOrderStatusTone,
   type SupplyPaymentMethod,
   type SupplyPaymentOrder,
   type SupplyPaymentOrderMetrics,
@@ -30,6 +32,10 @@ function methodLabel(order: SupplyPaymentOrder) {
     SUPPLY_PAYMENT_METHOD_LABELS[order.method as SupplyPaymentMethod] ??
     order.method
   );
+}
+
+function isRejected(order: SupplyPaymentOrder) {
+  return order.is_rejected === true || order.status === "rejected";
 }
 
 function exportOrdersCsv(orders: SupplyPaymentOrder[]) {
@@ -188,56 +194,117 @@ export function SupplyPaymentOrdersPage() {
                 </tr>
               </thead>
               <tbody>
-                {orders.map((order) => (
-                  <tr
-                    key={order.id}
-                    className="border-b border-gray-100 transition-colors last:border-0 hover:bg-gray-50"
-                  >
-                    <td className="p-4 text-gray-600">
-                      {order.supply_order_request_id}
-                    </td>
-                    <td
-                      className="p-4 font-mono text-gray-800"
-                      dir="ltr"
-                    >
-                      {order.supply_order?.invoice_number ?? "—"}
-                    </td>
-                    <td className="p-4 text-gray-800">
-                      {order.supply_order?.supplier?.name ??
-                        order.supplier?.name ??
-                        "—"}
-                    </td>
-                    <td className="p-4 text-gray-600">
-                      {methodLabel(order)}
-                    </td>
-                    <td className="p-4 text-gray-600">{order.due_date}</td>
-                    <td className="p-4">
-                      <Badge
-                        tone="gray"
-                        className="whitespace-nowrap border border-gray-300 bg-white px-4 py-1.5 text-[10px]"
-                      >
-                        {order.status_label}
-                      </Badge>
-                    </td>
-                    <td className="p-4 text-gray-600">
-                      {order.supplier_approved_at ?? "—"}
-                    </td>
-                    <td className="p-4 text-center">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="px-6 py-1.5 text-[11px]"
-                        onClick={() =>
-                          router.push(
-                            `/dashboard/finance/supply-order-payment-orders/${order.id}`
-                          )
-                        }
-                      >
-                        بررسی
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
+                {orders.map((order) => {
+                  const rejected = isRejected(order);
+
+                  return (
+                    <Fragment key={order.id}>
+                      <tr className="border-b border-gray-100 transition-colors last:border-0 hover:bg-gray-50">
+                        <td className="p-4 text-gray-600">
+                          {order.supply_order_request_id}
+                        </td>
+                        <td
+                          className="p-4 font-mono text-gray-800"
+                          dir="ltr"
+                        >
+                          {order.supply_order?.invoice_number ?? "—"}
+                        </td>
+                        <td className="p-4 text-gray-800">
+                          {order.supply_order?.supplier?.name ??
+                            order.supplier?.name ??
+                            "—"}
+                        </td>
+                        <td className="p-4 text-gray-600">
+                          {methodLabel(order)}
+                        </td>
+                        <td className="p-4 text-gray-600">{order.due_date}</td>
+                        <td className="p-4">
+                          <Badge
+                            tone={
+                              rejected
+                                ? "red"
+                                : supplyPaymentOrderStatusTone(order.status)
+                            }
+                            className="whitespace-nowrap px-4 py-1.5 text-[10px]"
+                          >
+                            {order.status_label ??
+                              SUPPLY_PAYMENT_ORDER_STATUS_LABELS[
+                                order.status
+                              ] ??
+                              order.status}
+                          </Badge>
+                        </td>
+                        <td className="p-4 text-gray-600">
+                          {order.supplier_approved_at ?? "—"}
+                        </td>
+                        <td className="p-4 text-center">
+                          {rejected ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="px-4 py-1.5 text-[11px]"
+                              onClick={() =>
+                                router.push(
+                                  `/dashboard/finance/supply-order-payment-requests/${order.supply_order_request_id}/payment-orders`
+                                )
+                              }
+                            >
+                              ایجاد دستور پرداخت جدید
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="px-6 py-1.5 text-[11px]"
+                              onClick={() =>
+                                router.push(
+                                  `/dashboard/finance/supply-order-payment-orders/${order.id}`
+                                )
+                              }
+                            >
+                              بررسی
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                      {rejected && (
+                        <tr className="border-b border-gray-100 bg-red-50/40">
+                          <td colSpan={8} className="p-4">
+                            <div className="flex flex-col gap-1 text-xs text-red-700">
+                              {order.rejection_reason_title && (
+                                <span>
+                                  دلیل رد: {order.rejection_reason_title}
+                                </span>
+                              )}
+                              {order.rejection_notes && (
+                                <span>توضیحات: {order.rejection_notes}</span>
+                              )}
+                              <div className="flex flex-wrap gap-3 text-[11px] text-red-600">
+                                {order.rejected_at && (
+                                  <span>تاریخ رد: {order.rejected_at}</span>
+                                )}
+                                {order.rejected_by && (
+                                  <span>
+                                    رد شده توسط:{" "}
+                                    {typeof order.rejected_by === "string"
+                                      ? order.rejected_by
+                                      : typeof order.rejected_by === "object"
+                                        ? order.rejected_by.name
+                                        : order.rejected_by}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-semibold">
+                                این دستور پرداخت قابل پرداخت یا تایید مجدد نیست؛
+                                برای ادامه، دستور پرداخت جدید ایجاد کنید.
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>

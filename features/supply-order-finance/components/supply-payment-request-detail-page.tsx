@@ -1,7 +1,7 @@
 // features/supply-order-finance/components/supply-payment-request-detail-page.tsx
 "use client";
 
-import { useState } from "react";
+import { Fragment } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -10,12 +10,14 @@ import { InfoTile } from "@/components/ui/info-tile";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
 import { formatPrice } from "@/lib/utils";
 import { useSupplyPaymentRequest } from "../hooks/use-supply-order-finance";
-import { LateReceiptModal } from "./late-receipt-modal";
+import {
+  SUPPLY_PAYMENT_ORDER_STATUS_LABELS,
+  supplyPaymentOrderStatusTone,
+} from "../types";
 
 export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
   const router = useRouter();
   const { data: request, isLoading } = useSupplyPaymentRequest(id);
-  const [lateReceiptOpen, setLateReceiptOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -348,6 +350,111 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
         </div>
       </div>
 
+      {(request.payment_orders ?? []).length > 0 && (
+        <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-5">
+          <h2 className="border-b border-gray-100 pb-3 text-right text-sm font-bold text-gray-900">
+            دستورهای پرداخت
+          </h2>
+          <div className="overflow-hidden rounded-lg border border-gray-200">
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-xs">
+                <thead>
+                  <tr className="border-b border-gray-100 bg-[#f8f9fa]">
+                    <th className="p-3 text-center font-bold text-gray-800">
+                      وضعیت
+                    </th>
+                    <th className="p-3 text-center font-bold text-gray-800">
+                      مبلغ
+                    </th>
+                    <th className="p-3 text-center font-bold text-gray-800">
+                      روش
+                    </th>
+                    <th className="p-3 text-center font-bold text-gray-800">
+                      سررسید
+                    </th>
+                    <th className="p-3 text-center font-bold text-gray-800">
+                      تایید تامین‌کننده
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(request.payment_orders ?? []).map((paymentOrder) => {
+                    const rejected =
+                      paymentOrder.is_rejected === true ||
+                      paymentOrder.status === "rejected";
+
+                    return (
+                      <Fragment key={paymentOrder.id}>
+                        <tr className="border-b border-gray-100 last:border-0">
+                          <td className="p-3 text-center">
+                            <Badge
+                              tone={
+                                rejected
+                                  ? "red"
+                                  : supplyPaymentOrderStatusTone(
+                                      paymentOrder.status
+                                    )
+                              }
+                            >
+                              {paymentOrder.status_label ??
+                                SUPPLY_PAYMENT_ORDER_STATUS_LABELS[
+                                  paymentOrder.status
+                                ] ??
+                                paymentOrder.status}
+                            </Badge>
+                          </td>
+                          <td className="p-3 text-center text-gray-800">
+                            {formatPrice(paymentOrder.amount)} ریال
+                          </td>
+                          <td className="p-3 text-center text-gray-600">
+                            {paymentOrder.method_label ?? paymentOrder.method}
+                          </td>
+                          <td className="p-3 text-center text-gray-600">
+                            {paymentOrder.due_date}
+                          </td>
+                          <td className="p-3 text-center text-gray-600">
+                            {paymentOrder.supplier_approved_at ?? "—"}
+                          </td>
+                        </tr>
+                        {rejected && (
+                          <tr className="border-b border-gray-100 bg-red-50/40">
+                            <td colSpan={5} className="p-3">
+                              <div className="flex flex-col gap-1 text-xs text-red-700">
+                                {paymentOrder.rejection_reason_title && (
+                                  <span>
+                                    دلیل رد:{" "}
+                                    {paymentOrder.rejection_reason_title}
+                                  </span>
+                                )}
+                                {paymentOrder.rejection_notes && (
+                                  <span>
+                                    توضیحات: {paymentOrder.rejection_notes}
+                                  </span>
+                                )}
+                                {paymentOrder.rejected_at && (
+                                  <span>
+                                    تاریخ رد: {paymentOrder.rejected_at}
+                                  </span>
+                                )}
+                                <span className="font-semibold">
+                                  این دستور پرداخت قابل پرداخت یا تایید مجدد
+                                  نیست؛ برای ادامه، دستور پرداخت جدید ایجاد
+                                  کنید.
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Footer actions */}
       <div className="flex flex-wrap items-center gap-3 border-t border-gray-200 pt-4">
         {request.can_create_payment_orders && (
@@ -363,15 +470,6 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
           </Button>
         )}
 
-        {request.status === "not_required" && (
-          <Button
-            variant="outline"
-            onClick={() => setLateReceiptOpen(true)}
-          >
-            ثبت فاکتور
-          </Button>
-        )}
-
         <Button
           variant="outline"
           className="border-gray-800 text-gray-900"
@@ -382,11 +480,6 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
           انصراف
         </Button>
       </div>
-
-      <LateReceiptModal
-        request={lateReceiptOpen ? request : null}
-        onClose={() => setLateReceiptOpen(false)}
-      />
     </div>
   );
 }

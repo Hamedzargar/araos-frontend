@@ -14,7 +14,12 @@ import { FormField } from "@/components/ui/form-field";
 import { PriceInput } from "@/components/ui/price-input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { formatPrice, getApiErrorMessage, toEnglishDigits } from "@/lib/utils";
+import {
+  cn,
+  formatPrice,
+  getApiErrorMessage,
+  toEnglishDigits,
+} from "@/lib/utils";
 import {
   useSupplyPaymentMismatchTypes,
   useSupplyPaymentRequest,
@@ -74,6 +79,28 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   const hasMismatch = request.has_mismatch === true;
   const mismatchTypes = request.mismatch_types ?? fetchedMismatchTypes;
 
+  const settlementMethod =
+    request.supply_order?.settlement_method ?? request.settlement_method;
+  const requestCap =
+    settlementMethod === "credit"
+      ? request.document_amount == null
+        ? (request.system_amount ?? 0)
+        : (request.requested_amount ?? 0)
+      : (request.requested_amount ?? 0);
+  const activeOrdersTotal = (request.payment_orders ?? [])
+    .filter(
+      (order) =>
+        order.status !== "cancelled" &&
+        order.status !== "rejected" &&
+        order.is_rejected !== true
+    )
+    .reduce((sum, order) => sum + order.amount, 0);
+  const newRowsTotal = rows.reduce(
+    (sum, row) => sum + Number(row.amount || defaultAmount),
+    0
+  );
+  const capExceeded = activeOrdersTotal + newRowsTotal > requestCap;
+
   const updateRow = (index: number, patch: Partial<OrderRow>) => {
     setRows((current) =>
       current.map((row, rowIndex) =>
@@ -99,6 +126,13 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   const handleSubmit = () => {
     if (hasMismatch && rows.some((row) => !row.mismatch_type)) {
       toast.error("نوع مغایرت را برای هر دستور پرداخت انتخاب کنید.");
+      return;
+    }
+
+    if (capExceeded) {
+      toast.error(
+        "مجموع دستورهای پرداخت نمی‌تواند بیشتر از سقف درخواست باشد."
+      );
       return;
     }
 
@@ -280,8 +314,23 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
           />
         </FormField>
 
-        <div className="rounded-lg border border-gray-200 bg-[#f8f9fa] p-3 text-right text-xs text-gray-800">
-          مبلغ قابل پرداخت: {formatPrice(defaultAmount)} ریال
+        <div
+          className={cn(
+            "rounded-lg border p-3 text-right text-xs",
+            capExceeded
+              ? "border-red-200 bg-red-50 text-red-700"
+              : "border-gray-200 bg-[#f8f9fa] text-gray-800"
+          )}
+        >
+          <div>
+            سقف دستورهای پرداخت: {formatPrice(requestCap)} ریال — باقی‌مانده:{" "}
+            {formatPrice(Math.max(0, requestCap - activeOrdersTotal))} ریال
+          </div>
+          {capExceeded && (
+            <div className="mt-1 font-semibold">
+              مجموع دستورهای جدید از سقف بیشتر است.
+            </div>
+          )}
         </div>
       </div>
 
@@ -301,7 +350,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
         <Button
           variant="default"
           onClick={handleSubmit}
-          disabled={createOrders.isPending}
+          disabled={createOrders.isPending || capExceeded}
         >
           {createOrders.isPending
             ? "در حال ارسال..."
