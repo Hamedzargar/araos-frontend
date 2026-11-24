@@ -22,6 +22,7 @@ import {
 } from "../hooks/use-credits";
 import type { Credit } from "../types";
 import { CreditGeneratedCodeModal } from "./credit-generated-code-modal";
+import { CreditStatusBadge } from "./credit-status-badge";
 
 function ApprovalForm({
   credit,
@@ -291,13 +292,43 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
           />
         </div>
 
-        <ApprovalForm
-          key={credit.id}
-          credit={credit}
-          onApprove={handleApprove}
-          onReject={() => setRejectOpen(true)}
-          isApproving={approve.isPending}
-        />
+        {credit.status === "signed_document_uploaded" ? (
+          <ApprovalForm
+            key={credit.id}
+            credit={credit}
+            onApprove={handleApprove}
+            onReject={() => setRejectOpen(true)}
+            isApproving={approve.isPending}
+          />
+        ) : (
+          <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-[#f8f9fa] p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-gray-700">
+                وضعیت درخواست
+              </span>
+              <CreditStatusBadge
+                status={credit.status}
+                label={credit.status_label}
+              />
+            </div>
+            {credit.approved_amount != null && (
+              <div className="flex items-center justify-between text-xs text-gray-700">
+                <span>مبلغ تاییدشده</span>
+                <span className="font-semibold text-gray-900">
+                  {formatPrice(credit.approved_amount)} ریال
+                </span>
+              </div>
+            )}
+            {credit.credit_code && (
+              <div className="flex items-center justify-between text-xs text-gray-700">
+                <span>کد اعتبار</span>
+                <span className="font-mono font-semibold text-gray-900" dir="ltr">
+                  {credit.credit_code}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <RejectionModal

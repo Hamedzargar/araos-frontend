@@ -354,6 +354,11 @@ export const navigationData: MenuGroup[] = [
             icon: BadgeCheck,
           },
           {
+            title: 'درخواست‌های لغو',
+            href: '/dashboard/finance/cancellation-requests',
+            icon: PackageX,
+          },
+          {
             title: 'اعتبارهای سفارش',
             href: '/dashboard/finance/credits',
             icon: CreditCard,

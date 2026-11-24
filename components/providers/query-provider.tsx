@@ -11,7 +11,9 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 60 * 1000, // 1 minute
+            // Always refetch on mount so client-side navigation shows fresh
+            // data. Static queries override this with `staleTime: Infinity`.
+            staleTime: 0,
             refetchOnWindowFocus: false,
           },
         },

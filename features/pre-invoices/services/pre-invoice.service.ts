@@ -110,6 +110,15 @@ export const preInvoiceService = {
     return data;
   },
 
+  /** GET /admin/pre-invoices/{invoice}/pdf — downloadable pre-invoice/invoice PDF (blob). */
+  async getPdf(invoiceId: number): Promise<Blob> {
+    const { data } = await adminApiClient.get(
+      `${BASE}/${invoiceId}/pdf`,
+      { responseType: "blob" }
+    );
+    return data;
+  },
+
   /** POST /admin/pre-invoices/{invoice}/cancel — cancel + refund paid to the wallet. */
   async cancel(
     invoiceId: number,

@@ -115,7 +115,7 @@ export function SupplyPaymentRequestsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         <InfoTile
           label="درخواست منتظر بررسی"
           value={metrics?.pending ?? 0}
@@ -132,6 +132,12 @@ export function SupplyPaymentRequestsPage() {
           label="دستور پرداخت صادرشده"
           value={metrics?.payment_orders_count ?? 0}
           hint={`${formatPrice(metrics?.payment_orders_amount ?? 0)} ریال`}
+          className="rounded-xl border border-gray-200 bg-white p-4"
+        />
+        <InfoTile
+          label="درخواست رد شده"
+          value={metrics?.rejected ?? 0}
+          hint={`${formatPrice(metrics?.rejected_amount ?? 0)} ریال`}
           className="rounded-xl border border-gray-200 bg-white p-4"
         />
       </div>

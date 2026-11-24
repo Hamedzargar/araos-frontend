@@ -2,10 +2,12 @@
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
 import type { PaginatedResponse } from "@/features/data-table";
+import type { SupplyOrder } from "@/features/supply-orders/types";
 import type {
   CreatePaymentOrdersPayload,
   LateReceiptPayload,
   PayPaymentOrderPayload,
+  RejectPaymentRequestPayload,
   SupplyPaymentMismatchType,
   SupplyPaymentOrder,
   SupplyPaymentOrderQueryParams,
@@ -75,6 +77,31 @@ export const supplyOrderFinanceService = {
       payload
     );
     return unwrapRequest(data);
+  },
+
+  /** POST .../{request}/reject — finance rejects the uploaded receipt/amounts. */
+  async rejectPaymentRequest(
+    requestId: number,
+    payload: RejectPaymentRequestPayload
+  ): Promise<{
+    payment_request: SupplyPaymentRequest;
+    supply_order?: SupplyOrder;
+  }> {
+    const { data } = await adminApiClient.post(
+      `${REQUESTS}/${requestId}/reject`,
+      payload
+    );
+    const body = data as {
+      data?: {
+        payment_request?: SupplyPaymentRequest;
+        supply_order?: SupplyOrder;
+      };
+    };
+    return {
+      payment_request:
+        body.data?.payment_request ?? (data as SupplyPaymentRequest),
+      supply_order: body.data?.supply_order,
+    };
   },
 
   /** GET /admin/finance/supply-order-payment-orders — treasury queue. */

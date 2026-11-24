@@ -1,23 +1,34 @@
 // features/supply-order-finance/components/supply-payment-request-detail-page.tsx
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { toast } from "react-toastify";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InfoTile } from "@/components/ui/info-tile";
+import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
+import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
-import { formatPrice } from "@/lib/utils";
-import { useSupplyPaymentRequest } from "../hooks/use-supply-order-finance";
+import { formatPrice, getApiErrorMessage } from "@/lib/utils";
+import {
+  useSupplyPaymentRequest,
+  useSupplyPaymentRequestMutations,
+} from "../hooks/use-supply-order-finance";
 import {
   SUPPLY_PAYMENT_ORDER_STATUS_LABELS,
   supplyPaymentOrderStatusTone,
 } from "../types";
+import { SupplyPaymentRequestStatusBadge } from "./supply-payment-request-status-badge";
 
 export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
   const router = useRouter();
   const { data: request, isLoading } = useSupplyPaymentRequest(id);
+  const { rejectRequest } = useSupplyPaymentRequestMutations();
+  const { data: reasons = [] } = useRejectionReasons("supply_order");
+  const [rejectOpen, setRejectOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -28,6 +39,28 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
   }
 
   if (!request) return null;
+
+  const handleReject = (reasonId: number, notes: string) => {
+    rejectRequest.mutate(
+      {
+        requestId: request.id,
+        payload: {
+          rejection_reason_id: reasonId,
+          rejection_notes: notes || null,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success("درخواست پرداخت رد شد");
+          setRejectOpen(false);
+        },
+        onError: (error) =>
+          toast.error(
+            getApiErrorMessage(error, "رد درخواست پرداخت ناموفق بود")
+          ),
+      }
+    );
+  };
 
   const order = request.supply_order;
   const supplier = request.supplier;
@@ -52,13 +85,36 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
   return (
     <div className="flex w-full flex-col gap-6">
       <div className="flex items-center justify-between border-b border-gray-200 pb-5">
-        <Badge tone="gray" className="border border-gray-300 bg-white px-4 py-1.5 text-[11px]">
-          خرید عادی
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge tone="gray" className="border border-gray-300 bg-white px-4 py-1.5 text-[11px]">
+            خرید عادی
+          </Badge>
+          <SupplyPaymentRequestStatusBadge
+            status={request.status}
+            label={request.status_label}
+          />
+        </div>
         <h1 className="text-right text-xl font-bold text-gray-900">
           پرداخت خرید کالا
         </h1>
       </div>
+
+      {request.status === "rejected" && (
+        <Alert tone="danger" title="درخواست پرداخت رد شده است">
+          <div className="flex flex-col gap-1">
+            {request.rejection_reason_title && (
+              <span>دلیل رد: {request.rejection_reason_title}</span>
+            )}
+            {request.rejection_notes && (
+              <span>توضیحات: {request.rejection_notes}</span>
+            )}
+            <span>
+              این درخواست قابل استفاده مجدد نیست؛ تامین‌کننده باید درخواست/فاکتور
+              جدید ثبت کند.
+            </span>
+          </div>
+        </Alert>
+      )}
 
       {hasMismatch && (
         <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4">
@@ -457,6 +513,16 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
 
       {/* Footer actions */}
       <div className="flex flex-wrap items-center gap-3 border-t border-gray-200 pt-4">
+        {request.can_reject && (
+          <Button
+            variant="outline"
+            onClick={() => setRejectOpen(true)}
+            disabled={rejectRequest.isPending}
+          >
+            رد درخواست
+          </Button>
+        )}
+
         {request.can_create_payment_orders && (
           <Button
             variant="default"
@@ -480,6 +546,15 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
           انصراف
         </Button>
       </div>
+
+      <RejectionModal
+        open={rejectOpen}
+        onClose={() => setRejectOpen(false)}
+        reasons={reasons}
+        onSubmit={handleReject}
+        isLoading={rejectRequest.isPending}
+        title="رد درخواست پرداخت"
+      />
     </div>
   );
 }

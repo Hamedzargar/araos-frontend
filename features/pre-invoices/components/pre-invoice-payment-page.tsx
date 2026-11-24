@@ -85,10 +85,25 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
   const couponAmount = invoice.discount_amount ?? 0;
   const usedCoupons = invoice.coupons ?? [];
 
+  const payments = invoice.payments ?? [];
+  const registeredPayments = payments.filter(
+    (payment) => payment.status === "paid" || payment.status === "pending"
+  );
+  const cashRegisteredAmount = registeredPayments
+    .filter(
+      (payment) =>
+        payment.method !== "credit" && payment.method !== "coupon"
+    )
+    .reduce((sum, payment) => sum + payment.amount, 0);
+
   const conversionBaseAmount =
     invoice.tracking?.conversion_base_amount ?? total - couponAmount;
   const conversionPaidAmount =
     invoice.tracking?.conversion_paid_amount ?? paidAmount;
+  const remainingAmount = Math.max(
+    0,
+    conversionBaseAmount - conversionPaidAmount
+  );
 
   const parsedAmount = Number(amount || 0);
   const newConversionPaidAmount = conversionPaidAmount + parsedAmount;
@@ -184,6 +199,7 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
       </div>
 
       <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4">
+        <h2 className="text-sm font-bold text-gray-800">ثبت فیش پرداخت</h2>
         <button
           type="button"
           onClick={back}
@@ -192,7 +208,6 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
         >
           <ArrowRight className="h-4 w-4" />
         </button>
-        <h2 className="text-sm font-bold text-gray-800">ثبت فیش پرداخت</h2>
       </div>
 
       <div className="flex flex-col gap-6 rounded-xl border border-gray-200 bg-white p-6">
@@ -204,14 +219,6 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
         {/* Pre-invoice info */}
         <div className="flex flex-col gap-3 rounded-xl border border-gray-200 p-4">
           <div className="flex items-center justify-between gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0"
-              onClick={() => router.push(`/dashboard/pre-invoices/${id}/document`)}
-            >
-              مشاهده پیش‌فاکتور
-            </Button>
             <div className="text-right">
               <h3 className="mb-1 text-sm font-bold text-gray-900">
                 پیش‌فاکتور سفارش
@@ -221,16 +228,28 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
                 {invoice.customer?.legal_name ?? "—"}
               </p>
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={() => router.push(`/dashboard/pre-invoices/${id}/document`)}
+            >
+              مشاهده پیش‌فاکتور
+            </Button>
           </div>
-          <div className="mt-1 grid grid-cols-2 gap-3">
+          <div className="mt-1 grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3 text-xs">
               <span className="text-gray-500">کل مبلغ فاکتور</span>
               <span className="font-bold">{formatPrice(total)} ریال</span>
             </div>
             <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3 text-xs">
-              <span className="text-gray-500">مبلغ پیش‌پرداخت</span>
+              <span className="text-gray-500">مبلغ پرداخت شده</span>
+              <span className="font-bold">{formatPrice(paidAmount)} ریال</span>
+            </div>
+            <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3 text-xs">
+              <span className="text-gray-500">مبلغ کل مانده</span>
               <span className="font-bold">
-                {formatPrice(invoice.advance_amount)} ریال
+                {formatPrice(remainingAmount)} ریال
               </span>
             </div>
           </div>
@@ -354,7 +373,7 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
             <div className="flex items-center justify-between border-b border-gray-200 bg-white p-3">
               <span className="text-gray-600">پرداخت نقدی</span>
               <span className="font-bold text-gray-900">
-                {formatPrice(parsedAmount)} ریال
+                {formatPrice(cashRegisteredAmount)} ریال
               </span>
             </div>
             <div className="flex items-center justify-between border-b border-gray-200 bg-white p-3">
@@ -372,7 +391,10 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
             <div className="flex items-center justify-between bg-green-50 p-3">
               <span className="font-bold text-gray-800">مجموع پرداخت‌ها</span>
               <span className="font-bold text-gray-900">
-                {formatPrice(parsedAmount + couponAmount + creditAmount)} ریال
+                {formatPrice(
+                  cashRegisteredAmount + couponAmount + creditAmount
+                )}{" "}
+                ریال
               </span>
             </div>
           </div>

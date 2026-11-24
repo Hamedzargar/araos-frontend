@@ -24,6 +24,7 @@ const LINE_TABS = [
 export function ProductionMonitoringPage() {
   const [line, setLine] = useState("all");
   const [slotId, setSlotId] = useState<number | undefined>();
+  const [selectedBatchId, setSelectedBatchId] = useState<number | null>(null);
   const productionLine = line === "all" ? undefined : Number(line);
   const { data, isLoading, isError, error } = useProductionMonitoring({
     production_line: productionLine,
@@ -33,7 +34,6 @@ export function ProductionMonitoringPage() {
   const shift = data?.shift ?? null;
   const summary = data?.summary ?? null;
   const lines = data?.lines ?? [];
-  const currentOrder = data?.current_order ?? null;
   const events = data?.events ?? [];
   const activeStop = data?.active_stop ?? null;
   const startedSlots = data?.started_slots ?? [];
@@ -49,9 +49,10 @@ export function ProductionMonitoringPage() {
   const batches = lines.flatMap((line) =>
     line.batches.map((batch) => ({ line, batch }))
   );
-  const currentBatch = currentOrder
-    ? batches.find(({ batch }) => batch.id === currentOrder.id)?.batch ?? null
-    : null;
+  const selectedBatch =
+    batches.find(({ batch }) => batch.id === selectedBatchId)?.batch ??
+    batches[0]?.batch ??
+    null;
 
   return (
     <div className="flex w-full justify-center">
@@ -122,7 +123,10 @@ export function ProductionMonitoringPage() {
                   <Tabs
                     items={LINE_TABS}
                     value={line}
-                    onChange={setLine}
+                    onChange={(next) => {
+                      setLine(next);
+                      setSelectedBatchId(null);
+                    }}
                     variant="content"
                     tone="dark"
                   />
@@ -138,6 +142,8 @@ export function ProductionMonitoringPage() {
                           key={batch.id}
                           line={batchLine}
                           batch={batch}
+                          selected={selectedBatch?.id === batch.id}
+                          onSelect={() => setSelectedBatchId(batch.id)}
                         />
                       ))}
                     </div>
@@ -145,12 +151,11 @@ export function ProductionMonitoringPage() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                  <EventsPanel events={events} />
                   <CurrentOrderCard
-                    key={currentOrder?.id ?? "none"}
-                    order={currentOrder}
-                    batch={currentBatch}
+                    key={selectedBatch?.id ?? "none"}
+                    batch={selectedBatch}
                   />
+                  <EventsPanel events={events} />
                 </div>
               </>
             )}

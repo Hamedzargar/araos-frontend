@@ -3,6 +3,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PRODUCTION_BATCH_QUERY_KEYS } from "@/features/production-batches/hooks/use-production-batches";
+import { PRODUCTION_MONITORING_QUERY_KEYS } from "@/features/production-monitoring/hooks/use-production-monitoring";
+import { FINALIZED_BATCHES_QUERY_KEYS } from "@/features/production-reports/hooks/use-production-reports";
+import { PRODUCTION_SLOT_QUERY_KEYS } from "@/features/production-slots/hooks/use-production-slots";
 import type {
   BulkScrapPayload,
   CompleteBatchPayload,
@@ -41,6 +44,15 @@ export function useProductionOperations() {
     }
     queryClient.invalidateQueries({
       queryKey: PRODUCTION_BATCH_QUERY_KEYS.all,
+    });
+    queryClient.invalidateQueries({
+      queryKey: FINALIZED_BATCHES_QUERY_KEYS.all,
+    });
+    queryClient.invalidateQueries({
+      queryKey: PRODUCTION_MONITORING_QUERY_KEYS.all,
+    });
+    queryClient.invalidateQueries({
+      queryKey: PRODUCTION_SLOT_QUERY_KEYS.all,
     });
   };
 

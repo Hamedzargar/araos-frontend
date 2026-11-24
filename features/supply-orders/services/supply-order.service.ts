@@ -259,6 +259,12 @@ export const supplyOrderService = {
     return unwrapOrder(data);
   },
 
+  /** POST .../{id}/cancel — admin cancels a flagged supply order (flow 27). */
+  async cancel(id: number): Promise<SupplyOrder> {
+    const { data } = await adminApiClient.post(`${BASE}/${id}/cancel`);
+    return unwrapOrder(data);
+  },
+
   /** POST .../{id}/delayed-receipt — cash-mode delayed order receipt. */
   async createDelayedReceipt(
     id: number,

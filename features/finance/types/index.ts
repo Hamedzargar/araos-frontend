@@ -76,3 +76,71 @@ export interface RejectPaymentPayload {
 
 /** Body of `POST /admin/finance/pre-invoices/{invoice}/reject` (pre-invoice.md §15.4). */
 export type RejectInvoicePayload = RejectPaymentPayload;
+
+/** Invoice cancellation request (flow 27). */
+export type CancellationRequestStatus = "pending" | "approved" | "rejected";
+
+export interface CancellationRequest {
+  id: number;
+  status: CancellationRequestStatus;
+  status_label?: string;
+  invoice_id: number;
+  invoice?: {
+    id: number;
+    pre_invoice_code?: string | null;
+    status?: string | null;
+    status_label?: string | null;
+    total?: number | null;
+    customer?: { id: number; legal_name: string } | null;
+  } | null;
+  requested_by?: { id: number; name: string } | null;
+  rejection_reason_id?: number | null;
+  rejection_reason_title?: string | null;
+  rejection_notes?: string | null;
+  cancellation_penalty?: number | null;
+  created_at?: string;
+}
+
+export interface CancellationRequestQueryParams extends DataTableQueryParams {
+  status?: CancellationRequestStatus;
+  invoice_id?: number;
+}
+
+export interface ApproveCancellationPayload {
+  cancellation_penalty: number;
+}
+
+export interface ExtendPaymentPayload {
+  due_date: string;
+}
+
+/** Customer-scoped debt row (flow 27 §9). */
+export interface CustomerDebtRow {
+  customer_id?: number;
+  customer?: { id: number; legal_name: string } | null;
+  customer_name?: string;
+  total_debt: number;
+  overdue_debt: number;
+  decision_required_count: number;
+  next_due_date?: string | null;
+  last_payment_date?: string | null;
+  wallet_balance: number;
+}
+
+export interface CustomerDebtQueryParams extends DataTableQueryParams {
+  search?: string;
+}
+
+export interface CustomerDebtDetail {
+  customer?: { id: number; legal_name: string } | null;
+  customer_name?: string;
+  wallet_balance?: number;
+  total_debt?: number;
+  overdue_debt?: number;
+  decision_required_count?: number;
+  next_due_date?: string | null;
+  last_payment_date?: string | null;
+  invoices?: unknown[];
+  payments?: unknown[];
+  cancellation_penalties?: unknown[];
+}

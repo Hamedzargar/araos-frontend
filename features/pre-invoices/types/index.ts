@@ -486,6 +486,10 @@ export interface InvoicePayment {
   rejection_notes?: string | null;
   rejected_at?: string | null;
   rejected_by?: { id: number; name: string } | null;
+  /** Payment decision prerequisite (flow 27). */
+  decision_required?: boolean;
+  decision_type?: "cheque" | "credit" | string | null;
+  allowed_actions?: string[];
   /** Jalali display string; set when the payment is marked paid. */
   paid_at?: string | null;
 }
@@ -565,6 +569,18 @@ export interface PreInvoice {
   rejection_reason_id?: number | null;
   rejection_reason_title?: string | null;
   rejection_notes?: string | null;
+  /** Cancellation request state (flow 27). */
+  cancellation?: {
+    id: number;
+    status: string;
+    status_label?: string;
+    rejection_reason_title?: string | null;
+    rejection_notes?: string | null;
+  } | null;
+  cancellation_status?: string | null;
+  cancellation_status_label?: string | null;
+  cancellation_pending?: boolean;
+  can_request_cancellation?: boolean;
   /** Sale-side tracking block (see pre-invoice.md §10). */
   tracking?: PreInvoiceTracking;
   /** Operation delay badge fields (flow 26). */
@@ -658,6 +674,11 @@ export interface PreInvoiceCard {
   items: PreInvoiceCardItem[];
   /** Latest credit request for this pre-invoice (credits.md §5). */
   credit?: PreInvoiceCardCredit | null;
+  /** Cancellation request state (flow 27). */
+  cancellation_status?: string | null;
+  cancellation_status_label?: string | null;
+  cancellation_pending?: boolean;
+  can_request_cancellation?: boolean;
 }
 
 export interface PreInvoiceCardQueryParams extends DataTableQueryParams {

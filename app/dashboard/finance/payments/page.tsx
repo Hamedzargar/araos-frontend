@@ -1,5 +1,5 @@
-import { FinanceDuePaymentsPage } from "@/features/credits/components/finance-due-payments-page";
+import { CustomerDebtsPage } from "@/features/finance/components/customer-debts-page";
 
 export default function FinancePaymentsRoute() {
-  return <FinanceDuePaymentsPage />;
+  return <CustomerDebtsPage />;
 }

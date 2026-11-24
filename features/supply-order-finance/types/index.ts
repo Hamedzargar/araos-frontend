@@ -75,6 +75,7 @@ export interface SupplyPaymentRequestOrder {
   invoice_type?: string | null;
   invoice_type_label?: string | null;
   settlement_method?: "cash" | "credit" | null;
+  finance_status?: string | null;
   net_total?: number | null;
   tax_amount?: number | null;
   final_amount?: number | null;
@@ -168,6 +169,8 @@ export interface SupplyPaymentRequest {
   has_mismatch?: boolean;
   mismatch_types?: SupplyPaymentMismatchType[];
   can_create_payment_orders?: boolean;
+  /** Request is `pending` and has no active payment order. */
+  can_reject?: boolean;
   created_at: string;
   supplier?: SupplyPaymentRequestSupplier | null;
   supply_order?: SupplyPaymentRequestOrder | null;
@@ -178,6 +181,7 @@ export interface SupplyPaymentRequest {
     url: string;
     file_name?: string | null;
   } | null;
+  rejection_reason_id?: number | null;
   rejection_reason_title?: string | null;
   rejection_notes?: string | null;
 }
@@ -251,4 +255,10 @@ export interface PayPaymentOrderPayload {
 export interface LateReceiptPayload {
   receipt_media_id: number;
   document_amount: number;
+}
+
+/** Body of `POST /admin/finance/supply-order-payment-requests/{request}/reject`. */
+export interface RejectPaymentRequestPayload {
+  rejection_reason_id: number;
+  rejection_notes?: string | null;
 }

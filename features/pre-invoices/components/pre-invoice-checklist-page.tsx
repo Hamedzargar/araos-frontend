@@ -58,7 +58,7 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
       },
       {
         onSuccess: () => {
-          toast.success("????? ??? ??");
+          toast.success("درخواست لغو ثبت شد و در انتظار تایید مالی است");
           setCancelOpen(false);
         },
         onError: (error) =>
@@ -161,6 +161,9 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
         <div className="mt-4 flex flex-col justify-between gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <Badge tone="gray">{invoice.status_label ?? "پیش‌فاکتور"}</Badge>
+            {invoice.cancellation_pending && (
+              <Badge tone="amber">در انتظار تایید مالی</Badge>
+            )}
             {invoice.is_delayed && (
               <Badge tone="red">
                 تاخیر
@@ -181,6 +184,30 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
           </div>
         </div>
       </div>
+
+      {invoice.cancellation_pending && (
+        <Alert tone="warning" title="در انتظار تایید مالی">
+          درخواست لغو این سفارش ثبت شده و در انتظار تایید واحد مالی است.
+        </Alert>
+      )}
+
+      {invoice.cancellation_status === "rejected" && (
+        <Alert tone="danger" title="درخواست لغو رد شد">
+          <div className="flex flex-col gap-1">
+            {invoice.cancellation?.rejection_reason_title && (
+              <span>
+                دلیل رد: {invoice.cancellation.rejection_reason_title}
+              </span>
+            )}
+            {invoice.cancellation?.rejection_notes && (
+              <span>توضیحات: {invoice.cancellation.rejection_notes}</span>
+            )}
+            <span>
+              در صورت نیاز می‌توانید درخواست لغو جدید ثبت کنید.
+            </span>
+          </div>
+        </Alert>
+      )}
 
       {tracking?.has_rejected_payment && (
         <Alert
@@ -219,7 +246,7 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
           <Button
             variant="outline"
             size="sm"
-            disabled={invoice.status !== "pre_invoice" || cancel.isPending}
+            disabled={!invoice.can_request_cancellation || cancel.isPending}
             onClick={() => setCancelOpen(true)}
           >
             درخواست لغو سفارش

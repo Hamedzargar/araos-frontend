@@ -14,6 +14,7 @@ import type {
   CreatePaymentOrdersPayload,
   LateReceiptPayload,
   PayPaymentOrderPayload,
+  RejectPaymentRequestPayload,
   SupplyPaymentOrderQueryParams,
   SupplyPaymentRequestQueryParams,
 } from "../types";
@@ -86,6 +87,7 @@ function useInvalidate() {
 }
 
 export function useSupplyPaymentRequestMutations() {
+  const queryClient = useQueryClient();
   const invalidate = useInvalidate();
 
   const createOrders = useMutation({
@@ -97,6 +99,31 @@ export function useSupplyPaymentRequestMutations() {
       payload: CreatePaymentOrdersPayload;
     }) => supplyOrderFinanceService.createPaymentOrders(requestId, payload),
     onSuccess: invalidate,
+  });
+
+  const rejectRequest = useMutation({
+    mutationFn: ({
+      requestId,
+      payload,
+    }: {
+      requestId: number;
+      payload: RejectPaymentRequestPayload;
+    }) => supplyOrderFinanceService.rejectPaymentRequest(requestId, payload),
+    onSuccess: (result, variables) => {
+      if (result.payment_request) {
+        queryClient.setQueryData(
+          SUPPLY_PAYMENT_REQUEST_QUERY_KEYS.detail(variables.requestId),
+          result.payment_request
+        );
+      }
+      if (result.supply_order) {
+        queryClient.setQueryData(
+          SUPPLY_ORDER_QUERY_KEYS.detail(result.supply_order.id),
+          result.supply_order
+        );
+      }
+      invalidate();
+    },
   });
 
   const lateReceipt = useMutation({
@@ -112,7 +139,7 @@ export function useSupplyPaymentRequestMutations() {
     onSuccess: invalidate,
   });
 
-  return { createOrders, lateReceipt };
+  return { createOrders, rejectRequest, lateReceipt };
 }
 
 export function usePaySupplyPaymentOrder() {

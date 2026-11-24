@@ -3,6 +3,9 @@ import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
 import type { PaginatedResponse } from "@/features/data-table";
 import type {
+  ApproveCancellationPayload,
+  CancellationRequest,
+  CancellationRequestQueryParams,
   FinancePaymentRow,
   FinancePreInvoiceDetail,
   FinancePreInvoiceQueryParams,
@@ -11,6 +14,7 @@ import type {
 } from "../types";
 
 const BASE = `${ADMIN_API_PREFIX}/finance/pre-invoices`;
+const CANCELLATIONS = `${BASE}/cancellation-requests`;
 
 /** Single-resource responses wrap the invoice as `{ data: { invoice } }`. */
 function unwrapInvoice(payload: unknown): FinancePreInvoiceDetail {
@@ -76,5 +80,39 @@ export const financePreInvoiceService = {
       payload
     );
     return unwrapInvoice(data);
+  },
+
+  /** GET /admin/finance/pre-invoices/cancellation-requests */
+  async getCancellationRequests(
+    params?: CancellationRequestQueryParams
+  ): Promise<PaginatedResponse<CancellationRequest>> {
+    const { data } = await adminApiClient.get<
+      PaginatedResponse<CancellationRequest>
+    >(CANCELLATIONS, { params });
+    return data;
+  },
+
+  /** POST .../cancellation-requests/{request}/approve — penalty required. */
+  async approveCancellationRequest(
+    requestId: number,
+    payload: ApproveCancellationPayload
+  ): Promise<unknown> {
+    const { data } = await adminApiClient.post(
+      `${CANCELLATIONS}/${requestId}/approve`,
+      payload
+    );
+    return data;
+  },
+
+  /** POST .../cancellation-requests/{request}/reject — pre_invoice reason. */
+  async rejectCancellationRequest(
+    requestId: number,
+    payload: RejectInvoicePayload
+  ): Promise<unknown> {
+    const { data } = await adminApiClient.post(
+      `${CANCELLATIONS}/${requestId}/reject`,
+      payload
+    );
+    return data;
   },
 };

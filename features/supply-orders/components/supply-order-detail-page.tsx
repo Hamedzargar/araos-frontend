@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
 import { InfoTile } from "@/components/ui/info-tile";
+import { Modal } from "@/components/ui/modal";
 import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { SectionCard } from "@/components/ui/section-card";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
@@ -105,12 +106,13 @@ function money(value: number | null | undefined) {
 export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
-  const { updateStage, approvePaymentOrder, rejectPaymentOrder } =
+  const { updateStage, approvePaymentOrder, rejectPaymentOrder, cancelSupplyOrder } =
     useSupplyOrderMutations();
   const { data: paymentReasons } = useRejectionReasons("payment");
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [delayedReceiptOpen, setDelayedReceiptOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<number | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -261,6 +263,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
       disabled,
       action: (() => {
         const hideAction =
+          stage.can_act === false ||
           isAwaitingFinanceApproval ||
           stage.key === "warehouse_approval" ||
           stage.key === "final_settlement" ||
@@ -315,6 +318,39 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
           </Badge>
         )}
       </div>
+
+      {order.can_be_cancelled && !order.warehouse_status && (
+        <Alert tone="warning" title="سفارش مادر لغو شده است">
+          <div className="flex flex-col gap-3">
+            <p>
+              سفارش مادر لغو شده است. با تامین‌کننده تماس بگیرید و در صورت تایید،
+              این سفارش تامین را لغو کنید.
+            </p>
+            <div>
+              <Button variant="outline" onClick={() => setCancelOpen(true)}>
+                لغو سفارش تامین
+              </Button>
+            </div>
+          </div>
+        </Alert>
+      )}
+
+      {request?.status === "rejected" && (
+        <Alert tone="danger" title="درخواست پرداخت رد شده است">
+          <div className="flex flex-col gap-1">
+            {request.rejection_reason_title && (
+              <span>دلیل رد: {request.rejection_reason_title}</span>
+            )}
+            {request.rejection_notes && (
+              <span>توضیحات: {request.rejection_notes}</span>
+            )}
+            <span>
+              این درخواست قابل استفاده مجدد نیست؛ لطفاً درخواست/فاکتور جدید ثبت
+              کنید.
+            </span>
+          </div>
+        </Alert>
+      )}
 
       {order.label === "delayed" && order.settlement_method === "cash" && (
         <div className="flex justify-end">
@@ -785,6 +821,46 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
           onClose={() => setDelayedReceiptOpen(false)}
         />
       )}
+
+      <Modal
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title="لغو سفارش تامین"
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-right text-sm text-gray-700">
+            آیا از لغو این سفارش تامین مطمئن هستید؟ این عملیات قابل بازگشت نیست
+            و باید فقط پس از تایید تامین‌کننده انجام شود.
+          </p>
+          <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
+            <Button
+              variant="ghost"
+              className="border border-zinc-900 bg-white text-zinc-900"
+              onClick={() => setCancelOpen(false)}
+            >
+              انصراف
+            </Button>
+            <Button
+              variant="default"
+              disabled={cancelSupplyOrder.isPending}
+              onClick={() =>
+                cancelSupplyOrder.mutate(orderId, {
+                  onSuccess: () => {
+                    toast.success("سفارش تامین لغو شد");
+                    setCancelOpen(false);
+                  },
+                  onError: (error) =>
+                    toast.error(
+                      getApiErrorMessage(error, "لغو سفارش تامین ناموفق بود")
+                    ),
+                })
+              }
+            >
+              {cancelSupplyOrder.isPending ? "در حال لغو..." : "تایید لغو"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <RejectionModal
         open={rejectTarget != null}

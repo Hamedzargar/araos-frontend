@@ -2,7 +2,7 @@
 
 // features/pre-invoices/components/pre-invoice-document.tsx
 import { useRouter } from "next/navigation";
-import { Loader2, Plus } from "lucide-react";
+import { Download, Loader2, Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,10 @@ import { SectionCard } from "@/components/ui/section-card";
 import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
-import { usePreInvoice } from "../hooks/use-pre-invoices";
+import {
+  useDownloadInvoicePdf,
+  usePreInvoice,
+} from "../hooks/use-pre-invoices";
 import type { InvoiceStatus } from "../types";
 import {
   DELIVERY_METHODS,
@@ -54,6 +57,7 @@ function money(value: number | null | undefined) {
 export function PreInvoiceDocument({ id }: { id: number }) {
   const router = useRouter();
   const { data: invoice, isLoading } = usePreInvoice(id);
+  const downloadPdf = useDownloadInvoicePdf(id);
 
   if (isLoading) {
     return (
@@ -75,6 +79,21 @@ export function PreInvoiceDocument({ id }: { id: number }) {
         <Badge tone={statusTone(invoice.status)}>
           {invoice.status_label ?? enumLabel(INVOICE_STATUSES, invoice.status)}
         </Badge>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            downloadPdf.mutate(
+              invoice.is_invoice
+                ? `invoice-${invoice.pre_invoice_code ?? id}.pdf`
+                : `pre-invoice-${invoice.pre_invoice_code ?? id}.pdf`
+            )
+          }
+          disabled={downloadPdf.isPending}
+        >
+          <Download className="h-4 w-4" />
+          {downloadPdf.isPending ? "در حال دانلود..." : "دانلود PDF"}
+        </Button>
         <Button
           variant="primary"
           size="sm"

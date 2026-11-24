@@ -16,9 +16,16 @@ import {
 interface LineBatchCardProps {
   line: MonitoringLine;
   batch: MonitoringBatch;
+  selected?: boolean;
+  onSelect?: () => void;
 }
 
-export function LineBatchCard({ line, batch }: LineBatchCardProps) {
+export function LineBatchCard({
+  line,
+  batch,
+  selected = false,
+  onSelect,
+}: LineBatchCardProps) {
   const isQueued = (QUEUED_BATCH_STATUSES as readonly string[]).includes(
     batch.display_status
   );
@@ -36,25 +43,24 @@ export function LineBatchCard({ line, batch }: LineBatchCardProps) {
     batch.invoice?.id;
 
   return (
-    <div
+    <button
+      type="button"
+      onClick={onSelect}
       className={cn(
-        "relative flex flex-col gap-4 rounded-xl border bg-white p-4",
+        "relative flex w-full flex-col gap-4 rounded-xl border bg-white p-4 text-right transition-colors",
         batch.is_current
           ? "border-2 border-gray-400 shadow-sm"
           : "border-gray-200",
+        selected && "border-2 border-main-400 ring-2 ring-main-100",
         isQueued && "opacity-60"
       )}
     >
-      {batch.is_current && (
-        <span className="absolute left-0 top-0 h-2 w-2 rounded-bl-lg bg-blue-500" />
-      )}
-
       <div className="flex items-center justify-between">
+        <span className="text-sm font-bold">{lineLabel}</span>
         <Badge tone={tone} className="gap-1 px-3 py-1 text-[10px]">
           {isDelivered && <Check className="h-3 w-3" />}
           {batch.display_status_label || batch.display_status}
         </Badge>
-        <span className="text-sm font-bold">{lineLabel}</span>
       </div>
 
       <div className="text-right">
@@ -83,6 +89,6 @@ export function LineBatchCard({ line, batch }: LineBatchCardProps) {
           {formatPrice(batch.target_quantity)} عدد
         </span>
       </div>
-    </div>
+    </button>
   );
 }

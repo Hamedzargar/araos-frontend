@@ -353,6 +353,17 @@ export function useSupplyOrderMutations() {
     },
   });
 
+  const cancelSupplyOrder = useMutation({
+    mutationFn: (id: number) => supplyOrderService.cancel(id),
+    onSuccess: (data, id) => {
+      queryClient.setQueryData(SUPPLY_ORDER_QUERY_KEYS.detail(id), data);
+      queryClient.invalidateQueries({
+        queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(id),
+      });
+      invalidate();
+    },
+  });
+
   const createDelayedReceipt = useMutation({
     mutationFn: ({
       id,
@@ -389,6 +400,7 @@ export function useSupplyOrderMutations() {
     decideIssue,
     approvePaymentOrder,
     rejectPaymentOrder,
+    cancelSupplyOrder,
     createDelayedReceipt,
   };
 }

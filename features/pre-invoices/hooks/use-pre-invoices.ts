@@ -116,6 +116,26 @@ export function useCommitmentForm(invoiceId: number) {
   });
 }
 
+/** Download the pre-invoice/invoice PDF (the backend chooses the title). */
+export function useDownloadInvoicePdf(invoiceId: number) {
+  return useMutation({
+    mutationFn: (fileName?: string) => {
+      void fileName;
+      return preInvoiceService.getPdf(invoiceId);
+    },
+    onSuccess: (blob, fileName) => {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName ?? `invoice-${invoiceId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    },
+  });
+}
+
 /** Cancel the pre-invoice (refunds the paid amount to the customer's wallet). */
 export function useCancelPreInvoice(invoiceId: number) {
   const queryClient = useQueryClient();
@@ -124,7 +144,7 @@ export function useCancelPreInvoice(invoiceId: number) {
       preInvoiceService.cancel(invoiceId, payload),
     onSuccess: () =>
       queryClient.invalidateQueries({
-        queryKey: PRE_INVOICE_QUERY_KEYS.detail(invoiceId),
+        queryKey: PRE_INVOICE_QUERY_KEYS.all,
       }),
   });
 }

@@ -30,6 +30,14 @@ export function PreInvoiceOrderCard({
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5">
       <div className="flex flex-col justify-between gap-3 border-b border-gray-100 pb-4 sm:flex-row sm:items-center">
+        <div className="text-right">
+          <div className="text-sm font-bold text-gray-900">
+            {card.customer?.legal_name ?? "—"}
+          </div>
+          <div className="text-[11px] text-gray-500">
+            شماره سفارش: {card.order_number}
+          </div>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant={openVariant} size="sm" onClick={onOpen}>
             باز کردن سفارش
@@ -40,6 +48,12 @@ export function PreInvoiceOrderCard({
             </Button>
           )}
           <Badge tone="gray">{card.stage_label}</Badge>
+          {card.cancellation_pending && (
+            <Badge tone="amber">در انتظار تایید مالی</Badge>
+          )}
+          {card.cancellation_status === "rejected" && (
+            <Badge tone="red">درخواست لغو رد شد</Badge>
+          )}
           {card.is_delayed && (
             <Badge tone="red">
               تاخیر
@@ -58,14 +72,6 @@ export function PreInvoiceOrderCard({
             تاریخ ثبت: {card.issued_at ?? "—"}
           </span>
         </div>
-        <div className="text-right">
-          <div className="text-sm font-bold text-gray-900">
-            {card.customer?.legal_name ?? "—"}
-          </div>
-          <div className="text-[11px] text-gray-500">
-            شماره سفارش: {card.order_number}
-          </div>
-        </div>
       </div>
 
       <div className="flex flex-col">
@@ -75,6 +81,21 @@ export function PreInvoiceOrderCard({
               <div className="my-1 border-t border-dashed border-gray-200" />
             )}
             <div className="flex flex-col items-center justify-between gap-4 py-2 sm:flex-row">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100">
+                {item.bundle?.featured_image ? (
+                  <div className="relative h-full w-full">
+                    <MediaImage
+                      src={item.bundle.featured_image}
+                      alt={item.bundle.name}
+                      fill
+                      sizes="64px"
+                      className="object-cover"
+                    />
+                  </div>
+                ) : (
+                  <ImageIcon className="h-5 w-5 text-gray-400" />
+                )}
+              </div>
               <div className="flex w-full flex-1 flex-col justify-between sm:flex-row">
                 <div className="flex w-full flex-col gap-1 text-right sm:w-1/2">
                   {index === 0 && (
@@ -111,21 +132,6 @@ export function PreInvoiceOrderCard({
                     </span>
                   </div>
                 </div>
-              </div>
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100">
-                {item.bundle?.featured_image ? (
-                  <div className="relative h-full w-full">
-                    <MediaImage
-                      src={item.bundle.featured_image}
-                      alt={item.bundle.name}
-                      fill
-                      sizes="64px"
-                      className="object-cover"
-                    />
-                  </div>
-                ) : (
-                  <ImageIcon className="h-5 w-5 text-gray-400" />
-                )}
               </div>
             </div>
           </div>

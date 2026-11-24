@@ -10,7 +10,6 @@ import { useLiveElapsed } from "@/lib/use-live-elapsed";
 import {
   MONITORING_STATUS_TONE,
   type MonitoringBatch,
-  type MonitoringCurrentOrder,
 } from "../types";
 
 function MetricBox({ label, value }: { label: string; value: ReactNode }) {
@@ -23,15 +22,14 @@ function MetricBox({ label, value }: { label: string; value: ReactNode }) {
 }
 
 interface CurrentOrderCardProps {
-  order: MonitoringCurrentOrder | null;
   batch: MonitoringBatch | null;
 }
 
-export function CurrentOrderCard({ order, batch }: CurrentOrderCardProps) {
-  const isRunning = order?.display_status === "started";
-  const elapsed = useLiveElapsed(order?.elapsed_seconds ?? 0, isRunning);
+export function CurrentOrderCard({ batch }: CurrentOrderCardProps) {
+  const isRunning = batch?.display_status === "started";
+  const elapsed = useLiveElapsed(batch?.elapsed_seconds ?? 0, isRunning);
 
-  if (!order) {
+  if (!batch) {
     return (
       <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 lg:col-span-2">
         <h3 className="border-b border-gray-100 pb-3 text-right text-sm font-bold text-gray-900">
@@ -44,37 +42,37 @@ export function CurrentOrderCard({ order, batch }: CurrentOrderCardProps) {
     );
   }
 
-  const image = batch?.brief?.image ?? batch?.bundle?.featured_image;
+  const image = batch.brief?.image ?? batch.bundle?.featured_image;
   const invoiceNumber =
-    batch?.invoice?.pre_invoice_code ??
-    batch?.invoice?.number ??
-    batch?.invoice?.id;
-  const tone = MONITORING_STATUS_TONE[order.display_status] ?? "gray";
+    batch.invoice?.pre_invoice_code ??
+    batch.invoice?.number ??
+    batch.invoice?.id;
+  const tone = MONITORING_STATUS_TONE[batch.display_status] ?? "gray";
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 lg:col-span-2">
       <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-        <Badge tone={tone} className="px-3 py-1 text-[10px]">
-          {batch?.display_status_label || order.display_status}
-        </Badge>
         <h3 className="text-sm font-bold text-gray-900">مشخصات سفارش جاری</h3>
+        <Badge tone={tone} className="px-3 py-1 text-[10px]">
+          {batch.display_status_label || batch.display_status}
+        </Badge>
       </div>
 
       <div className="flex flex-col items-center justify-between gap-4 rounded-lg border border-gray-100 bg-gray-50/50 p-3 sm:flex-row">
         <div className="flex-1 text-right">
           <h4 className="mb-1 text-sm font-bold">
-            {batch?.bundle?.name ?? `بچ #${order.id}`}
+            {batch.bundle?.name ?? `بچ #${batch.id}`}
           </h4>
           <div className="text-[11px] text-gray-600">
-            {batch?.customer?.legal_name ?? "—"} - شماره فاکتور:{" "}
+            {batch.customer?.legal_name ?? "—"} - شماره فاکتور:{" "}
             <span dir="ltr">{invoiceNumber ?? "—"}</span>
           </div>
           <div className="mt-1 text-[11px] text-gray-600">
-            تاریخ شروع: {batch?.started_at ?? "—"}
+            تاریخ شروع: {batch.started_at ?? "—"}
           </div>
           <div className="text-[11px] text-gray-600">
             زمان پیش‌بینی‌شده:{" "}
-            {formatPrice(order.estimated_duration_minutes)} دقیقه
+            {formatPrice(batch.estimated_duration_minutes)} دقیقه
           </div>
         </div>
 
@@ -82,7 +80,7 @@ export function CurrentOrderCard({ order, batch }: CurrentOrderCardProps) {
           {image ? (
             <MediaImage
               src={image}
-              alt={batch?.bundle?.name ?? ""}
+              alt={batch.bundle?.name ?? ""}
               fill
               sizes="64px"
               className="object-cover"
@@ -100,15 +98,15 @@ export function CurrentOrderCard({ order, batch }: CurrentOrderCardProps) {
       <div className="grid grid-cols-3 gap-3">
         <MetricBox
           label="تعداد هدف"
-          value={formatPrice(order.target_quantity)}
+          value={formatPrice(batch.target_quantity)}
         />
         <MetricBox
           label="تعداد تولید سالم"
-          value={formatPrice(order.healthy_quantity)}
+          value={formatPrice(batch.healthy_quantity)}
         />
         <MetricBox
           label="تعداد باقی‌مانده"
-          value={formatPrice(order.remaining_quantity)}
+          value={formatPrice(batch.remaining_quantity)}
         />
       </div>
 
@@ -116,15 +114,15 @@ export function CurrentOrderCard({ order, batch }: CurrentOrderCardProps) {
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-gray-800">پیشرفت تولید سالم</span>
           <span className="text-gray-500">
-            {formatPrice(order.progress_percent)} درصد
+            {formatPrice(batch.progress_percent)} درصد
           </span>
         </div>
-        <Progress value={order.progress_percent} tone="green" />
+        <Progress value={batch.progress_percent} tone="green" />
         <div className="flex justify-end text-[10px] text-gray-500" dir="ltr">
           <span>
             {formatDuration(elapsed)} •{" "}
-            {formatPrice(batch?.assembled_quantity ?? 0)}/
-            {formatPrice(order.target_quantity)}
+            {formatPrice(batch.assembled_quantity)}/
+            {formatPrice(batch.target_quantity)}
           </span>
         </div>
       </div>

@@ -309,6 +309,7 @@ export interface SupplyRequest {
   bank_sheba_number?: string | null;
   notes?: string | null;
   rejection_reason_id?: number | null;
+  rejection_reason_title?: string | null;
   rejection_notes?: string | null;
   created_at?: string;
 }
@@ -456,6 +457,9 @@ export interface SupplyOrder {
   has_discrepancy?: boolean;
   /** True for same-supplier complementary orders (zero amounts, no finance). */
   is_free?: boolean;
+  /** Invoice cancellation flagged this order for admin cancellation (flow 27). */
+  can_be_cancelled?: boolean;
+  cancellation_requested_at?: string | null;
   /** normal | delayed | complementary — operation-delay label (flow 26). */
   label?: "normal" | "delayed" | "complementary";
   label_label?: string;

@@ -8,8 +8,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { createResourceKeys } from "@/features/data-table";
+import { financePaymentDecisionService } from "../services/finance-payment-decision.service";
 import { financePreInvoiceService } from "../services/finance-pre-invoice.service";
 import type {
+  ApproveCancellationPayload,
+  CancellationRequestQueryParams,
+  ExtendPaymentPayload,
   FinancePreInvoiceQueryParams,
   RejectInvoicePayload,
   RejectPaymentPayload,
@@ -17,6 +21,11 @@ import type {
 
 export const FINANCE_PRE_INVOICE_QUERY_KEYS =
   createResourceKeys<FinancePreInvoiceQueryParams>("finance-pre-invoices");
+
+export const FINANCE_CANCELLATION_REQUEST_QUERY_KEYS =
+  createResourceKeys<CancellationRequestQueryParams>(
+    "finance-cancellation-requests"
+  );
 
 export function useFinancePreInvoices(
   params?: FinancePreInvoiceQueryParams
@@ -47,6 +56,8 @@ export function useFinancePaymentMutations(invoiceId: number) {
     queryClient.invalidateQueries({
       queryKey: FINANCE_PRE_INVOICE_QUERY_KEYS.all,
     });
+    queryClient.invalidateQueries({ queryKey: ["pre-invoices"] });
+    queryClient.invalidateQueries({ queryKey: ["finance-payments"] });
   };
 
   const approve = useMutation({
@@ -77,5 +88,93 @@ export function useFinancePaymentMutations(invoiceId: number) {
     onSuccess: invalidate,
   });
 
-  return { approve, reject, approveInvoice, rejectInvoice };
+  const markPaid = useMutation({
+    mutationFn: (paymentId: number) =>
+      financePaymentDecisionService.markPaid(paymentId),
+    onSuccess: invalidate,
+  });
+
+  const markBounced = useMutation({
+    mutationFn: (paymentId: number) =>
+      financePaymentDecisionService.markBounced(paymentId),
+    onSuccess: invalidate,
+  });
+
+  const markOverdue = useMutation({
+    mutationFn: (paymentId: number) =>
+      financePaymentDecisionService.markOverdue(paymentId),
+    onSuccess: invalidate,
+  });
+
+  const extend = useMutation({
+    mutationFn: ({
+      paymentId,
+      payload,
+    }: {
+      paymentId: number;
+      payload: ExtendPaymentPayload;
+    }) => financePaymentDecisionService.extend(paymentId, payload),
+    onSuccess: invalidate,
+  });
+
+  return {
+    approve,
+    reject,
+    approveInvoice,
+    rejectInvoice,
+    markPaid,
+    markBounced,
+    markOverdue,
+    extend,
+  };
+}
+
+export function useCancellationRequests(
+  params?: CancellationRequestQueryParams
+) {
+  return useQuery({
+    queryKey: FINANCE_CANCELLATION_REQUEST_QUERY_KEYS.list(params),
+    queryFn: () => financePreInvoiceService.getCancellationRequests(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useCancellationRequestMutations() {
+  const queryClient = useQueryClient();
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({
+      queryKey: FINANCE_CANCELLATION_REQUEST_QUERY_KEYS.all,
+    });
+    queryClient.invalidateQueries({
+      queryKey: FINANCE_PRE_INVOICE_QUERY_KEYS.all,
+    });
+    queryClient.invalidateQueries({ queryKey: ["pre-invoices"] });
+  };
+
+  const approve = useMutation({
+    mutationFn: ({
+      requestId,
+      payload,
+    }: {
+      requestId: number;
+      payload: ApproveCancellationPayload;
+    }) =>
+      financePreInvoiceService.approveCancellationRequest(requestId, payload),
+    onSuccess: invalidate,
+  });
+
+  const reject = useMutation({
+    mutationFn: ({
+      requestId,
+      payload,
+    }: {
+      requestId: number;
+      payload: RejectInvoicePayload;
+    }) =>
+      financePreInvoiceService.rejectCancellationRequest(requestId, payload),
+    onSuccess: invalidate,
+  });
+
+  return { approve, reject };
 }
