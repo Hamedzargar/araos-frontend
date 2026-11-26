@@ -1,5 +1,9 @@
 // features/inquiries/types/index.ts
-import type { DataTableQueryParams, PaginatedResponse } from "@/features/data-table/types";
+import type {
+  DataTableQueryParams,
+  PaginatedResponse,
+  PaginationMeta,
+} from "@/features/data-table/types";
 import type { Product } from "@/features/products/types/product.types";
 import type { RejectionReason } from "@/features/approval-requests/types/approval-request.types";
 
@@ -61,12 +65,44 @@ export interface SupplierPricing {
   offered_price?: number | string | null;
   /** Dollar value of the quote (calculation source for sale-side pricing). */
   offered_price_dollar?: number | null;
+  /** The supplier's last quoted price before the current quote (null if none). */
+  previous_price?: number | null;
   unit_of_measure_id?: number | null;
   unit_of_measure?: { id: number; name: string; symbol?: string } | null;
   lead_time_ranges?: LeadTimeRange[];
   price_ttl?: string | null;
   notes?: string | null;
   not_suppliable_reason?: string | null;
+}
+
+/** One snapshot of a supplier's quote for a product (suppliers flow §7.1). */
+export interface SupplierQuoteHistory {
+  id: number;
+  inquiry_id: number;
+  inquiry?: { id: number; request_code?: string | null } | null;
+  product_id: number;
+  supplier_id: number;
+  supplier?: { id: number; name: string } | null;
+  can_supply: boolean;
+  offered_price?: number | null;
+  offered_price_dollar?: number | null;
+  unit_of_measure_id?: number | null;
+  unit_of_measure?: { id: number; name: string; symbol?: string } | null;
+  lead_time_ranges?: LeadTimeRange[];
+  price_ttl?: string | null;
+  notes?: string | null;
+  not_suppliable_reason?: string | null;
+  submitted_at?: string | null;
+  created_by?: { id: number; name: string } | null;
+  created_at?: string;
+}
+
+export interface SupplierQuoteHistoryResponse {
+  data: SupplierQuoteHistory[];
+  meta?: PaginationMeta & {
+    supplier?: { id: number; name: string } | null;
+    product?: { id: number; name: string } | null;
+  };
 }
 
 export interface InquirySupplier {
@@ -90,6 +126,14 @@ export interface InquirySupplier {
   updated_at?: string;
 }
 
+/** Latest stage 1/2 activity for an inquiry (inquiries flow §2.1). */
+export interface InquiryLastActivity {
+  code: "supplier_added" | "quote_submitted" | "quote_updated" | string;
+  message: string;
+  /** Jalali datetime (`1405/09/05 10:30`). */
+  at: string;
+}
+
 export interface Inquiry {
   id: number;
   request_code?: string | null;
@@ -110,6 +154,8 @@ export interface Inquiry {
   rejection_reason_title?: string | null;
   rejection_notes?: string | null;
   inquiry_suppliers?: InquirySupplier[];
+  /** Latest stage 1/2 activity, or null when nothing has happened yet. */
+  last_activity?: InquiryLastActivity | null;
   created_at?: string;
   updated_at?: string;
 }

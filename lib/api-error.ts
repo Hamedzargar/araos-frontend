@@ -26,6 +26,27 @@ export function getApiErrorUsage(
   return bodyOf(error)?.error?.details?.usage ?? null;
 }
 
+/**
+ * Field-level validation messages from a Laravel `422` (`errors` map).
+ * Returns the first message per field, keyed by the request field name.
+ */
+export function getApiFieldErrors(error: unknown): Record<string, string> {
+  const errors = (
+    error as {
+      response?: {
+        data?: { errors?: Record<string, string[] | string> };
+      };
+    }
+  )?.response?.data?.errors;
+  if (!errors) return {};
+  return Object.fromEntries(
+    Object.entries(errors).map(([field, value]) => [
+      field,
+      Array.isArray(value) ? (value[0] ?? "") : value,
+    ])
+  );
+}
+
 /** True when the API rejected the call with `404 Not Found`. */
 export function isApiNotFound(error: unknown): boolean {
   return (

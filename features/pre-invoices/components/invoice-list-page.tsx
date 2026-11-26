@@ -8,12 +8,19 @@ import { Button } from "@/components/ui/button";
 import { FilterPills } from "@/components/ui/filter-pills";
 import { DataTableSearch, useDataTableParams } from "@/features/data-table";
 import { usePreInvoiceList } from "../hooks/use-pre-invoices";
-import { INVOICE_STAGES, type PreInvoiceStage } from "../types";
+import {
+  INVOICE_STAGES,
+  SETTLEMENT_STATUSES,
+  type PreInvoiceStage,
+  type SettlementStatus,
+} from "../types";
 import { PreInvoiceOrderCard } from "./pre-invoice-order-card";
 
 export function InvoiceListPage() {
   const router = useRouter();
   const [stage, setStage] = useState<PreInvoiceStage>("all");
+  const [settlementStatus, setSettlementStatus] =
+    useState<SettlementStatus>("all");
 
   const {
     page,
@@ -31,6 +38,7 @@ export function InvoiceListPage() {
     page,
     per_page: perPage,
     stage,
+    settlement_status: settlementStatus,
     search: searchQuery,
   });
 
@@ -60,14 +68,24 @@ export function InvoiceListPage() {
       <div className="h-px w-full bg-gray-200" />
 
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-        <FilterPills
-          options={filterOptions}
-          value={stage}
-          onChange={(value) => {
-            setStage(value);
-            resetToFirstPage();
-          }}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <FilterPills
+            options={filterOptions}
+            value={stage}
+            onChange={(value) => {
+              setStage(value);
+              resetToFirstPage();
+            }}
+          />
+          <FilterPills
+            options={SETTLEMENT_STATUSES}
+            value={settlementStatus}
+            onChange={(value) => {
+              setSettlementStatus(value);
+              resetToFirstPage();
+            }}
+          />
+        </div>
         <DataTableSearch
           value={searchTerm}
           onChange={setSearchTerm}

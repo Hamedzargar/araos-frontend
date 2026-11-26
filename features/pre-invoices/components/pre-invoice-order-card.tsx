@@ -49,6 +49,9 @@ export function PreInvoiceOrderCard({
             </Button>
           )}
           <Badge tone="gray">{card.stage_label}</Badge>
+          <Badge tone={card.remaining_amount > 0 ? "amber" : "green"}>
+            {card.remaining_amount > 0 ? "در انتظار تسویه" : "تسویه شده"}
+          </Badge>
           {card.cancellation_pending && (
             <Badge tone="amber">در انتظار تایید مالی</Badge>
           )}
@@ -137,17 +140,32 @@ export function PreInvoiceOrderCard({
                       {item.quantity} عدد
                     </span>
                   </div>
-                  <div>
-                    قیمت مجموع:{" "}
-                    <span className="font-bold text-gray-900">
-                      {formatPrice(item.line_total)} ریال
-                    </span>
-                  </div>
                 </div>
               </div>
             </div>
           </div>
         ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 border-t border-gray-100 pt-4 sm:grid-cols-3">
+        <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3 text-xs">
+          <span className="text-gray-500">کل مبلغ فاکتور</span>
+          <span className="font-bold text-gray-900">
+            {formatPrice(card.total)} ریال
+          </span>
+        </div>
+        <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3 text-xs">
+          <span className="text-gray-500">مبلغ پرداخت شده</span>
+          <span className="font-bold text-gray-900">
+            {formatPrice(card.paid_amount)} ریال
+          </span>
+        </div>
+        <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3 text-xs">
+          <span className="text-gray-500">مبلغ کل مانده</span>
+          <span className="font-bold text-gray-900">
+            {formatPrice(card.remaining_amount)} ریال
+          </span>
+        </div>
       </div>
     </div>
   );

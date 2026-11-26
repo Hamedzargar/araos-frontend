@@ -14,12 +14,14 @@ import { RejectionModal } from "@/features/approval-requests/components/rejectio
 import { useCustomer } from "@/features/customers/hooks/use-customers";
 import { usePreInvoice } from "@/features/pre-invoices/hooks/use-pre-invoices";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
+import { getApiFieldErrors } from "@/lib/api-error";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
   useCreditRejectionReasons,
   useFinanceCredit,
   useFinanceCreditMutations,
 } from "../hooks/use-credits";
+import { creditRemainingAmount } from "../lib/credit-remaining";
 import type { Credit } from "../types";
 import { CreditGeneratedCodeModal } from "./credit-generated-code-modal";
 import { CreditStatusBadge } from "./credit-status-badge";
@@ -29,11 +31,17 @@ function ApprovalForm({
   onApprove,
   onReject,
   isApproving,
+  error,
+  maxAmount,
+  onAmountChange,
 }: {
   credit: Credit;
   onApprove: (amount: number) => void;
   onReject: () => void;
   isApproving: boolean;
+  error?: string | null;
+  maxAmount?: number | null;
+  onAmountChange?: () => void;
 }) {
   const [approvedAmount, setApprovedAmount] = useState(
     String(credit.requested_amount)
@@ -41,10 +49,23 @@ function ApprovalForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <FormField label="مبلغ پرداخت *">
+      <FormField
+        label="مبلغ پرداخت *"
+        error={error ?? undefined}
+        hint={
+          maxAmount != null ? (
+            <span className="text-xs text-gray-400">
+              حداکثر: {formatPrice(maxAmount)} ریال
+            </span>
+          ) : undefined
+        }
+      >
         <PriceInput
           value={approvedAmount}
-          onValueChange={setApprovedAmount}
+          onValueChange={(value) => {
+            setApprovedAmount(value);
+            onAmountChange?.();
+          }}
           placeholder="مثال: ۱۳۴,۰۰۰,۰۰۰ ریال"
         />
       </FormField>
@@ -79,6 +100,7 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
   const { approve, reject } = useFinanceCreditMutations();
   const [rejectOpen, setRejectOpen] = useState(false);
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
+  const [approveError, setApproveError] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -106,8 +128,12 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
     customer?.addresses?.[0]?.phone_number ??
     credit.customer?.addresses?.[0]?.phone_number ??
     "—";
+  const remaining = invoiceDetail
+    ? creditRemainingAmount(invoiceDetail)
+    : null;
 
   const handleApprove = (approvedAmount: number) => {
+    setApproveError(null);
     approve.mutate(
       { creditId, payload: { approved_amount: approvedAmount } },
       {
@@ -117,10 +143,13 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
             updated.credit_code ?? credit.credit_code ?? null
           );
         },
-        onError: (error) =>
+        onError: (error) => {
+          const fieldErrors = getApiFieldErrors(error);
+          setApproveError(fieldErrors.approved_amount ?? null);
           toast.error(
             getApiErrorMessage(error, "تایید اعتبار ناموفق بود.")
-          ),
+          );
+        },
       }
     );
   };
@@ -299,6 +328,9 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
             onApprove={handleApprove}
             onReject={() => setRejectOpen(true)}
             isApproving={approve.isPending}
+            error={approveError}
+            maxAmount={remaining}
+            onAmountChange={() => setApproveError(null)}
           />
         ) : (
           <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-[#f8f9fa] p-4">

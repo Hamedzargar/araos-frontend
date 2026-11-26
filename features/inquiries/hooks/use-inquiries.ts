@@ -65,6 +65,31 @@ export function useSupplierBank(params?: DataTableQueryParams, enabled = true) {
   });
 }
 
+/** Full quote history for one supplier + product (newest first). */
+export function useSupplierProductQuoteHistory(
+  supplierId: number,
+  productId: number,
+  params?: DataTableQueryParams,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: [
+      "supplier-quote-history",
+      supplierId,
+      productId,
+      params ?? {},
+    ],
+    queryFn: () =>
+      inquiryService.supplierProductQuoteHistory(
+        supplierId,
+        productId,
+        params
+      ),
+    placeholderData: keepPreviousData,
+    enabled: enabled && !!supplierId && !!productId,
+  });
+}
+
 export function useInquiryRejectionReasons() {
   return useQuery({
     queryKey: ["rejection-reasons", "inquiry"],

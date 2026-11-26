@@ -4,7 +4,13 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Image as ImageIcon, Info, Loader2 } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  Image as ImageIcon,
+  Info,
+  Loader2,
+} from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -378,9 +384,15 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
           </div>
 
           {blockMessages.map((message, i) => (
-            <p key={i} className="text-xs text-red-600">
-              {message}
-            </p>
+            <div
+              key={i}
+              className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
+              <p className="flex-1 text-right text-sm text-gray-600">
+                {message}
+              </p>
+            </div>
           ))}
 
           <Button

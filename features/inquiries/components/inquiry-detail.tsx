@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Ban, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checklist } from "@/components/ui/checklist";
 import { ProductSpecsCard } from "@/components/ui/product-specs-card";
@@ -32,6 +33,12 @@ const CANCELLABLE_STATUSES: InquiryStatus[] = [
   "pricing",
   "pending",
 ];
+
+const ACTIVITY_TONES: Record<string, "blue" | "green" | "amber"> = {
+  supplier_added: "blue",
+  quote_submitted: "green",
+  quote_updated: "amber",
+};
 
 /**
  * Inquiry detail — product identity card + the ۳-مرحله خرید کالا checklist.
@@ -121,8 +128,21 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
 
       <Checklist
         title="چک‌لیست خرید کالا"
+        titleFirst
         done={checklist.done}
         total={checklist.total}
+        headerAction={
+          inquiry.last_activity ? (
+            <Badge
+              tone={ACTIVITY_TONES[inquiry.last_activity.code] ?? "blue"}
+            >
+              {inquiry.last_activity.message}
+              <span className="mr-1.5 text-[10px] opacity-70">
+                {inquiry.last_activity.at}
+              </span>
+            </Badge>
+          ) : undefined
+        }
         steps={INQUIRY_STEPS.map((step) => {
           const meta = stepMeta.get(step.key);
           return {

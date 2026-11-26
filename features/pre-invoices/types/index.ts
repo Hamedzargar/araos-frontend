@@ -135,6 +135,15 @@ export const INVOICE_STAGES: readonly EnumOption<PreInvoiceStage>[] = [
 /** Per-stage tallies returned in the list `meta.stages`. */
 export type PreInvoiceStageCounts = Partial<Record<PreInvoiceStage, number>>;
 
+/** Settlement filter for the control-center + invoices listings. */
+export type SettlementStatus = "all" | "pending" | "settled";
+
+export const SETTLEMENT_STATUSES: readonly EnumOption<SettlementStatus>[] = [
+  { value: "all", label: "همه" },
+  { value: "pending", label: "در انتظار تسویه" },
+  { value: "settled", label: "تسویه شده" },
+];
+
 /** One row of the pre-invoice detail pipeline checklist. */
 export interface PreInvoicePipelineStage {
   key: string;
@@ -145,6 +154,8 @@ export interface PreInvoicePipelineStage {
   next_action_label?: string | null;
   can_act?: boolean;
   blocked_reason?: string | null;
+  /** Payment row only — active (pending/paid) non-coupon, non-credit payments. */
+  payments_count?: number;
 }
 
 export interface PreInvoiceStagesProgress {
@@ -463,6 +474,7 @@ export interface InvoicePayment {
   method_label?: string;
   amount: number;
   status?: string;
+  status_label?: string;
   source?: string | null;
   source_label?: string | null;
   bank_name?: string | null;
@@ -665,6 +677,8 @@ export interface PreInvoiceCard {
   /** Σ the invoice's `paid` payments. */
   paid_amount: number;
   total: number;
+  /** `conversion_base_amount - conversion_paid_amount` (same as the payment page). */
+  remaining_amount: number;
   expired: boolean;
   /** Operations-phase flags (parallel); drive the supply → production advance. */
   supply_done?: boolean;
@@ -691,6 +705,8 @@ export interface PreInvoiceCardQueryParams extends DataTableQueryParams {
   /** `pre_invoice` | `invoice` | omitted = all (pre-invoice.md §10.1). */
   type?: "pre_invoice" | "invoice";
   stage?: PreInvoiceStage;
+  /** Settlement filter (AND with `stage`). */
+  settlement_status?: SettlementStatus;
 }
 
 /** List response with the per-stage tallies in `meta.stages`. */

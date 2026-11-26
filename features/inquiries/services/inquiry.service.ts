@@ -11,6 +11,7 @@ import {
   SavePricingPayload,
   SavePricingResponse,
   SupplierBankEntry,
+  SupplierQuoteHistoryResponse,
 } from "../types";
 
 function unwrapEntity(payload: unknown): Inquiry {
@@ -105,5 +106,18 @@ export const inquiryService = {
       { params: { context: "inquiry", is_active: true, per_page: 100 } }
     );
     return data.data ?? [];
+  },
+
+  /** GET /admin/suppliers/{supplier}/products/{product} — quote history (newest first). */
+  async supplierProductQuoteHistory(
+    supplierId: number,
+    productId: number,
+    params?: DataTableQueryParams
+  ): Promise<SupplierQuoteHistoryResponse> {
+    const { data } = await adminApiClient.get<SupplierQuoteHistoryResponse>(
+      `${ADMIN_API_PREFIX}/suppliers/${supplierId}/products/${productId}`,
+      { params }
+    );
+    return data;
   },
 };

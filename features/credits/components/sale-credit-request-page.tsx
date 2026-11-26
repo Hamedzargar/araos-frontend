@@ -16,8 +16,10 @@ import { FormField } from "@/components/ui/form-field";
 import { PriceInput } from "@/components/ui/price-input";
 import { Textarea } from "@/components/ui/textarea";
 import { usePreInvoice } from "@/features/pre-invoices/hooks/use-pre-invoices";
-import { getApiErrorMessage, toEnglishDigits } from "@/lib/utils";
+import { getApiFieldErrors } from "@/lib/api-error";
+import { formatPrice, getApiErrorMessage, toEnglishDigits } from "@/lib/utils";
 import { useCreditMutations } from "../hooks/use-credits";
+import { creditRemainingAmount } from "../lib/credit-remaining";
 import {
   createCreditSchema,
   type CreateCreditFormValues,
@@ -43,6 +45,7 @@ export function SaleCreditRequestPage({ invoiceId }: { invoiceId: number }) {
     control,
     register,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<CreateCreditFormValues>({
     resolver: zodResolver(createCreditSchema),
@@ -61,6 +64,8 @@ export function SaleCreditRequestPage({ invoiceId }: { invoiceId: number }) {
 
   if (!invoice) return null;
 
+  const remaining = creditRemainingAmount(invoice);
+
   const submit = (values: CreateCreditFormValues) => {
     requestCredit.mutate(
       {
@@ -76,10 +81,18 @@ export function SaleCreditRequestPage({ invoiceId }: { invoiceId: number }) {
           toast.success("درخواست اعتبار ثبت شد.");
           router.push(`/dashboard/sales/credits/${invoiceId}`);
         },
-        onError: (error) =>
+        onError: (error) => {
+          const fieldErrors = getApiFieldErrors(error);
+          if (fieldErrors.requested_amount) {
+            setError("requested_amount", {
+              type: "server",
+              message: fieldErrors.requested_amount,
+            });
+          }
           toast.error(
             getApiErrorMessage(error, "ثبت درخواست اعتبار ناموفق بود.")
-          ),
+          );
+        },
       }
     );
   };
@@ -105,6 +118,11 @@ export function SaleCreditRequestPage({ invoiceId }: { invoiceId: number }) {
           <FormField
             label="مبلغ اعتبار *"
             error={errors.requested_amount?.message}
+            hint={
+              <span className="text-xs text-gray-400">
+                حداکثر: {formatPrice(remaining)} ریال
+              </span>
+            }
           >
             <Controller
               control={control}

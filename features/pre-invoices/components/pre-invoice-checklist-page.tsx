@@ -50,6 +50,11 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
     stages.filter((stage) => stage.state === "done").length;
   const total = stagesProgress?.total ?? stages.length;
 
+  const rejectedPayments = (invoice.payments ?? []).filter(
+    (payment) => payment.status === "rejected"
+  );
+  const rejectedPayment = rejectedPayments[rejectedPayments.length - 1];
+
   const handleCancel = (reasonId: number, notes: string) => {
     cancel.mutate(
       {
@@ -141,6 +146,10 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
       status,
       statusLabel: stage.state_label ?? undefined,
       statusTone,
+      badge:
+        stage.key === "payment" && (stage.payments_count ?? 0) > 0
+          ? `${stage.payments_count} پرداخت`
+          : undefined,
       disabled,
       action: (
         <Button
@@ -212,23 +221,14 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
       {tracking?.has_rejected_payment && (
         <Alert
           tone={tracking.has_registered_payment ? "warning" : "danger"}
-          title="پرداخت رد شده است"
+          title={rejectedPayment?.rejection_reason_title ?? "پرداخت رد شده است"}
         >
-          <p className="mb-3">
-            {tracking.has_registered_payment
-              ? "پرداخت قبلی توسط واحد مالی رد شده است. پرداخت جدید ثبت شده و در انتظار تایید است."
-              : "آخرین پرداخت این سفارش توسط واحد مالی رد شده است. برای ادامه، یک پرداخت جدید ثبت کنید."}
+          <p>
+            {rejectedPayment?.rejection_notes ??
+              (tracking.has_registered_payment
+                ? "پرداخت قبلی توسط واحد مالی رد شده است. پرداخت جدید ثبت شده و در انتظار تایید است."
+                : "آخرین پرداخت این سفارش توسط واحد مالی رد شده است. برای ادامه، یک پرداخت جدید ثبت کنید.")}
           </p>
-          {!tracking.has_registered_payment && (
-            <Button
-              variant="default"
-              onClick={() =>
-                router.push(`/dashboard/pre-invoices/${id}/payment`)
-              }
-            >
-              ثبت پرداخت جدید
-            </Button>
-          )}
         </Alert>
       )}
 
@@ -238,7 +238,7 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
       />
 
       <Checklist
-        title="?? ???? ????? ?? ??????"
+        title="چک لیست تبدیل به فاکتور"
         done={doneCount}
         total={total}
         steps={steps}

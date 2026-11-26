@@ -116,7 +116,12 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
       ) : (
         <div className="space-y-4">
           {suppliers.map((s) => (
-            <ReviewPricingCard key={s.id} inquirySupplier={s} />
+            <ReviewPricingCard
+              key={s.id}
+              inquirySupplier={s}
+              productId={inquiry.product_id}
+              productName={inquiry.product?.name}
+            />
           ))}
         </div>
       )}

@@ -1,12 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn, formatPrice } from "@/lib/utils";
 import { InquirySupplier } from "../types";
+import { QuoteHistoryModal } from "./quote-history-modal";
 import { SupplierStatusBadge } from "./supplier-status-badge";
 
 interface ReviewPricingCardProps {
   inquirySupplier: InquirySupplier;
+  /** Product id — enables the quote-history action when provided. */
+  productId?: number;
+  productName?: string;
   /** Renders the approval radio on the right (step 3). */
   selectable?: boolean;
   /** Disables the radio (e.g. supplier has not submitted pricing). */
@@ -21,11 +27,14 @@ interface ReviewPricingCardProps {
  */
 export function ReviewPricingCard({
   inquirySupplier,
+  productId,
+  productName,
   selectable = false,
   selectDisabled = false,
   selected = false,
   onSelect,
 }: ReviewPricingCardProps) {
+  const [historyOpen, setHistoryOpen] = useState(false);
   const supplier = inquirySupplier.supplier;
   const pricing = inquirySupplier.pricing;
   const specialistName = inquirySupplier.specialist?.full_name ?? "—";
@@ -75,6 +84,20 @@ export function ReviewPricingCard({
                 {rating && (
                   <span className="text-xs text-gray-600">{rating}</span>
                 )}
+                {productId != null && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setHistoryOpen(true);
+                    }}
+                  >
+                    تاریخچه قیمت
+                  </Button>
+                )}
               </div>
               <p className="text-xs text-gray-500">
                 کارشناس تامین: {specialistName}
@@ -89,6 +112,14 @@ export function ReviewPricingCard({
                 {offeredPrice}
               </span>
             </div>
+            {pricing?.previous_price != null && (
+              <div className="flex flex-col items-start gap-0.5">
+                <span className="text-[11px] text-gray-500">قیمت قبلی</span>
+                <span className="text-sm font-semibold text-gray-900">
+                  {formatPrice(pricing.previous_price)} ریال
+                </span>
+              </div>
+            )}
             <div className="flex flex-col items-start gap-0.5">
               <span className="text-[11px] text-gray-500">اعتبار قیمت</span>
               <span className="text-sm font-semibold text-gray-900">
@@ -155,10 +186,23 @@ export function ReviewPricingCard({
     </>
   );
 
-  // When selectable, the whole card is a label so clicking anywhere selects it.
-  if (selectable) {
-    return <label className={cardClassName}>{body}</label>;
-  }
-
-  return <div className={cardClassName}>{body}</div>;
+  return (
+    <>
+      {selectable ? (
+        <label className={cardClassName}>{body}</label>
+      ) : (
+        <div className={cardClassName}>{body}</div>
+      )}
+      {productId != null && (
+        <QuoteHistoryModal
+          open={historyOpen}
+          onClose={() => setHistoryOpen(false)}
+          supplierId={inquirySupplier.supplier_id}
+          productId={productId}
+          supplierName={supplier?.name}
+          productName={productName}
+        />
+      )}
+    </>
+  );
 }

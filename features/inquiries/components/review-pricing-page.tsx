@@ -154,6 +154,8 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
             <ReviewPricingCard
               key={s.id}
               inquirySupplier={s}
+              productId={inquiry.product_id}
+              productName={inquiry.product?.name}
               selectable={canApprove}
               selectDisabled={!isSupplierApprovable(s)}
               selected={selectedId === s.id}

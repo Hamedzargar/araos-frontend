@@ -14,6 +14,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import { Tabs } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/features/data-table";
 import { useBundleProductOptions } from "@/features/bundles/hooks/use-bundles";
+import { QuoteHistoryModal } from "@/features/inquiries/components/quote-history-modal";
 import type { Product } from "@/features/products/types/product.types";
 import { cn } from "@/lib/utils";
 import { DOCUMENT_KIND_LABELS } from "../schemas/supplier.schema";
@@ -192,11 +193,21 @@ interface ProductsTabProps {
   goods: Product[];
   isLoading: boolean;
   supplierId: number;
+  supplierName?: string;
   onAdd: () => void;
   onToggle: (target: { productId: number; name: string; enabled: boolean }) => void;
 }
 
-function ProductsTab({ goods, isLoading, supplierId, onAdd, onToggle }: ProductsTabProps) {
+function ProductsTab({
+  goods,
+  isLoading,
+  supplierId,
+  supplierName,
+  onAdd,
+  onToggle,
+}: ProductsTabProps) {
+  const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
+
   return (
     <div className="rounded-xl border border-gray-200">
       <div className="flex items-center justify-between px-4 py-3">
@@ -237,6 +248,14 @@ function ProductsTab({ goods, isLoading, supplierId, onAdd, onToggle }: Products
                   </Badge>
                   <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setHistoryProduct(product)}
+                  >
+                    تاریخچه قیمت
+                  </Button>
+                  <Button
+                    type="button"
                     variant="ghost"
                     size="sm"
                     className={cn(
@@ -257,6 +276,17 @@ function ProductsTab({ goods, isLoading, supplierId, onAdd, onToggle }: Products
           </div>
         )}
       </div>
+
+      {historyProduct && (
+        <QuoteHistoryModal
+          open={Boolean(historyProduct)}
+          onClose={() => setHistoryProduct(null)}
+          supplierId={supplierId}
+          productId={historyProduct.id}
+          supplierName={supplierName}
+          productName={historyProduct.display_name ?? historyProduct.name}
+        />
+      )}
     </div>
   );
 }
@@ -364,6 +394,7 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
           goods={goodsList}
           isLoading={goodsLoading}
           supplierId={supplierId}
+          supplierName={supplierDisplayName(supplier)}
           onAdd={openAdd}
           onToggle={setToggleTarget}
         />

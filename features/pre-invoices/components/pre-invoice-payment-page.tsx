@@ -7,6 +7,7 @@ import { isAxiosError } from "axios";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { PriceInput } from "@/components/ui/price-input";
@@ -23,7 +24,7 @@ import type {
   PaymentMethod,
   PaymentMethodFields as PaymentMethodFieldsValue,
 } from "../types";
-import { ADDABLE_PAYMENT_METHODS } from "../types";
+import { ADDABLE_PAYMENT_METHODS, PAYMENT_METHODS } from "../types";
 import { PaymentMethodFields } from "./payments-editor";
 import { PreInvoiceConversionProgress } from "./pre-invoice-conversion-progress";
 
@@ -48,6 +49,29 @@ function emptyFields(): PaymentMethodFieldsValue {
     receipt_media_id: null,
     receipt_url: null,
   };
+}
+
+const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  pending: "در انتظار",
+  paid: "پرداخت شده",
+  rejected: "رد شده",
+  bounced: "برگشتی",
+  overdue: "معوق",
+};
+
+const PAYMENT_STATUS_TONES: Record<
+  string,
+  "amber" | "green" | "red" | "gray" | "blue"
+> = {
+  pending: "amber",
+  paid: "green",
+  rejected: "red",
+  bounced: "red",
+  overdue: "red",
+};
+
+function paymentStatusTone(status?: string | null) {
+  return PAYMENT_STATUS_TONES[status ?? ""] ?? "gray";
 }
 
 export function PreInvoicePaymentPage({ id }: { id: number }) {
@@ -86,6 +110,9 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
   const usedCoupons = invoice.coupons ?? [];
 
   const payments = invoice.payments ?? [];
+  const previousPayments = payments.filter(
+    (payment) => payment.method !== "coupon"
+  );
   const registeredPayments = payments.filter(
     (payment) => payment.status === "paid" || payment.status === "pending"
   );
@@ -259,6 +286,50 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
             </div>
           </div>
         </div>
+
+        {/* Previous payments */}
+        {previousPayments.length > 0 && (
+          <div className="flex flex-col gap-3 rounded-xl border border-gray-200 p-5">
+            <h3 className="text-right text-sm font-bold text-gray-900">
+              پرداخت‌های قبلی
+            </h3>
+            <div className="flex flex-col gap-2">
+              {previousPayments.map((payment) => (
+                <div
+                  key={payment.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-gray-100 p-3 text-xs"
+                >
+                  <div className="flex flex-col gap-1 text-right">
+                    <span className="font-bold text-gray-900">
+                      {payment.method_label ??
+                        enumLabel(PAYMENT_METHODS, payment.method)}
+                    </span>
+                    {payment.payment_date && (
+                      <span className="text-[10px] text-gray-500">
+                        {payment.payment_date}
+                      </span>
+                    )}
+                    {payment.rejection_reason_title && (
+                      <span className="text-[10px] text-red-600">
+                        {payment.rejection_reason_title}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-bold text-gray-900">
+                      {formatPrice(payment.amount)} ریال
+                    </span>
+                    <Badge tone={paymentStatusTone(payment.status)}>
+                      {payment.status_label ??
+                        PAYMENT_STATUS_LABELS[payment.status ?? ""] ??
+                        "—"}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Payment form */}
         <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-5">

@@ -41,8 +41,10 @@ interface ChecklistProps {
   done: number;
   total: number;
   steps: readonly ChecklistStep[];
-  /** Optional action rendered at the start of the header row (e.g. a cancel button). */
+  /** Optional action rendered in the header row (e.g. a cancel button). */
   headerAction?: React.ReactNode;
+  /** Put the title before the header action (default: action first). */
+  titleFirst?: boolean;
   className?: string;
 }
 
@@ -53,20 +55,29 @@ export function Checklist({
   total,
   steps,
   headerAction,
+  titleFirst = false,
   className,
 }: ChecklistProps) {
+  const titleNode = (
+    <h2 className="text-sm font-semibold text-gray-900">
+      {title} ({done} از {total} انجام شده)
+    </h2>
+  );
+
   return (
     <div className={cn("rounded-xl border border-gray-200", className)}>
       <div
         className={cn(
           "flex items-center gap-3 px-4 py-3",
-          headerAction ? "justify-between" : "justify-end"
+          headerAction
+            ? "justify-between"
+            : titleFirst
+              ? "justify-start"
+              : "justify-end"
         )}
       >
-        {headerAction}
-        <h2 className="text-sm font-semibold text-gray-900">
-          {title} ({done} از {total} انجام شده)
-        </h2>
+        {titleFirst ? titleNode : headerAction}
+        {titleFirst ? headerAction : titleNode}
       </div>
 
       <div className="space-y-3 px-4 py-3">

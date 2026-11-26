@@ -3,11 +3,11 @@
 // features/supply-orders/components/supply-order-detail-page.tsx
 import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Eye, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
 import { InfoTile } from "@/components/ui/info-tile";
 import { Modal } from "@/components/ui/modal";
@@ -587,8 +587,9 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                 href={request.invoice_media.url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs text-blue-600 hover:underline"
+                className={buttonClasses("outline", "sm", "w-fit")}
               >
+                <Eye className="h-4 w-4" />
                 مشاهده فاکتور
               </a>
             )}

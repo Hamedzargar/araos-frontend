@@ -81,6 +81,22 @@ export function InquiryTable({
           header: "تاریخ ثبت",
           cell: (info) => info.getValue() ?? "—",
         }),
+        columnHelper.display({
+          id: "last_activity",
+          header: "آخرین فعالیت",
+          cell: ({ row }) => {
+            const activity = row.original.last_activity;
+            if (!activity) return <span className="text-gray-400">—</span>;
+            return (
+              <div className="flex flex-col gap-0.5 text-xs">
+                <span className="font-medium text-gray-900">
+                  {activity.message}
+                </span>
+                <span className="text-[10px] text-gray-500">{activity.at}</span>
+              </div>
+            );
+          },
+        }),
         columnHelper.accessor("status", {
           header: "وضعیت",
           cell: (info) => <InquiryStatusBadge status={info.getValue()} />,

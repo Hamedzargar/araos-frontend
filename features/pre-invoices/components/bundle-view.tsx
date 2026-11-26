@@ -97,14 +97,14 @@ export function BundleView({ bundleId }: { bundleId: number }) {
           </div>
 
           <div className="flex flex-wrap gap-5 text-sm">
-            <div className="flex gap-1.5">
+            {/* <div className="flex gap-1.5">
               <span className="text-gray-500">زمان آماده‌سازی:</span>
               <span className="text-gray-900">
                 {bundle.unit_packing_time_min != null
                   ? `${bundle.unit_packing_time_min} دقیقه`
                   : "—"}
               </span>
-            </div>
+            </div> */}
             <div className="flex gap-1.5">
               <span className="text-gray-500">موجود در انبار:</span>
               <span className="text-gray-900">—</span>
