@@ -1,8 +1,11 @@
 // features/supply-order-finance/components/pay-payment-order-page.tsx
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { DateObject } from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Alert } from "@/components/ui/alert";
@@ -14,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import type { MediaItem } from "@/features/media/types";
-import { formatPrice, getApiErrorMessage } from "@/lib/utils";
+import { formatPrice, getApiErrorMessage, toEnglishDigits } from "@/lib/utils";
 import {
   usePaySupplyPaymentOrder,
   useSupplyPaymentOrder,
@@ -37,6 +40,15 @@ export function PayPaymentOrderPage({
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [receipt, setReceipt] = useState<MediaItem | null>(null);
+  const today = useMemo(
+    () =>
+      toEnglishDigits(
+        new DateObject({ calendar: persian, locale: persian_fa }).format(
+          "YYYY/MM/DD"
+        )
+      ),
+    []
+  );
 
   if (isLoading) {
     return (
@@ -238,6 +250,7 @@ export function PayPaymentOrderPage({
             <DateField
               value={effectivePaymentDate}
               onChange={setPaymentDate}
+              maxDate={today}
             />
           </FormField>
         </div>

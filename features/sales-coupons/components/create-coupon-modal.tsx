@@ -6,7 +6,6 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { PriceInput } from "@/components/ui/price-input";
 import {
@@ -30,21 +29,20 @@ export function CreateCouponModal({
 }: CreateCouponModalProps) {
   const {
     control,
-    register,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm<CreateSalesCouponFormValues>({
     resolver: zodResolver(createSalesCouponSchema),
-    defaultValues: { code: "", amount: "" },
+    defaultValues: { amount: "" },
   });
 
   useEffect(() => {
-    if (open) reset({ code: "", amount: "" });
+    if (open) reset({ amount: "" });
   }, [open, reset]);
 
   const submit = (values: CreateSalesCouponFormValues) => {
-    onSubmit({ code: values.code.trim(), amount: Number(values.amount) });
+    onSubmit({ amount: Number(values.amount) });
   };
 
   return (
@@ -57,18 +55,10 @@ export function CreateCouponModal({
       <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4">
         <div className="rounded-lg border border-gray-200 bg-[#f8f9fa] p-3">
           <p className="text-right text-xs text-gray-800">
-            مبلغ کد تخفیف از بودجه فعال فصل جاری رزرو می‌شود.
+            کد تخفیف به صورت خودکار توسط سیستم تولید می‌شود. مبلغ کد تخفیف از
+            بودجه فعال فصل جاری رزرو می‌شود.
           </p>
         </div>
-
-        <FormField label="کد تخفیف" error={errors.code?.message}>
-          <Input
-            dir="ltr"
-            className="font-mono"
-            placeholder="AR-24M-7K2"
-            {...register("code")}
-          />
-        </FormField>
 
         <FormField label="مبلغ تخفیف" error={errors.amount?.message}>
           <Controller

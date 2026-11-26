@@ -120,6 +120,11 @@ export const navigationData: MenuGroup[] = [
             icon: PackageCheck,
           },
           {
+            title: 'حساب تامین‌کنندگان',
+            href: '/dashboard/supplier-accounting',
+            icon: HandCoins,
+          },
+          {
             title: 'تنظیمات تامین',
             href: '/dashboard/suppliers/settings',
             icon: Settings2,

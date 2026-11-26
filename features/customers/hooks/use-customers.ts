@@ -1,11 +1,29 @@
 // features/customers/hooks/use-customers.ts
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { createResourceHooks, createResourceKeys } from "@/features/data-table";
 import { customerService } from "../services/customer.service";
-import type { CustomerQueryParams, RejectCustomerPayload } from "../types";
+import type {
+  CustomerQueryParams,
+  CustomerWalletTransactionQueryParams,
+  RejectCustomerPayload,
+} from "../types";
 
 export const CUSTOMER_QUERY_KEYS =
   createResourceKeys<CustomerQueryParams>("customers");
+
+/** Wallet sub-resource keys (summary + paginated ledger). */
+export const CUSTOMER_WALLET_QUERY_KEYS = {
+  summary: (id: number) => ["customers", "wallet", id] as const,
+  transactions: (
+    id: number,
+    params?: CustomerWalletTransactionQueryParams
+  ) => ["customers", "wallet", id, "transactions", params ?? {}] as const,
+};
 
 const customerHooks = createResourceHooks({
   keys: CUSTOMER_QUERY_KEYS,
@@ -59,5 +77,25 @@ export function useCities(stateId?: number) {
     queryFn: () => customerService.getCities(stateId),
     enabled: !!stateId,
     staleTime: 5 * 60_000,
+  });
+}
+
+export function useCustomerWallet(id: number) {
+  return useQuery({
+    queryKey: CUSTOMER_WALLET_QUERY_KEYS.summary(id),
+    queryFn: () => customerService.getWallet(id),
+    enabled: !!id,
+  });
+}
+
+export function useCustomerWalletTransactions(
+  id: number,
+  params?: CustomerWalletTransactionQueryParams
+) {
+  return useQuery({
+    queryKey: CUSTOMER_WALLET_QUERY_KEYS.transactions(id, params),
+    queryFn: () => customerService.getWalletTransactions(id, params),
+    enabled: !!id,
+    placeholderData: keepPreviousData,
   });
 }

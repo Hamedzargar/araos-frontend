@@ -2,10 +2,6 @@
 import { z } from "zod";
 
 export const createSalesCouponSchema = z.object({
-  code: z
-    .string({ message: "کد تخفیف را وارد کنید" })
-    .min(1, "کد تخفیف را وارد کنید")
-    .max(100, "کد تخفیف حداکثر ۱۰۰ کاراکتر است"),
   amount: z
     .string({ message: "مبلغ را وارد کنید" })
     .min(1, "مبلغ را وارد کنید")

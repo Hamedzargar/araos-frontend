@@ -7,14 +7,13 @@ import { toast } from "react-toastify";
 import { ApprovalQuantities } from "@/components/ui/approval-quantities";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DateField } from "@/components/ui/date-field";
 import { FormField } from "@/components/ui/form-field";
 import { SectionCard } from "@/components/ui/section-card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
-import { useSuppliers } from "@/features/reference-data/hooks/use-reference-data";
+import { OperationDecisionModal } from "@/features/operation-decisions/components/operation-decision-modal";
 import {
   createApprovalState,
   type ApprovalState,
@@ -28,11 +27,6 @@ import type { SupplyOrder, WarehouseStatus } from "../types";
 const STATUS_OPTIONS = [
   { value: "accepted_with_issues", label: "تایید" },
   { value: "rejected", label: "رد" },
-];
-
-const ACTION_OPTIONS = [
-  { value: "split", label: "تقسیم (تامین جزئی)" },
-  { value: "resource", label: "تامین مجدد" },
 ];
 
 const WAREHOUSE_TONE: Record<WarehouseStatus, "green" | "amber" | "red"> = {
@@ -75,9 +69,8 @@ function WarehouseApprovalForm({
   orderId: number;
   onDone?: () => void;
 }) {
-  const { warehouseApprove, decideIssue } = useSupplyOrderMutations();
+  const { warehouseApprove } = useSupplyOrderMutations();
   const { data: reasons } = useRejectionReasons("supply_order");
-  const { data: suppliersData } = useSuppliers({ per_page: 100 });
 
   const orderedQty =
     order.component?.ordered_quantity ?? order.component?.quantity ?? null;
@@ -90,20 +83,13 @@ function WarehouseApprovalForm({
   );
   const [reasonId, setReasonId] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
-
-  const [action, setAction] = useState<"split" | "resource">("split");
-  const [supplierId, setSupplierId] = useState<number | null>(null);
-  const [expectedDate, setExpectedDate] = useState("");
+  const [decisionOpen, setDecisionOpen] = useState(false);
 
   const approved = Boolean(order.warehouse_status);
   const needsDecision =
     approved &&
     order.warehouse_status !== "accepted" &&
     Boolean(order.decide_after);
-  const supplierOptions = (suppliersData?.data ?? []).map((supplier) => ({
-    value: supplier.id,
-    label: supplier.name,
-  }));
   const reasonOptions = (reasons ?? []).map((reason) => ({
     value: reason.id,
     label: reason.title,
@@ -145,30 +131,6 @@ function WarehouseApprovalForm({
           onDone?.();
         },
         onError: () => toast.error("ثبت تایید انبار ناموفق بود"),
-      }
-    );
-  };
-
-  const handleDecide = () => {
-    if (supplierId == null || !expectedDate) {
-      toast.error("تامین‌کننده و تاریخ آماده‌سازی الزامی است");
-      return;
-    }
-    decideIssue.mutate(
-      {
-        id: orderId,
-        payload: {
-          action,
-          supplier_id: supplierId,
-          expected_date: expectedDate,
-        },
-      },
-      {
-        onSuccess: () => {
-          toast.success("تصمیم ثبت شد");
-          onDone?.();
-        },
-        onError: () => toast.error("ثبت تصمیم ناموفق بود"),
       }
     );
   };
@@ -249,39 +211,13 @@ function WarehouseApprovalForm({
 
       {needsDecision && (
         <SectionCard title="تصمیم درباره مغایرت" headerStyle="bar">
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-4">
             <p className="text-xs text-gray-500">
               مهلت تصمیم: {order.decide_after ?? "—"}
             </p>
-            <SegmentedControl
-              options={ACTION_OPTIONS}
-              value={action}
-              onChange={(value) => setAction(value as "split" | "resource")}
-            />
-            <FormField label="تامین‌کننده">
-              <Select
-                instanceId="decide-supplier"
-                placeholder="انتخاب کنید..."
-                options={supplierOptions}
-                value={
-                  supplierOptions.find((option) => option.value === supplierId) ??
-                  null
-                }
-                onChange={(option) =>
-                  setSupplierId(option ? Number(option.value) : null)
-                }
-              />
-            </FormField>
-            <FormField label="تاریخ آماده‌سازی">
-              <DateField value={expectedDate} onChange={setExpectedDate} />
-            </FormField>
             <div className="flex justify-end">
-              <Button
-                variant="default"
-                onClick={handleDecide}
-                disabled={decideIssue.isPending}
-              >
-                {decideIssue.isPending ? "در حال ثبت..." : "ثبت تصمیم"}
+              <Button variant="primary" onClick={() => setDecisionOpen(true)}>
+                ثبت تصمیم عملیات
               </Button>
             </div>
           </div>
@@ -310,6 +246,18 @@ function WarehouseApprovalForm({
           </div>
         </SectionCard>
       )}
+
+      <OperationDecisionModal
+        open={decisionOpen}
+        onClose={() => setDecisionOpen(false)}
+        source="supply_order"
+        sourceId={orderId}
+        defaultDelayCause="supply"
+        defaultQuantity={
+          (order.missing_quantity ?? 0) + (order.damaged_quantity ?? 0)
+        }
+        sameSupplierName={order.supplier?.name}
+      />
     </div>
   );
 }

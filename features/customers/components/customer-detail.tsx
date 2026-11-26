@@ -13,6 +13,7 @@ import {
   enumLabel,
 } from "@/lib/enums";
 import { useCustomer } from "../hooks/use-customers";
+import { CustomerWalletSection } from "./customer-wallet-section";
 
 export function CustomerDetail({ customerId }: { customerId: number }) {
   const { data: customer, isLoading } = useCustomer(customerId);
@@ -124,6 +125,8 @@ export function CustomerDetail({ customerId }: { customerId: number }) {
           </div>
         )}
       </SectionCard>
+
+      <CustomerWalletSection customerId={customerId} />
     </div>
   );
 }

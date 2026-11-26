@@ -633,12 +633,14 @@ export interface PreInvoiceCardItem {
 /** Credit block attached to a pre-invoice card (credits.md §5). */
 export interface PreInvoiceCardCredit {
   id: number;
-  status: string;
-  status_label: string;
-  requested_amount: number;
-  approved_amount: number | null;
-  due_date: string;
-  credit_code: string | null;
+  /** Empty when no credit has been requested yet (`action = "request"`). */
+  status?: string | null;
+  status_label?: string | null;
+  requested_amount?: number | null;
+  approved_amount?: number | null;
+  due_date?: string | null;
+  credit_code?: string | null;
+  /** `request` = no credit yet; `view` = a credit exists. */
   action: "request" | "view";
   can_request: boolean;
 }
@@ -679,6 +681,10 @@ export interface PreInvoiceCard {
   cancellation_status_label?: string | null;
   cancellation_pending?: boolean;
   can_request_cancellation?: boolean;
+  /** Cancellation/rejection details (set on cancel). */
+  rejection_reason_id?: number | null;
+  rejection_reason_title?: string | null;
+  rejection_notes?: string | null;
 }
 
 export interface PreInvoiceCardQueryParams extends DataTableQueryParams {

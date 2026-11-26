@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Download, Filter, Loader2, Search, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { FilterPills } from "@/components/ui/filter-pills";
 import { Input } from "@/components/ui/input";
 import type { PaginatedResponse } from "@/features/data-table";
@@ -121,7 +122,7 @@ export function SalesCouponTable({
           </div>
         </div>
 
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap justify-start gap-2">
           <FilterPills
             options={[
               { value: "all", label: "همه", count: meta?.total ?? rows.length },
@@ -191,11 +192,17 @@ export function SalesCouponTable({
                   onClick={() => onDetails(coupon)}
                   className="cursor-pointer border-b border-gray-100 transition-colors last:border-0 hover:bg-gray-50"
                 >
-                  <td
-                    className="p-4 font-mono text-gray-800"
-                    dir="ltr"
-                  >
-                    {coupon.code}
+                  <td className="p-4 font-mono text-gray-800" dir="ltr">
+                    <div className="flex items-center justify-end gap-2">
+                      <span>{coupon.code}</span>
+                      <span onClick={(event) => event.stopPropagation()}>
+                        <CopyButton
+                          value={coupon.code}
+                          label="کپی کد تخفیف"
+                          successMessage="کد تخفیف کپی شد."
+                        />
+                      </span>
+                    </div>
                   </td>
                   <td className="p-4 text-gray-600">
                     {coupon.customer?.legal_name ?? "-"}

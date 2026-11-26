@@ -37,6 +37,16 @@ const STAGE_ACTION: Record<string, string> = {
   rejected: "ویرایش",
 };
 
+/** Fallback labels for `next_action` when the API omits `next_action_label`. */
+const NEXT_ACTION_LABELS: Record<string, string> = {
+  set_delivery_date: "اعلام تاریخ تحویل",
+  warehouse_approve: "ثبت تحویل انبار",
+  create_payment_request: "ثبت درخواست پرداخت جدید",
+  upload_invoice: "بارگذاری فاکتور",
+  approve_payment: "تایید پرداخت",
+  approve_invoice: "تایید فاکتور",
+};
+
 const REQUEST_TONE: Record<string, "gray" | "green" | "red"> = {
   pending: "gray",
   approved: "green",
@@ -74,6 +84,22 @@ function isPaymentOrderApproved(order: {
   return (
     order.is_supplier_approved === true ||
     Boolean(order.supplier_approved_at)
+  );
+}
+
+/**
+ * A rejected supply order (stage 1/2 rejection or full warehouse rejection).
+ * For these the discrepancy alert is the single source of truth, so the
+ * duplicate delay/discrepancy badges and the delayed-receipt action are hidden.
+ */
+function isRejectedOrder(order: {
+  warehouse_status?: string | null;
+  overall_status?: string | null;
+}) {
+  return (
+    order.warehouse_status === "rejected" ||
+    order.overall_status === "rejected" ||
+    Boolean(order.overall_status?.endsWith("_rejected"))
   );
 }
 
@@ -136,9 +162,11 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
     stages.filter((stage) => stage.status === "done").length;
   const supplierName = order.supplier?.name ?? order.supplier_name;
   const request = order.request;
+  const buyingStage = stages.find((stage) => stage.key === "buying");
   const hasRejectedPaymentOrder = (order.payment_orders ?? []).some(
     isPaymentOrderRejected
   );
+  const rejected = isRejectedOrder(order);
 
   const completeStage = (stage: string) => {
     updateStage.mutate(
@@ -184,6 +212,8 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
       router.push(`/dashboard/supply-orders/${orderId}/buying`);
     } else if (stage.key === "warehouse_delivery") {
       router.push(`/dashboard/supply-orders/${orderId}/delivery`);
+    } else if (stage.key === "warehouse_approval") {
+      router.push(`/dashboard/supply-orders/${orderId}/warehouse-approval`);
     } else if (stage.key === "invoice_upload") {
       if (stage.status === "done" || stage.state === "done") {
         toast.info("بارگذاری فاکتور قبلاً تکمیل شده است.");
@@ -265,8 +295,6 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         const hideAction =
           stage.can_act === false ||
           isAwaitingFinanceApproval ||
-          stage.key === "warehouse_approval" ||
-          stage.key === "final_settlement" ||
           stage.next_action === "approve_payment" ||
           (stage.key === "buying" && isDone) ||
           (stage.key === "invoice_upload" && isDone);
@@ -281,7 +309,12 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                 : undefined
             : undefined;
         const label =
-          invoiceUploadLabel ?? (STAGE_ACTION[stage.status] ?? "باز کردن");
+          invoiceUploadLabel ??
+          stage.next_action_label ??
+          (stage.next_action
+            ? NEXT_ACTION_LABELS[stage.next_action]
+            : undefined) ??
+          (STAGE_ACTION[stage.status] ?? "باز کردن");
 
         return (
           <div className="flex items-center gap-2">
@@ -310,30 +343,46 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
             {order.settlement_method === "credit" ? "اعتباری/مدت‌دار" : "نقدی"}
           </Badge>
         )}
-        {order.is_delayed && <Badge tone="red">تاخیر</Badge>}
-        {order.has_discrepancy && <Badge tone="amber">مغایرت</Badge>}
-        {order.label && order.label !== "normal" && (
+        {!rejected && order.is_delayed && <Badge tone="red">تاخیر</Badge>}
+        {!rejected && order.has_discrepancy && (
+          <Badge tone="amber">مغایرت</Badge>
+        )}
+        {!rejected && order.label && order.label !== "normal" && (
           <Badge tone={order.label === "delayed" ? "amber" : "blue"}>
             {order.label_label ?? order.label}
           </Badge>
         )}
       </div>
 
-      {order.can_be_cancelled && !order.warehouse_status && (
-        <Alert tone="warning" title="سفارش مادر لغو شده است">
-          <div className="flex flex-col gap-3">
-            <p>
-              سفارش مادر لغو شده است. با تامین‌کننده تماس بگیرید و در صورت تایید،
-              این سفارش تامین را لغو کنید.
-            </p>
-            <div>
-              <Button variant="outline" onClick={() => setCancelOpen(true)}>
-                لغو سفارش تامین
-              </Button>
+      {order.can_be_cancelled &&
+        !order.warehouse_status &&
+        order.status !== "delivered" &&
+        order.status !== "cancelled" && (
+          <Alert tone="warning" title="سفارش مادر لغو شده است">
+            <div className="flex flex-col gap-3">
+              <p>
+                سفارش مادر لغو شده است. با تامین‌کننده تماس بگیرید و در صورت
+                تایید، این سفارش تامین را لغو کنید.
+              </p>
+              <div>
+                <Button variant="outline" onClick={() => setCancelOpen(true)}>
+                  لغو سفارش تامین
+                </Button>
+              </div>
             </div>
-          </div>
-        </Alert>
-      )}
+          </Alert>
+        )}
+
+      {order.has_discrepancy &&
+        order.warehouse_status &&
+        order.warehouse_status !== "accepted" && (
+          <Alert tone="warning" title="مغایرت انبار">
+            <p>
+              مغایرت در دریافت کالا ثبت شده است. تصمیم عملیات توسط واحد عملیات
+              ثبت می‌شود.
+            </p>
+          </Alert>
+        )}
 
       {request?.status === "rejected" && (
         <Alert tone="danger" title="درخواست پرداخت رد شده است">
@@ -344,6 +393,9 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
             {request.rejection_notes && (
               <span>توضیحات: {request.rejection_notes}</span>
             )}
+            {buyingStage?.blocked_reason && (
+              <span>{buyingStage.blocked_reason}</span>
+            )}
             <span>
               این درخواست قابل استفاده مجدد نیست؛ لطفاً درخواست/فاکتور جدید ثبت
               کنید.
@@ -352,16 +404,18 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         </Alert>
       )}
 
-      {order.label === "delayed" && order.settlement_method === "cash" && (
-        <div className="flex justify-end">
-          <Button
-            variant="primary"
-            onClick={() => setDelayedReceiptOpen(true)}
-          >
-            بارگذاری رسید تاخیر
-          </Button>
-        </div>
-      )}
+      {!rejected &&
+        order.label === "delayed" &&
+        order.settlement_method === "cash" && (
+          <div className="flex justify-end">
+            <Button
+              variant="primary"
+              onClick={() => setDelayedReceiptOpen(true)}
+            >
+              بارگذاری رسید تاخیر
+            </Button>
+          </div>
+        )}
 
       {component?.design_review_needed && (
         <Alert tone="warning" title="فایل توسط تامین رد شده است">
@@ -870,6 +924,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         isLoading={rejectPaymentOrder.isPending}
         title="رد دستور پرداخت"
       />
+
     </div>
   );
 }

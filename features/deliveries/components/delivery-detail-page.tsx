@@ -13,7 +13,7 @@ import { InfoTile } from "@/components/ui/info-tile";
 import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
 import { Textarea } from "@/components/ui/textarea";
-import { getApiErrorMessage } from "@/lib/utils";
+import { getApiErrorMessage, formatPrice } from "@/lib/utils";
 import { useDelivery, useDeliveryMutations } from "../hooks/use-deliveries";
 
 export function DeliveryDetailPage({ invoiceId }: { invoiceId: number }) {
@@ -92,7 +92,7 @@ export function DeliveryDetailPage({ invoiceId }: { invoiceId: number }) {
       </SectionCard>
 
       <SectionCard contentClassName="flex flex-col gap-4 p-6">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <InfoTile
             label="تعداد سفارش"
             value={`${order.order_quantity} عدد`}
@@ -109,8 +109,71 @@ export function DeliveryDetailPage({ invoiceId }: { invoiceId: number }) {
             label="تحویل‌شده به واحد تحویل"
             value={`${order.delivered_to_delivery_count} از ${order.batches_count}`}
           />
+          <InfoTile
+            label="پیشرفت"
+            value={
+              order.progress ??
+              `${order.delivered_to_delivery_count}/${order.batches_count}`
+            }
+          />
+          <InfoTile
+            label="وضعیت پرداخت"
+            value={
+              <Badge tone={order.fully_paid ? "green" : "amber"}>
+                {order.fully_paid ? "پرداخت کامل" : "مانده پرداخت"}
+              </Badge>
+            }
+          />
+          <InfoTile
+            label="مانده پرداخت"
+            value={`${formatPrice(order.remaining_amount ?? 0)} ریال`}
+          />
         </div>
       </SectionCard>
+
+      {order.ready_batches?.length ? (
+        <SectionCard title="بچ‌های آماده تحویل" headerStyle="bar">
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-sm">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="whitespace-nowrap p-3 font-bold text-gray-800">
+                    بچ
+                  </th>
+                  <th className="whitespace-nowrap p-3 font-bold text-gray-800">
+                    تعداد
+                  </th>
+                  <th className="whitespace-nowrap p-3 font-bold text-gray-800">
+                    تکمیل
+                  </th>
+                  <th className="whitespace-nowrap p-3 font-bold text-gray-800">
+                    ارسال به واحد تحویل
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {order.ready_batches.map((batch) => (
+                  <tr
+                    key={batch.id}
+                    className="border-b border-gray-100 last:border-0"
+                  >
+                    <td className="whitespace-nowrap p-3">#{batch.id}</td>
+                    <td className="whitespace-nowrap p-3">
+                      {batch.quantity} عدد
+                    </td>
+                    <td className="whitespace-nowrap p-3">
+                      {batch.completed_at ?? "—"}
+                    </td>
+                    <td className="whitespace-nowrap p-3">
+                      {batch.delivered_to_delivery_at ?? "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </SectionCard>
+      ) : null}
 
       {order.delivery ? (
         <>

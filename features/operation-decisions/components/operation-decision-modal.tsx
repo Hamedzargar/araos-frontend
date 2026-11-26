@@ -271,6 +271,11 @@ export function OperationDecisionModal({
       }
     }
 
+    if (slotId == null) {
+      toast.error("انتخاب شیفت تولید الزامی است.");
+      return;
+    }
+
     const payload: StoreOperationDecisionPayload = {
       supply_decision: supplyDecision,
       supplier_id: supplyDecision === "new" ? supplierId : null,
@@ -404,7 +409,7 @@ export function OperationDecisionModal({
           </div>
         )}
 
-        <FormField label="تاریخ شیفت تولید (اختیاری)">
+        <FormField label="تاریخ شیفت تولید">
           <Select
             instanceId="decision-shift-date"
             isClearable
@@ -421,10 +426,9 @@ export function OperationDecisionModal({
           />
         </FormField>
 
-        <FormField label="شیفت تولید (اختیاری)">
+        <FormField label="شیفت تولید">
           <Select
             instanceId="decision-slot"
-            isClearable
             isDisabled={!effectiveDate}
             placeholder={
               effectiveDate ? "انتخاب شیفت..." : "ابتدا تاریخ را انتخاب کنید"

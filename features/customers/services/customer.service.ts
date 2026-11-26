@@ -6,6 +6,9 @@ import type { RejectionReasonOption } from "@/features/approval-requests/types/a
 import type {
   CityOption,
   Customer,
+  CustomerWalletSummary,
+  CustomerWalletTransactionQueryParams,
+  CustomerWalletTransactionsResponse,
   RejectCustomerPayload,
   StateOption,
 } from "../types";
@@ -87,5 +90,25 @@ export const customerService = {
       `${ADMIN_API_PREFIX}/customers/${id}/reject`,
       payload
     );
+  },
+
+  /** GET /admin/customers/{id}/wallet — CRM wallet summary (§8.1). */
+  async getWallet(id: number): Promise<CustomerWalletSummary> {
+    const { data } = await adminApiClient.get<{ data: CustomerWalletSummary }>(
+      `${ADMIN_API_PREFIX}/customers/${id}/wallet`
+    );
+    return data.data;
+  },
+
+  /** GET /admin/customers/{id}/wallet/transactions — paginated ledger (§8.2). */
+  async getWalletTransactions(
+    id: number,
+    params?: CustomerWalletTransactionQueryParams
+  ): Promise<CustomerWalletTransactionsResponse> {
+    const { data } = await adminApiClient.get<CustomerWalletTransactionsResponse>(
+      `${ADMIN_API_PREFIX}/customers/${id}/wallet/transactions`,
+      { params }
+    );
+    return data;
   },
 };

@@ -24,7 +24,7 @@ import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
-import { FeasibilityCard } from "./feasibility-card";
+import { FeasibilityCard, type FeasibilityDecision } from "./feasibility-card";
 import { FileApprovalCard, type Decision } from "./file-approval-card";
 import { SupplyComponentSpecs } from "./supply-component-info";
 import type {
@@ -51,6 +51,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
     updateSettlement,
     setPaymentRequirement,
     createPaymentRequest,
+    rejectStage,
   } = useSupplyOrderMutations();
 
   const [step, setStep] = useState<StepKey>("files");
@@ -61,7 +62,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
     {}
   );
   const [feasibilityDecisions, setFeasibilityDecisions] = useState<
-    Record<number, Decision>
+    Record<number, FeasibilityDecision>
   >({});
   const [settlement, setSettlement] = useState<SettlementPayload>({});
   const [invoiceFile, setInvoiceFile] = useState<MediaItem | null>(null);
@@ -111,6 +112,10 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   if (!order) return null;
 
   const supplierName = order.supplier?.name ?? order.supplier_name;
+  // Reject is only allowed while `buying` is the current stage.
+  const buyingStage = order.stages?.find((stage) => stage.key === "buying");
+  const canReject =
+    order.status !== "cancelled" && buyingStage?.status === "in_progress";
   const netTotal = supplyOrderItemsNetTotal(items);
   const settlementMethod =
     settlement.settlement_method ?? order.settlement_method ?? "cash";
@@ -159,7 +164,8 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
     approveComponent.isPending ||
     updateSettlement.isPending ||
     setPaymentRequirement.isPending ||
-    createPaymentRequest.isPending;
+    createPaymentRequest.isPending ||
+    rejectStage.isPending;
 
   const validateCashAmounts = () => {
     if (isCredit) return true;
@@ -212,6 +218,34 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
           return;
         }
       } else if (currentStep === "feasibility") {
+        const rejectedItem = items.find(
+          (item) =>
+            !(feasibilityDecisions[item.id] ?? { approved: true }).approved
+        );
+        if (rejectedItem) {
+          if (!canReject) {
+            toast.error("این مرحله قابل رد کردن نیست.");
+            return;
+          }
+          const decision = feasibilityDecisions[rejectedItem.id] ?? {
+            approved: true,
+          };
+          if (decision.reasonId == null) {
+            toast.error("دلیل عدم تامین الزامی است");
+            return;
+          }
+          await rejectStage.mutateAsync({
+            id: orderId,
+            stage: "buying",
+            payload: {
+              rejection_reason_id: decision.reasonId,
+              notes: decision.notes ?? null,
+            },
+          });
+          toast.success("عدم تامین ثبت شد؛ تصمیم عملیات لازم است");
+          router.push(`/dashboard/supply-orders/${orderId}`);
+          return;
+        }
         await Promise.all(
           items.map((item) => {
             const decision = feasibilityDecisions[item.id] ?? {
@@ -333,6 +367,23 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
         completed={completedSteps}
         onStepClick={(index) => setStep(steps[index].value)}
       />
+
+      {order.request?.status === "rejected" && (
+        <Alert tone="danger" title="درخواست پرداخت رد شده است">
+          <div className="flex flex-col gap-1">
+            {order.request.rejection_reason_title && (
+              <span>دلیل رد: {order.request.rejection_reason_title}</span>
+            )}
+            {order.request.rejection_notes && (
+              <span>توضیحات: {order.request.rejection_notes}</span>
+            )}
+            <span>
+              این درخواست قابل استفاده مجدد نیست؛ برای ادامه، درخواست پرداخت
+              جدید ثبت کنید.
+            </span>
+          </div>
+        </Alert>
+      )}
 
       {component && (
         <div className="flex flex-col gap-4">

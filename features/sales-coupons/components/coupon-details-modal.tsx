@@ -2,6 +2,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/ui/copy-button";
 import { InfoRow } from "@/components/ui/info-row";
 import { Modal } from "@/components/ui/modal";
 import { formatRial } from "@/features/finance-coupon-budgets/types";
@@ -31,8 +32,13 @@ export function CouponDetailsModal({
           <InfoRow
             label="کد تخفیف"
             value={
-              <span className="font-mono" dir="ltr">
+              <span className="flex items-center gap-2 font-mono" dir="ltr">
                 {coupon.code}
+                <CopyButton
+                  value={coupon.code}
+                  label="کپی کد تخفیف"
+                  successMessage="کد تخفیف کپی شد."
+                />
               </span>
             }
           />

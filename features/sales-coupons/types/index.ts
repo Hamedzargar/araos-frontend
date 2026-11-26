@@ -51,13 +51,11 @@ export interface SalesCouponQueryParams {
 }
 
 export interface CreateSalesCouponPayload {
-  code: string;
   amount: number;
   coupon_budget_id?: number;
 }
 
 export interface UpdateSalesCouponPayload {
-  code?: string;
   amount?: number;
 }
 

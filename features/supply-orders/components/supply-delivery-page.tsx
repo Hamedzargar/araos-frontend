@@ -112,6 +112,9 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
     value: reason.id,
     label: reason.title,
   }));
+  // Reject is only allowed while the backend marks the stage actionable.
+  const canReject =
+    order.status !== "cancelled" && deliveryStage?.can_act === true;
   const pending =
     setDeliveryDate.isPending || delay.isPending || rejectStage.isPending;
   const remaining = remainingLabel(order.expected_date);
@@ -168,7 +171,10 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
       {
         id: orderId,
         stage: "warehouse_delivery",
-        payload: { rejection_reason_id: reasonId, notes: description || null },
+        payload: {
+          rejection_reason_id: reasonId,
+          notes: description || null,
+        },
       },
       {
         onSuccess: () => {
@@ -485,7 +491,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
         {step === "confirm" && (
           <Button
             variant="default"
-            disabled={deliveryBlocked}
+            disabled={deliveryBlocked || !canReject}
             onClick={() =>
               setStep(overdue || supplyable === false ? "couldnt" : "promised")
             }
@@ -497,7 +503,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           <Button
             variant="default"
             onClick={handleAnnounceDate}
-            disabled={deliveryBlocked || pending}
+            disabled={deliveryBlocked || pending || !canReject}
           >
             {setDeliveryDate.isPending ? "در حال ثبت..." : "ثبت تاریخ تحویل"}
           </Button>
@@ -506,7 +512,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           <Button
             variant="default"
             onClick={handleCouldnt}
-            disabled={deliveryBlocked || pending}
+            disabled={deliveryBlocked || pending || !canReject}
           >
             {rejectStage.isPending ? "در حال ثبت..." : "ثبت عدم تامین"}
           </Button>
@@ -515,7 +521,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           <Button
             variant="default"
             onClick={handleDelay}
-            disabled={deliveryBlocked || pending}
+            disabled={deliveryBlocked || pending || !canReject}
           >
             {delay.isPending ? "در حال ثبت..." : "ثبت تاخیر"}
           </Button>

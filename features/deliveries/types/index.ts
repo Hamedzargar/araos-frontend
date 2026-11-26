@@ -22,6 +22,14 @@ export interface DeliveryRecord {
   created_at?: string;
 }
 
+/** A batch that is completed and handed to the delivery unit. */
+export interface DeliveryReadyBatch {
+  id: number;
+  quantity: number;
+  completed_at?: string | null;
+  delivered_to_delivery_at?: string | null;
+}
+
 export interface DeliveryOrder {
   id: number;
   pre_invoice_code?: string | null;
@@ -30,10 +38,20 @@ export interface DeliveryOrder {
   customer?: DeliveryCustomer | null;
   order_quantity: number;
   production_quantity: number;
+  delivered_quantity?: number;
+  remaining_quantity?: number;
   batches_count: number;
   completed_batches_count: number;
   delivered_to_delivery_count: number;
+  /** `delivered_to_delivery_count/batches_count` (e.g. `1/3`). */
+  progress?: string;
+  /** Batches completed and handed to the delivery unit. */
+  ready_batches?: DeliveryReadyBatch[];
   can_deliver: boolean;
+  /** True when `remaining_amount = 0` (100% paid). */
+  fully_paid: boolean;
+  /** Unpaid balance (`conversion_base_amount - conversion_paid_amount`). */
+  remaining_amount: number;
   blocked_reason?: string | null;
   /** Operation delay badge fields (flow 26). */
   is_delayed?: boolean;

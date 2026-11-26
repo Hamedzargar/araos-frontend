@@ -13,6 +13,7 @@ export type SupplyOrderOverallStatus =
   | "buying"
   | "finance_rejected"
   | "buying_rejected"
+  | "payment_request_rejected"
   | "awaiting_delivery_date"
   | "awaiting_warehouse_delivery"
   | "delivery_rejected"
@@ -32,6 +33,7 @@ export const SUPPLY_ORDER_OVERALL_STATUS_LABELS: Record<
   buying: "در حال خرید",
   finance_rejected: "رد مالی",
   buying_rejected: "رد شده در خرید",
+  payment_request_rejected: "درخواست پرداخت رد شده",
   awaiting_delivery_date: "در انتظار اعلام تاریخ تحویل",
   awaiting_warehouse_delivery: "در انتظار تحویل به انبار",
   delivery_rejected: "رد شده در تحویل",
@@ -406,6 +408,10 @@ export interface SupplyOrder {
   /** Derived workflow status for the badge (not the lifecycle). */
   overall_status?: SupplyOrderOverallStatus | string | null;
   overall_status_label?: string | null;
+  /** Current workflow stage key (list row). */
+  current_stage?: string | null;
+  /** Current workflow stage sub-state (list row). */
+  current_stage_state?: string | null;
   ordered_at?: string | null;
   delivered_at?: string | null;
   /** The order's single component (orders are per product, §16.9). */
@@ -616,7 +622,7 @@ export interface SupplyPaymentPayload {
   notes?: string | null;
 }
 
-/** Body of `POST /admin/supply-orders/{id}/stages/{stage}/reject` (§16.9). */
+/** Body of `POST /admin/supply-orders/{id}/stages/{stage}/reject` (flow 21 §4.2). */
 export interface StageRejectPayload {
   rejection_reason_id: number;
   notes?: string | null;

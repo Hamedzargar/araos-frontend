@@ -1,5 +1,8 @@
 // features/customers/types/index.ts
-import type { DataTableQueryParams } from "@/features/data-table/types";
+import type {
+  DataTableQueryParams,
+  PaginatedResponse,
+} from "@/features/data-table/types";
 
 export interface CustomerAddress {
   id?: number;
@@ -37,6 +40,8 @@ export interface Customer {
   economic_code?: string | null;
   number_of_employees?: number | null;
   is_verified?: boolean;
+  /** Customer wallet balance (0 when no wallet row exists). */
+  wallet?: { balance: number };
   rejection_reason_id?: number | null;
   rejection_reason_title?: string | null;
   rejection_notes?: string | null;
@@ -71,3 +76,46 @@ export interface CityOption {
   name: string;
   state_id?: number;
 }
+
+/** CRM wallet summary (flows/14-crm-customers.md §8.1). */
+export interface CustomerWalletSummary {
+  customer_id: number;
+  balance: number;
+  total_credit: number;
+  total_debit: number;
+  transactions_count: number;
+}
+
+export type CustomerWalletTransactionType = "credit" | "debit";
+
+export interface CustomerWalletReference {
+  type: "invoice" | "credit" | string;
+  id: number;
+  label?: string | null;
+}
+
+/** One wallet ledger row (§8.2). */
+export interface CustomerWalletTransaction {
+  id: number;
+  type: CustomerWalletTransactionType;
+  type_label?: string | null;
+  amount: number;
+  /** `+amount` for credit, `-amount` for debit. */
+  signed_amount: number;
+  balance_after: number;
+  notes?: string | null;
+  reference?: CustomerWalletReference | null;
+  created_by?: { id: number; name: string } | null;
+  created_at?: string | null;
+}
+
+export interface CustomerWalletTransactionQueryParams
+  extends DataTableQueryParams {
+  type?: CustomerWalletTransactionType;
+  /** Jalali date `Y/m/d`. */
+  from?: string;
+  /** Jalali date `Y/m/d`. */
+  to?: string;
+}
+
+export type CustomerWalletTransactionsResponse = PaginatedResponse<CustomerWalletTransaction>;

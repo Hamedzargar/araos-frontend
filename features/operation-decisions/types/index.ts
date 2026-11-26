@@ -82,7 +82,8 @@ export interface StoreOperationDecisionPayload {
   supply_decision: SupplyDecision;
   supplier_id?: number | null;
   suppliers?: OperationDecisionSupplierInput[];
-  production_slot_id?: number | null;
+  /** Required by the backend; missing → 422 `production_slot_id`. */
+  production_slot_id: number;
   notes?: string | null;
 }
 

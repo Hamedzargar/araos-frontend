@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { ActionIcon } from "@/components/ui/action-icon";
 import { Badge } from "@/components/ui/badge";
 import { FilterPills } from "@/components/ui/filter-pills";
+import { formatPrice } from "@/lib/utils";
 import { useDeliveries } from "../hooks/use-deliveries";
 import type { DeliveryOrder, DeliveryStatus } from "../types";
 
@@ -87,6 +88,13 @@ export function DeliveryListPage() {
           cell: ({ row }) =>
             `${row.original.completed_batches_count} از ${row.original.batches_count}`,
         }),
+        columnHelper.display({
+          id: "progress",
+          header: "پیشرفت",
+          cell: ({ row }) =>
+            row.original.progress ??
+            `${row.original.delivered_to_delivery_count}/${row.original.batches_count}`,
+        }),
         columnHelper.accessor("status", {
           header: "وضعیت",
           cell: (info) => (
@@ -94,6 +102,25 @@ export function DeliveryListPage() {
               {info.row.original.status_label ?? info.getValue()}
             </Badge>
           ),
+        }),
+        columnHelper.display({
+          id: "payment",
+          header: "پرداخت",
+          cell: ({ row }) => {
+            const { fully_paid, remaining_amount } = row.original;
+            return (
+              <div className="flex flex-col gap-0.5 text-xs">
+                <Badge tone={fully_paid ? "green" : "amber"}>
+                  {fully_paid ? "پرداخت کامل" : "مانده پرداخت"}
+                </Badge>
+                {!fully_paid && (
+                  <span className="text-gray-500">
+                    {formatPrice(remaining_amount ?? 0)} ریال
+                  </span>
+                )}
+              </div>
+            );
+          },
         }),
         columnHelper.display({
           id: "delivery",
@@ -124,16 +151,15 @@ export function DeliveryListPage() {
                   router.push(`/dashboard/deliveries/${row.original.id}`)
                 }
               />
-              {row.original.can_deliver && (
-                <ActionIcon
-                  icon={PackageCheck}
-                  label="ثبت تحویل"
-                  tone="green"
-                  onClick={() =>
-                    router.push(`/dashboard/deliveries/${row.original.id}`)
-                  }
-                />
-              )}
+              <ActionIcon
+                icon={PackageCheck}
+                label="ثبت تحویل"
+                tone="green"
+                disabled={!row.original.can_deliver}
+                onClick={() =>
+                  router.push(`/dashboard/deliveries/${row.original.id}`)
+                }
+              />
             </div>
           ),
         }),

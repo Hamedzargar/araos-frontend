@@ -1,12 +1,16 @@
 "use client";
 
 // features/pre-invoices/components/payments-editor.tsx
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { DateObject } from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { DateField } from "@/components/ui/date-field";
+import { toEnglishDigits } from "@/lib/utils";
 import type { MediaItem } from "@/features/media/types";
 import type { PaymentMethodFields as PaymentMethodFieldsValue } from "../types";
 import { useBankAccounts } from "../hooks/use-pre-invoices";
@@ -22,6 +26,15 @@ export function PaymentMethodFields({
   onPatch,
 }: PaymentMethodFieldsProps) {
   const { data: bankAccounts } = useBankAccounts();
+  const today = useMemo(
+    () =>
+      toEnglishDigits(
+        new DateObject({ calendar: persian, locale: persian_fa }).format(
+          "YYYY/MM/DD"
+        )
+      ),
+    []
+  );
   const [media, setMedia] = useState<MediaItem | null>(
     value.receipt_url && value.receipt_media_id
       ? { id: value.receipt_media_id, url: value.receipt_url }
@@ -39,6 +52,7 @@ export function PaymentMethodFields({
         <DateField
           value={value.payment_date}
           onChange={(next) => onPatch({ payment_date: next })}
+          maxDate={today}
         />
       </FormField>
 

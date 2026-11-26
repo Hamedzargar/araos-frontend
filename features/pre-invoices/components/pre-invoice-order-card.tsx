@@ -2,6 +2,7 @@
 
 // features/pre-invoices/components/pre-invoice-order-card.tsx
 import { Image as ImageIcon } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MediaImage } from "@/components/ui/media-image";
@@ -73,6 +74,17 @@ export function PreInvoiceOrderCard({
           </span>
         </div>
       </div>
+
+      {(card.rejection_reason_title || card.rejection_notes) && (
+        <Alert tone="danger" title="دلیل لغو سفارش" className="p-3">
+          {card.rejection_reason_title && (
+            <div>{card.rejection_reason_title}</div>
+          )}
+          {card.rejection_notes && (
+            <div className="text-xs text-red-700">{card.rejection_notes}</div>
+          )}
+        </Alert>
+      )}
 
       <div className="flex flex-col">
         {card.items.map((item, index) => (

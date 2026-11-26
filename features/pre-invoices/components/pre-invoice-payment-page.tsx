@@ -107,9 +107,14 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
 
   const parsedAmount = Number(amount || 0);
   const newConversionPaidAmount = conversionPaidAmount + parsedAmount;
+  // Backend converts on the rounded `paid_percent` (2 decimals), so exactly
+  // 70.00% converts. Round the preview the same way to avoid false "below".
   const newPaidPercent =
     conversionBaseAmount > 0
-      ? (newConversionPaidAmount / conversionBaseAmount) * 100
+      ? Math.round(
+          ((newConversionPaidAmount / conversionBaseAmount) * 100 + Number.EPSILON) *
+            100
+        ) / 100
       : 0;
   const neededPercent = Math.max(0, thresholdPercent - newPaidPercent);
   const neededPercentLabel = Number(neededPercent.toFixed(1));

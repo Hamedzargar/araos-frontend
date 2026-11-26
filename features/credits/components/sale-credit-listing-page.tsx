@@ -38,6 +38,13 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "none", label: "بدون اعتبار" },
 ];
 
+/** A card has a credit only when a request exists (`action = "view"`). */
+function hasCredit(card: PreInvoiceCard) {
+  return Boolean(
+    card.credit && card.credit.action !== "request" && card.credit.status
+  );
+}
+
 function exportCardsCsv(cards: PreInvoiceCard[]) {
   const header = [
     "invoice",
@@ -101,7 +108,7 @@ export function SaleCreditListingPage() {
 
   const filteredCards = cards.filter((card) => {
     if (statusFilter === "all") return true;
-    if (statusFilter === "none") return !card.credit?.status;
+    if (statusFilter === "none") return !hasCredit(card);
     return card.credit?.status === statusFilter;
   });
 
@@ -204,7 +211,9 @@ export function SaleCreditListingPage() {
               <tbody>
                 {filteredCards.map((card) => {
                   const credit = card.credit;
-                  const canRequest = !credit || credit.can_request;
+                  const showCredit = hasCredit(card);
+                  const canRequest =
+                    !credit || credit.action === "request" || credit.can_request;
                   return (
                     <tr
                       key={card.id}
@@ -232,10 +241,10 @@ export function SaleCreditListingPage() {
                         {card.items[0]?.delivery_date ?? "—"}
                       </td>
                       <td className="p-4">
-                        {credit ? (
+                        {credit && showCredit ? (
                           <CreditStatusBadge
                             status={credit.status as CreditStatus}
-                            label={credit.status_label}
+                            label={credit.status_label ?? undefined}
                             className="whitespace-nowrap border border-gray-300 bg-white px-4 py-1.5 text-[10px]"
                           />
                         ) : (
