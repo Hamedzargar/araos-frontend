@@ -42,7 +42,10 @@ function exportCreditsCsv(credits: Credit[]) {
     credit.customer?.legal_name ?? "",
     credit.invoice?.type_label ??
       (credit.invoice?.is_invoice ? "فاکتور" : "پیش‌فاکتور"),
-    credit.invoice?.pre_invoice_code ?? credit.invoice?.id ?? "",
+    credit.invoice?.number ??
+      credit.invoice?.pre_invoice_code ??
+      credit.invoice?.id ??
+      "",
     credit.requested_amount,
     credit.created_at,
     credit.status_label,
@@ -235,7 +238,8 @@ export function FinanceCreditListingPage() {
                       className="p-4 font-mono text-gray-600"
                       dir="ltr"
                     >
-                      {credit.invoice?.pre_invoice_code ??
+                      {credit.invoice?.number ??
+                        credit.invoice?.pre_invoice_code ??
                         credit.invoice?.id ??
                         "—"}
                     </td>

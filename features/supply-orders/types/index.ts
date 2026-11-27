@@ -528,6 +528,36 @@ export interface SupplyOrderListResponse
   meta?: PaginationMeta & { metrics?: SupplyOrderMetrics };
 }
 
+/** Warehouse incoming queue filter (flows/21-supply-orders.md §5.2). */
+export type WarehouseIncomingStatus =
+  | "all"
+  | "incoming"
+  | "accepted"
+  | "accepted_with_issues"
+  | "rejected";
+
+export interface WarehouseIncomingQueryParams extends DataTableQueryParams {
+  warehouse_status?: WarehouseIncomingStatus;
+  warehouse_id?: number;
+  supplier_id?: number;
+}
+
+export interface WarehouseIncomingMetrics {
+  all: number;
+  incoming: number;
+  accepted: number;
+  accepted_with_issues: number;
+  rejected: number;
+}
+
+export interface WarehouseIncomingListResponse
+  extends PaginatedResponse<SupplyOrder> {
+  meta?: PaginationMeta & {
+    warehouse_status?: WarehouseIncomingStatus;
+    metrics?: WarehouseIncomingMetrics;
+  };
+}
+
 export interface SupplyOrderItemPayload {
   product_id: number;
   quantity: number;

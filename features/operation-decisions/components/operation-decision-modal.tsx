@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useProductionBatch } from "@/features/production-batches/hooks/use-production-batches";
 import { useSupplyOrder } from "@/features/supply-orders/hooks/use-supply-orders";
+import { getApiFieldErrors } from "@/lib/api-error";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
   useBatchOperationShifts,
@@ -180,6 +181,7 @@ export function OperationDecisionModal({
     decision?.production_slot?.date ?? null
   );
   const [notes, setNotes] = useState(decision?.notes ?? "");
+  const [slotError, setSlotError] = useState<string | null>(null);
 
   const selectedProductSupplier =
     Object.values(productSuppliers).find((value) => value != null) ?? null;
@@ -234,21 +236,26 @@ export function OperationDecisionModal({
       (operationShifts?.shifts ?? []).filter(
         (shift) => shift.date === effectiveDate
       );
-    return shifts.map((shift) => {
-      const available =
-        shift.operation_available_capacity ?? shift.available_capacity ?? 0;
-      const required =
-        shift.required_minutes ?? operationShifts?.total_minutes ?? 0;
-      return {
-        value: shift.id,
-        label: `${shift.shift_label} — ظرفیت قابل انتخاب: ${formatPrice(
-          available
-        )} از ${formatPrice(required)} دقیقه${
-          shift.is_original_slot ? " — ظرفیت آزادشده" : ""
-        }`,
-        isDisabled: available < required,
-      };
-    });
+    return shifts
+      .filter(
+        (shift) =>
+          (shift.operation_available_capacity ?? shift.available_capacity ?? 0) >
+          0
+      )
+      .map((shift) => {
+        const available =
+          shift.operation_available_capacity ?? shift.available_capacity ?? 0;
+        const required =
+          shift.required_minutes ?? operationShifts?.total_minutes ?? 0;
+        return {
+          value: shift.id,
+          label: `${shift.shift_label} — ظرفیت قابل انتخاب: ${formatPrice(
+            available
+          )} از ${formatPrice(required)} دقیقه${
+            shift.is_original_slot ? " — ظرفیت آزادشده" : ""
+          }`,
+        };
+      });
   }, [operationShifts, effectiveDate]);
 
   const pending = createForSupplyOrder.isPending || createForBatch.isPending;
@@ -276,6 +283,8 @@ export function OperationDecisionModal({
       return;
     }
 
+    setSlotError(null);
+
     const payload: StoreOperationDecisionPayload = {
       supply_decision: supplyDecision,
       supplier_id: supplyDecision === "new" ? supplierId : null,
@@ -294,12 +303,20 @@ export function OperationDecisionModal({
       notes: notes.trim() || null,
     };
 
-    const onSuccess = () => {
-      toast.success("تصمیم عملیات ثبت شد");
+    const onSuccess = (result: OperationDecision) => {
+      const count = result.delayed_batches?.length ?? 0;
+      toast.success(
+        count > 1
+          ? `تصمیم عملیات ثبت شد؛ تولید تاخیر در ${count} شیفت تقسیم شد.`
+          : "تصمیم عملیات ثبت شد"
+      );
       onClose();
     };
-    const onError = (error: unknown) =>
+    const onError = (error: unknown) => {
+      const fieldErrors = getApiFieldErrors(error);
+      setSlotError(fieldErrors.production_slot_id ?? null);
       toast.error(getApiErrorMessage(error, "ثبت تصمیم عملیات ناموفق بود"));
+    };
 
     if (source === "supply_order") {
       createForSupplyOrder.mutate(
@@ -422,11 +439,12 @@ export function OperationDecisionModal({
             onChange={(option) => {
               setSelectedDate(option ? String(option.value) : null);
               setSlotId(null);
+              setSlotError(null);
             }}
           />
         </FormField>
 
-        <FormField label="شیفت تولید">
+        <FormField label="شیفت تولید" error={slotError ?? undefined}>
           <Select
             instanceId="decision-slot"
             isDisabled={!effectiveDate}
@@ -437,7 +455,10 @@ export function OperationDecisionModal({
             value={
               shiftOptions.find((option) => option.value === slotId) ?? null
             }
-            onChange={(option) => setSlotId(option ? Number(option.value) : null)}
+            onChange={(option) => {
+              setSlotId(option ? Number(option.value) : null);
+              setSlotError(null);
+            }}
           />
         </FormField>
 

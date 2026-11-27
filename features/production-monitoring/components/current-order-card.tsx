@@ -44,8 +44,8 @@ export function CurrentOrderCard({ batch }: CurrentOrderCardProps) {
 
   const image = batch.brief?.image ?? batch.bundle?.featured_image;
   const invoiceNumber =
-    batch.invoice?.pre_invoice_code ??
     batch.invoice?.number ??
+    batch.invoice?.pre_invoice_code ??
     batch.invoice?.id;
   const tone = MONITORING_STATUS_TONE[batch.display_status] ?? "gray";
 

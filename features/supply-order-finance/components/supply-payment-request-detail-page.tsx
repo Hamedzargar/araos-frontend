@@ -108,10 +108,6 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
             {request.rejection_notes && (
               <span>توضیحات: {request.rejection_notes}</span>
             )}
-            <span>
-              این درخواست قابل استفاده مجدد نیست؛ تامین‌کننده باید درخواست/فاکتور
-              جدید ثبت کند.
-            </span>
           </div>
         </Alert>
       )}
@@ -512,39 +508,42 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
       )}
 
       {/* Footer actions */}
-      <div className="flex flex-wrap items-center gap-3 border-t border-gray-200 pt-4">
-        {request.can_reject && (
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4">
+        <div>
+          {request.can_reject && (
+            <Button
+              variant="danger"
+              onClick={() => setRejectOpen(true)}
+              disabled={rejectRequest.isPending}
+            >
+              رد درخواست
+            </Button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
           <Button
             variant="outline"
-            onClick={() => setRejectOpen(true)}
-            disabled={rejectRequest.isPending}
-          >
-            رد درخواست
-          </Button>
-        )}
-
-        {request.can_create_payment_orders && (
-          <Button
-            variant="default"
+            className="border-gray-800 text-gray-900"
             onClick={() =>
-              router.push(
-                `/dashboard/finance/supply-order-payment-requests/${request.id}/payment-orders`
-              )
+              router.push("/dashboard/finance/supply-order-payment-requests")
             }
           >
-            دستور پرداخت
+            انصراف
           </Button>
-        )}
-
-        <Button
-          variant="outline"
-          className="border-gray-800 text-gray-900"
-          onClick={() =>
-            router.push("/dashboard/finance/supply-order-payment-requests")
-          }
-        >
-          انصراف
-        </Button>
+          {request.can_create_payment_orders && (
+            <Button
+              variant="default"
+              onClick={() =>
+                router.push(
+                  `/dashboard/finance/supply-order-payment-requests/${request.id}/payment-orders`
+                )
+              }
+            >
+              دستور پرداخت
+            </Button>
+          )}
+        </div>
       </div>
 
       <RejectionModal

@@ -17,6 +17,10 @@ interface StatCardProps {
   hint?: string;
   tone?: StatTone;
   className?: string;
+  /** Makes the card a clickable filter button. */
+  onClick?: () => void;
+  /** Highlights the card when it is the active filter. */
+  active?: boolean;
 }
 
 /** Compact metric card used across dashboards and cartables. */
@@ -26,18 +30,32 @@ export function StatCard({
   hint,
   tone = "default",
   className,
+  onClick,
+  active = false,
 }: StatCardProps) {
-  return (
-    <div
-      className={cn(
-        "flex-1 rounded-xl border px-4 py-3",
-        TONE_CLASSES[tone],
-        className
-      )}
-    >
+  const classes = cn(
+    "flex-1 rounded-xl border px-4 py-3",
+    TONE_CLASSES[tone],
+    active && "ring-2 ring-main-500",
+    onClick && "cursor-pointer text-right transition-colors hover:border-gray-300",
+    className
+  );
+
+  const content = (
+    <>
       <p className="text-xs text-gray-500">{label}</p>
       <p className="mt-1 text-xl font-bold text-gray-900">{value}</p>
       {hint && <p className="mt-0.5 text-xs text-gray-400">{hint}</p>}
-    </div>
+    </>
   );
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={classes}>
+        {content}
+      </button>
+    );
+  }
+
+  return <div className={classes}>{content}</div>;
 }

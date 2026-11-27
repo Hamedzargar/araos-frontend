@@ -41,6 +41,7 @@ export function FinanceDuePaymentSidebar({
       ?.map((item) => item.bundle?.name)
       .filter(Boolean)
       .join("، ") ??
+    payment.invoice?.number ??
     payment.invoice?.pre_invoice_code ??
     "—";
 
@@ -221,7 +222,9 @@ export function FinanceDuePaymentSidebar({
                   className="font-mono text-[10px] text-gray-500"
                   dir="ltr"
                 >
-                  {payment.invoice?.pre_invoice_code ?? "—"}
+                  {payment.invoice?.number ??
+                    payment.invoice?.pre_invoice_code ??
+                    "—"}
                 </span>
               </div>
               <Button

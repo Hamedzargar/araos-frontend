@@ -58,6 +58,8 @@ export interface OperationDecision {
   delayed_supply_orders?: OperationDecisionDelayedSupplyOrder[];
   delayed_batch_id?: number | null;
   delayed_batch?: OperationDecisionDelayedBatch | null;
+  /** One delayed batch per shift (auto-split across the starting + following shifts). */
+  delayed_batches?: OperationDecisionDelayedBatch[];
   notes?: string | null;
   decided_by?: number | null;
   decided_at?: string;

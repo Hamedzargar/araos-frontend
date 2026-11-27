@@ -21,6 +21,8 @@ import type {
   SupplyPaymentPayload,
   SupplyRequestPayload,
   WarehouseApprovePayload,
+  WarehouseIncomingListResponse,
+  WarehouseIncomingQueryParams,
 } from "../types";
 
 const BASE = `${ADMIN_API_PREFIX}/supply-orders`;
@@ -40,6 +42,17 @@ export const supplyOrderService = {
     const { data } = await adminApiClient.get<SupplyOrderListResponse>(BASE, {
       params,
     });
+    return data;
+  },
+
+  /** GET /admin/warehouse/supply-orders — warehouse incoming queue (§5.2). */
+  async getWarehouseIncoming(
+    params?: WarehouseIncomingQueryParams
+  ): Promise<WarehouseIncomingListResponse> {
+    const { data } = await adminApiClient.get<WarehouseIncomingListResponse>(
+      `${ADMIN_API_PREFIX}/warehouse/supply-orders`,
+      { params }
+    );
     return data;
   },
 

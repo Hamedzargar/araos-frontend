@@ -2,7 +2,7 @@
 
 // features/supply-orders/components/warehouse-incoming-supply-page.tsx
 import { useMemo, useState } from "react";
-import { PackageCheck } from "lucide-react";
+import { Eye, PackageCheck } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
@@ -14,15 +14,29 @@ import { Drawer } from "@/components/ui/drawer";
 import { Select } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
 import { useWarehouses } from "@/features/warehouses/hooks/use-warehouses";
-import { useSupplyOrders } from "../hooks/use-supply-orders";
+import { useWarehouseIncomingSupplyOrders } from "../hooks/use-supply-orders";
 import { WarehouseApprovalPanel } from "./warehouse-approval-panel";
-import type { SupplyOrder } from "../types";
+import type { SupplyOrder, WarehouseIncomingStatus } from "../types";
 
 const columnHelper = createServerColumnHelper<SupplyOrder>();
+
+const STATUS_CARDS: {
+  value: WarehouseIncomingStatus;
+  label: string;
+  tone: "default" | "green" | "amber" | "red" | "blue";
+}[] = [
+  { value: "all", label: "همه", tone: "default" },
+  { value: "incoming", label: "در انتظار تحویل / در راه", tone: "amber" },
+  { value: "accepted", label: "تایید شده", tone: "green" },
+  { value: "accepted_with_issues", label: "تایید با مغایرت", tone: "blue" },
+  { value: "rejected", label: "رد شده", tone: "red" },
+];
 
 /** Warehouse queue: supply orders with an announced delivery date awaiting approval. */
 export function WarehouseIncomingSupplyPage() {
   const [warehouseId, setWarehouseId] = useState<number>();
+  const [warehouseStatus, setWarehouseStatus] =
+    useState<WarehouseIncomingStatus>("all");
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
 
   const {
@@ -32,10 +46,11 @@ export function WarehouseIncomingSupplyPage() {
     sorting,
     handlePaginationChange,
     handleSortingChange,
+    resetToFirstPage,
   } = useDataTableParams({ defaultSortBy: "id" });
 
-  const { data, isLoading } = useSupplyOrders({
-    awaiting_warehouse_approval: 1,
+  const { data, isLoading } = useWarehouseIncomingSupplyOrders({
+    warehouse_status: warehouseStatus,
     warehouse_id: warehouseId,
     page,
     per_page: perPage,
@@ -93,16 +108,19 @@ export function WarehouseIncomingSupplyPage() {
         columnHelper.display({
           id: "actions",
           header: "عملیات",
-          cell: ({ row }) => (
-            <div className="flex items-center gap-1">
-              <ActionIcon
-                icon={PackageCheck}
-                label="تایید انبار"
-                tone="green"
-                onClick={() => setSelectedOrderId(row.original.id)}
-              />
-            </div>
-          ),
+          cell: ({ row }) => {
+            const isIncoming = !row.original.warehouse_status;
+            return (
+              <div className="flex items-center gap-1">
+                <ActionIcon
+                  icon={isIncoming ? PackageCheck : Eye}
+                  label={isIncoming ? "تایید انبار" : "مشاهده"}
+                  tone={isIncoming ? "green" : "blue"}
+                  onClick={() => setSelectedOrderId(row.original.id)}
+                />
+              </div>
+            );
+          },
         }),
       ]),
     []
@@ -124,30 +142,23 @@ export function WarehouseIncomingSupplyPage() {
     <div className="w-full space-y-6">
       <PageHeader
         title="ورود کالا از تامین"
-        description="سفارش‌های تامین با تاریخ تحویل اعلامی که در انتظار تایید انبار هستند"
+        description="سفارش‌های تامین با تاریخ تحویل اعلامی — در انتظار تحویل، تایید شده یا رد شده"
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="در انتظار تایید انبار"
-          value={metrics?.awaiting_warehouse_approval ?? 0}
-          tone="amber"
-        />
-        <StatCard
-          label="در حال خرید"
-          value={metrics?.in_progress ?? 0}
-          tone="blue"
-        />
-        <StatCard
-          label="در انتظار تامین‌کننده"
-          value={metrics?.awaiting_supplier ?? 0}
-          tone="amber"
-        />
-        <StatCard
-          label="تکمیل شده"
-          value={metrics?.completed ?? 0}
-          tone="green"
-        />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {STATUS_CARDS.map((card) => (
+          <StatCard
+            key={card.value}
+            label={card.label}
+            value={metrics?.[card.value] ?? 0}
+            tone={card.tone}
+            active={warehouseStatus === card.value}
+            onClick={() => {
+              setWarehouseStatus(card.value);
+              resetToFirstPage();
+            }}
+          />
+        ))}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -172,7 +183,7 @@ export function WarehouseIncomingSupplyPage() {
         table={table}
         isLoading={isLoading}
         loadingMessage="در حال دریافت سفارش‌ها..."
-        emptyMessage="سفارشی در انتظار تایید انبار نیست."
+        emptyMessage="سفارشی با این وضعیت یافت نشد."
       />
 
       <Drawer

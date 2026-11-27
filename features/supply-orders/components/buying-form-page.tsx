@@ -19,6 +19,9 @@ import { Stepper } from "@/components/ui/stepper";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import type { MediaItem } from "@/features/media/types";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import { ProductDetailsDrawer } from "@/features/inquiries/components/product-details-drawer";
+import { useProduct } from "@/features/products/hooks/use-products";
+import { useSupplierAccountingDetail } from "@/features/supplier-accounting/hooks/use-supplier-accounting";
 import { formatPrice } from "@/lib/utils";
 import {
   useSupplyOrder,
@@ -68,6 +71,15 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   const [invoiceFile, setInvoiceFile] = useState<MediaItem | null>(null);
   const [documentAmount, setDocumentAmount] = useState<string | null>(null);
   const [requestedAmount, setRequestedAmount] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  const supplierId = order?.supplier_id ?? order?.supplier?.id ?? 0;
+  const { data: supplierAccounting } = useSupplierAccountingDetail(
+    supplierId,
+    { per_page: 1 },
+    !!supplierId
+  );
+  const { data: fullProduct } = useProduct(order?.component?.product_id ?? 0);
 
   const { data: designReasons } = useRejectionReasons("supply_order_design");
   const { data: orderReasons } = useRejectionReasons("supply_order");
@@ -117,6 +129,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   const canReject =
     order.status !== "cancelled" && buyingStage?.status === "in_progress";
   const netTotal = supplyOrderItemsNetTotal(items);
+  const supplierDebt = supplierAccounting?.data.summary.total_debt;
   const settlementMethod =
     settlement.settlement_method ?? order.settlement_method ?? "cash";
   const isCredit =
@@ -377,10 +390,6 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             {order.request.rejection_notes && (
               <span>توضیحات: {order.request.rejection_notes}</span>
             )}
-            <span>
-              این درخواست قابل استفاده مجدد نیست؛ برای ادامه، درخواست پرداخت
-              جدید ثبت کنید.
-            </span>
           </div>
         </Alert>
       )}
@@ -391,9 +400,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             product={
               component.product ?? { name: component.product_name ?? "—" }
             }
-            onDetailsClick={() =>
-              router.push(`/dashboard/products/${component.product_id}`)
-            }
+            onDetailsClick={() => setDetailsOpen(true)}
           />
           <SectionCard contentClassName="p-4">
             <SupplyComponentSpecs
@@ -401,6 +408,11 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
               supplierName={supplierName}
             />
           </SectionCard>
+          <ProductDetailsDrawer
+            open={detailsOpen}
+            onClose={() => setDetailsOpen(false)}
+            product={fullProduct ?? null}
+          />
         </div>
       )}
 
@@ -440,18 +452,22 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
 
       {selectedStep === "settlement" && (
         <div className="flex flex-col space-y-4 rounded-xl border border-gray-200 p-5">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <InfoTile
-              label="قیمت خالص کل"
-              value={`${formatPrice(netTotal)} ریال`}
+              label="مبلغ محاسبه شده"
+              value={`${formatPrice(order.system_amount ?? finalAmount)} ریال`}
             />
             <InfoTile
-              label={
-                isCredit
-                  ? "اعتبار گرفته شده"
-                  : "بدهی آراهنر به تامین کننده"
+              label="مالیات بر ارزش افزوده (سیستمی)"
+              value={`${formatPrice(taxAmount)} ریال`}
+            />
+            <InfoTile
+              label="بدهی آراهنر به تامین کننده"
+              value={
+                supplierDebt != null
+                  ? `${formatPrice(supplierDebt)} ریال`
+                  : "—"
               }
-              value={`${formatPrice(order.system_amount ?? finalAmount)} ریال`}
             />
           </div>
 
@@ -497,29 +513,8 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             </FormField>
           </div>
 
-          <div
-            className={
-              isCredit
-                ? "grid grid-cols-1 gap-4 md:grid-cols-2"
-                : "grid grid-cols-1 gap-4"
-            }
-          >
-            <FormField
-              label="مالیات بر ارزش افزوده (سیستمی)"
-              hint={
-                <span className="text-[10px] text-gray-500">
-                  مبلغ نهایی = خالص + ۱۰٪
-                </span>
-              }
-            >
-              <Input
-                readOnly
-                disabled
-                value={`${formatPrice(taxAmount)} ریال`}
-                className="cursor-not-allowed bg-gray-50 text-gray-500"
-              />
-            </FormField>
-            {isCredit && (
+          {isCredit && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <FormField label="مبلغ کل">
                 <Input
                   readOnly
@@ -528,8 +523,8 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                   className="cursor-not-allowed bg-gray-50 text-gray-500"
                 />
               </FormField>
-            )}
-          </div>
+            </div>
+          )}
 
           {!isCredit && (
             <>
@@ -619,6 +614,39 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                 <span className="text-right text-sm font-bold text-gray-900">
                   بارگذاری فاکتور خرید
                 </span>
+                <FormField label="نوع فاکتور">
+                  <Select
+                    instanceId="invoice-type"
+                    placeholder="انتخاب کنید..."
+                    options={[
+                      { value: "official", label: "رسمی" },
+                      { value: "unofficial", label: "غیررسمی" },
+                    ]}
+                    value={
+                      invoiceType
+                        ? {
+                            value: invoiceType,
+                            label:
+                              invoiceType === "official" ? "رسمی" : "غیررسمی",
+                          }
+                        : null
+                    }
+                    onChange={(option) =>
+                      setSettlement((prev) => ({
+                        ...prev,
+                        invoice_type: option?.value as
+                          | "official"
+                          | "unofficial"
+                          | undefined,
+                      }))
+                    }
+                  />
+                </FormField>
+                <p className="text-[11px] text-gray-500">
+                  {isOfficial
+                    ? `مبلغ محاسبه شده با احتساب ۱۰٪ مالیات بر ارزش افزوده: ${formatPrice(finalAmount)} ریال`
+                    : `مبلغ محاسبه شده بدون مالیات بر ارزش افزوده: ${formatPrice(finalAmount)} ریال`}
+                </p>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <MediaUploader
                     mode="single"
@@ -654,36 +682,6 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                         value={effectiveRequestedAmount}
                         onValueChange={setRequestedAmount}
                         placeholder="مبلغ درخواستی"
-                      />
-                    </FormField>
-                    <FormField label="نوع فاکتور">
-                      <Select
-                        instanceId="invoice-type"
-                        placeholder="انتخاب کنید..."
-                        options={[
-                          { value: "official", label: "رسمی" },
-                          { value: "unofficial", label: "غیررسمی" },
-                        ]}
-                        value={
-                          invoiceType
-                            ? {
-                                value: invoiceType,
-                                label:
-                                  invoiceType === "official"
-                                    ? "رسمی"
-                                    : "غیررسمی",
-                              }
-                            : null
-                        }
-                        onChange={(option) =>
-                          setSettlement((prev) => ({
-                            ...prev,
-                            invoice_type: option?.value as
-                              | "official"
-                              | "unofficial"
-                              | undefined,
-                          }))
-                        }
                       />
                     </FormField>
                   </div>

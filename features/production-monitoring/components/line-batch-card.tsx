@@ -38,8 +38,8 @@ export function LineBatchCard({
   const lineLabel =
     batch.production_line_label ?? line.production_line_label;
   const invoiceNumber =
-    batch.invoice?.pre_invoice_code ??
     batch.invoice?.number ??
+    batch.invoice?.pre_invoice_code ??
     batch.invoice?.id;
 
   return (

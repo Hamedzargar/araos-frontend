@@ -264,7 +264,9 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
                 فاکتور سفارش
               </span>
               <span className="font-mono text-[10px] text-gray-500" dir="ltr">
-                {credit.invoice?.pre_invoice_code ?? "—"}
+                {credit.invoice?.number ??
+                  credit.invoice?.pre_invoice_code ??
+                  "—"}
               </span>
             </div>
             <Button

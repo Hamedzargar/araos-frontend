@@ -15,6 +15,7 @@ import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { SectionCard } from "@/components/ui/section-card";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import { useSupplierAccountingDetail } from "@/features/supplier-accounting/hooks/use-supplier-accounting";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
   useSupplyOrder,
@@ -135,6 +136,12 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const { updateStage, approvePaymentOrder, rejectPaymentOrder, cancelSupplyOrder } =
     useSupplyOrderMutations();
   const { data: paymentReasons } = useRejectionReasons("payment");
+  const supplierId = order?.supplier_id ?? order?.supplier?.id ?? 0;
+  const { data: supplierAccounting } = useSupplierAccountingDetail(
+    supplierId,
+    { per_page: 1 },
+    !!supplierId
+  );
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [delayedReceiptOpen, setDelayedReceiptOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<number | null>(null);
@@ -162,6 +169,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
     stages.filter((stage) => stage.status === "done").length;
   const supplierName = order.supplier?.name ?? order.supplier_name;
   const request = order.request;
+  const supplierDebt = supplierAccounting?.data.summary.total_debt;
   const buyingStage = stages.find((stage) => stage.key === "buying");
   const hasRejectedPaymentOrder = (order.payment_orders ?? []).some(
     isPaymentOrderRejected
@@ -396,10 +404,6 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
             {buyingStage?.blocked_reason && (
               <span>{buyingStage.blocked_reason}</span>
             )}
-            <span>
-              این درخواست قابل استفاده مجدد نیست؛ لطفاً درخواست/فاکتور جدید ثبت
-              کنید.
-            </span>
           </div>
         </Alert>
       )}
@@ -532,72 +536,71 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
       )}
       */}
 
-      <SectionCard title="مبالغ" headerStyle="bar">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <InfoTile label="مبلغ سیستمی" value={money(order.system_amount)} />
-          <InfoTile
-            label="قیمت خالص کل"
-            value={money(order.net_total ?? supplyOrderItemNetTotal(component))}
-          />
-          <InfoTile label="مبلغ فاکتور" value={money(order.document_amount)} />
-          <InfoTile
-            label="مبلغ درخواستی"
-            value={money(order.requested_amount)}
-          />
-          <InfoTile label="پرداخت شده" value={money(order.paid_amount)} />
-          <InfoTile
-            label="پرداخت دستورها"
-            value={money(order.paid_order_amount)}
-          />
-          <InfoTile
-            label="کل مبلغ قابل پرداخت"
-            value={money(order.total_payable_amount)}
-          />
-          <InfoTile
-            label="مبلغ پرداخت‌نشده"
-            value={money(order.unpaid_amount)}
-          />
-        </div>
-      </SectionCard>
-
-      <SectionCard title="درخواست تامین" headerStyle="bar">
-        {request ? (
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              <InfoTile
-                label="وضعیت"
-                value={
-                  <Badge tone={REQUEST_TONE[request.status] ?? "gray"}>
-                    {request.status_label ?? request.status}
-                  </Badge>
-                }
-              />
-              <InfoTile
-                label="مبلغ فاکتور"
-                value={money(request.document_amount)}
-              />
-              <InfoTile
-                label="مبلغ درخواستی"
-                value={money(request.requested_amount)}
-              />
-            </div>
-
-            {request.invoice_media?.url && (
-              <a
-                href={request.invoice_media.url}
-                target="_blank"
-                rel="noreferrer"
-                className={buttonClasses("outline", "sm", "w-fit")}
-              >
-                <Eye className="h-4 w-4" />
-                مشاهده فاکتور
-              </a>
-            )}
-
+      <SectionCard
+        title="مبالغ و درخواست تامین"
+        headerStyle="bar"
+        action={
+          request ? (
+            <Badge tone={REQUEST_TONE[request.status] ?? "gray"}>
+              {request.status_label ?? request.status}
+            </Badge>
+          ) : undefined
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+            <InfoTile
+              label="مبلغ کل محاسبه شده"
+              value={money(order.system_amount ?? order.final_amount)}
+            />
+            <InfoTile
+              label="مالیات بر ارزش افزوده (سیستمی)"
+              value={money(order.tax_amount)}
+            />
+            <InfoTile
+              label="بدهی آراهنر به تامین کننده"
+              value={money(supplierDebt)}
+            />
+            <InfoTile
+              label="قیمت خالص کل"
+              value={money(order.net_total ?? supplyOrderItemNetTotal(component))}
+            />
+            <InfoTile label="مبلغ فاکتور" value={money(order.document_amount)} />
+            <InfoTile
+              label="مبلغ درخواستی"
+              value={money(order.requested_amount)}
+            />
+            <InfoTile label="پرداخت شده" value={money(order.paid_amount)} />
+            <InfoTile
+              label="دستور پرداخت‌ها"
+              value={money(order.paid_order_amount)}
+            />
+            <InfoTile
+              label="کل مبلغ قابل پرداخت"
+              value={money(order.total_payable_amount)}
+            />
+            <InfoTile
+              label="مبلغ پرداخت‌نشده"
+              value={money(order.unpaid_amount)}
+            />
           </div>
-        ) : (
-          <p className="text-sm text-gray-500">درخواستی ثبت نشده است.</p>
-        )}
+
+          {request?.invoice_media?.url && (
+            <a
+              href={request.invoice_media.url}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonClasses("outline", "sm", "w-fit")}
+            >
+              <Eye className="h-4 w-4" />
+              مشاهده فاکتور
+            </a>
+          )}
+
+          {!request && (
+            <p className="text-sm text-gray-500">درخواستی ثبت نشده است.</p>
+          )}
+        </div>
       </SectionCard>
 
       {/*

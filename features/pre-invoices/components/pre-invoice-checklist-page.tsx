@@ -3,6 +3,7 @@
 // features/pre-invoices/components/pre-invoice-checklist-page.tsx
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Alert } from "@/components/ui/alert";
@@ -11,7 +12,14 @@ import { Button } from "@/components/ui/button";
 import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import {
+  CREDIT_QUERY_KEYS,
+  FINANCE_CREDIT_QUERY_KEYS,
+  FINANCE_PAYMENT_QUERY_KEYS,
+} from "@/features/credits/hooks/use-credits";
+import { CUSTOMER_QUERY_KEYS } from "@/features/customers/hooks/use-customers";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
+import { SALES_COUPON_QUERY_KEYS } from "@/features/sales-coupons/hooks/use-sales-coupons";
 import { formatApiError } from "@/lib/api-error";
 import {
   useCancelPreInvoice,
@@ -23,6 +31,7 @@ import { PreInvoiceConversionProgress } from "./pre-invoice-conversion-progress"
 
 export function PreInvoiceChecklistPage({ id }: { id: number }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: invoice, isLoading } = usePreInvoice(id);
   const cancel = useCancelPreInvoice(id);
   const transition = useTransitionPreInvoiceStatus(id);
@@ -62,8 +71,23 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
         rejection_notes: notes || undefined,
       },
       {
-        onSuccess: () => {
-          toast.success("درخواست لغو ثبت شد و در انتظار تایید مالی است");
+        onSuccess: (updatedInvoice) => {
+          if (updatedInvoice.status === "cancelled") {
+            toast.success("سفارش لغو شد");
+            queryClient.invalidateQueries({ queryKey: CUSTOMER_QUERY_KEYS.all });
+            queryClient.invalidateQueries({
+              queryKey: SALES_COUPON_QUERY_KEYS.all,
+            });
+            queryClient.invalidateQueries({ queryKey: CREDIT_QUERY_KEYS.all });
+            queryClient.invalidateQueries({
+              queryKey: FINANCE_CREDIT_QUERY_KEYS.all,
+            });
+            queryClient.invalidateQueries({
+              queryKey: FINANCE_PAYMENT_QUERY_KEYS.all,
+            });
+          } else {
+            toast.success("درخواست لغو ثبت شد و در انتظار تایید مالی است");
+          }
           setCancelOpen(false);
         },
         onError: (error) =>

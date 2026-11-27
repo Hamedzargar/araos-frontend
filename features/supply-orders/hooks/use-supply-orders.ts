@@ -27,6 +27,7 @@ import type {
   SupplyPaymentPayload,
   SupplyRequestPayload,
   WarehouseApprovePayload,
+  WarehouseIncomingQueryParams,
 } from "../types";
 
 export const SUPPLY_ORDER_QUERY_KEYS =
@@ -45,6 +46,17 @@ export function useSupplyOrder(id: number) {
     queryKey: SUPPLY_ORDER_QUERY_KEYS.detail(id),
     queryFn: () => supplyOrderService.getById(id),
     enabled: !!id,
+  });
+}
+
+/** Warehouse incoming queue (`GET /admin/warehouse/supply-orders`). */
+export function useWarehouseIncomingSupplyOrders(
+  params?: WarehouseIncomingQueryParams
+) {
+  return useQuery({
+    queryKey: ["warehouse-incoming-supply-orders", params ?? {}],
+    queryFn: () => supplyOrderService.getWarehouseIncoming(params),
+    placeholderData: keepPreviousData,
   });
 }
 

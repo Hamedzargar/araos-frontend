@@ -625,19 +625,13 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
         </div>
       )}
 
-      {(invoice.status === "finance_approved" ||
-        invoice.status === "ready_for_delivery") && (
+      {invoice.status === "ready_for_delivery" && (
         <div className="flex justify-end gap-3 pb-4">
           <Button
             variant="default"
             onClick={() =>
               transition.mutate(
-                {
-                  status:
-                    invoice.status === "finance_approved"
-                      ? "supply"
-                      : "completed",
-                },
+                { status: "completed" },
                 {
                   onSuccess: () => {
                     toast.success("وضعیت سفارش به‌روزرسانی شد");
@@ -655,11 +649,7 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
             }
             disabled={transition.isPending}
           >
-            {transition.isPending
-              ? "در حال ثبت..."
-              : invoice.status === "finance_approved"
-                ? "شروع تامین"
-                : "تکمیل سفارش"}
+            {transition.isPending ? "در حال ثبت..." : "تکمیل سفارش"}
           </Button>
         </div>
       )}

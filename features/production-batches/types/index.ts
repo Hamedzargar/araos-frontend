@@ -118,7 +118,8 @@ export interface ProductionBatch {
   production_slot_id: number;
   slot?: ProductionBatchSlot | null;
   invoice_item_id: number;
-  invoice_number?: number | null;
+  /** Invoice id (string) — not the lead code. */
+  invoice_number?: string | null;
   bundle?: {
     id: number;
     name: string;

@@ -13,7 +13,6 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
-import { OperationDecisionModal } from "@/features/operation-decisions/components/operation-decision-modal";
 import {
   createApprovalState,
   type ApprovalState,
@@ -83,13 +82,8 @@ function WarehouseApprovalForm({
   );
   const [reasonId, setReasonId] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
-  const [decisionOpen, setDecisionOpen] = useState(false);
 
   const approved = Boolean(order.warehouse_status);
-  const needsDecision =
-    approved &&
-    order.warehouse_status !== "accepted" &&
-    Boolean(order.decide_after);
   const reasonOptions = (reasons ?? []).map((reason) => ({
     value: reason.id,
     label: reason.title,
@@ -209,21 +203,6 @@ function WarehouseApprovalForm({
         </SectionCard>
       )}
 
-      {needsDecision && (
-        <SectionCard title="تصمیم درباره مغایرت" headerStyle="bar">
-          <div className="flex flex-col gap-4">
-            <p className="text-xs text-gray-500">
-              مهلت تصمیم: {order.decide_after ?? "—"}
-            </p>
-            <div className="flex justify-end">
-              <Button variant="primary" onClick={() => setDecisionOpen(true)}>
-                ثبت تصمیم عملیات
-              </Button>
-            </div>
-          </div>
-        </SectionCard>
-      )}
-
       {(order.scraps ?? []).length > 0 && (
         <SectionCard title="کسری و ضایعات" headerStyle="bar">
           <div className="flex flex-col gap-2">
@@ -246,18 +225,6 @@ function WarehouseApprovalForm({
           </div>
         </SectionCard>
       )}
-
-      <OperationDecisionModal
-        open={decisionOpen}
-        onClose={() => setDecisionOpen(false)}
-        source="supply_order"
-        sourceId={orderId}
-        defaultDelayCause="supply"
-        defaultQuantity={
-          (order.missing_quantity ?? 0) + (order.damaged_quantity ?? 0)
-        }
-        sameSupplierName={order.supplier?.name}
-      />
     </div>
   );
 }
