@@ -15,9 +15,12 @@ export interface Admin {
   phone?: string | null;
   status: "active" | "suspended";
   email_verified_at?: string | null;
-  roles: string[]; // e.g., ["super-admin"]
+  /** Role names (the API may return role objects; normalize before use). */
+  roles: (string | { id: number; name: string })[];
   /** Team-based department memberships (Spatie Teams). */
   department_roles: DepartmentRole[];
+  /** Department ids (grouping only, roles-permissions.md §6). */
+  departments?: (number | { id: number })[];
   /** User-specific permission overrides granted on top of the role. */
   direct_permissions: string[];
   created_at?: string;
@@ -35,10 +38,82 @@ export interface Department {
   updated_at?: string;
 }
 
+export interface DepartmentRoleUsers {
+  role: string;
+  users: { id: number; full_name: string; email: string }[];
+}
+
+export interface DepartmentDetail {
+  id: number;
+  name: string;
+  slug: string;
+  admins_count?: number;
+  roles: DepartmentRoleUsers[];
+}
+
+export type RoleScope = "global" | "department";
+
+export interface ModulePermission {
+  name: string;
+  label: string;
+  scope: "all" | "own";
+}
+
+export interface Module {
+  key: string;
+  label: string;
+  permissions: ModulePermission[];
+}
+
+export interface ModulesResponse {
+  modules: Module[];
+}
+
 export interface Role {
   id: number;
   name: string;
+  label: string;
   description?: string | null;
+  modules: string[];
+  permissions: string[];
+  permissions_count?: number;
+  admins_count?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface PermissionCatalogItem {
+  id?: number;
+  name: string;
+  label: string;
+}
+
+export interface PermissionGroup {
+  key: string;
+  label: string;
+  permissions: PermissionCatalogItem[];
+}
+
+export interface PermissionCatalog {
+  groups: PermissionGroup[];
+  permissions: PermissionCatalogItem[];
+}
+
+export type RoleQueryParams = DataTableQueryParams;
+
+export interface CreateRolePayload {
+  name: string;
+  label: string;
+  description?: string | null;
+  modules: string[];
+  permissions: string[];
+}
+
+export interface UpdateRolePayload {
+  label?: string;
+  description?: string | null;
+  modules?: string[];
+  permissions?: string[];
 }
 
 /** A selectable permission available for direct_permissions overrides. */

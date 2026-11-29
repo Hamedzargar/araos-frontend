@@ -34,6 +34,8 @@ export const customerFormSchema = z.object({
   sepidar_code: z.string().min(1, "کد سپیدار الزامی است"),
   trade_name: z.string().min(1, "نام تجاری الزامی است"),
   industry: z.string().min(1, "صنعت الزامی است"),
+  organization_type: z.string().optional(),
+  website: z.string().optional(),
   economic_code: z.string().optional(),
   number_of_employees: z.number().nullable().optional(),
   is_verified: z.boolean(),
@@ -42,6 +44,24 @@ export const customerFormSchema = z.object({
 });
 
 export type CustomerFormValues = z.infer<typeof customerFormSchema>;
+
+export const customerBasicSchema = customerFormSchema.pick({
+  legal_name: true,
+  organization_work_area: true,
+  national_id: true,
+  sepidar_code: true,
+  trade_name: true,
+  industry: true,
+  organization_type: true,
+  website: true,
+  economic_code: true,
+  number_of_employees: true,
+  is_verified: true,
+});
+
+export type CustomerBasicValues = z.infer<typeof customerBasicSchema>;
+export type CustomerAddressValues = z.infer<typeof customerAddressSchema>;
+export type CustomerRelationValues = z.infer<typeof customerRelationSchema>;
 
 export const CUSTOMER_STEPS = [
   "اطلاعات پایه",

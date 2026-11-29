@@ -2,7 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
-import { Admin, AdminPermissions, AdminQueryParams, Department, Permission } from "../types/user.types";
+import { Admin, AdminPermissions, AdminQueryParams, Department, DepartmentDetail, Permission } from "../types/user.types";
 import { AdminFormValues } from "../schemas/user.schema";
 
 export function useAdmins(params: AdminQueryParams) {
@@ -49,6 +49,20 @@ export function useDepartments() {
       );
       return data;
     },
+  });
+}
+
+/** Department detail with roles[] and their users (roles-permissions.md §5). */
+export function useDepartmentDetail(id: number, enabled = true) {
+  return useQuery({
+    queryKey: ["departments", id],
+    queryFn: async () => {
+      const { data } = await adminApiClient.get<{ data: DepartmentDetail }>(
+        `${ADMIN_API_PREFIX}/departments/${id}`
+      );
+      return data.data;
+    },
+    enabled: enabled && !!id,
   });
 }
 

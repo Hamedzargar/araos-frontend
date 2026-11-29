@@ -8,12 +8,14 @@ import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 import { Loader2, Minus, Plus } from "lucide-react";
 import { toast } from "react-toastify";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { FormField } from "@/components/ui/form-field";
 import { PriceInput } from "@/components/ui/price-input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { getApiFieldErrors } from "@/lib/api-error";
 import {
   cn,
   formatPrice,
@@ -59,6 +61,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
     { amount: "", due_date: today, mismatch_type: "" },
   ]);
   const [notes, setNotes] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -70,6 +73,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
 
   if (!request) return null;
 
+  const canCreate = request.can_create_payment_orders !== false;
   const defaultAmount =
     request.requested_amount ??
     request.remaining_amount ??
@@ -154,6 +158,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
       return;
     }
 
+    setFormError(null);
     createOrders.mutate(
       {
         requestId,
@@ -164,10 +169,13 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
           toast.success("دستور پرداخت به خزانه ارسال شد.");
           router.push("/dashboard/finance/supply-order-payment-orders");
         },
-        onError: (error) =>
+        onError: (error) => {
+          const fieldErrors = getApiFieldErrors(error);
+          setFormError(fieldErrors.payment_request ?? null);
           toast.error(
             getApiErrorMessage(error, "ثبت دستور پرداخت ناموفق بود.")
-          ),
+          );
+        },
       }
     );
   };
@@ -179,6 +187,19 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
           دستور پرداخت به خزانه
         </h1>
       </div>
+
+      {!canCreate && (
+        <Alert tone="danger" title="امکان ثبت دستور پرداخت وجود ندارد">
+          این درخواست قابل پرداخت نیست (سفارش لغو شده یا سفارش تکمیلی رایگان
+          است).
+        </Alert>
+      )}
+
+      {formError && (
+        <Alert tone="danger" title="خطا در ثبت دستور پرداخت">
+          {formError}
+        </Alert>
+      )}
 
       <div className="flex flex-col gap-6 rounded-xl border border-gray-200 p-6">
         <FormField label="روش اجرای پرداخت توسط خزانه *">
@@ -350,7 +371,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
         <Button
           variant="default"
           onClick={handleSubmit}
-          disabled={createOrders.isPending || capExceeded}
+          disabled={createOrders.isPending || capExceeded || !canCreate}
         >
           {createOrders.isPending
             ? "در حال ارسال..."

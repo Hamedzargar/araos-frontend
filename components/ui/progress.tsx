@@ -1,6 +1,13 @@
 import { cn } from "@/lib/utils";
 
-type ProgressTone = "main" | "green" | "amber" | "red" | "blue" | "gray";
+type ProgressTone =
+  | "main"
+  | "green"
+  | "amber"
+  | "red"
+  | "blue"
+  | "gray"
+  | "orange";
 
 const PROGRESS_TONE_CLASSES: Record<ProgressTone, string> = {
   main: "bg-main-600",
@@ -9,6 +16,7 @@ const PROGRESS_TONE_CLASSES: Record<ProgressTone, string> = {
   red: "bg-red-500",
   blue: "bg-blue-500",
   gray: "bg-gray-600",
+  orange: "bg-orange-500",
 };
 
 interface ProgressProps {

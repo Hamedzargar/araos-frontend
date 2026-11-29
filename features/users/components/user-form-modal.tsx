@@ -2,15 +2,18 @@
 "use client";
 
 import { useEffect } from "react";
-import { Plus, Trash2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { useForm, Controller, useFieldArray } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { adminFormSchema, AdminFormValues, DEPARTMENT_ROLE_OPTIONS } from "@/features/users/schemas/user.schema";
+import {
+  adminFormSchema,
+  AdminFormValues,
+} from "@/features/users/schemas/user.schema";
+import { useRoles } from "@/features/users/hooks/use-roles";
 import { Admin } from "@/features/users/types/user.types";
 
 interface UserFormModalProps {
@@ -40,15 +43,19 @@ export function UserFormModal({
       status: "active",
       password: "",
       password_confirmation: "",
+      roles: [],
       departments: [],
     },
   });
 
-  const { control, register, setValue, watch, setError, formState: { errors } } = formMethods;
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "departments",
-  });
+  const {
+    register,
+    setValue,
+    watch,
+    formState: { errors },
+  } = formMethods;
+  const { data: rolesData } = useRoles({ per_page: 100 });
+  const roles = rolesData?.data ?? [];
 
   useEffect(() => {
     if (editingUser) {
@@ -60,11 +67,14 @@ export function UserFormModal({
         status: editingUser.status,
         password: "",
         password_confirmation: "",
-        departments: editingUser.department_roles?.map((dr) => ({
-          department_id: dr.department_id,
-          role: dr.role,
-          is_primary: false,
-        })) || [],
+        roles: (editingUser.roles ?? []).map((role) =>
+          typeof role === "string" ? role : role.name
+        ),
+        departments: (
+          editingUser.departments ??
+          editingUser.department_roles?.map((dr) => dr.department_id) ??
+          []
+        ).map((dept) => (typeof dept === "number" ? dept : dept.id)),
       });
     } else {
       formMethods.reset({
@@ -75,33 +85,33 @@ export function UserFormModal({
         status: "active",
         password: "",
         password_confirmation: "",
+        roles: [],
         departments: [],
       });
     }
   }, [editingUser, formMethods]);
 
-  const departmentOptions = departments.map((d) => ({ value: d.id, label: d.name }));
-  const roleOptions = DEPARTMENT_ROLE_OPTIONS.map((r) => ({ value: r.value, label: r.label }));
+  const selectedRoles = watch("roles") ?? [];
+  const selectedDepartments = watch("departments") ?? [];
 
-  const validateDepts = () => {
-    const depts = formMethods.getValues("departments") ?? [];
-    let hasError = false;
-    depts.forEach((dr, index) => {
-      if (!dr.department_id) {
-        setError(`departments.${index}.department_id`, { type: "required", message: "واحد الزامی است" });
-        hasError = true;
-      }
-      if (!dr.role) {
-        setError(`departments.${index}.role`, { type: "required", message: "نقش الزامی است" });
-        hasError = true;
-      }
-    });
-    return !hasError;
+  const toggleRole = (name: string) => {
+    setValue(
+      "roles",
+      selectedRoles.includes(name)
+        ? selectedRoles.filter((role) => role !== name)
+        : [...selectedRoles, name],
+      { shouldDirty: true }
+    );
   };
 
-  const handleSubmit = (values: AdminFormValues) => {
-    if (!validateDepts()) return;
-    onSubmit(values);
+  const toggleDepartment = (id: number) => {
+    setValue(
+      "departments",
+      selectedDepartments.includes(id)
+        ? selectedDepartments.filter((dept) => dept !== id)
+        : [...selectedDepartments, id],
+      { shouldDirty: true }
+    );
   };
 
   return (
@@ -111,27 +121,67 @@ export function UserFormModal({
       title={editingUser ? "ویرایش ادمین" : "تعریف ادمین جدید"}
       size="lg"
     >
-      <form onSubmit={formMethods.handleSubmit(handleSubmit)} className="space-y-6">
+      <form
+        onSubmit={formMethods.handleSubmit(onSubmit)}
+        className="space-y-6"
+      >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="نام *" htmlFor="admin-first-name" error={errors.first_name?.message}>
-            <Input id="admin-first-name" placeholder="نام" {...register("first_name")} />
+          <FormField
+            label="نام *"
+            htmlFor="admin-first-name"
+            error={errors.first_name?.message}
+          >
+            <Input
+              id="admin-first-name"
+              placeholder="نام"
+              {...register("first_name")}
+            />
           </FormField>
-          <FormField label="نام خانوادگی *" htmlFor="admin-last-name" error={errors.last_name?.message}>
-            <Input id="admin-last-name" placeholder="نام خانوادگی" {...register("last_name")} />
+          <FormField
+            label="نام خانوادگی *"
+            htmlFor="admin-last-name"
+            error={errors.last_name?.message}
+          >
+            <Input
+              id="admin-last-name"
+              placeholder="نام خانوادگی"
+              {...register("last_name")}
+            />
           </FormField>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="ایمیل *" htmlFor="admin-email" error={errors.email?.message}>
-            <Input id="admin-email" type="email" placeholder="example@domain.com" {...register("email")} />
+          <FormField
+            label="ایمیل *"
+            htmlFor="admin-email"
+            error={errors.email?.message}
+          >
+            <Input
+              id="admin-email"
+              type="email"
+              placeholder="example@domain.com"
+              {...register("email")}
+            />
           </FormField>
-          <FormField label="تلفن" htmlFor="admin-phone" error={errors.phone?.message}>
-            <Input id="admin-phone" placeholder="۰۹۱۲۳۴۵۶۷۸۹" {...register("phone")} />
+          <FormField
+            label="تلفن"
+            htmlFor="admin-phone"
+            error={errors.phone?.message}
+          >
+            <Input
+              id="admin-phone"
+              placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+              {...register("phone")}
+            />
           </FormField>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="وضعیت *" htmlFor="admin-status" error={errors.status?.message}>
+          <FormField
+            label="وضعیت *"
+            htmlFor="admin-status"
+            error={errors.status?.message}
+          >
             <Select
               options={[
                 { value: "active", label: "فعال" },
@@ -141,11 +191,14 @@ export function UserFormModal({
                 watch("status")
                   ? {
                       value: watch("status"),
-                      label: watch("status") === "active" ? "فعال" : "تعلیق شده",
+                      label:
+                        watch("status") === "active" ? "فعال" : "تعلیق شده",
                     }
                   : null
               }
-              onChange={(opt) => opt && setValue("status", opt.value as "active" | "suspended")}
+              onChange={(opt) =>
+                opt && setValue("status", opt.value as "active" | "suspended")
+              }
               placeholder="انتخاب کنید..."
             />
           </FormField>
@@ -155,9 +208,18 @@ export function UserFormModal({
           label="رمز عبور"
           htmlFor="admin-password"
           error={errors.password?.message}
-          hint={<span className="text-xs text-zinc-500">در ویرایش خالی بگذارید تا تغییر نکند</span>}
+          hint={
+            <span className="text-xs text-zinc-500">
+              در ویرایش خالی بگذارید تا تغییر نکند
+            </span>
+          }
         >
-          <Input id="admin-password" type="password" placeholder="حداقل ۸ کاراکتر" {...register("password")} />
+          <Input
+            id="admin-password"
+            type="password"
+            placeholder="حداقل ۸ کاراکتر"
+            {...register("password")}
+          />
         </FormField>
 
         <FormField
@@ -173,93 +235,52 @@ export function UserFormModal({
           />
         </FormField>
 
-        {/* Departments Section */}
-        <div className="space-y-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-gray-900">تخصیص واحدها و نقش‌ها</h3>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => append({ department_id: 0, role: "specialist", is_primary: false })}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              افزودن واحد
-            </Button>
-          </div>
-
-          {fields.length === 0 && (
-            <p className="py-4 text-center text-xs text-gray-400">هیچ واحدی تخصیص داده نشده است</p>
-          )}
-
-          <div className="space-y-3">
-            {fields.map((field, index) => (
-              <div
-              key={field.id}
-              className="grid grid-cols-1 gap-3 rounded-md border border-gray-100 bg-white p-3 sm:grid-cols-12"
-            >
-              <div className="sm:col-span-5">
-                <label className="mb-1 block text-xs text-gray-600">واحد *</label>
-                <Controller
-                  control={control}
-                  name={`departments.${index}.department_id`}
-                  render={({ field: { onChange, value } }) => (
-                    <Select
-                      options={departmentOptions}
-                      value={departmentOptions.find((o) => o.value === value) ?? null}
-                      onChange={(opt) => onChange(opt ? opt.value : 0)}
-                      placeholder="انتخاب واحد..."
-                    />
-                  )}
-                />
-                {errors.departments?.[index]?.department_id && (
-                  <p className="mt-1 text-xs text-red-500">{errors.departments[index].department_id.message}</p>
-                )}
-              </div>
-              <div className="sm:col-span-4">
-                <label className="mb-1 block text-xs text-gray-600">نقش *</label>
-                <Controller
-                  control={control}
-                  name={`departments.${index}.role`}
-                  render={({ field: { onChange, value } }) => (
-                    <Select
-                      options={roleOptions}
-                      value={roleOptions.find((o) => o.value === value) ?? null}
-                      onChange={(opt) => onChange(opt ? opt.value : "specialist")}
-                      placeholder="انتخاب نقش..."
-                    />
-                  )}
-                />
-                {errors.departments?.[index]?.role && (
-                  <p className="mt-1 text-xs text-red-500">{errors.departments[index].role.message}</p>
-                )}
-              </div>
-              <div className="flex items-end sm:col-span-2">
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+        <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+          <h3 className="text-sm font-semibold text-gray-900">نقش‌ها</h3>
+          {roles.length === 0 ? (
+            <p className="text-xs text-gray-400">نقشی تعریف نشده است.</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {roles.map((role) => (
+                <label
+                  key={role.id}
+                  className="flex cursor-pointer items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-sm"
+                >
                   <input
                     type="checkbox"
-                    checked={watch(`departments.${index}.is_primary`)}
-                    onChange={() => {
-                      const current = formMethods.getValues("departments") ?? [];
-                      const updated = current.map((dr, i) => ({ ...dr, is_primary: i === index }));
-                      setValue("departments", updated, { shouldDirty: true, shouldValidate: true });
-                    }}
-                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    checked={selectedRoles.includes(role.name)}
+                    onChange={() => toggleRole(role.name)}
+                    className="h-4 w-4 rounded border-gray-300 text-main-600 focus:ring-main-500"
                   />
-                  اصلی
+                  <span className="flex-1">{role.label}</span>
+                  <span
+                    className="font-mono text-[10px] text-gray-400"
+                    dir="ltr"
+                  >
+                    {role.name}
+                  </span>
                 </label>
-              </div>
-              <div className="flex items-end justify-end sm:col-span-1">
-                <button
-                  type="button"
-                  onClick={() => remove(index)}
-                  className="text-red-500 hover:text-red-700"
-                  aria-label="حذف واحد"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
+              ))}
             </div>
+          )}
+        </div>
+
+        <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+          <h3 className="text-sm font-semibold text-gray-900">دپارتمان‌ها</h3>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {departments.map((dept) => (
+              <label
+                key={dept.id}
+                className="flex cursor-pointer items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-sm"
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedDepartments.includes(dept.id)}
+                  onChange={() => toggleDepartment(dept.id)}
+                  className="h-4 w-4 rounded border-gray-300 text-main-600 focus:ring-main-500"
+                />
+                <span className="flex-1">{dept.name}</span>
+              </label>
             ))}
           </div>
         </div>

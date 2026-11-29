@@ -23,6 +23,7 @@ import {
   useCustomerMutations,
   useCustomerRejectionReasons,
 } from "../hooks/use-customers";
+import { customerToFormValues } from "../lib/customer-form-values";
 import { CustomerBasicStep } from "./steps/customer-basic-step";
 import { CustomerAddressesStep } from "./steps/customer-addresses-step";
 import { CustomerRelationsStep } from "./steps/customer-relations-step";
@@ -64,32 +65,7 @@ export function CustomerFormPage({ customerId }: { customerId?: number }) {
 
   useEffect(() => {
     if (!customer) return;
-    reset({
-      legal_name: customer.legal_name ?? "",
-      organization_work_area: customer.organization_work_area ?? "",
-      national_id: customer.national_id ?? "",
-      sepidar_code: customer.sepidar_code ?? "",
-      trade_name: customer.trade_name ?? "",
-      industry: customer.industry ?? undefined,
-      economic_code: customer.economic_code ?? "",
-      number_of_employees: customer.number_of_employees ?? undefined,
-      is_verified: customer.is_verified ?? false,
-      addresses: (customer.addresses ?? []).map((a) => ({
-        ...a,
-        state_id: a.state_id ?? 0,
-        city_id: a.city_id ?? 0,
-        postal_code: a.postal_code ?? "",
-        phone_number: a.phone_number ?? "",
-      })),
-      relations: (customer.customer_users ?? customer.relations ?? []).map((r) => ({
-        ...r,
-        phone: r.phone ?? "",
-        email: r.email ?? "",
-        organizational_unit: r.organizational_unit ?? "",
-        organizational_position: r.organizational_position ?? "",
-        relationship_description: r.relationship_description ?? "",
-      })),
-    });
+    reset(customerToFormValues(customer));
   }, [customer, reset]);
 
   const next = async () => {

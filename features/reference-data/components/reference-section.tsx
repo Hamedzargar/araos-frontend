@@ -51,6 +51,8 @@ export interface ReferenceSectionConfig {
   renderStatus?: (row: ReferenceRow) => ReactNode;
   /** When true, the row's edit/delete actions render disabled. */
   isActionDisabled?: (row: ReferenceRow) => boolean;
+  /** Extra server-side query params (e.g. `department_id`). */
+  extraParams?: Record<string, unknown>;
   useList: (params?: ReferenceQueryParams) => {
     data?: { data: ReferenceRowLike[]; meta?: { total?: number } };
     isLoading?: boolean;
@@ -84,6 +86,7 @@ export function ReferenceSection({
   filterRows,
   renderStatus,
   isActionDisabled,
+  extraParams,
   useList,
   useMutations,
 }: ReferenceSectionConfig) {
@@ -112,6 +115,7 @@ export function ReferenceSection({
     sort_dir: sortDir,
     search: searchQuery,
     ...(tree ? { tree: true } : {}),
+    ...(extraParams ?? {}),
   });
 
   const rows = (data?.data as ReferenceRow[]) || [];

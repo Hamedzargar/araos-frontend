@@ -5,12 +5,15 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { INDUSTRIES } from "@/lib/enums";
-import type { CustomerFormValues } from "../../schemas/customer.schema";
+import type {
+  CustomerBasicValues,
+  CustomerFormValues,
+} from "../../schemas/customer.schema";
 
-export function CustomerBasicStep({
+export function CustomerBasicFields({
   formMethods,
 }: {
-  formMethods: UseFormReturn<CustomerFormValues>;
+  formMethods: UseFormReturn<CustomerBasicValues>;
 }) {
   const { register, control, formState } = formMethods;
 
@@ -62,6 +65,23 @@ export function CustomerBasicStep({
           />
         </FormField>
 
+        <FormField label="نوع سازمان" htmlFor="customer-organization-type">
+          <Input
+            id="customer-organization-type"
+            placeholder="مثلا سهامی خاص..."
+            {...register("organization_type")}
+          />
+        </FormField>
+
+        <FormField label="وب‌سایت" htmlFor="customer-website">
+          <Input
+            id="customer-website"
+            dir="ltr"
+            placeholder="example.com"
+            {...register("website")}
+          />
+        </FormField>
+
         <FormField
           label="شناسه ملی *"
           htmlFor="customer-national-id"
@@ -92,5 +112,17 @@ export function CustomerBasicStep({
         </FormField>
       </div>
     </div>
+  );
+}
+
+export function CustomerBasicStep({
+  formMethods,
+}: {
+  formMethods: UseFormReturn<CustomerFormValues>;
+}) {
+  return (
+    <CustomerBasicFields
+      formMethods={formMethods as unknown as UseFormReturn<CustomerBasicValues>}
+    />
   );
 }

@@ -158,7 +158,10 @@ export function OperationDecisionsPage() {
                 </div>
               );
             }
-            if (row.original.delayed_batch) {
+            if (
+              row.original.delayed_batch &&
+              row.original.delayed_batch.status !== "cancelled"
+            ) {
               return (
                 <span className="text-[11px]">
                   بچ #{row.original.delayed_batch.id}

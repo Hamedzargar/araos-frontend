@@ -5,6 +5,7 @@ import type { PaginatedResponse } from "@/features/data-table";
 import type {
   ApproveCancellationPayload,
   CancellationRequest,
+  CancellationRequestDetail,
   CancellationRequestQueryParams,
   FinancePaymentRow,
   FinancePreInvoiceDetail,
@@ -90,6 +91,16 @@ export const financePreInvoiceService = {
       PaginatedResponse<CancellationRequest>
     >(CANCELLATIONS, { params });
     return data;
+  },
+
+  /** GET .../cancellation-requests/{request} — finance drawer detail. */
+  async getCancellationRequestDetail(
+    requestId: number
+  ): Promise<CancellationRequestDetail> {
+    const { data } = await adminApiClient.get<{
+      data: { cancellation_request: CancellationRequestDetail };
+    }>(`${CANCELLATIONS}/${requestId}`);
+    return data.data.cancellation_request;
   },
 
   /** POST .../cancellation-requests/{request}/approve — penalty required. */

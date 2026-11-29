@@ -1,22 +1,41 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
 import { Loader2, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
-import { InfoRow } from "@/components/ui/info-row";
-import { SectionCard } from "@/components/ui/section-card";
-import {
-  INDUSTRIES,
-  ORGANIZATIONAL_UNITS,
-  SENIORITY_LEVELS,
-  enumLabel,
-} from "@/lib/enums";
+import { Button } from "@/components/ui/button";
+import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { useCustomer } from "../hooks/use-customers";
-import { CustomerWalletSection } from "./customer-wallet-section";
+import { CustomerActiveLeadsTab } from "./customer-active-leads-tab";
+import { CustomerNotesHistoryTab } from "./customer-notes-history-tab";
+import { CustomerOrganizationTab } from "./customer-organization-tab";
+import { CustomerProfileSummary } from "./customer-profile-summary";
+import { CustomerPurchaseHistoryTab } from "./customer-purchase-history-tab";
+import { CustomerScoreHistoryTab } from "./customer-score-history-tab";
+import { CustomerWalletTab } from "./customer-wallet-tab";
+import { CustomerProfileEditModal } from "./modals/customer-profile-edit-modal";
+
+type CustomerProfileTab =
+  | "purchases"
+  | "leads"
+  | "organization"
+  | "scores"
+  | "notes"
+  | "wallet";
+
+const TABS: readonly TabItem<CustomerProfileTab>[] = [
+  { key: "purchases", label: "تاریخچه خرید" },
+  { key: "leads", label: "لیدهای فعال" },
+  { key: "organization", label: "اطلاعات سازمان" },
+  { key: "scores", label: "تاریخچه امتیازها" },
+  { key: "notes", label: "تاریخچه یادداشت‌ها" },
+  { key: "wallet", label: "کیف پول" },
+];
 
 export function CustomerDetail({ customerId }: { customerId: number }) {
   const { data: customer, isLoading } = useCustomer(customerId);
+  const [tab, setTab] = useState<CustomerProfileTab>("purchases");
+  const [profileEditOpen, setProfileEditOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -29,104 +48,54 @@ export function CustomerDetail({ customerId }: { customerId: number }) {
   if (!customer) return null;
 
   return (
-    <div className="w-full space-y-6">
-      <PageHeader title={customer.legal_name} description="پروفایل مشتری">
-        <Link
-          href={`/dashboard/crm/customers/${customerId}/edit`}
-          className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+    <div className="-m-6 min-h-full bg-gray-50 p-6">
+      <div className="w-full space-y-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <PageHeader
+          title="پروفایل مشتری"
+          description="اطلاعات خرید، ارتباط، رضایت و اقدام بعدی روی یک پرونده."
+          className="border-b border-gray-200 pb-5"
         >
-          <Pencil className="h-4 w-4" />
-          ویرایش
-        </Link>
-      </PageHeader>
+          <Button
+            variant="outline"
+            size="sm"
+            className="border-gray-300 px-6 py-2 text-xs font-bold"
+            onClick={() => setProfileEditOpen(true)}
+          >
+            <Pencil className="h-4 w-4" />
+            ویرایش پروفایل
+          </Button>
+        </PageHeader>
 
-      <SectionCard title="اطلاعات پایه">
-        <InfoRow label="نام حقوقی" value={customer.legal_name} />
-        <InfoRow label="نام تجاری" value={customer.trade_name} />
-        <InfoRow label="صنعت" value={enumLabel(INDUSTRIES, customer.industry)} />
-        <InfoRow
-          label="حوزه کاری سازمان"
-          value={customer.organization_work_area}
+        <CustomerProfileSummary customer={customer} />
+
+        <Tabs
+          items={TABS}
+          value={tab}
+          onChange={setTab}
+          variant="content"
+          tone="dark"
+          className="gap-6 px-2"
         />
-        <InfoRow label="شناسه ملی" value={customer.national_id} />
-        <InfoRow label="کد سپیدار" value={customer.sepidar_code} />
-        <InfoRow label="کد اقتصادی" value={customer.economic_code} />
-        <InfoRow label="تعداد کارکنان" value={customer.number_of_employees} />
-        <InfoRow
-          label="وضعیت"
-          value={
-            customer.is_verified ? (
-              <Badge tone="green">تایید شده</Badge>
-            ) : (
-              <Badge tone="amber">در انتظار تایید</Badge>
-            )
-          }
-        />
-      </SectionCard>
 
-      <SectionCard title="آدرس‌ها">
-        {!customer.addresses?.length ? (
-          <p className="text-sm text-gray-500">آدرسی ثبت نشده است.</p>
-        ) : (
-          <div className="space-y-3">
-            {customer.addresses.map((address, i) => (
-              <div
-                key={address.id ?? i}
-                className="rounded-lg border border-gray-100 p-3"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-gray-900">
-                    {address.address_name}
-                  </span>
-                  {address.is_default && <Badge tone="blue">پیش‌فرض</Badge>}
-                </div>
-                <p className="mt-1 text-xs text-gray-500">
-                  {address.address_detail}
-                </p>
-                <p className="text-xs text-gray-400">
-                  کد پستی: {address.postal_code ?? "—"} · تلفن:{" "}
-                  {address.phone_number ?? "—"}
-                </p>
-              </div>
-            ))}
-          </div>
+        {tab === "purchases" && (
+          <CustomerPurchaseHistoryTab customerId={customerId} />
         )}
-      </SectionCard>
-
-      <SectionCard title="روابط مشتری">
-        {!(customer.customer_users ?? customer.relations)?.length ? (
-          <p className="text-sm text-gray-500">رابطی ثبت نشده است.</p>
-        ) : (
-          <div className="space-y-3">
-            {(customer.customer_users ?? customer.relations ?? []).map((relation, i) => (
-              <div
-                key={relation.id ?? i}
-                className="rounded-lg border border-gray-100 p-3"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-gray-900">
-                    {relation.full_name}
-                  </span>
-                  {relation.is_default && <Badge tone="blue">پیش‌فرض</Badge>}
-                </div>
-                <p className="mt-1 text-xs text-gray-500">
-                  {enumLabel(ORGANIZATIONAL_UNITS, relation.organizational_unit)}{" "}
-                  ·{" "}
-                  {enumLabel(
-                    SENIORITY_LEVELS,
-                    relation.organizational_position
-                  )}
-                </p>
-                <p className="text-xs text-gray-400">
-                  تلفن: {relation.phone ?? "—"} · ایمیل: {relation.email ?? "—"}
-                </p>
-              </div>
-            ))}
-          </div>
+        {tab === "leads" && <CustomerActiveLeadsTab customerId={customerId} />}
+        {tab === "organization" && (
+          <CustomerOrganizationTab customer={customer} />
         )}
-      </SectionCard>
+        {tab === "scores" && (
+          <CustomerScoreHistoryTab customerId={customerId} />
+        )}
+        {tab === "notes" && <CustomerNotesHistoryTab customerId={customerId} />}
+        {tab === "wallet" && <CustomerWalletTab customerId={customerId} />}
+      </div>
 
-      <CustomerWalletSection customerId={customerId} />
+      <CustomerProfileEditModal
+        open={profileEditOpen}
+        onClose={() => setProfileEditOpen(false)}
+        customer={customer}
+      />
     </div>
   );
 }

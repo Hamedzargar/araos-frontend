@@ -8,6 +8,7 @@ import type { ReferenceRow } from "../types";
 import { Supplier as ReferenceSupplier } from "../types";
 import { SupplierStatusBadge } from "@/features/suppliers/components/supplier-status-badge";
 import type { SupplierStatus } from "@/features/suppliers/types/supplier.types";
+import { useDepartments } from "@/features/users/hooks/use-users";
 import {
   useBrands,
   useBrandMutations,
@@ -176,6 +177,10 @@ const STATUS_FILTER_OPTIONS: { value: SupplierStatus | "all"; label: string }[] 
 
 export function SupplierSection() {
   const [statusFilter, setStatusFilter] = useState<SupplierStatus | "all">("all");
+  const [departmentFilter, setDepartmentFilter] = useState<number | "all">("all");
+  const { data: departmentsData } = useDepartments();
+  const departments = departmentsData?.data ?? [];
+
   return (
     <ReferenceSection
       title="تأمین‌کنندگان"
@@ -187,17 +192,40 @@ export function SupplierSection() {
       viewBasePath="/dashboard/suppliers"
       emptyMessage="تأمین‌کننده‌ای یافت نشد."
       filterBar={
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as SupplierStatus | "all")}
-          className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
-        >
-          {STATUS_FILTER_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as SupplierStatus | "all")}
+            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
+          >
+            {STATUS_FILTER_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={departmentFilter}
+            onChange={(e) =>
+              setDepartmentFilter(
+                e.target.value === "all" ? "all" : Number(e.target.value)
+              )
+            }
+            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
+          >
+            <option value="all">همه دپارتمان‌ها</option>
+            {departments.map((dept) => (
+              <option key={dept.id} value={dept.id}>
+                {dept.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      }
+      extraParams={
+        departmentFilter === "all"
+          ? undefined
+          : { department_id: departmentFilter }
       }
       filterRows={(rows) =>
         statusFilter === "all"

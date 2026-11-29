@@ -54,6 +54,13 @@ adminApiClient.interceptors.response.use(
         window.location.replace("/login");
       }
     }
+
+    // A 403 means the permission changed or the department context is wrong.
+    // Notify the app so it can refresh the effective permission payload.
+    if (status === 403 && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("admin-permission-changed"));
+    }
+
     return Promise.reject(error);
   }
 );

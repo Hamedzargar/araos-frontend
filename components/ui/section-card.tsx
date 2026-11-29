@@ -7,9 +7,10 @@ interface SectionCardProps {
   /**
    * "plain" keeps the inline title used across admin detail pages.
    * "bar" renders a full-width gray header bar (shop/PDP style).
+   * "bordered" renders a white header with a bottom divider and optional action.
    */
-  headerStyle?: "plain" | "bar";
-  /** Rendered opposite the title in the bar header (e.g. filters, actions). */
+  headerStyle?: "plain" | "bar" | "bordered";
+  /** Rendered opposite the title in the bar/bordered header (e.g. filters, actions). */
   action?: React.ReactNode;
   /** Extra classes for the content wrapper (e.g. "p-0" for a flush table). */
   contentClassName?: string;
@@ -42,6 +43,22 @@ export function SectionCard({
           </div>
         )}
         <div className={cn("p-6", contentClassName)}>{children}</div>
+      </div>
+    );
+  }
+
+  if (headerStyle === "bordered") {
+    return (
+      <div className={cn("rounded-xl border border-gray-200 p-6", className)}>
+        {(title || action) && (
+          <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-3">
+            {title && (
+              <h2 className="text-sm font-bold text-gray-900">{title}</h2>
+            )}
+            {action}
+          </div>
+        )}
+        <div className={cn("pt-4", contentClassName)}>{children}</div>
       </div>
     );
   }

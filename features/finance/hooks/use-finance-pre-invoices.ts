@@ -139,6 +139,19 @@ export function useCancellationRequests(
   });
 }
 
+/** Finance cancellation drawer detail (`GET .../cancellation-requests/{request}`). */
+export function useCancellationRequestDetail(
+  requestId: number | null,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: FINANCE_CANCELLATION_REQUEST_QUERY_KEYS.detail(requestId ?? 0),
+    queryFn: () =>
+      financePreInvoiceService.getCancellationRequestDetail(requestId!),
+    enabled: enabled && requestId != null,
+  });
+}
+
 export function useCancellationRequestMutations() {
   const queryClient = useQueryClient();
 

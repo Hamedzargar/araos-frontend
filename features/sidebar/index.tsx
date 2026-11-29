@@ -1,16 +1,49 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { navigationData } from './config/navigation';
+import { navigationData, ROUTE_MODULES, ROUTE_PERMISSIONS } from './config/navigation';
 import { SidebarHeader } from './components/SidebarHeader';
 import { SidebarToggle } from './components/SidebarToggle';
 import { SidebarNavGroup } from './components/SidebarNavGroup';
+import { can, canModule, usePermissions } from '@/features/admin-auth/hooks/use-permissions';
+import type { MenuItem } from './types';
 
 export function Sidebar() {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
+  const { data: permissions } = usePermissions();
+
+  const visibleNavigation = useMemo(() => {
+    const allowed = (href?: string) => {
+      if (!href) return true;
+      // While the access payload is loading, keep items visible; the backend
+      // still enforces access on every route.
+      if (!permissions) return true;
+      const moduleKey = ROUTE_MODULES[href];
+      if (moduleKey && !canModule(permissions, moduleKey)) return false;
+      const permission = ROUTE_PERMISSIONS[href];
+      if (permission && !can(permissions, permission)) return false;
+      return true;
+    };
+
+    return navigationData
+      .map((group) => ({
+        ...group,
+        items: group.items
+          .map((item) => {
+            if (item.subItems) {
+              const subItems = item.subItems.filter((sub) => allowed(sub.href));
+              if (subItems.length === 0) return null;
+              return { ...item, subItems };
+            }
+            return allowed(item.href) ? item : null;
+          })
+          .filter((item): item is MenuItem => item != null),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [permissions]);
 
   const toggleSubmenu = (title: string) => {
     setOpenSubmenus((prev) => {
@@ -53,7 +86,7 @@ export function Sidebar() {
       />
 
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6 scrollbar-thin scrollbar-thumb-slate-700">
-        {navigationData.map((group, groupIdx) => (
+        {visibleNavigation.map((group, groupIdx) => (
           <SidebarNavGroup
             key={groupIdx}
             group={group}

@@ -37,6 +37,23 @@ export interface Admin {
   direct_permissions?: string[];
 }
 
+/** Effective access payload (`GET /admin/auth/me` / `/auth/permissions`). */
+export interface AdminDepartment {
+  id: number;
+  key: string;
+  name: string;
+}
+
+export interface AdminPermissionsPayload {
+  is_super_admin: boolean;
+  /** Modules the admin can see (menu/section gates). */
+  modules: string[];
+  /** Action gates; `.own` suffix limits the action to own records. */
+  permissions: string[];
+  /** The admin's departments (grouping only). */
+  departments: AdminDepartment[];
+}
+
 export interface AdminAuthResponse {
   message: string;
   access_token?: string;
@@ -66,6 +83,14 @@ export const adminAuthService = {
   async getCurrentAdmin(): Promise<Admin> {
     const { data } = await adminApiClient.get<{ admin: Admin }>(`${ADMIN_API_PREFIX}/auth/me`);
     return data.admin;
+  },
+
+  // Effective permissions (roles-permissions.md §3)
+  async getPermissions(): Promise<AdminPermissionsPayload> {
+    const { data } = await adminApiClient.get<AdminPermissionsPayload>(
+      `${ADMIN_API_PREFIX}/auth/permissions`
+    );
+    return data;
   },
 
   // Step 3: Revoke token (Logout) and clear cookie

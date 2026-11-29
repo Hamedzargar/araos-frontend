@@ -37,11 +37,15 @@ export interface Customer {
   sepidar_code?: string | null;
   trade_name?: string | null;
   industry?: string | null;
+  organization_type?: string | null;
+  website?: string | null;
   economic_code?: string | null;
   number_of_employees?: number | null;
   is_verified?: boolean;
   /** Customer wallet balance (0 when no wallet row exists). */
   wallet?: { balance: number };
+  /** Aggregated profile metrics (show/profile endpoints). */
+  profile_stats?: CustomerProfileStats;
   rejection_reason_id?: number | null;
   rejection_reason_title?: string | null;
   rejection_notes?: string | null;
@@ -119,3 +123,93 @@ export interface CustomerWalletTransactionQueryParams
 }
 
 export type CustomerWalletTransactionsResponse = PaginatedResponse<CustomerWalletTransaction>;
+
+/** One purchase-history row on the customer profile (invoice-level). */
+export interface CustomerPurchase {
+  id: number;
+  invoice_number: string;
+  status: string;
+  status_label?: string | null;
+  amount: number;
+  quantity: number;
+  sales_expert?: string | null;
+  date: string;
+  order_title: string;
+  order_subtitle?: string | null;
+}
+
+/** One qualification score row on the customer profile. */
+export interface CustomerScoreEntry {
+  id: number;
+  invoice_id?: number;
+  date: string;
+  order_title: string;
+  order_subtitle?: string | null;
+  invoice_number?: string | null;
+  amount: number;
+  quantity: number;
+  score: number;
+  notes?: string | null;
+}
+
+/** One active lead row on the customer profile. */
+export interface CustomerActiveLead {
+  id: number;
+  lead_code: string;
+  progress: number;
+  status: string;
+  status_label: string;
+  expert?: string | null;
+  input_source?: string | null;
+  /** Backend stage tone: slate | blue | purple | amber | green | red. */
+  status_tone?: string | null;
+  /** Backend deterministic palette tone for the input source. */
+  input_source_tone?: string | null;
+}
+
+/** One customer-level note row on the customer profile. */
+export interface CustomerNote {
+  id: number;
+  /** Unique across customer + lead notes (`{source}:{id}`). */
+  key: string;
+  body: string;
+  author?: string | null;
+  created_at: string;
+  /** `customer_note` or `lead_note`. */
+  source: string;
+  source_label?: string | null;
+  /** Only customer notes can be edited/deleted. */
+  editable: boolean;
+}
+
+/** Aggregated profile metrics shown in the customer summary card. */
+export interface CustomerProfileStats {
+  total_purchase_amount: number;
+  orders_count: number;
+  last_purchase_date?: string | null;
+  satisfaction_score?: number | null;
+  loyalty_tier?: string | null;
+  loyalty_label?: string | null;
+}
+
+export interface CustomerPurchaseQueryParams extends DataTableQueryParams {
+  status?: string;
+  /** Jalali date `Y/m/d`. */
+  from?: string;
+  /** Jalali date `Y/m/d`. */
+  to?: string;
+  format?: "csv" | "json";
+}
+
+export interface CustomerActiveLeadQueryParams extends DataTableQueryParams {
+  active?: boolean;
+}
+
+export type CustomerScoreQueryParams = DataTableQueryParams;
+
+export type CustomerNoteQueryParams = DataTableQueryParams;
+
+export type CustomerPurchasesResponse = PaginatedResponse<CustomerPurchase>;
+export type CustomerActiveLeadsResponse = PaginatedResponse<CustomerActiveLead>;
+export type CustomerScoresResponse = PaginatedResponse<CustomerScoreEntry>;
+export type CustomerNotesResponse = PaginatedResponse<CustomerNote>;

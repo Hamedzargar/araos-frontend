@@ -1,0 +1,200 @@
+"use client";
+
+import { useEffect } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "react-toastify";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Toggle } from "@/components/ui/toggle";
+import { ORGANIZATIONAL_UNITS, SENIORITY_LEVELS } from "@/lib/enums";
+import { useCustomerMutations } from "../../hooks/use-customers";
+import { customerToFormValues } from "../../lib/customer-form-values";
+import {
+  customerRelationSchema,
+  type CustomerRelationValues,
+} from "../../schemas/customer.schema";
+import type { Customer, CustomerRelation } from "../../types";
+
+const EMPTY_RELATION: CustomerRelationValues = {
+  full_name: "",
+  phone: "",
+  email: "",
+  organizational_unit: "",
+  organizational_position: "",
+  is_default: false,
+  relationship_description: "",
+};
+
+interface CustomerContactModalProps {
+  open: boolean;
+  onClose: () => void;
+  customer: Customer;
+  relation?: CustomerRelation;
+}
+
+export function CustomerContactModal({
+  open,
+  onClose,
+  customer,
+  relation,
+}: CustomerContactModalProps) {
+  const { update } = useCustomerMutations();
+  const form = useForm<CustomerRelationValues>({
+    resolver: zodResolver(customerRelationSchema),
+    defaultValues: EMPTY_RELATION,
+  });
+  const { control, register, handleSubmit, reset, setValue, watch } = form;
+
+  useEffect(() => {
+    if (!open) return;
+    reset(
+      relation
+        ? {
+            id: relation.id,
+            full_name: relation.full_name,
+            phone: relation.phone ?? "",
+            email: relation.email ?? "",
+            organizational_unit: relation.organizational_unit ?? "",
+            organizational_position: relation.organizational_position ?? "",
+            is_default: relation.is_default,
+            relationship_description: relation.relationship_description ?? "",
+          }
+        : EMPTY_RELATION
+    );
+  }, [open, relation, reset]);
+
+  const onSubmit = handleSubmit((values) => {
+    const base = customerToFormValues(customer);
+    const nextRelations = [...base.relations];
+    const targetIndex = relation?.id
+      ? nextRelations.findIndex((item) => item.id === relation.id)
+      : -1;
+
+    if (targetIndex >= 0) {
+      nextRelations[targetIndex] = values;
+    } else {
+      nextRelations.push(values);
+    }
+
+    if (values.is_default) {
+      const defaultIndex =
+        targetIndex >= 0 ? targetIndex : nextRelations.length - 1;
+      nextRelations.forEach((item, index) => {
+        item.is_default = index === defaultIndex;
+      });
+    }
+
+    update.mutate(
+      { id: customer.id, payload: { ...base, relations: nextRelations } },
+      {
+        onSuccess: () => {
+          toast.success("رابط ذخیره شد");
+          onClose();
+        },
+        onError: () => toast.error("خطا در ذخیره رابط"),
+      }
+    );
+  });
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={relation ? "ویرایش رابط" : "رابط جدید"}
+      size="lg"
+    >
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField label="نام و نام خانوادگی *">
+            <Input {...register("full_name")} />
+          </FormField>
+
+          <FormField label="تلفن *">
+            <Input dir="ltr" {...register("phone")} />
+          </FormField>
+
+          <FormField label="ایمیل">
+            <Input dir="ltr" {...register("email")} />
+          </FormField>
+
+          <FormField label="واحد سازمانی *">
+            <Controller
+              control={control}
+              name="organizational_unit"
+              render={({ field }) => (
+                <Select
+                  instanceId="customer-contact-unit"
+                  isClearable
+                  placeholder="انتخاب واحد..."
+                  options={[...ORGANIZATIONAL_UNITS]}
+                  value={
+                    ORGANIZATIONAL_UNITS.find(
+                      (option) => option.value === field.value
+                    ) ?? null
+                  }
+                  onChange={(option) => field.onChange(option?.value ?? "")}
+                />
+              )}
+            />
+          </FormField>
+
+          <FormField label="سمت سازمانی *">
+            <Controller
+              control={control}
+              name="organizational_position"
+              render={({ field }) => (
+                <Select
+                  instanceId="customer-contact-position"
+                  isClearable
+                  placeholder="انتخاب سطح..."
+                  options={[...SENIORITY_LEVELS]}
+                  value={
+                    SENIORITY_LEVELS.find(
+                      (option) => option.value === field.value
+                    ) ?? null
+                  }
+                  onChange={(option) => field.onChange(option?.value ?? "")}
+                />
+              )}
+            />
+          </FormField>
+        </div>
+
+        <FormField label="توضیحات رابطه">
+          <Textarea
+            rows={2}
+            placeholder="توضیحات تکمیلی..."
+            {...register("relationship_description")}
+          />
+        </FormField>
+
+        <Toggle
+          checked={watch("is_default") ?? false}
+          onChange={(value) =>
+            setValue("is_default", value, { shouldDirty: true })
+          }
+          label="رابط پیش‌فرض"
+        />
+
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            className="border border-gray-300"
+            onClick={onClose}
+          >
+            انصراف
+          </Button>
+          <Button type="submit" variant="primary" disabled={update.isPending}>
+            {update.isPending ? "در حال ذخیره..." : "ذخیره"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

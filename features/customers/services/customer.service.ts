@@ -6,6 +6,15 @@ import type { RejectionReasonOption } from "@/features/approval-requests/types/a
 import type {
   CityOption,
   Customer,
+  CustomerActiveLeadQueryParams,
+  CustomerActiveLeadsResponse,
+  CustomerNote,
+  CustomerNoteQueryParams,
+  CustomerNotesResponse,
+  CustomerPurchaseQueryParams,
+  CustomerPurchasesResponse,
+  CustomerScoreQueryParams,
+  CustomerScoresResponse,
   CustomerWalletSummary,
   CustomerWalletTransactionQueryParams,
   CustomerWalletTransactionsResponse,
@@ -22,6 +31,8 @@ function transformPayload(payload: CustomerFormValues) {
     sepidar_code: payload.sepidar_code || null,
     trade_name: payload.trade_name || null,
     industry: payload.industry || null,
+    organization_type: payload.organization_type || null,
+    website: payload.website || null,
     economic_code: payload.economic_code || null,
     number_of_employees: payload.number_of_employees ?? null,
     is_verified: payload.is_verified,
@@ -57,6 +68,13 @@ function unwrapList<T>(payload: unknown): T[] {
     return (payload as { data: T[] }).data ?? [];
   }
   return (payload as T[]) ?? [];
+}
+
+function unwrap<T>(payload: unknown): T {
+  if (payload && typeof payload === "object" && "data" in payload) {
+    return (payload as { data: T }).data;
+  }
+  return payload as T;
 }
 
 export const customerService = {
@@ -110,5 +128,94 @@ export const customerService = {
       { params }
     );
     return data;
+  },
+
+  /** GET /admin/customers/{id}/purchases — paginated purchase history (§10). */
+  async getPurchases(
+    id: number,
+    params?: CustomerPurchaseQueryParams
+  ): Promise<CustomerPurchasesResponse> {
+    const { data } = await adminApiClient.get<CustomerPurchasesResponse>(
+      `${ADMIN_API_PREFIX}/customers/${id}/purchases`,
+      { params }
+    );
+    return data;
+  },
+
+  /** GET /admin/customers/{id}/purchases/export — UTF-8 CSV export (§10.1). */
+  async exportPurchases(
+    id: number,
+    params?: CustomerPurchaseQueryParams
+  ): Promise<Blob> {
+    const { data } = await adminApiClient.get(
+      `${ADMIN_API_PREFIX}/customers/${id}/purchases/export`,
+      { params, responseType: "blob" }
+    );
+    return data;
+  },
+
+  /** GET /admin/customers/{id}/leads — active leads (§11). */
+  async getActiveLeads(
+    id: number,
+    params?: CustomerActiveLeadQueryParams
+  ): Promise<CustomerActiveLeadsResponse> {
+    const { data } = await adminApiClient.get<CustomerActiveLeadsResponse>(
+      `${ADMIN_API_PREFIX}/customers/${id}/leads`,
+      { params: { ...params, active: true } }
+    );
+    return data;
+  },
+
+  /** GET /admin/customers/{id}/scores — qualification score history (§12). */
+  async getScores(
+    id: number,
+    params?: CustomerScoreQueryParams
+  ): Promise<CustomerScoresResponse> {
+    const { data } = await adminApiClient.get<CustomerScoresResponse>(
+      `${ADMIN_API_PREFIX}/customers/${id}/scores`,
+      { params }
+    );
+    return data;
+  },
+
+  /** GET /admin/customers/{id}/notes — merged customer + lead notes (§13). */
+  async getNotes(
+    id: number,
+    params?: CustomerNoteQueryParams
+  ): Promise<CustomerNotesResponse> {
+    const { data } = await adminApiClient.get<CustomerNotesResponse>(
+      `${ADMIN_API_PREFIX}/customers/${id}/notes`,
+      { params }
+    );
+    return data;
+  },
+
+  /** POST /admin/customers/{id}/notes — create a customer note (§13.1). */
+  async createNote(id: number, payload: { body: string }): Promise<CustomerNote> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/customers/${id}/notes`,
+      payload
+    );
+    return unwrap<CustomerNote>(data);
+  },
+
+  /** PUT /admin/customers/{id}/notes/{note} — update a customer note (§13.2). */
+  async updateNote(
+    id: number,
+    noteId: number,
+    payload: { body: string }
+  ): Promise<CustomerNote> {
+    const { data } = await adminApiClient.put(
+      `${ADMIN_API_PREFIX}/customers/${id}/notes/${noteId}`,
+      payload
+    );
+    return unwrap<CustomerNote>(data);
+  },
+
+  /** DELETE /admin/customers/{id}/notes/{note} — delete a customer note (§13.3). */
+  async deleteNote(id: number, noteId: number): Promise<void> {
+    await adminApiClient.delete(
+      `${ADMIN_API_PREFIX}/customers/${id}/notes/${noteId}`
+    );
   },
 };

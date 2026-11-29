@@ -1,7 +1,14 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-type BadgeTone = "amber" | "green" | "red" | "gray" | "blue";
+type BadgeTone =
+  | "amber"
+  | "green"
+  | "red"
+  | "gray"
+  | "blue"
+  | "orange"
+  | "indigo";
 
 const BADGE_TONE_CLASSES: Record<BadgeTone, string> = {
   amber: "bg-amber-100 text-amber-700",
@@ -9,6 +16,8 @@ const BADGE_TONE_CLASSES: Record<BadgeTone, string> = {
   red: "bg-red-100 text-red-700",
   gray: "bg-gray-100 text-gray-600",
   blue: "bg-blue-100 text-blue-700",
+  orange: "bg-orange-100 text-orange-700",
+  indigo: "bg-indigo-100 text-indigo-700",
 };
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {

@@ -7,13 +7,17 @@ import { toast } from "react-toastify";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
+import { Drawer } from "@/components/ui/drawer";
 import { FormField } from "@/components/ui/form-field";
-import { Modal } from "@/components/ui/modal";
+import { InfoRow } from "@/components/ui/info-row";
+import { InfoTile } from "@/components/ui/info-tile";
 import { PriceInput } from "@/components/ui/price-input";
+import { SectionCard } from "@/components/ui/section-card";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
+  useCancellationRequestDetail,
   useCancellationRequestMutations,
   useCancellationRequests,
 } from "../hooks/use-finance-pre-invoices";
@@ -25,6 +29,10 @@ const BREADCRUMBS = [
   { label: "درخواست‌های لغو" },
 ];
 
+function money(value: number | null | undefined) {
+  return value != null ? `${formatPrice(value)} ریال` : "—";
+}
+
 export function FinanceCancellationRequestsPage() {
   const { data, isLoading } = useCancellationRequests({
     status: "pending",
@@ -32,21 +40,27 @@ export function FinanceCancellationRequestsPage() {
   });
   const { approve, reject } = useCancellationRequestMutations();
   const { data: reasons = [] } = useRejectionReasons("pre_invoice");
-  const [approveTarget, setApproveTarget] =
-    useState<CancellationRequest | null>(null);
+  const [detailTargetId, setDetailTargetId] = useState<number | null>(null);
   const [rejectTarget, setRejectTarget] =
     useState<CancellationRequest | null>(null);
   const [penalty, setPenalty] = useState("");
 
+  const { data: detail, isLoading: detailLoading } =
+    useCancellationRequestDetail(detailTargetId);
+
   const requests = data?.data ?? [];
 
-  const openApprove = (request: CancellationRequest) => {
-    setApproveTarget(request);
+  const openDetail = (request: CancellationRequest) => {
+    setDetailTargetId(request.id);
     setPenalty("");
   };
 
+  const refundAmount = detail
+    ? Math.max(0, detail.refund_preview.paid_amount - Number(penalty || 0))
+    : 0;
+
   const handleApprove = () => {
-    if (!approveTarget) return;
+    if (detailTargetId == null) return;
     const value = Number(penalty);
     if (!penalty.trim() || Number.isNaN(value) || value < 0) {
       toast.error("جریمه لغو را وارد کنید (عدد بزرگ‌تر یا مساوی صفر).");
@@ -54,13 +68,13 @@ export function FinanceCancellationRequestsPage() {
     }
     approve.mutate(
       {
-        requestId: approveTarget.id,
+        requestId: detailTargetId,
         payload: { cancellation_penalty: value },
       },
       {
         onSuccess: () => {
           toast.success("درخواست لغو تایید شد.");
-          setApproveTarget(null);
+          setDetailTargetId(null);
         },
         onError: (error) =>
           toast.error(getApiErrorMessage(error, "تایید لغو ناموفق بود.")),
@@ -179,7 +193,7 @@ export function FinanceCancellationRequestsPage() {
                           variant="default"
                           size="sm"
                           disabled={approve.isPending}
-                          onClick={() => openApprove(request)}
+                          onClick={() => openDetail(request)}
                         >
                           تایید لغو
                         </Button>
@@ -193,41 +207,133 @@ export function FinanceCancellationRequestsPage() {
         )}
       </div>
 
-      <Modal
-        open={approveTarget != null}
-        onClose={() => setApproveTarget(null)}
+      <Drawer
+        open={detailTargetId != null}
+        onClose={() => setDetailTargetId(null)}
         title="تایید لغو سفارش"
-      >
-        <div className="flex flex-col gap-4">
-          <p className="text-right text-xs text-gray-600">
-            برای تایید لغو، مبلغ جریمه لغو را وارد کنید. مبلغ بازگشتی به کیف پول
-            مشتری برابر است با مبلغ پرداخت‌شده منهای جریمه.
-          </p>
-          <FormField label="جریمه لغو *">
-            <PriceInput
-              value={penalty}
-              onValueChange={setPenalty}
-              placeholder="مبلغ جریمه"
-            />
-          </FormField>
-          <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
+        size="lg"
+        side="end"
+        footer={
+          <div className="flex justify-end gap-2">
             <Button
               variant="ghost"
               className="border border-zinc-900 bg-white text-zinc-900"
-              onClick={() => setApproveTarget(null)}
+              onClick={() => setDetailTargetId(null)}
             >
               انصراف
             </Button>
             <Button
               variant="default"
               onClick={handleApprove}
-              disabled={approve.isPending}
+              disabled={approve.isPending || !detail}
             >
               {approve.isPending ? "در حال ثبت..." : "تایید و لغو سفارش"}
             </Button>
           </div>
-        </div>
-      </Modal>
+        }
+      >
+        {detailLoading ? (
+          <div className="flex h-40 items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-main-500" />
+          </div>
+        ) : detail ? (
+          <div className="flex flex-col gap-4">
+            <SectionCard title="سفارش" headerStyle="bar">
+              <div className="grid grid-cols-2 gap-3">
+                <InfoTile
+                  label="مبلغ سفارش"
+                  value={money(detail.invoice.total)}
+                />
+                <InfoTile label="تعداد" value={detail.invoice.quantity} />
+                <InfoTile
+                  label="تخفیف"
+                  value={money(detail.invoice.coupon_amount)}
+                />
+                <InfoTile
+                  label="اعتبار"
+                  value={money(detail.invoice.credit_amount)}
+                />
+                <InfoTile
+                  label="پرداخت شده"
+                  value={money(detail.invoice.paid_amount)}
+                />
+              </div>
+            </SectionCard>
+
+            <SectionCard title="سفارش‌های تامین" headerStyle="bar">
+              <div className="grid grid-cols-2 gap-3">
+                <InfoTile label="کل" value={detail.supply_orders.total} />
+                <InfoTile
+                  label="در حال انجام"
+                  value={detail.supply_orders.in_progress}
+                />
+              </div>
+            </SectionCard>
+
+            <SectionCard title="درخواست لغو" headerStyle="bar">
+              <InfoRow
+                label="دلیل"
+                value={detail.rejection_reason_title}
+              />
+              <InfoRow label="توضیحات" value={detail.rejection_notes} />
+              <InfoRow
+                label="درخواست‌دهنده"
+                value={detail.requested_by?.name}
+              />
+              <InfoRow label="تاریخ درخواست" value={detail.created_at} />
+            </SectionCard>
+
+            <SectionCard title="مشتری" headerStyle="bar">
+              <InfoRow label="نام" value={detail.customer.legal_name} />
+              <InfoRow
+                label="رابط"
+                value={detail.customer.contact?.full_name}
+              />
+              <InfoRow
+                label="تلفن"
+                value={detail.customer.contact?.phone}
+              />
+              <InfoRow
+                label="ایمیل"
+                value={detail.customer.contact?.email}
+              />
+            </SectionCard>
+
+            <SectionCard title="بازگشت وجه" headerStyle="bar">
+              <p className="mb-3 text-xs text-gray-600">
+                {detail.refund_preview.message}
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <InfoTile
+                  label="پرداخت شده"
+                  value={money(detail.refund_preview.paid_amount)}
+                />
+                <InfoTile
+                  label="حداکثر بازگشت"
+                  value={money(detail.refund_preview.refund_amount)}
+                />
+              </div>
+              <div className="mt-3">
+                <FormField label="جریمه لغو *">
+                  <PriceInput
+                    value={penalty}
+                    onValueChange={setPenalty}
+                    placeholder="مبلغ جریمه"
+                  />
+                </FormField>
+              </div>
+              <div className="mt-3 flex items-center justify-between rounded-lg bg-gray-50 p-3 text-sm">
+                <span className="text-gray-600">
+                  مبلغ بازگشتی به کیف پول
+                </span>
+                <span className="font-bold text-gray-900">
+                  {money(refundAmount)}
+                </span>
+              </div>
+            </SectionCard>
+          </div>
+        ) : null}
+      </Drawer>
 
       <RejectionModal
         open={rejectTarget != null}

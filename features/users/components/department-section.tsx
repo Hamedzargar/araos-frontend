@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
@@ -15,7 +15,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { departmentFormSchema, DepartmentFormValues } from "@/features/users/schemas/user.schema";
 import { Department } from "@/features/users/types/user.types";
-import { useDepartments, useDepartmentMutations } from "@/features/users/hooks/use-users";
+import {
+  useDepartments,
+  useDepartmentDetail,
+  useDepartmentMutations,
+} from "@/features/users/hooks/use-users";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -31,6 +35,10 @@ export function DepartmentSection() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Department | null>(null);
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const { data: detail, isLoading: detailLoading } = useDepartmentDetail(
+    detailId ?? 0
+  );
 
   const formMethods = useForm<DepartmentFormValues>({
     resolver: zodResolver(departmentFormSchema),
@@ -151,6 +159,12 @@ export function DepartmentSection() {
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-1">
                       <ActionIcon
+                        icon={Eye}
+                        label="مشاهده"
+                        tone="gray"
+                        onClick={() => setDetailId(dept.id)}
+                      />
+                      <ActionIcon
                         icon={Pencil}
                         label="ویرایش"
                         tone="blue"
@@ -214,6 +228,65 @@ export function DepartmentSection() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={detailId != null}
+        onClose={() => setDetailId(null)}
+        title={detail ? `واحد ${detail.name}` : "جزییات واحد"}
+        size="lg"
+      >
+        {detailLoading ? (
+          <p className="py-8 text-center text-sm text-gray-400">
+            در حال بارگذاری...
+          </p>
+        ) : detail ? (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between rounded-lg bg-gray-50 p-3 text-sm">
+              <span className="text-gray-600">تعداد ادمین‌ها</span>
+              <span className="font-bold text-gray-900">
+                {detail.admins_count ?? 0}
+              </span>
+            </div>
+            {detail.roles.length === 0 ? (
+              <p className="text-sm text-gray-400">
+                نقشی به این واحد تخصیص داده نشده است.
+              </p>
+            ) : (
+              detail.roles.map((role) => (
+                <div
+                  key={role.role}
+                  className="rounded-lg border border-gray-200 p-3"
+                >
+                  <div className="mb-2 flex items-center justify-between">
+                    <span
+                      className="font-mono text-xs text-gray-700"
+                      dir="ltr"
+                    >
+                      {role.role}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      {role.users.length} کاربر
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    {role.users.map((user) => (
+                      <div
+                        key={user.id}
+                        className="flex items-center justify-between text-xs"
+                      >
+                        <span className="text-gray-800">{user.full_name}</span>
+                        <span className="text-gray-500" dir="ltr">
+                          {user.email}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        ) : null}
       </Modal>
     </div>
   );

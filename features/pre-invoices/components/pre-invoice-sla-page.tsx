@@ -74,6 +74,9 @@ export function PreInvoiceSlaPage({ id }: { id: number }) {
       </div>
 
       <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4">
+        <h2 className="text-sm font-bold text-gray-800">
+          آپلود فرم سفارش محصول (SLA سفارش)
+        </h2>
         <button
           type="button"
           onClick={back}
@@ -82,13 +85,18 @@ export function PreInvoiceSlaPage({ id }: { id: number }) {
         >
           <ArrowRight className="h-4 w-4" />
         </button>
-        <h2 className="text-sm font-bold text-gray-800">
-          آپلود فرم سفارش محصول (SLA سفارش)
-        </h2>
       </div>
 
       <div className="flex flex-col gap-6 rounded-xl border border-gray-200 bg-white p-6">
         <div className="flex items-center justify-between gap-4 rounded-lg border border-gray-200 p-4">
+          <div className="text-right">
+            <h3 className="mb-1 text-sm font-bold text-gray-900">
+              فرم تعهد سفارش
+            </h3>
+            <p className="text-[11px] text-gray-500">
+              مشخصات شرکت، اقلام BOM، شرایط پرداخت و تاریخ تحویل
+            </p>
+          </div>
           <Button
             variant="outline"
             size="sm"
@@ -98,14 +106,6 @@ export function PreInvoiceSlaPage({ id }: { id: number }) {
           >
             {commitmentForm.isPending ? "در حال آماده‌سازی..." : "پیش‌نمایش فرم"}
           </Button>
-          <div className="text-right">
-            <h3 className="mb-1 text-sm font-bold text-gray-900">
-              فرم تعهد سفارش
-            </h3>
-            <p className="text-[11px] text-gray-500">
-              مشخصات شرکت، اقلام BOM، شرایط پرداخت و تاریخ تحویل
-            </p>
-          </div>
         </div>
 
         <MediaUploader

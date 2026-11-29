@@ -13,11 +13,8 @@ export const adminFormSchema = z.object({
     .union([z.literal(""), z.string().min(8, "رمز عبور باید حداقل ۸ کاراکتر باشد")])
     .optional(),
   password_confirmation: z.string().optional(),
-  departments: z.array(z.object({
-    department_id: z.number().min(1, "واحد الزامی است"),
-    role: z.enum(["manager", "specialist", "viewer"], { message: "نقش معتبر نیست" }),
-    is_primary: z.boolean(),
-  })).optional(),
+  departments: z.array(z.number()).optional(),
+  roles: z.array(z.string()).optional(),
 }).refine((data) => !data.password || data.password === data.password_confirmation, {
   message: "تایید رمز عبور مطابقت ندارد",
   path: ["password_confirmation"],

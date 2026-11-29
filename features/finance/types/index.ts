@@ -106,6 +106,61 @@ export interface CancellationRequestQueryParams extends DataTableQueryParams {
   invoice_id?: number;
 }
 
+/** Finance cancellation drawer detail (flow 27 §4). */
+export interface CancellationRequestDetailInvoice {
+  id: number;
+  pre_invoice_code?: string | null;
+  number?: string | null;
+  status?: string | null;
+  status_label?: string | null;
+  total: number;
+  quantity: number;
+  coupon_amount: number;
+  credit_amount: number;
+  paid_amount: number;
+  created_at?: string;
+}
+
+export interface CancellationRequestDetailCustomer {
+  id: number;
+  legal_name: string;
+  national_id?: string | null;
+  economic_code?: string | null;
+  trade_name?: string | null;
+  industry?: string | null;
+  industry_label?: string | null;
+  contact?: {
+    full_name?: string | null;
+    phone?: string | null;
+    email?: string | null;
+  } | null;
+}
+
+export interface CancellationRequestRefundPreview {
+  paid_amount: number;
+  cancellation_penalty: number;
+  refund_amount: number;
+  formula: string;
+  message: string;
+}
+
+export interface CancellationRequestDetail {
+  id: number;
+  status: CancellationRequestStatus;
+  status_label?: string;
+  invoice_id: number;
+  invoice: CancellationRequestDetailInvoice;
+  customer: CancellationRequestDetailCustomer;
+  supply_orders: { total: number; in_progress: number };
+  refund_preview: CancellationRequestRefundPreview;
+  requested_by?: { id: number; name: string } | null;
+  rejection_reason_id?: number | null;
+  rejection_reason_title?: string | null;
+  rejection_notes?: string | null;
+  cancellation_penalty?: number | null;
+  created_at?: string;
+}
+
 export interface ApproveCancellationPayload {
   cancellation_penalty: number;
 }
