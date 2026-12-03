@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import type { MediaItem } from "@/features/media/types";
 import { formatPrice, getApiErrorMessage, toEnglishDigits } from "@/lib/utils";
+import { useInvoiceFreeze } from "@/features/supply-orders/hooks/use-supply-order-freeze";
 import {
   usePaySupplyPaymentOrder,
   useSupplyPaymentOrder,
@@ -35,6 +36,10 @@ export function PayPaymentOrderPage({
 }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyPaymentOrder(paymentOrderId);
+  const invoiceId = order?.supply_order?.invoice_number
+    ? Number(order.supply_order.invoice_number)
+    : 0;
+  const { isFrozen } = useInvoiceFreeze(invoiceId);
   const payPaymentOrder = usePaySupplyPaymentOrder();
   const [paymentDate, setPaymentDate] = useState("");
   const [reference, setReference] = useState("");
@@ -315,7 +320,7 @@ export function PayPaymentOrderPage({
         <Button
           variant="default"
           onClick={handleSubmit}
-          disabled={payPaymentOrder.isPending}
+          disabled={payPaymentOrder.isPending || isFrozen}
         >
           {payPaymentOrder.isPending ? "در حال ثبت..." : "ثبت پرداخت"}
         </Button>

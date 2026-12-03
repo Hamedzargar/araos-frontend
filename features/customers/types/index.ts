@@ -127,7 +127,8 @@ export type CustomerWalletTransactionsResponse = PaginatedResponse<CustomerWalle
 /** One purchase-history row on the customer profile (invoice-level). */
 export interface CustomerPurchase {
   id: number;
-  invoice_number: string;
+  /** The invoice id (number). */
+  invoice_number: number;
   status: string;
   status_label?: string | null;
   amount: number;
@@ -145,7 +146,7 @@ export interface CustomerScoreEntry {
   date: string;
   order_title: string;
   order_subtitle?: string | null;
-  invoice_number?: string | null;
+  invoice_number?: number | null;
   amount: number;
   quantity: number;
   score: number;

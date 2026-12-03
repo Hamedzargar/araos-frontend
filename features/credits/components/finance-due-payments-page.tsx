@@ -32,6 +32,7 @@ const FILTERS = [
   { value: "invoice_remaining", label: "بدهی سفارش" },
   { value: "credit", label: "بدهی اعتباری" },
   { value: "archive", label: "آرشیو" },
+  { value: "cancelled", label: "لغو شده" },
 ];
 
 const STATUS_TONE: Record<
@@ -42,6 +43,7 @@ const STATUS_TONE: Record<
   paid: "green",
   overdue: "red",
   bounced: "red",
+  cancelled: "gray",
 };
 
 function exportPaymentsCsv(payments: FinanceDuePayment[]) {
@@ -103,7 +105,12 @@ export function FinanceDuePaymentsPage() {
       filter === "invoice_remaining" || filter === "credit"
         ? filter
         : undefined,
-    status: filter === "archive" ? "paid" : undefined,
+    status:
+      filter === "archive"
+        ? "paid"
+        : filter === "cancelled"
+          ? "cancelled"
+          : undefined,
     search: searchQuery,
     page,
     per_page: perPage,

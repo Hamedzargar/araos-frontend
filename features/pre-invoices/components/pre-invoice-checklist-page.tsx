@@ -26,7 +26,7 @@ import {
   usePreInvoice,
   useTransitionPreInvoiceStatus,
 } from "../hooks/use-pre-invoices";
-import type { PreInvoicePipelineStage } from "../types";
+import type { InvoicePayment, PreInvoicePipelineStage } from "../types";
 import { PreInvoiceConversionProgress } from "./pre-invoice-conversion-progress";
 
 export function PreInvoiceChecklistPage({ id }: { id: number }) {
@@ -59,10 +59,17 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
     stages.filter((stage) => stage.state === "done").length;
   const total = stagesProgress?.total ?? stages.length;
 
-  const rejectedPayments = (invoice.payments ?? []).filter(
-    (payment) => payment.status === "rejected"
-  );
-  const rejectedPayment = rejectedPayments[rejectedPayments.length - 1];
+  // Only surface the rejection banner while the most recent payment is the
+  // rejected one. Once a newer payment is registered, the banner is stale.
+  const latestPayment = (invoice.payments ?? [])
+    .filter((payment) => payment.method !== "coupon")
+    .reduce<InvoicePayment | undefined>(
+      (latest, payment) =>
+        !latest || payment.id > latest.id ? payment : latest,
+      undefined
+    );
+  const rejectedPayment =
+    latestPayment?.status === "rejected" ? latestPayment : undefined;
 
   const handleCancel = (reasonId: number, notes: string) => {
     cancel.mutate(
@@ -143,6 +150,7 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
   const steps: ChecklistStep[] = stages.map((stage, index) => {
     const isDone = stage.state === "done";
     const isRejected = stage.state === "rejected";
+    const isCancelled = stage.state === "cancelled";
     // A step can only be acted on when the previous step is done.
     const previousDone = index === 0 || stages[index - 1]?.state === "done";
     const disabled = !stage.can_act || !previousDone;
@@ -156,7 +164,7 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
           : "pending";
     const statusTone = isDone
       ? "green"
-      : isRejected
+      : isRejected || isCancelled
         ? "red"
         : isCurrent
           ? "blue"
@@ -175,16 +183,16 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
           ? `${stage.payments_count} پرداخت`
           : undefined,
       disabled,
-      action: (
+      action: stage.next_action ? (
         <Button
           variant={isCurrent ? "primary" : "outline"}
           size="sm"
           disabled={disabled}
           onClick={() => handleStageAction(stage)}
         >
-          {stage.next_action_label ?? "???? ?????"}
+          {stage.next_action_label ?? "مشاهده"}
         </Button>
-      ),
+      ) : undefined,
     };
   });
 
@@ -192,6 +200,12 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
     <div className="w-full space-y-6">
       <div className="flex flex-col gap-2">
         <div className="mt-4 flex flex-col justify-between gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center">
+          <div className="text-right">
+            <h1 className="mb-1 text-lg font-bold text-gray-900">
+              سفارش {invoice.customer?.legal_name ?? ""}
+            </h1>
+            <p className="text-xs text-gray-500">شماره سفارش: {invoice.id}</p>
+          </div>
           <div className="flex items-center gap-2">
             <Badge tone="gray">{invoice.status_label ?? "پیش‌فاکتور"}</Badge>
             {invoice.cancellation_pending && (
@@ -208,12 +222,6 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
                   : ""}
               </Badge>
             )}
-          </div>
-          <div className="text-right">
-            <h1 className="mb-1 text-lg font-bold text-gray-900">
-              سفارش {invoice.customer?.legal_name ?? ""}
-            </h1>
-            <p className="text-xs text-gray-500">شماره سفارش: {invoice.id}</p>
           </div>
         </div>
       </div>
@@ -242,16 +250,14 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
         </Alert>
       )}
 
-      {tracking?.has_rejected_payment && (
+      {rejectedPayment && (
         <Alert
-          tone={tracking.has_registered_payment ? "warning" : "danger"}
-          title={rejectedPayment?.rejection_reason_title ?? "پرداخت رد شده است"}
+          tone="danger"
+          title={rejectedPayment.rejection_reason_title ?? "پرداخت رد شده است"}
         >
           <p>
-            {rejectedPayment?.rejection_notes ??
-              (tracking.has_registered_payment
-                ? "پرداخت قبلی توسط واحد مالی رد شده است. پرداخت جدید ثبت شده و در انتظار تایید است."
-                : "آخرین پرداخت این سفارش توسط واحد مالی رد شده است. برای ادامه، یک پرداخت جدید ثبت کنید.")}
+            {rejectedPayment.rejection_notes ??
+              "آخرین پرداخت این سفارش توسط واحد مالی رد شده است. برای ادامه، یک پرداخت جدید ثبت کنید."}
           </p>
         </Alert>
       )}

@@ -51,6 +51,7 @@ const PAYMENT_STATUS_LABELS: Record<string, string> = {
   rejected: "رد شده",
   bounced: "برگشتی",
   overdue: "معوق",
+  cancelled: "لغو شده",
 };
 
 function apiErrorMessage(error: unknown, fallback: string): string {

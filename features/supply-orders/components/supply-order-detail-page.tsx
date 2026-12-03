@@ -16,17 +16,20 @@ import { SectionCard } from "@/components/ui/section-card";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { useSupplierAccountingDetail } from "@/features/supplier-accounting/hooks/use-supplier-accounting";
-import { formatPrice, getApiErrorMessage } from "@/lib/utils";
+import { formatPrice } from "@/lib/utils";
 import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
+import { useSupplyOrderFreeze } from "../hooks/use-supply-order-freeze";
+import { supplyOrderErrorMessage } from "../lib/supply-order-error";
 import { InvoiceUploadModal } from "./invoice-upload-modal";
 import { DelayedReceiptModal } from "./delayed-receipt-modal";
 import { SupplyComponentSpecs } from "./supply-component-info";
 import {
+  supplyOrderAwaitingDesign,
+  supplyOrderDisplayStatus,
   supplyOrderItemNetTotal,
-  supplyOrderOverallStatusLabel,
   supplyOrderOverallStatusTone,
   type SupplyOrderStage,
 } from "../types";
@@ -133,6 +136,7 @@ function money(value: number | null | undefined) {
 export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
+  const { isFrozen } = useSupplyOrderFreeze(order);
   const { updateStage, approvePaymentOrder, rejectPaymentOrder, cancelSupplyOrder } =
     useSupplyOrderMutations();
   const { data: paymentReasons } = useRejectionReasons("payment");
@@ -175,13 +179,16 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
     isPaymentOrderRejected
   );
   const rejected = isRejectedOrder(order);
+  const awaitingDesign = supplyOrderAwaitingDesign(order);
+  const displayStatus = supplyOrderDisplayStatus(order);
 
   const completeStage = (stage: string) => {
     updateStage.mutate(
       { id: orderId, stage, payload: { status: "done" } },
       {
         onSuccess: () => toast.success("مرحله تکمیل شد"),
-        onError: () => toast.error("خطا در تکمیل مرحله"),
+        onError: (error) =>
+          toast.error(supplyOrderErrorMessage(error, "خطا در تکمیل مرحله")),
       }
     );
   };
@@ -204,7 +211,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         },
         onError: (error) =>
           toast.error(
-            getApiErrorMessage(error, "رد دستور پرداخت ناموفق بود")
+            supplyOrderErrorMessage(error, "رد دستور پرداخت ناموفق بود")
           ),
       }
     );
@@ -258,6 +265,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
     const state = stageState(stage);
     const isDone = state === "done";
     const isRejected = state === "rejected";
+    const isBuyingAwaitingDesign = stage.key === "buying" && awaitingDesign;
     // Stages advance in order: a stage is actionable only after the previous
     // stage is done (e.g. delivery is blocked while buying is in progress).
     const previousDone =
@@ -268,7 +276,11 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
       stage.state_label === "در انتظار تایید مالی" ||
       stage.stage_status_label === "در انتظار تایید مالی";
     const disabled =
-      !stage.can_act || !previousDone || isAwaitingFinanceApproval;
+      !stage.can_act ||
+      !previousDone ||
+      isAwaitingFinanceApproval ||
+      isBuyingAwaitingDesign ||
+      isFrozen;
     const isCurrent =
       !isDone &&
       !isRejected &&
@@ -296,12 +308,14 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
       status,
       statusTone,
       done: isDone,
-      statusLabel: stage.stage_status_label ?? stage.status_label,
+      statusLabel: isBuyingAwaitingDesign
+        ? "در انتظار دیزاین"
+        : stage.stage_status_label ?? stage.status_label,
       badge: stage.badge ?? undefined,
       disabled,
       action: (() => {
         const hideAction =
-          stage.can_act === false ||
+          (stage.can_act === false && !isBuyingAwaitingDesign) ||
           isAwaitingFinanceApproval ||
           stage.next_action === "approve_payment" ||
           (stage.key === "buying" && isDone) ||
@@ -316,13 +330,14 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                 ? "بارگذاری فاکتور"
                 : undefined
             : undefined;
-        const label =
-          invoiceUploadLabel ??
-          stage.next_action_label ??
-          (stage.next_action
-            ? NEXT_ACTION_LABELS[stage.next_action]
-            : undefined) ??
-          (STAGE_ACTION[stage.status] ?? "باز کردن");
+        const label = isBuyingAwaitingDesign
+          ? "پذیرش سفارش"
+          : invoiceUploadLabel ??
+            stage.next_action_label ??
+            (stage.next_action
+              ? NEXT_ACTION_LABELS[stage.next_action]
+              : undefined) ??
+            (STAGE_ACTION[stage.status] ?? "باز کردن");
 
         return (
           <div className="flex items-center gap-2">
@@ -343,8 +358,8 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   return (
     <div className="flex w-full flex-col gap-4">
       <div className="flex items-center gap-2">
-        <Badge tone={supplyOrderOverallStatusTone(order.overall_status)}>
-          {supplyOrderOverallStatusLabel(order)}
+        <Badge tone={supplyOrderOverallStatusTone(displayStatus.status)}>
+          {displayStatus.label}
         </Badge>
         {order.settlement_method && (
           <Badge tone="gray">
@@ -381,6 +396,13 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
           </Alert>
         )}
 
+      {isFrozen && (
+        <Alert tone="warning" title="سفارش مادر در حال لغو است">
+          امکان انجام عملیات روی این سفارش تامین وجود ندارد تا وضعیت لغو سفارش
+          مادر مشخص شود.
+        </Alert>
+      )}
+
       {order.has_discrepancy &&
         order.warehouse_status &&
         order.warehouse_status !== "accepted" && (
@@ -414,6 +436,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
           <div className="flex justify-end">
             <Button
               variant="primary"
+              disabled={isFrozen}
               onClick={() => setDelayedReceiptOpen(true)}
             >
               بارگذاری رسید تاخیر
@@ -909,7 +932,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                   },
                   onError: (error) =>
                     toast.error(
-                      getApiErrorMessage(error, "لغو سفارش تامین ناموفق بود")
+                      supplyOrderErrorMessage(error, "خطا در تایید دستور پرداخت")
                     ),
                 })
               }

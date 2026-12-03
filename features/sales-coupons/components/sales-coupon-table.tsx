@@ -91,6 +91,9 @@ export function SalesCouponTable({
   const unusedCount = rows.filter((row) => row.status === "unused").length;
   const usedCount = rows.filter((row) => row.status === "used").length;
   const returnedCount = rows.filter((row) => row.status === "returned").length;
+  const cancelledCount = rows.filter(
+    (row) => row.status === "cancelled"
+  ).length;
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-[#f9fafb]">
@@ -129,6 +132,7 @@ export function SalesCouponTable({
               { value: "unused", label: "فعال", count: unusedCount },
               { value: "used", label: "مصرف شده", count: usedCount },
               { value: "returned", label: "بازگشتی", count: returnedCount },
+              { value: "cancelled", label: "لغو شده", count: cancelledCount },
             ]}
             value={status ?? "all"}
             onChange={(value) =>

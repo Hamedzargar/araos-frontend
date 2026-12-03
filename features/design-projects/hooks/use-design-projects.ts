@@ -8,6 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { createResourceKeys } from "@/features/data-table";
+import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { designProjectService } from "../services/design-project.service";
 import type {
   DesignFinalBriefValues,
@@ -85,4 +86,17 @@ export function useUpdateDesignFinalBrief() {
         queryKey: DESIGN_PROJECT_QUERY_KEYS.detail(projectId),
       }),
   });
+}
+
+/**
+ * Maps a component row's `rejection_reason_id` to its title. Design rejections
+ * use the `supply_order_design` / `supply_order` contexts (design-operation.md §8).
+ */
+export function useDesignRejectionReasonMap() {
+  const design = useRejectionReasons("supply_order_design");
+  const supply = useRejectionReasons("supply_order");
+  const map = new Map<number, string>();
+  for (const reason of design.data ?? []) map.set(reason.id, reason.title);
+  for (const reason of supply.data ?? []) map.set(reason.id, reason.title);
+  return map;
 }

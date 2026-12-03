@@ -27,6 +27,7 @@ const STATUS_FILTERS: { value: string; label: string }[] = [
   { value: "signed_document_uploaded", label: "در انتظار تایید مالی" },
   { value: "approved", label: "تایید شده" },
   { value: "rejected", label: "رد شده" },
+  { value: "cancelled", label: "لغو شده" },
 ];
 
 function exportCreditsCsv(credits: Credit[]) {

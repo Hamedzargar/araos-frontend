@@ -22,12 +22,14 @@ const STATUS_TONE: Record<
   used: "green",
   unused: "amber",
   returned: "gray",
+  cancelled: "gray",
 };
 
 const STATUS_LABEL: Record<CouponStatus, string> = {
   used: "تخفیف استفاده شده",
   unused: "تخفیف رزرو شده",
   returned: "بازگشت بودجه",
+  cancelled: "لغو شده",
 };
 
 function OrderCard({ row }: { row: CouponLedgerRow }) {

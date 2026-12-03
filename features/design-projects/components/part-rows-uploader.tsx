@@ -3,21 +3,31 @@
 // features/design-projects/components/part-rows-uploader.tsx
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import { cn } from "@/lib/utils";
 import type { MediaItem } from "@/features/media/types";
-import { DESIGN_CONTROL_TONE } from "../lib/part-status";
-import type { DesignProjectItem } from "../types";
+import {
+  DESIGN_CONTROL_TONE,
+  designRowNeedsAction,
+  isDesignRowDisabled,
+} from "../lib/part-status";
+import type { DesignComponentFile, DesignProjectItem } from "../types";
 
 /**
  * Per-row upload list for a row-part (`needs_file` / `custom_print` / `branding`).
- * Each row uploads its own file — `PUT .../items/{item}` targets one row
- * (design-operation.md §4 "Upload per row").
+ *
+ * When a row has product files (`snapshots.files[]`), one upload slot is rendered
+ * per existing file, labelled with that file's title — the uploaded file is the
+ * replacement of that exact file. Rows without product files keep a single slot.
+ * Each row uploads its own files (`PUT .../items/{item}` targets one row).
  */
 export function PartRowsUploader({
   rows,
   uploads,
   onChange,
+  onPreview,
+  rejectionReasonMap,
   accept = "application/pdf",
   maxSizeMb,
   dropzoneTitle = "فایل جدید را بارگذاری کنید.",
@@ -25,13 +35,17 @@ export function PartRowsUploader({
   renderRowContent,
 }: {
   rows: DesignProjectItem[];
-  uploads: Record<number, MediaItem | null>;
-  onChange: (rowId: number, item: MediaItem | null) => void;
+  /** Keyed by `${rowId}:${snapshotFileId}` (`0` for a row without files). */
+  uploads: Record<string, MediaItem | null>;
+  onChange: (key: string, item: MediaItem | null) => void;
+  onPreview?: (file: DesignComponentFile) => void;
+  /** `rejection_reason_id` → title, for the supplier-rejection alert. */
+  rejectionReasonMap?: Map<number, string>;
   accept?: string;
   maxSizeMb?: number;
   dropzoneTitle?: string;
   hint?: string;
-  /** Extra per-row content (reference files, notes, …). */
+  /** Extra per-row content (specs, mockup, notes, …). */
   renderRowContent?: (row: DesignProjectItem) => React.ReactNode;
 }) {
   if (rows.length === 0) {
@@ -46,7 +60,10 @@ export function PartRowsUploader({
         const done =
           !row.design_review_needed &&
           (Boolean(row.approved_at) || row.supplier_design_approved === true);
-        const disabled = waitingForSupply || done;
+        const disabled = isDesignRowDisabled(row);
+        const files = row.snapshots?.files ?? [];
+        const slots: Array<DesignComponentFile | null> =
+          files.length > 0 ? files : [null];
 
         return (
           <div
@@ -61,13 +78,11 @@ export function PartRowsUploader({
                 {row.product?.name ?? `#${row.product_id}`}
               </span>
               <div className="flex items-center gap-2">
-                {row.first_touch && (
-                  <Badge tone={row.first_touch === "design" ? "blue" : "amber"}>
-                    {row.first_touch === "design"
-                      ? "منتظر اقدام دیزاین"
-                      : "منتظر اقدام تامین"}
-                  </Badge>
-                )}
+                {row.part_status === "supplier_rejected" ? (
+                  <Badge tone="red">رد شده</Badge>
+                ) : designRowNeedsAction(row) ? (
+                  <Badge tone="amber">نیازمند اقدام</Badge>
+                ) : null}
                 <Badge tone={DESIGN_CONTROL_TONE[row.design_control_status]}>
                   {row.design_control_status_label ?? row.design_control_status}
                 </Badge>
@@ -76,9 +91,21 @@ export function PartRowsUploader({
 
             {renderRowContent?.(row)}
 
-            {row.design_review_needed && (
+            {row.supplier_design_approved === false && (
               <Alert tone="danger" title="فایل رد شده توسط تامین">
-                فایل این کالا توسط تامین رد شده است؛ فایل جدید را بارگذاری کنید.
+                {row.rejection_reason_id != null &&
+                  rejectionReasonMap?.get(row.rejection_reason_id) && (
+                    <p>
+                      دلیل:{" "}
+                      {rejectionReasonMap.get(row.rejection_reason_id)}
+                    </p>
+                  )}
+                {row.rejection_notes && <p>{row.rejection_notes}</p>}
+                {!row.rejection_notes &&
+                  (row.rejection_reason_id == null ||
+                    !rejectionReasonMap?.get(row.rejection_reason_id)) && (
+                    <p>فایل جدید را بارگذاری کنید.</p>
+                  )}
               </Alert>
             )}
 
@@ -91,22 +118,64 @@ export function PartRowsUploader({
                 در انتظار بررسی فایل توسط تامین‌کننده.
               </p>
             ) : (
-              <MediaUploader
-                mode="single"
-                accept={accept}
-                maxSizeMb={maxSizeMb}
-                variant="dropzone"
-                dropzoneTitle={dropzoneTitle}
-                hint={hint}
-                value={uploads[row.id] ?? null}
-                onSuccess={(data) =>
-                  onChange(
-                    row.id,
-                    Array.isArray(data) ? (data[0] ?? null) : data
-                  )
-                }
-                onRemove={() => onChange(row.id, null)}
-              />
+              <div className="flex flex-col gap-3">
+                {slots.map((file) => {
+                  const key = `${row.id}:${file?.id ?? 0}`;
+                  const existingFile = file
+                    ? row.files?.find(
+                        (f) => f.snapshot_file_id === file.id
+                      )
+                    : undefined;
+                  const existing: MediaItem | null = existingFile
+                    ? {
+                        id: existingFile.id,
+                        url: existingFile.url,
+                        file_name: existingFile.file_name ?? undefined,
+                      }
+                    : null;
+                  const value = key in uploads ? uploads[key] : existing;
+
+                  return (
+                    <div
+                      key={key}
+                      className="flex flex-col gap-2 rounded-lg border border-gray-100 p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-gray-700">
+                          {file
+                            ? file.title ?? file.file_name ?? "فایل محصول"
+                            : "فایل جدید"}
+                        </span>
+                        {file && onPreview && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onPreview(file)}
+                          >
+                            مشاهده
+                          </Button>
+                        )}
+                      </div>
+                      <MediaUploader
+                        mode="single"
+                        accept={accept}
+                        maxSizeMb={maxSizeMb}
+                        variant="dropzone"
+                        dropzoneTitle={dropzoneTitle}
+                        hint={hint}
+                        value={value}
+                        onSuccess={(data) =>
+                          onChange(
+                            key,
+                            Array.isArray(data) ? (data[0] ?? null) : data
+                          )
+                        }
+                        onRemove={() => onChange(key, null)}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         );

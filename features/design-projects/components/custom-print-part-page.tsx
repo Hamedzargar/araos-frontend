@@ -2,6 +2,7 @@
 
 // features/design-projects/components/custom-print-part-page.tsx
 import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
@@ -11,18 +12,28 @@ import type { MediaItem } from "@/features/media/types";
 import {
   useApproveDesignPart,
   useDesignProject,
+  useDesignRejectionReasonMap,
   useUpdateDesignItem,
 } from "../hooks/use-design-projects";
+import { buildFilePayload } from "../lib/file-payload";
+import {
+  formatBoxDimensions,
+  isDesignRowDisabled,
+} from "../lib/part-status";
 import { DesignPartLayout } from "./design-part-layout";
 import { PartRowsUploader } from "./part-rows-uploader";
 import { FilePreviewModal, type PreviewFile } from "./file-preview-modal";
 
 /** `custom_print` part — box specs + reference files + new execution files. */
 export function CustomPrintPartPage({ id }: { id: number }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const itemId = Number(searchParams.get("item")) || null;
   const { data: project, isLoading } = useDesignProject(id);
   const approvePart = useApproveDesignPart();
   const updateItem = useUpdateDesignItem();
-  const [uploads, setUploads] = useState<Record<number, MediaItem | null>>({});
+  const rejectionReasonMap = useDesignRejectionReasonMap();
+  const [uploads, setUploads] = useState<Record<string, MediaItem | null>>({});
   const [preview, setPreview] = useState<PreviewFile | null>(null);
 
   if (isLoading) {
@@ -35,24 +46,44 @@ export function CustomPrintPartPage({ id }: { id: number }) {
 
   if (!project) return null;
 
-  const rows = (project.items ?? []).filter((item) => item.is_custom_print);
+  const allRows = (project.items ?? []).filter(
+    (item) => item.part_key === "custom_print"
+  );
+  const rows =
+    itemId != null ? allRows.filter((row) => row.id === itemId) : allRows;
   const pending = approvePart.isPending || updateItem.isPending;
+  const rowsDisabled =
+    rows.length === 0 || rows.every(isDesignRowDisabled);
 
   const handleApprove = async () => {
     try {
+      if (itemId != null) {
+        const row = rows[0];
+        if (!row) return;
+        await updateItem.mutateAsync({
+          projectId: id,
+          itemId: row.id,
+          payload: { approved: true, ...buildFilePayload(row, uploads) },
+        });
+        toast.success("دیزاین اختصاصی تایید شد");
+        router.push(`/dashboard/design/${id}`);
+        return;
+      }
+
       await Promise.all(
-        rows
-          .filter((row) => uploads[row.id])
-          .map((row) =>
-            updateItem.mutateAsync({
-              projectId: id,
-              itemId: row.id,
-              payload: { media_ids: [uploads[row.id]!.id] },
-            })
-          )
+        rows.map((row) => {
+          const payload = buildFilePayload(row, uploads);
+          if (Object.keys(payload).length === 0) return Promise.resolve();
+          return updateItem.mutateAsync({
+            projectId: id,
+            itemId: row.id,
+            payload,
+          });
+        })
       );
       await approvePart.mutateAsync({ projectId: id, part: "custom_print" });
       toast.success("دیزاین اختصاصی تایید شد");
+      router.push(`/dashboard/design/${id}`);
     } catch {
       toast.error("تایید ناموفق بود");
     }
@@ -63,7 +94,7 @@ export function CustomPrintPartPage({ id }: { id: number }) {
       <SectionCard contentClassName="flex flex-col gap-5 p-6">
         <div className="text-right">
           <h3 className="mb-1 text-sm font-bold text-gray-900">فایل‌های طراحی</h3>
-          <p className="text-[11px] text-gray-500">
+          <p className="mb-4 text-[11px] text-gray-500">
             نسخه قبلی را بررسی کنید و سپس فایل اجرایی جدید را بارگذاری کنید.
           </p>
         </div>
@@ -71,60 +102,49 @@ export function CustomPrintPartPage({ id }: { id: number }) {
         <PartRowsUploader
           rows={rows}
           uploads={uploads}
-          onChange={(rowId, item) =>
-            setUploads((prev) => ({ ...prev, [rowId]: item }))
+          onChange={(key, item) =>
+            setUploads((prev) => ({ ...prev, [key]: item }))
           }
+          onPreview={setPreview}
+          rejectionReasonMap={rejectionReasonMap}
           accept="application/pdf,image/*"
           dropzoneTitle="فایل اجرایی جدید را بارگذاری کنید."
           renderRowContent={(row) => {
+            if (row.part_key !== "custom_print") return null;
             const specs = row.snapshots?.custom_print;
-            const files = row.snapshots?.files ?? [];
             return (
-              <div className="flex flex-col gap-3">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <InfoTile
-                    label="نوع آیتم"
-                    value={
-                      row.item_type_label ?? specs?.item_type ?? row.item_type
-                    }
-                  />
-                  <InfoTile
-                    label="جنس"
-                    value={specs?.box_material ?? row.box_material}
-                  />
-                  <InfoTile
-                    label="ابعاد جعبه"
-                    value={
-                      <span dir="ltr">
-                        {specs?.box_dimensions ?? row.box_dimensions}
-                      </span>
-                    }
-                  />
-                </div>
-                {files.map((file) => (
-                  <div
-                    key={file.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 bg-gray-50/50 p-2"
-                  >
-                    <span className="text-[11px] text-gray-600">
-                      {file.title ?? file.file_name}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <InfoTile
+                  label="نوع آیتم"
+                  value={
+                    row.item_type_label ?? specs?.item_type ?? row.item_type
+                  }
+                />
+                <InfoTile
+                  label="جنس"
+                  value={specs?.box_material ?? row.box_material}
+                />
+                <InfoTile
+                  label="ابعاد جعبه"
+                  value={
+                    <span dir="ltr">
+                      {formatBoxDimensions(
+                        specs?.box_dimensions ?? row.box_dimensions
+                      )}
                     </span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setPreview(file)}
-                    >
-                      مشاهده
-                    </Button>
-                  </div>
-                ))}
+                  }
+                />
               </div>
             );
           }}
         />
 
-        <div>
-          <Button variant="default" onClick={handleApprove} disabled={pending}>
+        <div className="mt-4 flex justify-end">
+          <Button
+            variant="default"
+            onClick={handleApprove}
+            disabled={pending || rowsDisabled}
+          >
             {pending ? "در حال تایید..." : "تایید دیزاین اختصاصی"}
           </Button>
         </div>

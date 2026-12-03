@@ -9,6 +9,8 @@ export type SupplyOrderStatus = "draft" | "ordered" | "delivered" | "cancelled";
 
 /** Derived workflow status for the listing/show badge (not the lifecycle). */
 export type SupplyOrderOverallStatus =
+  | "awaiting_design"
+  | "awaiting_supplier_design"
   | "awaiting_finance"
   | "buying"
   | "finance_rejected"
@@ -29,6 +31,8 @@ export const SUPPLY_ORDER_OVERALL_STATUS_LABELS: Record<
   SupplyOrderOverallStatus,
   string
 > = {
+  awaiting_design: "در انتظار دیزاین",
+  awaiting_supplier_design: "در انتظار دیزاین",
   awaiting_finance: "در انتظار تایید مالی",
   buying: "در حال خرید",
   finance_rejected: "رد مالی",
@@ -53,7 +57,12 @@ export function supplyOrderOverallStatusTone(
   if (status === "completed") return "green";
   if (status === "cancelled") return "gray";
   if (status.endsWith("_rejected")) return "red";
-  if (status === "awaiting_finance" || status === "warehouse_decision") {
+  if (
+    status === "awaiting_design" ||
+    status === "awaiting_supplier_design" ||
+    status === "awaiting_finance" ||
+    status === "warehouse_decision"
+  ) {
     return "amber";
   }
   if (
@@ -84,6 +93,48 @@ export function supplyOrderOverallStatusLabel(
     );
   }
   return order.status;
+}
+
+/**
+ * True while the buying stage is waiting for the design team to upload/approve
+ * the needed files (design-first rows). The buying page and its action are
+ * blocked until design finishes.
+ */
+export function supplyOrderAwaitingDesign(
+  order: Pick<SupplyOrder, "component" | "overall_status" | "status">
+): boolean {
+  if (order.status === "cancelled" || order.status === "delivered") return false;
+  if (
+    order.overall_status === "awaiting_design" ||
+    order.overall_status === "awaiting_supplier_design"
+  ) {
+    return true;
+  }
+  const component = order.component;
+  return Boolean(
+    component &&
+      component.first_touch === "design" &&
+      component.design_review_needed
+  );
+}
+
+/**
+ * The status to render: "در انتظار دیزاین" while design is pending, otherwise
+ * the normal workflow status (the backend replaces it once design uploads).
+ */
+export function supplyOrderDisplayStatus(
+  order: Pick<
+    SupplyOrder,
+    "component" | "overall_status" | "overall_status_label" | "status"
+  >
+): { status: string | null | undefined; label: string } {
+  if (supplyOrderAwaitingDesign(order)) {
+    return { status: "awaiting_design", label: "در انتظار دیزاین" };
+  }
+  return {
+    status: order.overall_status,
+    label: supplyOrderOverallStatusLabel(order),
+  };
 }
 
 export type DesignSnapshotStatus = "draft" | "approved" | "rejected";

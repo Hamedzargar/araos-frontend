@@ -47,7 +47,7 @@ function hasCredit(card: PreInvoiceCard) {
 
 function exportCardsCsv(cards: PreInvoiceCard[]) {
   const header = [
-    "invoice",
+    "order_number",
     "order",
     "customer",
     "amount",
@@ -55,7 +55,7 @@ function exportCardsCsv(cards: PreInvoiceCard[]) {
     "credit_status",
   ];
   const rows = cards.map((card) => [
-    card.pre_invoice_code,
+    card.order_number,
     card.items.map((item) => item.bundle?.name).filter(Boolean).join(" | "),
     card.customer?.legal_name ?? "",
     card.total,
@@ -186,7 +186,7 @@ export function SaleCreditListingPage() {
               <thead>
                 <tr className="border-b border-gray-200 bg-white">
                   <th className="whitespace-nowrap p-4 font-bold text-gray-900">
-                    شماره فاکتور
+                    شماره سفارش
                   </th>
                   <th className="whitespace-nowrap p-4 font-bold text-gray-900">
                     سفارش
@@ -212,8 +212,12 @@ export function SaleCreditListingPage() {
                 {filteredCards.map((card) => {
                   const credit = card.credit;
                   const showCredit = hasCredit(card);
+                  const isCancelled = card.status === "cancelled";
                   const canRequest =
-                    !credit || credit.action === "request" || credit.can_request;
+                    !isCancelled &&
+                    (!credit ||
+                      credit.action === "request" ||
+                      credit.can_request);
                   return (
                     <tr
                       key={card.id}
@@ -223,7 +227,7 @@ export function SaleCreditListingPage() {
                         className="p-4 font-mono text-gray-600"
                         dir="ltr"
                       >
-                        {card.pre_invoice_code}
+                        {card.order_number}
                       </td>
                       <td className="p-4 text-gray-800">
                         {card.items
@@ -258,7 +262,9 @@ export function SaleCreditListingPage() {
                       </td>
                       <td className="p-4 text-center">
                         <div className="flex items-center justify-center gap-2">
-                          {canRequest ? (
+                          {isCancelled && !showCredit ? (
+                            <span className="text-gray-400">-</span>
+                          ) : canRequest ? (
                             <Button
                               variant="default"
                               size="sm"

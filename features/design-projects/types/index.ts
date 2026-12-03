@@ -26,6 +26,8 @@ export interface DesignProjectAction {
 export interface DesignProjectProgress {
   approved: number;
   total: number;
+  /** Items still needing a design action (list rows; includes the brief). */
+  remaining?: number;
 }
 
 /** Light dashboard row (see design-operation.md §4). */
@@ -85,6 +87,9 @@ export type DesignPartKey =
   | "branding"
   | "final_brief";
 
+/** Row-part keys (a component row never belongs to `final_brief`). */
+export type DesignRowPartKey = Exclude<DesignPartKey, "final_brief">;
+
 export type DesignFirstTouch = "design" | "supply";
 
 /** One rolled-up checklist row on the detail page (design-operation.md §4). */
@@ -119,6 +124,8 @@ export interface DesignComponentFile {
   title?: string | null;
   /** Snapshot-only: re-upload the file when the component is replaced. */
   reupload_on_replacement?: boolean;
+  /** Which frozen product file this design file replaces (null when unmapped). */
+  snapshot_file_id?: number | null;
 }
 
 export interface DesignComponentSnapshots {
@@ -146,6 +153,8 @@ export interface DesignComponentSnapshots {
 export interface DesignProjectItem {
   id: number;
   product_id: number;
+  /** Original BOM product (from `bundle_bom_item.product`). */
+  bom_product?: { id: number; name: string } | null;
   product?: { id: number; name: string } | null;
   unit_of_measure?: { id: number; name: string; symbol?: string } | null;
   /** From the BOM node (`normal` | `mandatory`). */
@@ -161,6 +170,19 @@ export interface DesignProjectItem {
   is_cloud: boolean;
   /** Role flags as an array (`bom` / `branding` / `custom_print` / `cloud`). */
   kinds: DesignItemKind[];
+  /**
+   * Server-derived row-part membership (design-operation.md §5). `null` = plain
+   * BOM row with no design action. Mutually exclusive, precedence
+   * branding → custom_print → needs_file.
+   */
+  part_key?: DesignRowPartKey | null;
+  /** Server-derived row-level status (same enum as `parts[].status`). */
+  part_status?: DesignPartStatus;
+  part_status_label?: string | null;
+  /** Server-derived row action (same shape/mapping as `parts[].action`). */
+  part_action?: DesignPartAction | null;
+  /** True when the row belongs to a part and is not yet supplier-approved. */
+  can_act?: boolean;
   design_sync_needed: boolean;
   design_review_needed: boolean;
   /** Supplier step 1 (design files); null until the supplier acts. */

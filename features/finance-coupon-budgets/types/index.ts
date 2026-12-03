@@ -1,7 +1,7 @@
 // features/finance-coupon-budgets/types/index.ts
 import { formatPrice } from "@/lib/utils";
 
-export type CouponStatus = "unused" | "used" | "returned";
+export type CouponStatus = "unused" | "used" | "returned" | "cancelled";
 export type CouponBudgetStatus = "active" | "closed";
 export type CouponQuarter = 1 | 2 | 3 | 4;
 
@@ -17,6 +17,7 @@ export const COUPON_STATUS_LABELS: Record<CouponStatus, string> = {
   unused: "رزرو تخفیف",
   used: "مصرف تخفیف",
   returned: "بازگشت بودجه",
+  cancelled: "لغو شده",
 };
 
 export function formatRial(value: number | null | undefined) {

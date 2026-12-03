@@ -1,7 +1,6 @@
 "use client";
 
 import { Info } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/section-card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
@@ -14,14 +13,12 @@ interface CapacityPlanningSectionProps {
   period: CapacityPeriod;
   workingDays: number;
   activeShifts: number;
-  onPublish: () => void;
 }
 
 export function CapacityPlanningSection({
   period,
   workingDays,
   activeShifts,
-  onPublish,
 }: CapacityPlanningSectionProps) {
   const {
     mode,
@@ -44,9 +41,6 @@ export function CapacityPlanningSection({
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold">انتخاب بازه برنامه‌ریزی</h2>
-        <Button variant="default" size="sm" onClick={onPublish}>
-          انتشار ظرفیت
-        </Button>
       </div>
 
       <SectionCard className="flex flex-col gap-5">

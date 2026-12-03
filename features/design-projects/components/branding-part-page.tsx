@@ -2,6 +2,7 @@
 
 // features/design-projects/components/branding-part-page.tsx
 import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
@@ -12,18 +13,26 @@ import type { MediaItem } from "@/features/media/types";
 import {
   useApproveDesignPart,
   useDesignProject,
+  useDesignRejectionReasonMap,
   useUpdateDesignItem,
 } from "../hooks/use-design-projects";
+import { buildFilePayload } from "../lib/file-payload";
+import { isDesignRowDisabled } from "../lib/part-status";
+import type { DesignProjectItemValues } from "../schemas/design-project.schema";
 import { DesignPartLayout } from "./design-part-layout";
 import { PartRowsUploader } from "./part-rows-uploader";
 import { FilePreviewModal, type PreviewFile } from "./file-preview-modal";
 
 /** `branding` part — branding specs + reference mockup + new output + notes. */
 export function BrandingPartPage({ id }: { id: number }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const itemId = Number(searchParams.get("item")) || null;
   const { data: project, isLoading } = useDesignProject(id);
   const approvePart = useApproveDesignPart();
   const updateItem = useUpdateDesignItem();
-  const [uploads, setUploads] = useState<Record<number, MediaItem | null>>({});
+  const rejectionReasonMap = useDesignRejectionReasonMap();
+  const [uploads, setUploads] = useState<Record<string, MediaItem | null>>({});
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [preview, setPreview] = useState<PreviewFile | null>(null);
 
@@ -37,19 +46,39 @@ export function BrandingPartPage({ id }: { id: number }) {
 
   if (!project) return null;
 
-  const rows = (project.items ?? []).filter((item) => item.is_branding);
+  const allRows = (project.items ?? []).filter((item) => item.is_branding);
+  const rows =
+    itemId != null ? allRows.filter((row) => row.id === itemId) : allRows;
   const pending = approvePart.isPending || updateItem.isPending;
+  const rowsDisabled =
+    rows.length === 0 || rows.every(isDesignRowDisabled);
 
   const handleApprove = async () => {
     try {
+      if (itemId != null) {
+        const row = rows[0];
+        if (!row) return;
+        const payload: DesignProjectItemValues = {
+          approved: true,
+          ...buildFilePayload(row, uploads),
+        };
+        const note = notes[row.id];
+        if (note) payload.notes = note;
+        await updateItem.mutateAsync({
+          projectId: id,
+          itemId: row.id,
+          payload,
+        });
+        toast.success("خروجی برندینگ تایید شد");
+        router.push(`/dashboard/design/${id}`);
+        return;
+      }
+
       await Promise.all(
         rows.map((row) => {
-          const payload: {
-            media_ids?: number[];
-            notes?: string;
-          } = {};
-          const file = uploads[row.id];
-          if (file) payload.media_ids = [file.id];
+          const payload: DesignProjectItemValues = {
+            ...buildFilePayload(row, uploads),
+          };
           const note = notes[row.id];
           if (note) payload.notes = note;
           if (Object.keys(payload).length === 0) return Promise.resolve();
@@ -62,6 +91,7 @@ export function BrandingPartPage({ id }: { id: number }) {
       );
       await approvePart.mutateAsync({ projectId: id, part: "branding" });
       toast.success("خروجی برندینگ تایید شد");
+      router.push(`/dashboard/design/${id}`);
     } catch {
       toast.error("تایید ناموفق بود");
     }
@@ -70,16 +100,18 @@ export function BrandingPartPage({ id }: { id: number }) {
   return (
     <DesignPartLayout project={project} partKey="branding">
       <SectionCard contentClassName="flex flex-col gap-5 p-6">
-        <h3 className="text-right text-sm font-bold text-gray-900">
+        <h3 className="mb-4 text-right text-sm font-bold text-gray-900">
           برندینگ محصول
         </h3>
 
         <PartRowsUploader
           rows={rows}
           uploads={uploads}
-          onChange={(rowId, item) =>
-            setUploads((prev) => ({ ...prev, [rowId]: item }))
+          onChange={(key, item) =>
+            setUploads((prev) => ({ ...prev, [key]: item }))
           }
+          onPreview={setPreview}
+          rejectionReasonMap={rejectionReasonMap}
           accept="image/*"
           dropzoneTitle="فایل نهایی را بارگذاری کنید."
           renderRowContent={(row) => {
@@ -150,8 +182,12 @@ export function BrandingPartPage({ id }: { id: number }) {
           }}
         />
 
-        <div>
-          <Button variant="default" onClick={handleApprove} disabled={pending}>
+        <div className="mt-4 flex justify-end">
+          <Button
+            variant="default"
+            onClick={handleApprove}
+            disabled={pending || rowsDisabled}
+          >
             {pending ? "در حال تایید..." : "تایید خروجی برندینگ"}
           </Button>
         </div>

@@ -57,6 +57,7 @@ const PAYMENT_STATUS_LABELS: Record<string, string> = {
   rejected: "رد شده",
   bounced: "برگشتی",
   overdue: "معوق",
+  cancelled: "لغو شده",
 };
 
 const PAYMENT_STATUS_TONES: Record<
@@ -68,6 +69,7 @@ const PAYMENT_STATUS_TONES: Record<
   rejected: "red",
   bounced: "red",
   overdue: "red",
+  cancelled: "gray",
 };
 
 function paymentStatusTone(status?: string | null) {

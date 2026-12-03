@@ -120,10 +120,12 @@ export function FileApprovalCard({
         </Alert>
       )}
 
-      <FileSection
-        title="فایل‌های ثبت‌شده در پرونده محصول"
-        files={productFiles}
-      />
+      {designFiles.length === 0 && (
+        <FileSection
+          title="فایل‌های ثبت‌شده در پرونده محصول"
+          files={productFiles}
+        />
+      )}
       <FileSection
         title="فایل‌های آپلود شده عملیات دیزاین"
         files={designFiles}

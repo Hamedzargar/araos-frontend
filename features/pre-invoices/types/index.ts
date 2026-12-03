@@ -156,6 +156,8 @@ export interface PreInvoicePipelineStage {
   blocked_reason?: string | null;
   /** Payment row only — active (pending/paid) non-coupon, non-credit payments. */
   payments_count?: number;
+  /** Settlement row only — unpaid balance (`conversion_base - conversion_paid`). */
+  remaining_amount?: number;
 }
 
 export interface PreInvoiceStagesProgress {

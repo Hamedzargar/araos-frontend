@@ -6,6 +6,7 @@ import { Info } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { DESIGN_CONTROL_TONE } from "../lib/part-status";
+import { DESIGN_KIND_LABELS, SupplierFileStatus } from "./design-row-status";
 import { ProductPreviewDrawer } from "./product-preview-drawer";
 import type { DesignProjectItem } from "../types";
 
@@ -39,70 +40,87 @@ export function BomItemsTable({ items }: { items: DesignProjectItem[] }) {
               <th className="p-4 text-center font-bold text-gray-900">#</th>
               <th className="p-4 font-bold text-gray-900">کالای اصلی</th>
               <th className="p-4 font-bold text-gray-900">کالای جایگزین شده</th>
+              <th className="p-4 text-center font-bold text-gray-900">نوع طراحی</th>
               <th className="p-4 text-center font-bold text-gray-900">تعداد</th>
               <th className="p-4 text-center font-bold text-gray-900">لینک کالا</th>
               <th className="p-4 text-center font-bold text-gray-900">کنترل طراحی</th>
               <th className="p-4 text-center font-bold text-gray-900">
-                وضعیت فایل تامین
+                وضعیت
               </th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((item, index) => (
-              <tr
-                key={item.id}
-                className="border-b border-gray-100 transition-colors last:border-0 hover:bg-gray-50"
-              >
-                <td className="p-4 text-center text-gray-600">{index + 1}</td>
-                <td className="p-4 text-gray-800">
-                  {item.product?.name ?? `#${item.product_id}`}
-                </td>
-                <td className="p-4 text-gray-500">
-                  {item.substituted_product?.name ??
-                    (item.substituted_product_id != null
-                      ? `#${item.substituted_product_id}`
-                      : "—")}
-                </td>
-                <td className="p-4 text-center text-gray-600">
-                  {item.quantity != null
-                    ? `${item.quantity} ${
-                        item.unit_of_measure?.symbol ??
-                        item.unit_of_measure?.name ??
-                        ""
-                      }`.trim()
-                    : "—"}
-                </td>
-                <td className="p-4 text-center">
-                  <button
-                    type="button"
-                    className="font-medium text-blue-600 hover:underline"
-                    onClick={() => setPreviewProductId(item.product_id)}
-                  >
-                    مشاهده
-                  </button>
-                </td>
-                <td className="p-4 text-center">
-                  <Badge tone={DESIGN_CONTROL_TONE[item.design_control_status]}>
-                    {item.design_control_status_label ??
-                      item.design_control_status}
-                  </Badge>
-                </td>
-                <td className="p-4 text-center">
-                  {item.design_review_needed ? (
-                    <Badge tone="red">رد شده — نیاز به آپلود</Badge>
-                  ) : item.supplier_design_approved === true ? (
-                    <Badge tone="green">تایید تامین</Badge>
-                  ) : item.supplier_design_approved === false ? (
-                    <Badge tone="red">رد شده توسط تامین</Badge>
-                  ) : (
-                    <Badge tone="gray">در انتظار تامین</Badge>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {rows.map((item, index) => {
+              const designKinds = (item.kinds ?? []).filter(
+                (kind) => kind !== "bom"
+              );
+
+              return (
+                <tr
+                  key={item.id}
+                  className="border-b border-gray-100 transition-colors last:border-0 hover:bg-gray-50"
+                >
+                  <td className="p-4 text-center text-gray-600">{index + 1}</td>
+                  <td className="p-4 text-gray-800">
+                    {item.bom_product?.name ??
+                      item.product?.name ??
+                      `#${item.product_id}`}
+                  </td>
+                  <td className="p-4 text-gray-500">
+                    {item.design_control_status === "substituted"
+                      ? item.substituted_product?.name ??
+                        item.product?.name ??
+                        (item.substituted_product_id != null
+                          ? `#${item.substituted_product_id}`
+                          : "—")
+                      : "—"}
+                  </td>
+                  <td className="p-4">
+                    <div className="flex flex-wrap justify-center gap-1">
+                      {designKinds.length > 0 ? (
+                        designKinds.map((kind) => (
+                          <Badge key={kind} tone="gray">
+                            {DESIGN_KIND_LABELS[kind] ?? kind}
+                          </Badge>
+                        ))
+                      ) : (
+                        <span className="text-gray-400">—</span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="p-4 text-center text-gray-600">
+                    {item.quantity != null
+                      ? `${item.quantity} ${
+                          item.unit_of_measure?.symbol ??
+                          item.unit_of_measure?.name ??
+                          ""
+                        }`.trim()
+                      : "—"}
+                  </td>
+                  <td className="p-4 text-center">
+                    <button
+                      type="button"
+                      className="font-medium text-blue-600 hover:underline"
+                      onClick={() => setPreviewProductId(item.product_id)}
+                    >
+                      مشاهده
+                    </button>
+                  </td>
+                  <td className="p-4 text-center">
+                    <Badge tone={DESIGN_CONTROL_TONE[item.design_control_status]}>
+                      {item.design_control_status_label ??
+                        item.design_control_status}
+                    </Badge>
+                  </td>
+                  <td className="p-4 text-center">
+                    <SupplierFileStatus item={item} />
+                  </td>
+                </tr>
+              );
+            })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-6 text-center text-gray-400">
+                <td colSpan={8} className="p-6 text-center text-gray-400">
                   جزئی یافت نشد.
                 </td>
               </tr>

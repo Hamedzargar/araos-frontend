@@ -69,6 +69,13 @@ export function PreInvoiceDocument({ id }: { id: number }) {
 
   if (!invoice) return null;
 
+  const financeStage = invoice.stages?.find((stage) => stage.key === "finance");
+  const awaitingFinanceApproval =
+    invoice.cancellation_pending === true ||
+    financeStage?.state === "awaiting_finance_approval";
+  const showAddPayment =
+    invoice.status !== "cancelled" && !awaitingFinanceApproval;
+
   return (
     <div className="w-full space-y-6">
       <PageHeader
@@ -94,14 +101,16 @@ export function PreInvoiceDocument({ id }: { id: number }) {
           <Download className="h-4 w-4" />
           {downloadPdf.isPending ? "در حال دانلود..." : "دانلود PDF"}
         </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => router.push(`/dashboard/pre-invoices/${id}/payment`)}
-        >
-          <Plus className="h-4 w-4" />
-          افزودن پرداخت
-        </Button>
+        {showAddPayment && (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => router.push(`/dashboard/pre-invoices/${id}/payment`)}
+          >
+            <Plus className="h-4 w-4" />
+            افزودن پرداخت
+          </Button>
+        )}
       </PageHeader>
 
       <SectionCard title="مشتری">

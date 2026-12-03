@@ -27,6 +27,7 @@ import {
   useSupplyPaymentRequest,
   useSupplyPaymentRequestMutations,
 } from "../hooks/use-supply-order-finance";
+import { useInvoiceFreeze } from "@/features/supply-orders/hooks/use-supply-order-freeze";
 import type { SupplyPaymentMethod } from "../types";
 
 interface OrderRow {
@@ -43,6 +44,10 @@ const METHOD_OPTIONS = [
 export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   const router = useRouter();
   const { data: request, isLoading } = useSupplyPaymentRequest(requestId);
+  const invoiceId = request?.supply_order?.invoice_number
+    ? Number(request.supply_order.invoice_number)
+    : 0;
+  const { isFrozen } = useInvoiceFreeze(invoiceId);
   const { data: fetchedMismatchTypes = [] } = useSupplyPaymentMismatchTypes(
     request?.has_mismatch === true
   );
@@ -371,7 +376,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
         <Button
           variant="default"
           onClick={handleSubmit}
-          disabled={createOrders.isPending || capExceeded || !canCreate}
+          disabled={createOrders.isPending || capExceeded || !canCreate || isFrozen}
         >
           {createOrders.isPending
             ? "در حال ارسال..."

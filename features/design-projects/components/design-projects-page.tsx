@@ -22,15 +22,6 @@ import {
 
 const columnHelper = createServerColumnHelper<DesignProjectRow>();
 
-function statusTone(
-  status: DesignProjectStatus
-): "amber" | "blue" | "green" | "gray" {
-  if (status === "completed") return "green";
-  if (status === "in_progress") return "blue";
-  if (status === "pending") return "amber";
-  return "gray";
-}
-
 export function DesignProjectsPage() {
   const router = useRouter();
   const [status, setStatus] = useState<DesignProjectStatus>();
@@ -82,13 +73,21 @@ export function DesignProjectsPage() {
           header: "تاریخ تحویل سفارش",
           cell: (info) => info.getValue() ?? "—",
         }),
-        columnHelper.accessor("status", {
+        columnHelper.display({
+          id: "status",
           header: "وضعیت",
-          cell: (info) => (
-            <Badge tone={statusTone(info.getValue())}>
-              {info.row.original.status_label}
-            </Badge>
-          ),
+          cell: ({ row }) => {
+            const { approved, total, remaining } = row.original.progress;
+            const done =
+              remaining != null
+                ? remaining === 0
+                : total > 0 && approved >= total;
+            return (
+              <Badge tone={done ? "green" : "amber"}>
+                {done ? "انجام شده" : "نیازمند اقدام"}
+              </Badge>
+            );
+          },
         }),
         columnHelper.display({
           id: "actions",

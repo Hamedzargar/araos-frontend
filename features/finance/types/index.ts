@@ -9,7 +9,8 @@ export type FinancePaymentStatus =
   | "paid"
   | "rejected"
   | "bounced"
-  | "overdue";
+  | "overdue"
+  | "cancelled";
 
 export const FINANCE_PAYMENT_STATUSES: readonly EnumOption<FinancePaymentStatus>[] =
   [
@@ -18,6 +19,7 @@ export const FINANCE_PAYMENT_STATUSES: readonly EnumOption<FinancePaymentStatus>
     { value: "rejected", label: "رد شده" },
     { value: "bounced", label: "برگشتی" },
     { value: "overdue", label: "معوق" },
+    { value: "cancelled", label: "لغو شده" },
   ];
 
 /**

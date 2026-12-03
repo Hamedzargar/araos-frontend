@@ -4,7 +4,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Search, ShoppingCart } from "lucide-react";
+import { LayoutDashboard, Search, ShoppingCart } from "lucide-react";
+import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 
@@ -79,7 +80,16 @@ export function ShopHeader() {
           </button>
         </form>
 
-        <div className="flex gap-3">
+        <div className="flex items-center gap-3">
+          <LinkButton
+            href="/dashboard"
+            variant="outline"
+            size="sm"
+            className="h-10 rounded-full px-4"
+          >
+            <LayoutDashboard className="h-4 w-4" />
+            داشبورد
+          </LinkButton>
           <Link
             href="/shop/cart"
             aria-label="سبد خرید"

@@ -21,6 +21,7 @@ import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
+import { useSupplyOrderFreeze } from "../hooks/use-supply-order-freeze";
 import type { SupplyOrder, WarehouseStatus } from "../types";
 
 const STATUS_OPTIONS = [
@@ -69,6 +70,7 @@ function WarehouseApprovalForm({
   onDone?: () => void;
 }) {
   const { warehouseApprove } = useSupplyOrderMutations();
+  const { isFrozen } = useSupplyOrderFreeze(order);
   const { data: reasons } = useRejectionReasons("supply_order");
 
   const orderedQty =
@@ -195,7 +197,7 @@ function WarehouseApprovalForm({
             <Button
               variant="default"
               onClick={handleApprove}
-              disabled={warehouseApprove.isPending}
+              disabled={warehouseApprove.isPending || isFrozen}
             >
               {warehouseApprove.isPending ? "در حال ثبت..." : "ثبت تایید انبار"}
             </Button>

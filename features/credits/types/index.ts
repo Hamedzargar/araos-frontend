@@ -162,7 +162,12 @@ export interface CreditRejectionReason {
 }
 
 export type PaymentSource = "invoice_remaining" | "credit";
-export type FinancePaymentStatus = "pending" | "paid" | "overdue" | "bounced";
+export type FinancePaymentStatus =
+  | "pending"
+  | "paid"
+  | "overdue"
+  | "bounced"
+  | "cancelled";
 
 export const PAYMENT_SOURCE_LABELS: Record<PaymentSource, string> = {
   invoice_remaining: "مانده سفارش",

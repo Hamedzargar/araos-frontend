@@ -2,6 +2,7 @@
 
 // features/design-projects/components/final-brief-part-page.tsx
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ const MAX_FILES = 5;
 
 /** `final_brief` part — frozen brief + new execution files + notes. */
 export function FinalBriefPartPage({ id }: { id: number }) {
+  const router = useRouter();
   const { data: project, isLoading } = useDesignProject(id);
   const updateFinalBrief = useUpdateDesignFinalBrief();
   const [files, setFiles] = useState<MediaItem[]>([]);
@@ -56,6 +58,7 @@ export function FinalBriefPartPage({ id }: { id: number }) {
         },
       });
       toast.success("بریف اجرایی تایید و ارسال شد");
+      router.push(`/dashboard/design/${id}`);
     } catch {
       toast.error("تایید ناموفق بود");
     }

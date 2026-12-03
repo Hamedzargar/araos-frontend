@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { MediaImage } from "@/components/ui/media-image";
+import { getApiFieldErrors } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import {
   createApprovalState,
@@ -61,6 +62,11 @@ export function BatchDetailDrawer({
   const { data: batch, isLoading } = useProductionBatch(batchId ?? 0);
   const approve = useApproveBatchItems();
   const receiptReady = batch?.warehouse_receipt_ready === true;
+  // BOM items cannot be approved until the design team has uploaded/approved
+  // the product brief. Orders with no brief row are not blocked.
+  const briefPending =
+    Boolean(batch?.brief) &&
+    !(batch?.brief?.approved_at || batch?.brief?.approved === true);
   const [expanded, setExpanded] = useState(false);
   const [approvals, setApprovals] = useState<Record<number, ApprovalState>>({});
 
@@ -68,7 +74,7 @@ export function BatchDetailDrawer({
     approvals[itemId] ?? createApprovalState(required);
 
   const handleApprove = () => {
-    if (!batch || !receiptReady) return;
+    if (!batch || !receiptReady || briefPending) return;
     approve.mutate(
       {
         id: batch.id,
@@ -89,7 +95,10 @@ export function BatchDetailDrawer({
           toast.success("اقلام BOM تایید شد");
           onClose();
         },
-        onError: () => toast.error("ثبت ناموفق بود"),
+        onError: (error) => {
+          const fieldErrors = getApiFieldErrors(error);
+          toast.error(fieldErrors.brief ?? "ثبت ناموفق بود");
+        },
       }
     );
   };
@@ -114,11 +123,15 @@ export function BatchDetailDrawer({
             <Button
               variant="default"
               onClick={handleApprove}
-              disabled={approve.isPending || !batch || !receiptReady}
+              disabled={
+                approve.isPending || !batch || !receiptReady || briefPending
+              }
               title={
-                !receiptReady
-                  ? "اقلام هنوز در انبار رزرو/دریافت نشده‌اند"
-                  : undefined
+                briefPending
+                  ? "بریف محصول در انتظار بارگذاری توسط واحد طراحی است"
+                  : !receiptReady
+                    ? "اقلام هنوز در انبار رزرو/دریافت نشده‌اند"
+                    : undefined
               }
             >
               {approve.isPending ? "در حال ثبت..." : "تایید اقلام BOM"}
@@ -142,6 +155,13 @@ export function BatchDetailDrawer({
               <Alert tone="warning" title="در انتظار موجودی انبار">
                 اقلام این بچ هنوز به‌طور کامل در انبار رزرو نشده‌اند. تا زمان
                 دریافت یا رزرو موجودی، تایید اقلام BOM ممکن نیست.
+              </Alert>
+            )}
+
+          {batch.status === "waiting_for_warehouse_receipt" &&
+            briefPending && (
+              <Alert tone="warning" title="در انتظار بریف طراحی">
+                بریف محصول در انتظار بارگذاری توسط واحد طراحی است.
               </Alert>
             )}
 
@@ -210,23 +230,44 @@ export function BatchDetailDrawer({
           </Collapsible>
 
           <Collapsible title="بریف تصویری محصول">
-            <div className="relative flex h-40 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-sm font-bold text-gray-400">
-              {batch.brief?.image ? (
-                <MediaImage
-                  src={batch.brief.image}
-                  alt="بریف تصویری محصول"
-                  fill
-                  sizes="500px"
-                  className="object-cover"
-                />
-              ) : (
-                "تصویر بریف محصول"
-              )}
-            </div>
+            {(() => {
+              const gallery = batch.brief?.gallery ?? [];
+              const images =
+                gallery.length > 0
+                  ? gallery.map((item) => item.url)
+                  : batch.brief?.image
+                    ? [batch.brief.image]
+                    : [];
+              if (images.length === 0) {
+                return (
+                  <div className="flex h-40 items-center justify-center rounded-lg bg-gray-100 text-sm font-bold text-gray-400">
+                    تصویر بریف محصول
+                  </div>
+                );
+              }
+              return (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {images.map((src, index) => (
+                    <div
+                      key={`${src}-${index}`}
+                      className="relative aspect-square overflow-hidden rounded-lg bg-gray-100"
+                    >
+                      <MediaImage
+                        src={src}
+                        alt="بریف تصویری محصول"
+                        fill
+                        sizes="240px"
+                        className="object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </Collapsible>
 
-          <Collapsible title="توضیحات">
-            {batch.brief?.description ? (
+          <Collapsible title="توضیحات بریف">
+            {batch.brief?.notes || batch.brief?.description ? (
               <>
                 <p
                   className={cn(
@@ -234,7 +275,7 @@ export function BatchDetailDrawer({
                     !expanded && "line-clamp-3"
                   )}
                 >
-                  {batch.brief.description}
+                  {batch.brief.notes ?? batch.brief.description}
                 </p>
                 <button
                   type="button"

@@ -62,8 +62,14 @@ export function useWarehouseIncomingSupplyOrders(
 
 export function useSupplyOrderMutations() {
   const queryClient = useQueryClient();
-  const invalidate = () =>
+  const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: SUPPLY_ORDER_QUERY_KEYS.all });
+    // The warehouse incoming queue is a separate query key; refresh it too so
+    // approvals/delivery-date changes are reflected without a manual reload.
+    queryClient.invalidateQueries({
+      queryKey: ["warehouse-incoming-supply-orders"],
+    });
+  };
 
   const create = useMutation({
     mutationFn: (payload: CreateSupplyOrderPayload) =>

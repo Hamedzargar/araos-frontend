@@ -7,6 +7,12 @@ export const designControlStatusSchema = z.enum([
   "new_file_needed",
 ]);
 
+/** One replacement: which frozen product file the uploaded media replaces. */
+export const designProjectItemFileSchema = z.object({
+  snapshot_file_id: z.number(),
+  media_id: z.number(),
+});
+
 /** Body of `PUT /admin/design-projects/{project}/items/{item}` (design-operation.md §6). */
 export const designProjectItemSchema = z.object({
   design_control_status: designControlStatusSchema.optional(),
@@ -21,6 +27,9 @@ export const designProjectItemSchema = z.object({
   substitution_reason: z.string().nullish(),
   notes: z.string().nullish(),
   approved: z.boolean().optional(),
+  /** Preferred: one replacement per existing product file. */
+  files: z.array(designProjectItemFileSchema).optional(),
+  /** Legacy: ordered 1:1 with `snapshots.files[]`. */
   media_ids: z.array(z.number()).optional(),
 });
 

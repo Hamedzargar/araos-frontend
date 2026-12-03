@@ -49,9 +49,11 @@ export function PreInvoiceOrderCard({
             </Button>
           )}
           <Badge tone="gray">{card.stage_label}</Badge>
-          <Badge tone={card.remaining_amount > 0 ? "amber" : "green"}>
-            {card.remaining_amount > 0 ? "در انتظار تسویه" : "تسویه شده"}
-          </Badge>
+          {card.status !== "cancelled" && (
+            <Badge tone={card.remaining_amount > 0 ? "amber" : "green"}>
+              {card.remaining_amount > 0 ? "در انتظار تسویه" : "تسویه شده"}
+            </Badge>
+          )}
           {card.cancellation_pending && (
             <Badge tone="amber">در انتظار تایید مالی</Badge>
           )}

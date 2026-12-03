@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { cn, formatPrice } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
@@ -152,6 +153,9 @@ export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
       : "—";
   const priceTtl = pricing?.price_ttl ?? "—";
   const leadTimeRanges = pricing?.lead_time_ranges ?? [];
+  const approved =
+    inquirySupplier.status === "approved" ||
+    inquirySupplier.is_primary === true;
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
@@ -176,6 +180,9 @@ export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
         {rating && <span className="text-xs text-gray-600">{rating}</span>}
 
         <div className="flex items-center gap-3">
+          <Badge tone={approved ? "green" : "red"}>
+            {approved ? "تایید شده" : "تایید نشده"}
+          </Badge>
           <span className="text-xs text-gray-700">قیمت ادعایی: {offeredPrice}</span>
           <span className="text-xs text-gray-500">
             اعتبار قیمت (Price TTL): {priceTtl}

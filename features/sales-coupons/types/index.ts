@@ -1,10 +1,11 @@
 // features/sales-coupons/types/index.ts
-export type SalesCouponStatus = "unused" | "used" | "returned";
+export type SalesCouponStatus = "unused" | "used" | "returned" | "cancelled";
 
 export const SALES_COUPON_STATUS_LABELS: Record<SalesCouponStatus, string> = {
   unused: "فعال",
   used: "مصرف شده",
   returned: "بازگشت داده شده",
+  cancelled: "لغو شده",
 };
 
 export interface SalesCouponBudget {

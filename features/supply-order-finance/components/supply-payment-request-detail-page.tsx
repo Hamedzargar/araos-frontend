@@ -12,6 +12,7 @@ import { InfoTile } from "@/components/ui/info-tile";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
+import { useInvoiceFreeze } from "@/features/supply-orders/hooks/use-supply-order-freeze";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
   useSupplyPaymentRequest,
@@ -26,6 +27,10 @@ import { SupplyPaymentRequestStatusBadge } from "./supply-payment-request-status
 export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
   const router = useRouter();
   const { data: request, isLoading } = useSupplyPaymentRequest(id);
+  const invoiceId = request?.supply_order?.invoice_number
+    ? Number(request.supply_order.invoice_number)
+    : 0;
+  const { isFrozen } = useInvoiceFreeze(invoiceId);
   const { rejectRequest } = useSupplyPaymentRequestMutations();
   const { data: reasons = [] } = useRejectionReasons("supply_order");
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -514,7 +519,7 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
             <Button
               variant="danger"
               onClick={() => setRejectOpen(true)}
-              disabled={rejectRequest.isPending}
+              disabled={rejectRequest.isPending || isFrozen}
             >
               رد درخواست
             </Button>
@@ -534,6 +539,7 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
           {request.can_create_payment_orders && (
             <Button
               variant="default"
+              disabled={isFrozen}
               onClick={() =>
                 router.push(
                   `/dashboard/finance/supply-order-payment-requests/${request.id}/payment-orders`

@@ -76,9 +76,6 @@ export function ProductionSlotsPage() {
     );
   };
 
-  const handlePublish = () =>
-    toast.info("انتشار ظرفیت هنوز از سمت سرور پشتیبانی نمی‌شود.");
-
   const handleOpenWeek = (weekIndex: number) => {
     period.setWeekIndex(weekIndex);
     period.setMode("week");
@@ -104,7 +101,6 @@ export function ProductionSlotsPage() {
         period={period}
         workingDays={workingDays}
         activeShifts={rangeActiveShifts}
-        onPublish={handlePublish}
       />
 
       <div className="flex flex-col gap-4">

@@ -283,14 +283,14 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
           </div>
 
           <div className="flex flex-col items-center gap-2 text-sm text-gray-700">
-            <div className="flex gap-1.5">
+            {/* <div className="flex gap-1.5">
               <span className="text-gray-500">زمان آماده‌سازی:</span>
               <span className="font-medium">
                 {bundle.unit_packing_time_min != null
                   ? `${bundle.unit_packing_time_min} دقیقه`
                   : "—"}
               </span>
-            </div>
+            </div> */}
             <div className="flex gap-1.5">
               <span className="text-gray-500">موجود در انبار:</span>
               <span className="font-medium">—</span>

@@ -20,6 +20,7 @@ import type {
   TotalStopFormValues,
 } from "../types";
 import { BatchInfoCard } from "./batch-info-card";
+import { BatchBriefCard } from "./batch-brief-card";
 import { FinalizeBatchForm } from "./finalize-batch-form";
 import { OperationActions } from "./operation-actions";
 import { OperationSelectors } from "./operation-selectors";
@@ -317,6 +318,7 @@ export function ProductionOperationsPage({
       ) : (
         <>
           <BatchInfoCard batch={batch} />
+          <BatchBriefCard batch={batch} />
 
           {batch.status === "waiting_for_start" ? (
             <Alert tone="info" title="در انتظار شروع تولید">

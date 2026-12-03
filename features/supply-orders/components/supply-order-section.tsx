@@ -14,12 +14,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
-import { SUPPLY_ORDER_STATUSES, enumLabel } from "@/lib/enums";
+import { SUPPLY_ORDER_STATUSES } from "@/lib/enums";
 import { useSuppliers } from "@/features/reference-data/hooks/use-reference-data";
 import { useWarehouses } from "@/features/warehouses/hooks/use-warehouses";
 import { useSupplyOrders } from "../hooks/use-supply-orders";
 import {
-  supplyOrderOverallStatusLabel,
+  supplyOrderDisplayStatus,
   supplyOrderOverallStatusTone,
   type SupplyOrder,
   type SupplyOrderStatus,
@@ -114,15 +114,11 @@ export function SupplyOrderSection() {
           header: "وضعیت",
           cell: ({ row }) => {
             const order = row.original;
-            const label = order.overall_status
-              ? supplyOrderOverallStatusLabel(order)
-              : enumLabel(SUPPLY_ORDER_STATUSES, order.status);
+            const display = supplyOrderDisplayStatus(order);
             return (
               <div className="flex flex-col items-start gap-1">
-                <Badge
-                  tone={supplyOrderOverallStatusTone(order.overall_status)}
-                >
-                  {label}
+                <Badge tone={supplyOrderOverallStatusTone(display.status)}>
+                  {display.label}
                 </Badge>
                 {order.is_delayed && <Badge tone="red">تاخیر</Badge>}
                 {order.has_discrepancy && (

@@ -27,6 +27,8 @@ import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
+import { useSupplyOrderFreeze } from "../hooks/use-supply-order-freeze";
+import { supplyOrderErrorMessage } from "../lib/supply-order-error";
 import { FeasibilityCard, type FeasibilityDecision } from "./feasibility-card";
 import { FileApprovalCard, type Decision } from "./file-approval-card";
 import { SupplyComponentSpecs } from "./supply-component-info";
@@ -48,6 +50,7 @@ const STEP_LABELS: Record<StepKey, string> = {
 export function BuyingFormPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
+  const { isFrozen } = useSupplyOrderFreeze(order);
   const {
     approveComponentDesign,
     approveComponent,
@@ -122,6 +125,31 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   }
 
   if (!order) return null;
+
+  const awaitingDesign = Boolean(
+    order.component &&
+      order.component.first_touch === "design" &&
+      order.component.design_review_needed
+  );
+
+  if (awaitingDesign) {
+    return (
+      <div className="flex w-full flex-col gap-4">
+        <Alert tone="warning" title="در انتظار دیزاین">
+          واحد دیزاین باید فایل‌های مورد نیاز را آپلود و تایید کند. سپس امکان
+          پذیرش سفارش وجود دارد.
+        </Alert>
+        <div>
+          <Button
+            variant="outline"
+            onClick={() => router.push(`/dashboard/supply-orders/${orderId}`)}
+          >
+            بازگشت
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const supplierName = order.supplier?.name ?? order.supplier_name;
   // Reject is only allowed while `buying` is the current stage.
@@ -301,8 +329,8 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
       setCompletedSteps((prev) => new Set(prev).add(currentStep));
       const next = steps[firstIncompleteIndex + 1];
       if (next) setStep(next.value);
-    } catch {
-      toast.error("ذخیره ناموفق بود");
+    } catch (error) {
+      toast.error(supplyOrderErrorMessage(error, "ذخیره ناموفق بود"));
     }
   };
 
@@ -330,8 +358,8 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
           : "درخواست پرداخت برای تایید مالی ارسال شد"
       );
       router.push(`/dashboard/supply-orders/${orderId}`);
-    } catch {
-      toast.error("ثبت درخواست ناموفق بود");
+    } catch (error) {
+      toast.error(supplyOrderErrorMessage(error, "ثبت درخواست ناموفق بود"));
     }
   };
 
@@ -721,7 +749,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
         <Button
           variant="default"
           onClick={isReviewCurrent ? publish : goNext}
-          disabled={pending || filesBlocked}
+          disabled={pending || filesBlocked || isFrozen}
         >
           {pending
             ? "در حال ذخیره..."

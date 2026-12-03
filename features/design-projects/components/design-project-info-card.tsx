@@ -5,6 +5,7 @@ import { Image as ImageIcon } from "lucide-react";
 import { InfoTile } from "@/components/ui/info-tile";
 import { MediaImage } from "@/components/ui/media-image";
 import { Progress } from "@/components/ui/progress";
+import { designRowNeedsAction } from "../lib/part-status";
 import type { DesignProjectDetail } from "../types";
 
 /** Product/order summary card shared by the project detail and its part views. */
@@ -13,8 +14,19 @@ export function DesignProjectInfoCard({
 }: {
   project: DesignProjectDetail;
 }) {
-  const { approved, total } = project.progress;
-  const percent = total > 0 ? (approved / total) * 100 : 0;
+  const briefPart = project.parts.find((part) => part.key === "final_brief");
+  const hasBrief = Boolean(project.final_brief) || Boolean(briefPart);
+  const briefDone =
+    Boolean(project.final_brief?.approved_at) || Boolean(briefPart?.done);
+  // The brief counts as one item in the design progress.
+  const total = project.progress.total + (hasBrief ? 1 : 0);
+  // Progress is driven by remaining actions (rows that still need design work),
+  // not by the design-approved count — a supplier-approved row is already done.
+  const remainingActions =
+    (project.items ?? []).filter(designRowNeedsAction).length +
+    (hasBrief && !briefDone ? 1 : 0);
+  const done = Math.max(0, total - remainingActions);
+  const percent = total > 0 ? (done / total) * 100 : 0;
 
   return (
     <div className="flex flex-col gap-6 rounded-xl border border-gray-200 bg-white p-6">
@@ -62,7 +74,7 @@ export function DesignProjectInfoCard({
         <div className="flex items-center justify-between text-xs">
           <span className="font-bold text-gray-800">پیشرفت طراحی</span>
           <span className="text-gray-500">
-            {approved} از {total} مرحله
+            {done} از {total} مرحله
           </span>
         </div>
         <Progress value={percent} tone="blue" />

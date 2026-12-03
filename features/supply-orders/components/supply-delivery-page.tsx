@@ -24,6 +24,7 @@ import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
+import { useSupplyOrderFreeze } from "../hooks/use-supply-order-freeze";
 import { SupplyComponentSpecs } from "./supply-component-info";
 import type { SupplyOrder } from "../types";
 import { supplyOrderItemNetTotal } from "../types";
@@ -76,6 +77,7 @@ function settlementLabel(order: SupplyOrder) {
 export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
+  const { isFrozen } = useSupplyOrderFreeze(order);
   const { setDeliveryDate, delay, rejectStage } = useSupplyOrderMutations();
   const { data: reasons } = useRejectionReasons("supply_order");
 
@@ -482,7 +484,11 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
 
       <div className="flex items-center justify-between border-t border-gray-200 pt-4">
         {step !== "delay" ? (
-          <Button variant="outline" onClick={() => setStep("delay")}>
+          <Button
+            variant="outline"
+            disabled={isFrozen}
+            onClick={() => setStep("delay")}
+          >
             ثبت تاخیر
           </Button>
         ) : (
@@ -491,7 +497,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
         {step === "confirm" && (
           <Button
             variant="default"
-            disabled={deliveryBlocked || !canReject}
+            disabled={deliveryBlocked || !canReject || isFrozen}
             onClick={() =>
               setStep(overdue || supplyable === false ? "couldnt" : "promised")
             }
@@ -503,7 +509,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           <Button
             variant="default"
             onClick={handleAnnounceDate}
-            disabled={deliveryBlocked || pending || !canReject}
+            disabled={deliveryBlocked || pending || !canReject || isFrozen}
           >
             {setDeliveryDate.isPending ? "در حال ثبت..." : "ثبت تاریخ تحویل"}
           </Button>
@@ -512,7 +518,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           <Button
             variant="default"
             onClick={handleCouldnt}
-            disabled={deliveryBlocked || pending || !canReject}
+            disabled={deliveryBlocked || pending || !canReject || isFrozen}
           >
             {rejectStage.isPending ? "در حال ثبت..." : "ثبت عدم تامین"}
           </Button>
@@ -521,7 +527,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           <Button
             variant="default"
             onClick={handleDelay}
-            disabled={deliveryBlocked || pending || !canReject}
+            disabled={deliveryBlocked || pending || !canReject || isFrozen}
           >
             {delay.isPending ? "در حال ثبت..." : "ثبت تاخیر"}
           </Button>
