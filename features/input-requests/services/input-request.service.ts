@@ -5,12 +5,17 @@ import type {
   DataTableQueryParams,
   PaginatedResponse,
 } from "@/features/data-table/types";
-import type { InputRequest } from "../types";
+import type { InputRequest, EvaluationBrief } from "../types";
 import type { Lead } from "@/features/leads/types";
 
 export interface InputRequestRejectPayload {
   rejection_reason_id: number;
   rejection_notes?: string;
+}
+
+export interface InputRequestApprovePayload {
+  pool: string;
+  existing_customer_id?: number | null;
 }
 
 export const inputRequestService = {
@@ -23,10 +28,18 @@ export const inputRequestService = {
     return data;
   },
 
-  async approve(id: number, pool: string): Promise<Lead> {
+  /** GET /admin/input-requests/{lead} — evaluation brief. */
+  async getBrief(id: number): Promise<EvaluationBrief> {
+    const { data } = await adminApiClient.get<{ data: EvaluationBrief }>(
+      `${ADMIN_API_PREFIX}/input-requests/${id}`
+    );
+    return data.data;
+  },
+
+  async approve(id: number, payload: InputRequestApprovePayload): Promise<Lead> {
     const { data } = await adminApiClient.post<{ data: Lead }>(
       `${ADMIN_API_PREFIX}/input-requests/${id}/approve`,
-      { pool }
+      payload
     );
     return data.data ?? (data as unknown as Lead);
   },

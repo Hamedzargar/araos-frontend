@@ -5,7 +5,7 @@ import { SupplierFormValues, SUPPLIER_NATURE_OPTIONS } from "../../schemas/suppl
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeEmail } from "@/lib/utils";
 import { Admin } from "@/features/users/types/user.types";
 
 interface IdentityStepProps {
@@ -19,7 +19,7 @@ export function IdentityStep({ formMethods, marketers }: IdentityStepProps) {
 
   const marketerOptions = marketers.map((admin) => ({
     value: admin.id,
-    label: admin.full_name || admin.email,
+    label: admin.full_name || sanitizeEmail(admin.email),
   }));
   const marketerId = watch("supplier_marketer_id");
 

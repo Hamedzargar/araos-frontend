@@ -4,24 +4,45 @@ import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
 import type { PaginatedResponse } from "@/features/data-table/types";
 import type { RejectionReason } from "@/features/approval-requests/types/approval-request.types";
-import type { Lead, LeadNote, LeadQueryParams, LeadStats } from "../types";
+import type {
+  CustomerLeadCreatePayload,
+  DataEntryRequest,
+  Lead,
+  LeadAssignment,
+  LeadCategory,
+  LeadItem,
+  LeadItemsResponse,
+  LeadItemType,
+  LeadNote,
+  LeadQueryParams,
+  LeadStats,
+  SecondLeadBriefResponse,
+  SecondLeadEvaluatePayload,
+  UnitWithNegotiator,
+} from "../types";
 import type { LeadCreateFormValues } from "../schemas/lead.schema";
 
 function transformPayload(payload: LeadCreateFormValues) {
   return {
+    trade_name: payload.trade_name,
+    organizational_unit: payload.organizational_unit,
     full_name: payload.full_name,
-    // Picking an existing customer omits the free-text org name (backend links it).
-    customer_id: payload.customer_id ?? null,
-    organization_name: payload.customer_id ? null : payload.organization_name,
-    organizational_unit: payload.organizational_unit || null,
-    organizational_position: payload.organizational_position || null,
-    phone: payload.phone,
-    email: payload.email || null,
+    phone_type: payload.phone_type,
+    phone: payload.phone || null,
+    phone_extension:
+      payload.phone_type === "fixed" ? payload.phone_extension || null : null,
+    phones: (payload.phones ?? []).map((p) => ({
+      type: p.type,
+      number: p.number,
+      extension: p.type === "fixed" ? p.extension || null : null,
+    })),
+    lead_type: payload.lead_type,
+    interaction_type: payload.interaction_type,
     input_source_id: payload.input_source_id,
-    industry: payload.industry || null,
-    is_outbound: payload.is_outbound,
-    // Only outbound leads carry an assigned admin.
-    admin_id: payload.is_outbound ? (payload.admin_id ?? null) : null,
+    referrer_name: payload.referrer_name || null,
+    referrer_phone: payload.referrer_phone || null,
+    other_channel_name: payload.other_channel_name || null,
+    note: payload.note || null,
   };
 }
 
@@ -32,9 +53,14 @@ function unwrap<T>(payload: unknown): T {
   return payload as T;
 }
 
+function unwrapKeyed<T>(payload: unknown, key: string): T {
+  const data = unwrap<Record<string, unknown>>(payload);
+  return (data?.[key] ?? data) as T;
+}
+
 const baseLeadService = createResourceService<Lead, LeadCreateFormValues>(
   `${ADMIN_API_PREFIX}/leads`,
-  { transformPayload, unwrapKey: "lead" }
+  { transformPayload }
 );
 
 export interface LeadRejectPayload {
@@ -48,32 +74,80 @@ export interface LeadRevivePayload {
   notes?: string;
 }
 
-export interface LeadWizardPayload {
+/** Stage-specific body for POST /admin/leads/{lead}/advance. */
+export interface LeadAdvancePayload {
   order_size?: string | null;
   purchase_intent?: string | null;
-  total_budget?: number | null;
-  purchase_volume?: number | null;
-  lead_goal?: string | null;
-  occasion?: string | null;
-  time_lead_needs_to_order?: string | null;
-  preferred_interaction_type?: string | null;
-  showroom_slot_id?: number | null;
+  connection_type?: string | null;
   customer_site_suggested_date?: string | null;
   customer_site_suggested_time?: string | null;
   customer_site_address?: string | null;
-  requested_products?: Array<{
-    bundle_id: number;
-    quantity: number;
-    bundle_needed_date?: string | null;
+  showroom_slot_id?: number | null;
+  request_category_id?: number | null;
+  request_title?: string | null;
+  purchase_volume?: number | null;
+  total_budget?: number | null;
+  // Funnel 1-1 → 2-1 (contact + customer + default address)
+  phone?: string | null;
+  phone_type?: "phone" | "fixed" | null;
+  phone_extension?: string | null;
+  organizational_position?: string | null;
+  contact_email?: string | null;
+  industry?: string | null;
+  other_industry?: string | null;
+  organization_size?: string | null;
+  number_of_employees?: number | null;
+  organization_email?: string | null;
+  city_id?: number | null;
+  address_detail?: string | null;
+  address_name?: string | null;
+  postal_code?: string | null;
+  phones?: Array<{
+    type: "phone" | "fixed";
+    number: string;
+    extension?: string | null;
   }>;
+  // 3-1 → 3-2 informational "not interested" reason
+  not_interested_reason_id?: number | null;
+  not_interested_notes?: string | null;
+  // 3-1 information discrepancy gate
+  information_discrepancy?: boolean;
+  information_discrepancy_notes?: string | null;
 }
 
-/** POST /admin/leads/{id}/complete — final "send for sale" body. */
-export interface LeadCompletePayload {
-  order_size?: string | null;
-  purchase_intent?: string | null;
-  preferred_interaction_type?: string | null;
-  showroom_slot_id?: number | null;
+export interface LeadItemPayload {
+  type: LeadItemType;
+  product_id?: number;
+  bundle_id?: number;
+  custom_name?: string;
+  custom_photo_media_id?: number;
+  quantity: number;
+}
+
+export interface LeadItemUpdatePayload {
+  quantity?: number;
+  custom_name?: string;
+  custom_photo_media_id?: number;
+}
+
+export interface LeadCategoryPayload {
+  name: string;
+  is_active?: boolean;
+}
+
+export interface LeadAssignmentQueryParams {
+  role?: string;
+  organization_unit?: string;
+  released_reason?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface DataEntryQueryParams {
+  status?: string;
+  search?: string;
+  page?: number;
+  per_page?: number;
 }
 
 export const leadService = {
@@ -94,7 +168,73 @@ export const leadService = {
     return data;
   },
 
-  /** POST /admin/leads/request — claim a random base_pool lead for the acting admin. */
+  // ---- Second lead (existing customer + org unit) ----
+
+  /** GET /admin/customers/{customer}/units-with-negotiator */
+  async getUnitsWithNegotiator(
+    customerId: number
+  ): Promise<UnitWithNegotiator[]> {
+    const { data } = await adminApiClient.get(
+      `${ADMIN_API_PREFIX}/customers/${customerId}/units-with-negotiator`
+    );
+    return unwrap<UnitWithNegotiator[]>(data) ?? [];
+  },
+
+  /** POST /admin/customers/{customer}/leads — CRM add-lead (second lead). */
+  async createCustomerLead(
+    customerId: number,
+    payload: CustomerLeadCreatePayload
+  ): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/customers/${customerId}/leads`,
+      payload
+    );
+    return unwrap<Lead>(data);
+  },
+
+  /** GET /admin/crm/second-leads — queue of unevaluated second leads. */
+  async getSecondLeads(
+    params?: LeadQueryParams
+  ): Promise<PaginatedResponse<Lead>> {
+    const { data } = await adminApiClient.get<PaginatedResponse<Lead>>(
+      `${ADMIN_API_PREFIX}/crm/second-leads`,
+      { params }
+    );
+    return data;
+  },
+
+  /** GET /admin/crm/second-leads/{lead}/brief */
+  async getSecondLeadBrief(leadId: number): Promise<SecondLeadBriefResponse> {
+    const { data } = await adminApiClient.get(
+      `${ADMIN_API_PREFIX}/crm/second-leads/${leadId}/brief`
+    );
+    return unwrap<SecondLeadBriefResponse>(data);
+  },
+
+  /** POST /admin/crm/second-leads/{lead}/evaluate */
+  async evaluateSecondLead(
+    leadId: number,
+    payload: SecondLeadEvaluatePayload
+  ): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/crm/second-leads/${leadId}/evaluate`,
+      payload
+    );
+    return unwrap<Lead>(data);
+  },
+
+  /** GET /admin/crm/leads/my — second leads assigned to the acting prospector. */
+  async getCrmMyLeads(
+    params?: LeadQueryParams
+  ): Promise<PaginatedResponse<Lead>> {
+    const { data } = await adminApiClient.get<PaginatedResponse<Lead>>(
+      `${ADMIN_API_PREFIX}/crm/leads/my`,
+      { params }
+    );
+    return data;
+  },
+
+  /** POST /admin/leads/request — claim an unassigned marketing lead. */
   async request(): Promise<Lead> {
     const { data } = await adminApiClient.post(
       `${ADMIN_API_PREFIX}/leads/request`
@@ -102,7 +242,7 @@ export const leadService = {
     return unwrap<Lead>(data);
   },
 
-  /** POST /admin/leads/{id}/return-to-pool — send an assigned lead back to base_pool. */
+  /** POST /admin/leads/{id}/return-to-pool — send an assigned lead back to the pool. */
   async returnToPool(id: number): Promise<Lead> {
     const { data } = await adminApiClient.post(
       `${ADMIN_API_PREFIX}/leads/${id}/return-to-pool`
@@ -110,28 +250,11 @@ export const leadService = {
     return unwrap<Lead>(data);
   },
 
-  /** PUT /admin/leads/{id} — partial wizard save (no stage change). */
-  async saveWizard(id: number, payload: LeadWizardPayload): Promise<Lead> {
-    const { data } = await adminApiClient.put(
-      `${ADMIN_API_PREFIX}/leads/${id}`,
-      payload
-    );
-    return unwrap<Lead>(data);
-  },
-
-  /** POST /admin/leads/{id}/complete — final "send for sale" (validates completeness). */
-  async complete(id: number, payload: LeadCompletePayload): Promise<Lead> {
+  /** POST /admin/leads/{id}/advance — advance one funnel step. */
+  async advance(id: number, payload: LeadAdvancePayload): Promise<Lead> {
     const { data } = await adminApiClient.post(
-      `${ADMIN_API_PREFIX}/leads/${id}/complete`,
+      `${ADMIN_API_PREFIX}/leads/${id}/advance`,
       payload
-    );
-    return unwrap<Lead>(data);
-  },
-
-  /** POST /admin/leads/{id}/invoice — finalize (→ pre_invoice, generates pre_invoice_code). */
-  async invoice(id: number): Promise<Lead> {
-    const { data } = await adminApiClient.post(
-      `${ADMIN_API_PREFIX}/leads/${id}/invoice`
     );
     return unwrap<Lead>(data);
   },
@@ -145,10 +268,10 @@ export const leadService = {
   },
 
   /** Active lead rejection reasons (separate model from supply/inquiry). */
-  async rejectionReasons(): Promise<RejectionReason[]> {
+  async rejectionReasons(context = "lead"): Promise<RejectionReason[]> {
     const { data } = await adminApiClient.get(
       `${ADMIN_API_PREFIX}/lead-rejection-reasons`,
-      { params: { context: "lead", is_active: true, per_page: 100 } }
+      { params: { context, is_active: true, per_page: 100 } }
     );
     return (data as { data?: RejectionReason[] }).data ?? [];
   },
@@ -171,6 +294,157 @@ export const leadService = {
     return unwrap<Record<string, number>>(data) ?? {};
   },
 
+  // ---- Funnel 3-1 items ----
+  /** GET /admin/leads/{lead}/items?type= */
+  async getItems(leadId: number, type?: LeadItemType): Promise<LeadItemsResponse> {
+    const { data } = await adminApiClient.get(
+      `${ADMIN_API_PREFIX}/leads/${leadId}/items`,
+      { params: type ? { type } : undefined }
+    );
+    return unwrap<LeadItemsResponse>(data);
+  },
+
+  /** GET /admin/leads/{lead}/items/{item} */
+  async getItem(leadId: number, itemId: number): Promise<LeadItem> {
+    const { data } = await adminApiClient.get(
+      `${ADMIN_API_PREFIX}/leads/${leadId}/items/${itemId}`
+    );
+    return unwrapKeyed<LeadItem>(data, "item");
+  },
+
+  /** POST /admin/leads/{lead}/items */
+  async createItem(leadId: number, payload: LeadItemPayload): Promise<LeadItem> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${leadId}/items`,
+      payload
+    );
+    return unwrapKeyed<LeadItem>(data, "item");
+  },
+
+  /** PUT /admin/leads/{lead}/items/{item} */
+  async updateItem(
+    leadId: number,
+    itemId: number,
+    payload: LeadItemUpdatePayload
+  ): Promise<LeadItem> {
+    const { data } = await adminApiClient.put(
+      `${ADMIN_API_PREFIX}/leads/${leadId}/items/${itemId}`,
+      payload
+    );
+    return unwrapKeyed<LeadItem>(data, "item");
+  },
+
+  /** DELETE /admin/leads/{lead}/items/{item} */
+  async deleteItem(leadId: number, itemId: number): Promise<void> {
+    await adminApiClient.delete(
+      `${ADMIN_API_PREFIX}/leads/${leadId}/items/${itemId}`
+    );
+  },
+
+  /** POST /admin/leads/{lead}/items/proceed */
+  async proceedItems(
+    leadId: number
+  ): Promise<{ price_inquiries: number; data_entry_requests: number }> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${leadId}/items/proceed`
+    );
+    return unwrap(data);
+  },
+
+  /** POST /admin/leads/{lead}/items/{item}/sync-price-inquiries */
+  async syncItem(leadId: number, itemId: number): Promise<LeadItem> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${leadId}/items/${itemId}/sync-price-inquiries`
+    );
+    return unwrapKeyed<LeadItem>(data, "item");
+  },
+
+  // ---- Lead categories ----
+  /** GET /admin/lead-categories */
+  async getCategories(): Promise<LeadCategory[]> {
+    const { data } = await adminApiClient.get(
+      `${ADMIN_API_PREFIX}/lead-categories`
+    );
+    return unwrap<LeadCategory[]>(data) ?? [];
+  },
+
+  /** POST /admin/lead-categories */
+  async createCategory(payload: LeadCategoryPayload): Promise<LeadCategory> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/lead-categories`,
+      payload
+    );
+    return unwrapKeyed<LeadCategory>(data, "lead_category");
+  },
+
+  /** PUT /admin/lead-categories/{leadCategory} */
+  async updateCategory(
+    id: number,
+    payload: LeadCategoryPayload
+  ): Promise<LeadCategory> {
+    const { data } = await adminApiClient.put(
+      `${ADMIN_API_PREFIX}/lead-categories/${id}`,
+      payload
+    );
+    return unwrapKeyed<LeadCategory>(data, "lead_category");
+  },
+
+  /** DELETE /admin/lead-categories/{leadCategory} */
+  async deleteCategory(id: number): Promise<void> {
+    await adminApiClient.delete(`${ADMIN_API_PREFIX}/lead-categories/${id}`);
+  },
+
+  // ---- Data entry requests ----
+  /** GET /admin/data-entry-requests */
+  async getDataEntryRequests(
+    params?: DataEntryQueryParams
+  ): Promise<PaginatedResponse<DataEntryRequest>> {
+    const { data } = await adminApiClient.get<
+      PaginatedResponse<DataEntryRequest>
+    >(`${ADMIN_API_PREFIX}/data-entry-requests`, { params });
+    return data;
+  },
+
+  /** GET /admin/data-entry-requests/{request} */
+  async getDataEntryRequest(id: number): Promise<DataEntryRequest> {
+    const { data } = await adminApiClient.get(
+      `${ADMIN_API_PREFIX}/data-entry-requests/${id}`
+    );
+    return unwrapKeyed<DataEntryRequest>(data, "data_entry_request");
+  },
+
+  /** POST /admin/data-entry-requests/{request}/assign */
+  async assignDataEntryRequest(
+    id: number,
+    productId: number
+  ): Promise<DataEntryRequest> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/data-entry-requests/${id}/assign`,
+      { product_id: productId }
+    );
+    return unwrapKeyed<DataEntryRequest>(data, "data_entry_request");
+  },
+
+  /** POST /admin/data-entry-requests/{request}/cancel */
+  async cancelDataEntryRequest(id: number): Promise<DataEntryRequest> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/data-entry-requests/${id}/cancel`
+    );
+    return unwrapKeyed<DataEntryRequest>(data, "data_entry_request");
+  },
+
+  // ---- Customer assignment history ----
+  /** GET /admin/customers/{customer}/assignments */
+  async getAssignments(
+    customerId: number,
+    params?: LeadAssignmentQueryParams
+  ): Promise<PaginatedResponse<LeadAssignment>> {
+    const { data } = await adminApiClient.get<
+      PaginatedResponse<LeadAssignment>
+    >(`${ADMIN_API_PREFIX}/customers/${customerId}/assignments`, { params });
+    return data;
+  },
+
   // ---- Notes (timeline) ----
   /** GET /admin/leads/{id}/notes */
   async getNotes(leadId: number): Promise<LeadNote[]> {
@@ -183,7 +457,7 @@ export const leadService = {
   /** POST /admin/leads/{id}/notes */
   async createNote(
     leadId: number,
-    payload: { title?: string; body: string; lead_stage?: string }
+    payload: { title?: string; body: string }
   ): Promise<LeadNote> {
     const { data } = await adminApiClient.post(
       `${ADMIN_API_PREFIX}/leads/${leadId}/notes`,

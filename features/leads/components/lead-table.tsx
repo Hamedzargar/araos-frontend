@@ -10,7 +10,9 @@ import {
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
 import { ActionIcon } from "@/components/ui/action-icon";
+import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { sanitizeEmail } from "@/lib/utils";
 import type { Lead } from "../types";
 import { LeadStageBadge } from "./lead-status-badge";
 
@@ -45,15 +47,25 @@ export function LeadTable({
           header: "لید/شرکت",
           cell: ({ row }) => (
             <div>
-              <Link
-                href={`/dashboard/marketing/leads/${row.original.id}`}
-                className="font-medium text-main-600 hover:underline"
-              >
-                {row.original.full_name ?? `لید #${row.original.id}`}
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/dashboard/marketing/leads/${row.original.id}`}
+                  className="font-medium text-main-600 hover:underline"
+                >
+                  {row.original.full_name ?? `لید #${row.original.id}`}
+                </Link>
+                {row.original.information_discrepancy && (
+                  <Badge tone="amber">مغایرت</Badge>
+                )}
+              </div>
               <p className="text-xs text-gray-500">
                 {row.original.organization_name ?? "—"}
               </p>
+              {row.original.lead_code && (
+                <p className="text-[10px] text-gray-400">
+                  کد: {row.original.lead_code}
+                </p>
+              )}
             </div>
           ),
         }),
@@ -70,8 +82,8 @@ export function LeadTable({
           id: "admin",
           header: "کارشناس",
           cell: ({ row }) =>
-            row.original.admin?.full_name ??
-            row.original.admin?.email ??
+            row.original.admin?.full_name ||
+            sanitizeEmail(row.original.admin?.email) ||
             "—",
         }),
         columnHelper.accessor("updated_at", {

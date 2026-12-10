@@ -1,5 +1,6 @@
 // features/customers/services/customer.service.ts
 import { createResourceService } from "@/features/data-table";
+import type { PaginatedResponse } from "@/features/data-table/types";
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
 import type { RejectionReasonOption } from "@/features/approval-requests/types/approval-request.types";
@@ -8,17 +9,19 @@ import type {
   Customer,
   CustomerActiveLeadQueryParams,
   CustomerActiveLeadsResponse,
+  CustomerAssignment,
+  CustomerAssignmentQueryParams,
   CustomerNote,
   CustomerNoteQueryParams,
   CustomerNotesResponse,
   CustomerPurchaseQueryParams,
   CustomerPurchasesResponse,
+  CustomerQueryParams,
   CustomerScoreQueryParams,
   CustomerScoresResponse,
   CustomerWalletSummary,
   CustomerWalletTransactionQueryParams,
   CustomerWalletTransactionsResponse,
-  RejectCustomerPayload,
   StateOption,
 } from "../types";
 import type { CustomerFormValues } from "../schemas/customer.schema";
@@ -26,16 +29,18 @@ import type { CustomerFormValues } from "../schemas/customer.schema";
 function transformPayload(payload: CustomerFormValues) {
   return {
     legal_name: payload.legal_name,
-    organization_work_area: payload.organization_work_area || null,
-    national_id: payload.national_id || null,
-    sepidar_code: payload.sepidar_code || null,
     trade_name: payload.trade_name || null,
     industry: payload.industry || null,
+    other_industry: payload.other_industry || null,
+    organization_size: payload.organization_size || null,
     organization_type: payload.organization_type || null,
     website: payload.website || null,
+    email: payload.email || null,
+    national_id: payload.national_id || null,
+    sepidar_code: payload.sepidar_code || null,
     economic_code: payload.economic_code || null,
     number_of_employees: payload.number_of_employees ?? null,
-    is_verified: payload.is_verified,
+    is_active: payload.is_active,
     addresses: (payload.addresses ?? []).map((a) => ({
       id: a.id,
       address_name: a.address_name,
@@ -51,6 +56,7 @@ function transformPayload(payload: CustomerFormValues) {
       full_name: r.full_name,
       phone: r.phone || null,
       email: r.email || null,
+      organizational_unit: r.organizational_unit || null,
       organizational_position: r.organizational_position || null,
       is_default: r.is_default,
       relationship_description: r.relationship_description || null,
@@ -80,6 +86,17 @@ function unwrap<T>(payload: unknown): T {
 export const customerService = {
   ...baseCustomerService,
 
+  /** GET /admin/customers — paginated list (supports `exclude_id`). */
+  async getList(
+    params?: CustomerQueryParams
+  ): Promise<PaginatedResponse<Customer>> {
+    const { data } = await adminApiClient.get<PaginatedResponse<Customer>>(
+      `${ADMIN_API_PREFIX}/customers`,
+      { params }
+    );
+    return data;
+  },
+
   /** GET /admin/states — provinces for the address form. */
   async getStates(): Promise<StateOption[]> {
     const { data } = await adminApiClient.get(`${ADMIN_API_PREFIX}/states`);
@@ -102,12 +119,32 @@ export const customerService = {
     return unwrapList<RejectionReasonOption>(data);
   },
 
-  /** POST /admin/customers/{id}/reject — reject a customer with a reason (204). */
-  async reject(id: number, payload: RejectCustomerPayload): Promise<void> {
-    await adminApiClient.post(
-      `${ADMIN_API_PREFIX}/customers/${id}/reject`,
-      payload
+  /** POST /admin/customers/{id}/activate — set is_active = true. */
+  async activate(id: number): Promise<Customer> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/customers/${id}/activate`
     );
+    return unwrap<Customer>(data);
+  },
+
+  /** POST /admin/customers/{id}/deactivate — set is_active = false. */
+  async deactivate(id: number): Promise<Customer> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/customers/${id}/deactivate`
+    );
+    return unwrap<Customer>(data);
+  },
+
+  /** GET /admin/customers/{id}/assignments — assignment history. */
+  async getAssignments(
+    id: number,
+    params?: CustomerAssignmentQueryParams
+  ): Promise<{ data: CustomerAssignment[]; meta?: unknown }> {
+    const { data } = await adminApiClient.get<{
+      data: CustomerAssignment[];
+      meta?: unknown;
+    }>(`${ADMIN_API_PREFIX}/customers/${id}/assignments`, { params });
+    return data;
   },
 
   /** GET /admin/customers/{id}/wallet — CRM wallet summary (§8.1). */

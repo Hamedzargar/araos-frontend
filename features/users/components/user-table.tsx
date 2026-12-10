@@ -12,6 +12,7 @@ import { ActionIcon } from "@/components/ui/action-icon";
 import { Admin } from "../types/user.types";
 import { DEPARTMENT_ROLE_LABELS } from "@/features/users/schemas/user.schema";
 import { Eye, Pencil, ShieldCheck, Pause, Play } from "lucide-react";
+import { sanitizeEmail } from "@/lib/utils";
 
 const columnHelper = createServerColumnHelper<Admin>();
 
@@ -59,7 +60,7 @@ export function AdminTable({
         }),
         columnHelper.accessor("email", {
           header: "ایمیل",
-          cell: (info) => info.getValue() ?? "—",
+          cell: (info) => sanitizeEmail(info.getValue()) || "—",
         }),
         columnHelper.display({
           id: "departments",

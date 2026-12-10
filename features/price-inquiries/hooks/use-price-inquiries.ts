@@ -12,6 +12,8 @@ import type {
   AttachSupplierPayload,
   CreatePriceInquiryPayload,
   PriceInquiryRequest,
+  SaleBundlesQueryParams,
+  SalePriceInquiriesQueryParams,
   SaleProductsQueryParams,
   SaveQuotePayload,
   SupplyPriceInquiriesQueryParams,
@@ -28,6 +30,10 @@ export const PRICE_INQUIRY_QUERY_KEYS = {
   supplyQueueAll: ["price-inquiries", "supply-queue"] as const,
   supplyQueue: (params?: SupplyPriceInquiriesQueryParams) =>
     ["price-inquiries", "supply-queue", params ?? {}] as const,
+  saleInquiries: (params?: SalePriceInquiriesQueryParams) =>
+    ["price-inquiries", "sale-inquiries", params ?? {}] as const,
+  saleBundles: (params?: SaleBundlesQueryParams) =>
+    ["price-inquiries", "sale-bundles", params ?? {}] as const,
 };
 
 export function useSalePriceProducts(params?: SaleProductsQueryParams) {
@@ -68,6 +74,22 @@ export function useSupplyPriceInquiries(
   return useQuery({
     queryKey: PRICE_INQUIRY_QUERY_KEYS.supplyQueue(params),
     queryFn: () => priceInquiryService.getSupplyQueue(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSalePriceInquiries(params?: SalePriceInquiriesQueryParams) {
+  return useQuery({
+    queryKey: PRICE_INQUIRY_QUERY_KEYS.saleInquiries(params),
+    queryFn: () => priceInquiryService.getSalePriceInquiries(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSaleBundles(params?: SaleBundlesQueryParams) {
+  return useQuery({
+    queryKey: PRICE_INQUIRY_QUERY_KEYS.saleBundles(params),
+    queryFn: () => priceInquiryService.getSaleBundles(params),
     placeholderData: keepPreviousData,
   });
 }

@@ -48,29 +48,19 @@ export function LeadSection() {
         </Link>
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatCard label="لید" value={stats?.lead ?? 0} />
-        <StatCard label="استخر پایه" value={stats?.base_pool ?? 0} tone="blue" />
-        <StatCard
-          label="تخصیص‌یافته"
-          value={stats?.assigned_to_admin ?? 0}
-          tone="amber"
-        />
-        <StatCard
-          label="رسیده به فروش"
-          value={stats?.reached_to_sale ?? 0}
-          tone="green"
-        />
-        <StatCard
-          label="تخصیص به فروش"
-          value={stats?.sale_assigned ?? 0}
-          tone="blue"
-        />
-        <StatCard label="مدیر فروش" value={stats?.sale_manager ?? 0} tone="amber" />
-        <StatCard label="پیش‌فاکتور" value={stats?.pre_invoice ?? 0} tone="blue" />
+        <StatCard label="قیف ۱-۱" value={stats?.funnel_1_1 ?? 0} tone="blue" />
+        <StatCard label="قیف ۲-۱" value={stats?.funnel_2_1 ?? 0} tone="blue" />
+        <StatCard label="قیف ۲-۲" value={stats?.funnel_2_2 ?? 0} tone="blue" />
+        <StatCard label="قیف ۳-۱" value={stats?.funnel_3_1 ?? 0} tone="amber" />
+        <StatCard label="قیف ۳-۲" value={stats?.funnel_3_2 ?? 0} tone="amber" />
+        <StatCard label="قیف ۴" value={stats?.funnel_4 ?? 0} tone="amber" />
+        <StatCard label="قیف ۵" value={stats?.funnel_5 ?? 0} tone="amber" />
         <StatCard label="فاکتور شده" value={stats?.invoiced ?? 0} tone="green" />
         <StatCard label="استخر سرد" value={stats?.cold_pool ?? 0} tone="blue" />
         <StatCard label="استخر مرگ" value={stats?.death_pool ?? 0} tone="red" />
+        <StatCard label="لغو شده" value={stats?.cancelled ?? 0} tone="red" />
       </div>
 
       <div className="border-b border-gray-200 pb-4">

@@ -5,7 +5,7 @@ import { User } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Admin } from "../types/user.types";
 import { DEPARTMENT_ROLE_LABELS } from "@/features/users/schemas/user.schema";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeEmail } from "@/lib/utils";
 
 interface UserViewModalProps {
   open: boolean;
@@ -66,7 +66,7 @@ export function UserViewModal({ open, onClose, user }: UserViewModalProps) {
             </div>
             <div>
               <label className="text-xs text-gray-500">ایمیل</label>
-              <p className="font-medium text-gray-900">{user.email}</p>
+                <p className="font-medium text-gray-900">{sanitizeEmail(user.email) || "—"}</p>
             </div>
             <div>
               <label className="text-xs text-gray-500">تلفن</label>

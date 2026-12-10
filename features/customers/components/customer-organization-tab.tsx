@@ -7,11 +7,12 @@ import { InfoRow } from "@/components/ui/info-row";
 import { SectionCard } from "@/components/ui/section-card";
 import {
   INDUSTRIES,
+  ORGANIZATION_SIZES,
   ORGANIZATIONAL_UNITS,
   SENIORITY_LEVELS,
   enumLabel,
 } from "@/lib/enums";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, sanitizeEmail } from "@/lib/utils";
 import type { Customer, CustomerAddress, CustomerRelation } from "../types";
 import { CustomerAddressModal } from "./modals/customer-address-modal";
 import { CustomerContactModal } from "./modals/customer-contact-modal";
@@ -58,6 +59,36 @@ export function CustomerOrganizationTab({ customer }: { customer: Customer }) {
           <InfoRow
             label="صنعت"
             value={enumLabel(INDUSTRIES, customer.industry)}
+            className="py-3"
+            valueClassName="font-bold"
+          />
+          <InfoRow
+            label="صنعت دیگر"
+            value={enumLabel(INDUSTRIES, customer.other_industry)}
+            className="py-3"
+            valueClassName="font-bold"
+          />
+          <InfoRow
+            label="اندازه سازمان"
+            value={enumLabel(ORGANIZATION_SIZES, customer.organization_size)}
+            className="py-3"
+            valueClassName="font-bold"
+          />
+          <InfoRow
+            label="ایمیل"
+            value={
+              sanitizeEmail(customer.email) ? (
+                <span className="font-mono" dir="ltr">
+                  {sanitizeEmail(customer.email)}
+                </span>
+              ) : undefined
+            }
+            className="py-3"
+            valueClassName="font-bold"
+          />
+          <InfoRow
+            label="وضعیت"
+            value={customer.is_active ? "فعال" : "غیرفعال"}
             className="py-3"
             valueClassName="font-bold"
           />
@@ -197,6 +228,14 @@ export function CustomerOrganizationTab({ customer }: { customer: Customer }) {
                     relation.organizational_unit
                   )}
                 </p>
+                {relation.phones && relation.phones.length > 0 && (
+                  <p className="mb-2 text-xs text-gray-600">
+                    شماره‌ها:{" "}
+                    <span className="font-mono" dir="ltr">
+                      {relation.phones.map((phone) => phone.number).join(" · ")}
+                    </span>
+                  </p>
+                )}
                 <div className="mt-auto flex flex-wrap items-center gap-4 border-t border-dashed border-gray-200 pt-2 text-[10px] text-gray-500">
                   <span className="flex items-center gap-1">
                     شماره تماس:
@@ -214,7 +253,7 @@ export function CustomerOrganizationTab({ customer }: { customer: Customer }) {
                       className="font-mono font-medium text-gray-700"
                       dir="ltr"
                     >
-                      {relation.email ?? "—"}
+                      {sanitizeEmail(relation.email) || "—"}
                     </span>
                     <Mail className="h-3 w-3 text-gray-400" />
                   </span>

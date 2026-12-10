@@ -64,3 +64,14 @@ export function getApiErrorMessage(
       ?.message || fallback
   )
 }
+
+const CRM_EMAIL_SUFFIX = "@crm.local"
+
+/**
+ * Auto-generated `@crm.local` emails are placeholders — treat them as empty
+ * for display and inputs (frontend-only).
+ */
+export function sanitizeEmail(email?: string | null) {
+  if (!email) return ""
+  return email.trim().toLowerCase().endsWith(CRM_EMAIL_SUFFIX) ? "" : email
+}

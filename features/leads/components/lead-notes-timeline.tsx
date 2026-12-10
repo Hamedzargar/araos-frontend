@@ -25,6 +25,25 @@ function formatDate(value?: string) {
       });
 }
 
+const SIDE_LABELS: Record<string, string> = {
+  marketing: "مارکتینگ",
+  sale: "فروش",
+  crm: "CRM",
+};
+
+const SIDE_TONES: Record<string, "blue" | "green" | "gray"> = {
+  marketing: "blue",
+  sale: "green",
+  crm: "gray",
+};
+
+function stageLabel(stage?: string | null) {
+  if (!stage) return null;
+  if (stage === "lead_create") return "ثبت لید";
+  if (stage === "evaluation") return "ارزیابی";
+  return enumLabel(LEAD_STAGES, stage);
+}
+
 /** Append-only lead notes timeline with a composer (used on lead detail + customer info). */
 export function LeadNotesTimeline({ leadId }: { leadId: number }) {
   const { data, isLoading } = useLeadNotes(leadId);
@@ -160,13 +179,20 @@ export function LeadNotesTimeline({ leadId }: { leadId: number }) {
                     </div>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                    {note.lead_stage && (
-                      <Badge tone="blue">
-                        {note.lead_stage_label ??
-                          enumLabel(LEAD_STAGES, note.lead_stage)}
+                    {note.side && (
+                      <Badge tone={SIDE_TONES[note.side] ?? "gray"}>
+                        {SIDE_LABELS[note.side] ?? note.side}
+                        {stageLabel(note.stage)
+                          ? ` · ${stageLabel(note.stage)}`
+                          : ""}
                       </Badge>
                     )}
-                    <span>{note.noter?.full_name ?? "—"}</span>
+                    {note.lead_code && (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-gray-700">
+                        کد لید: {note.lead_code}
+                      </span>
+                    )}
+                    <span>{note.author?.full_name ?? "—"}</span>
                     <span>·</span>
                     <span>{formatDate(note.created_at)}</span>
                   </div>

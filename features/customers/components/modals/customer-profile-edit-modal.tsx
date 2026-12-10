@@ -37,16 +37,18 @@ export function CustomerProfileEditModal({
     const values = customerToFormValues(customer);
     reset({
       legal_name: values.legal_name,
-      organization_work_area: values.organization_work_area,
-      national_id: values.national_id,
-      sepidar_code: values.sepidar_code,
       trade_name: values.trade_name,
       industry: values.industry,
+      other_industry: values.other_industry,
+      organization_size: values.organization_size,
       organization_type: values.organization_type,
       website: values.website,
+      email: values.email,
+      national_id: values.national_id,
+      sepidar_code: values.sepidar_code,
       economic_code: values.economic_code,
       number_of_employees: values.number_of_employees,
-      is_verified: values.is_verified,
+      is_active: values.is_active,
     });
   }, [open, customer, reset]);
 

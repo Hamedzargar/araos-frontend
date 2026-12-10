@@ -8,6 +8,9 @@ import type {
   PriceHistoryEntry,
   PriceInquiryListResponse,
   PriceInquiryRequest,
+  SaleBundleOption,
+  SaleBundlesQueryParams,
+  SalePriceInquiriesQueryParams,
   SaleProductDetail,
   SaleProductVariation,
   SaleProductsQueryParams,
@@ -122,6 +125,27 @@ export const priceInquiryService = {
       `${SALES}/price-inquiries/${requestId}`
     );
     return normalizeRequest(data);
+  },
+
+  /** GET /admin/sales/price-inquiries?lead_id=&lead_item_id=&product_id=&status= */
+  async getSalePriceInquiries(
+    params?: SalePriceInquiriesQueryParams
+  ): Promise<PriceInquiryListResponse> {
+    const { data } = await adminApiClient.get<PriceInquiryListResponse>(
+      `${SALES}/price-inquiries`,
+      { params }
+    );
+    return data;
+  },
+
+  /** GET /admin/sales/bundles?search= — bundle select for the funnel 3-1 editor. */
+  async getSaleBundles(
+    params?: SaleBundlesQueryParams
+  ): Promise<PaginatedResponse<SaleBundleOption>> {
+    const { data } = await adminApiClient.get<
+      PaginatedResponse<SaleBundleOption>
+    >(`${SALES}/bundles`, { params });
+    return data;
   },
 
   /** GET /admin/supply/price-inquiries — supply queue. */

@@ -9,21 +9,11 @@ import { ActionBox } from "@/components/ui/action-box";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { Progress } from "@/components/ui/progress";
-import { SlaTimer } from "@/components/ui/sla-timer";
 import { StatCard } from "@/components/ui/stat-card";
 import { useLeadMutations, useMyLeads } from "../hooks/use-leads";
-import type { Lead, LeadQueryParams } from "../types";
+import type { LeadQueryParams } from "../types";
 import { CartableLeadDetailDrawer } from "./cartable-lead-detail-drawer";
-
-const MILESTONES: {
-  key: keyof NonNullable<Lead["milestones"]>;
-  label: string;
-}[] = [
-  { key: "order_size", label: "اندازه سفارش" },
-  { key: "purchase_intent", label: "قصد خرید" },
-  { key: "meeting", label: "ملاقات با مشتری" },
-  { key: "sales_approval", label: "تایید از سمت فروش" },
-];
+import { LeadStageBadge } from "./lead-status-badge";
 
 export function MarketingCartable() {
   const {
@@ -42,6 +32,7 @@ export function MarketingCartable() {
     sort_by: sortBy as LeadQueryParams["sort_by"],
     sort_dir: sortDir,
     search: searchQuery,
+    exclude_stage: "lead",
   });
   const { requestLead } = useLeadMutations();
   const [detailLeadId, setDetailLeadId] = useState<number | null>(null);
@@ -49,7 +40,7 @@ export function MarketingCartable() {
   const handleRequest = () => {
     requestLead.mutate(undefined, {
       onSuccess: () => toast.success("لید جدید به شما تخصیص یافت"),
-      onError: () => toast.error("لیدی در استخر پایه موجود نیست"),
+      onError: () => toast.error("لیدی در استخر موجود نیست"),
     });
   };
 
@@ -61,7 +52,6 @@ export function MarketingCartable() {
           leads.length
       )
     : 0;
-  const slaCrisis = leads.filter((lead) => (lead.sla_minutes ?? 0) <= 15).length;
 
   return (
     <div className="w-full space-y-6">
@@ -72,9 +62,7 @@ export function MarketingCartable() {
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <StatCard label="کارهای باز" value={total} />
-        <StatCard label="بحران SLA" value={slaCrisis} tone="red" />
         <StatCard label="میانگین تکمیل" value={`${avgCompletion}%`} tone="blue" />
-        <StatCard label="تماس ثبت شده" value={0} tone="green" />
       </div>
 
       <ActionBox
@@ -117,7 +105,7 @@ export function MarketingCartable() {
                     {lead.organization_name ?? "—"}
                   </p>
                 </div>
-                <SlaTimer minutes={lead.sla_minutes ?? 0} />
+                <LeadStageBadge stage={lead.stage} />
               </div>
 
               <div className="space-y-1">
@@ -126,23 +114,6 @@ export function MarketingCartable() {
                   <span>{lead.completion_percent ?? 0}%</span>
                 </div>
                 <Progress value={lead.completion_percent ?? 0} />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                {MILESTONES.map((milestone) => (
-                  <label
-                    key={milestone.key}
-                    className="flex items-center gap-2 text-xs text-gray-600"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={!!lead.milestones?.[milestone.key]}
-                      readOnly
-                      className="h-4 w-4 rounded border-gray-300 text-main-600"
-                    />
-                    {milestone.label}
-                  </label>
-                ))}
               </div>
 
               <div className="flex justify-end gap-2">
@@ -159,7 +130,7 @@ export function MarketingCartable() {
                   variant="primary"
                   size="sm"
                 >
-                  تکمیل اطلاعات
+                  {lead.next_action?.label ?? "تکمیل اطلاعات"}
                 </LinkButton>
               </div>
             </div>

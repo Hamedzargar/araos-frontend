@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useAdminAuth } from '@/features/admin-auth/hooks/use-admin-auth';
+import { sanitizeEmail } from '@/lib/utils';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { DepartmentSwitcher } from '@/features/department/components/department-switcher';
 import {
@@ -66,13 +67,13 @@ export function Topbar() {
           >
             {/* Avatar Circle */}
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 font-semibold text-sm">
-              {admin?.email ? admin.email.charAt(0).toUpperCase() : <User size={18} />}
+              {sanitizeEmail(admin?.email) ? sanitizeEmail(admin?.email).charAt(0).toUpperCase() : <User size={18} />}
             </div>
 
             {/* Email Label */}
             <div className="hidden flex-col text-right md:flex">
               <span className="text-sm font-medium text-slate-200 max-w-[150px] truncate">
-                {admin?.email || 'مدیر سیستم'}
+                {sanitizeEmail(admin?.email) || 'مدیر سیستم'}
               </span>
             </div>
 
@@ -91,7 +92,7 @@ export function Topbar() {
               <div className="px-3 py-2.5 border-b border-slate-800">
                 <p className="text-xs text-slate-400">وارد شده به‌عنوان:</p>
                 <p className="text-sm font-medium text-white truncate mt-0.5">
-                  {admin?.email}
+                  {sanitizeEmail(admin?.email)}
                 </p>
               </div>
 

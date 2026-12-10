@@ -51,7 +51,7 @@ export const salesMeetingService = {
   /** POST /admin/sales-meetings/{id}/no-show — meeting did not happen. */
   async noShow(
     id: number,
-    payload: { reason?: string; notes?: string }
+    payload: { who?: "customer" | "expert"; reason?: string; notes?: string }
   ): Promise<void> {
     await adminApiClient.post(
       `${ADMIN_API_PREFIX}/sales-meetings/${id}/no-show`,

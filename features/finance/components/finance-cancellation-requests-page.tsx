@@ -15,7 +15,7 @@ import { PriceInput } from "@/components/ui/price-input";
 import { SectionCard } from "@/components/ui/section-card";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
-import { formatPrice, getApiErrorMessage } from "@/lib/utils";
+import { formatPrice, getApiErrorMessage, sanitizeEmail } from "@/lib/utils";
 import {
   useCancellationRequestDetail,
   useCancellationRequestMutations,
@@ -295,7 +295,7 @@ export function FinanceCancellationRequestsPage() {
               />
               <InfoRow
                 label="ایمیل"
-                value={detail.customer.contact?.email}
+                value={sanitizeEmail(detail.customer.contact?.email)}
               />
             </SectionCard>
 

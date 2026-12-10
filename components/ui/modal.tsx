@@ -10,7 +10,7 @@ interface ModalProps {
   title: string;
   description?: string;
   children: React.ReactNode;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "full";
 }
 
 export function Modal({
@@ -44,7 +44,9 @@ export function Modal({
         aria-modal="true"
         className={cn(
           "relative w-full rounded-xl bg-white shadow-xl",
-          size === "lg" ? "max-w-2xl" : "max-w-md"
+          size === "lg" && "max-w-2xl",
+          size === "md" && "max-w-md",
+          size === "full" && "flex h-[90vh] w-[90vw] max-w-none flex-col"
         )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4">
@@ -67,7 +69,16 @@ export function Modal({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="px-5 py-4 max-h-[70vh] overflow-y-auto">{children}</div>
+        <div
+          className={cn(
+            "px-5 py-4",
+            size === "full"
+              ? "flex-1 overflow-y-auto"
+              : "max-h-[70vh] overflow-y-auto"
+          )}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );

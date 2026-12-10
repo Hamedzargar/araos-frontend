@@ -7,5 +7,5 @@ export default function LeadFunnelRoute() {
   const params = useParams<{ id: string }>();
   const leadId = Number(params.id);
   if (Number.isNaN(leadId)) return null;
-  return <LeadFunnelWizard leadId={leadId} />;
+  return <LeadFunnelWizard leadId={leadId} mode="marketing" />;
 }

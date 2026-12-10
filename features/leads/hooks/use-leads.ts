@@ -8,15 +8,25 @@ import {
 import { createResourceHooks, createResourceKeys } from "@/features/data-table";
 import {
   leadService,
-  type LeadCompletePayload,
+  type DataEntryQueryParams,
+  type LeadAdvancePayload,
+  type LeadAssignmentQueryParams,
+  type LeadCategoryPayload,
+  type LeadItemPayload,
+  type LeadItemUpdatePayload,
   type LeadRejectPayload,
   type LeadRevivePayload,
-  type LeadWizardPayload,
 } from "../services/lead.service";
-import type { LeadQueryParams } from "../types";
+import type {
+  CustomerLeadCreatePayload,
+  LeadItemType,
+  LeadQueryParams,
+  SecondLeadEvaluatePayload,
+} from "../types";
 
 export const LEAD_QUERY_KEYS = createResourceKeys<LeadQueryParams>("leads");
 export const LEAD_STATS_QUERY_KEY = ["leads", "stats"] as const;
+export const LEAD_CATEGORY_QUERY_KEY = ["lead-categories"] as const;
 
 const leadHooks = createResourceHooks({
   keys: LEAD_QUERY_KEYS,
@@ -40,6 +50,73 @@ export function useLead(id: number) {
   return leadHooks.useDetail(id);
 }
 
+// ---- Second lead (existing customer + org unit) ----
+
+export function useUnitsWithNegotiator(customerId: number) {
+  return useQuery({
+    queryKey: ["customers", customerId, "units-with-negotiator"],
+    queryFn: () => leadService.getUnitsWithNegotiator(customerId),
+    enabled: !!customerId,
+  });
+}
+
+export function useSecondLeadQueue(params?: LeadQueryParams) {
+  return useQuery({
+    queryKey: ["crm", "second-leads", params ?? {}],
+    queryFn: () => leadService.getSecondLeads(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSecondLeadBrief(leadId: number) {
+  return useQuery({
+    queryKey: ["crm", "second-leads", leadId, "brief"],
+    queryFn: () => leadService.getSecondLeadBrief(leadId),
+    enabled: !!leadId,
+  });
+}
+
+export function useCrmMyLeads(params?: LeadQueryParams) {
+  return useQuery({
+    queryKey: ["crm", "leads", "my", params ?? {}],
+    queryFn: () => leadService.getCrmMyLeads(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSecondLeadMutations() {
+  const queryClient = useQueryClient();
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["crm", "second-leads"] });
+    queryClient.invalidateQueries({ queryKey: ["crm", "leads"] });
+    queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.all });
+  };
+
+  const evaluate = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: SecondLeadEvaluatePayload;
+    }) => leadService.evaluateSecondLead(id, payload),
+    onSuccess: invalidate,
+  });
+
+  const createCustomerLead = useMutation({
+    mutationFn: ({
+      customerId,
+      payload,
+    }: {
+      customerId: number;
+      payload: CustomerLeadCreatePayload;
+    }) => leadService.createCustomerLead(customerId, payload),
+    onSuccess: invalidate,
+  });
+
+  return { evaluateSecondLead: evaluate, createCustomerLead };
+}
+
 export function useLeadStats() {
   return useQuery({
     queryKey: LEAD_STATS_QUERY_KEY,
@@ -47,10 +124,10 @@ export function useLeadStats() {
   });
 }
 
-export function useLeadRejectionReasons() {
+export function useLeadRejectionReasons(context = "lead") {
   return useQuery({
-    queryKey: ["lead-rejection-reasons"],
-    queryFn: leadService.rejectionReasons,
+    queryKey: ["lead-rejection-reasons", context],
+    queryFn: () => leadService.rejectionReasons(context),
   });
 }
 
@@ -75,7 +152,7 @@ export function useLeadNoteMutations(leadId: number) {
     queryClient.invalidateQueries({ queryKey: ["leads", leadId, "notes"] });
 
   const create = useMutation({
-    mutationFn: (payload: { body: string; lead_stage?: string }) =>
+    mutationFn: (payload: { title?: string; body: string }) =>
       leadService.createNote(leadId, payload),
     onSuccess: invalidate,
   });
@@ -118,21 +195,15 @@ export function useLeadMutations() {
     onSuccess: invalidate,
   });
 
-  const saveWizard = useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: LeadWizardPayload }) =>
-      leadService.saveWizard(id, payload),
-    onSuccess: invalidate,
-  });
-
-  const complete = useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: LeadCompletePayload }) =>
-      leadService.complete(id, payload),
-    onSuccess: invalidate,
-  });
-
-  const invoice = useMutation({
-    mutationFn: (id: number) => leadService.invoice(id),
-    onSuccess: invalidate,
+  const advance = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: LeadAdvancePayload }) =>
+      leadService.advance(id, payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
   });
 
   const reject = useMutation({
@@ -151,10 +222,156 @@ export function useLeadMutations() {
     ...base,
     requestLead: request,
     returnLeadToPool: returnToPool,
-    saveWizardLead: saveWizard,
-    completeLead: complete,
-    invoiceLead: invoice,
+    advanceLead: advance,
     rejectLead: reject,
     reviveLead: revive,
   };
+}
+
+// ---- Funnel 3-1 items ----
+
+export function useLeadItems(leadId: number, type?: LeadItemType) {
+  return useQuery({
+    queryKey: ["leads", leadId, "items", type ?? "all"],
+    queryFn: () => leadService.getItems(leadId, type),
+    enabled: !!leadId,
+  });
+}
+
+export function useLeadItem(leadId: number, itemId: number) {
+  return useQuery({
+    queryKey: ["leads", leadId, "items", itemId],
+    queryFn: () => leadService.getItem(leadId, itemId),
+    enabled: !!leadId && !!itemId,
+  });
+}
+
+export function useLeadItemMutations(leadId: number) {
+  const queryClient = useQueryClient();
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["leads", leadId, "items"] });
+    queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.detail(leadId) });
+  };
+
+  const create = useMutation({
+    mutationFn: (payload: LeadItemPayload) =>
+      leadService.createItem(leadId, payload),
+    onSuccess: invalidate,
+  });
+
+  const update = useMutation({
+    mutationFn: ({
+      itemId,
+      payload,
+    }: {
+      itemId: number;
+      payload: LeadItemUpdatePayload;
+    }) => leadService.updateItem(leadId, itemId, payload),
+    onSuccess: invalidate,
+  });
+
+  const remove = useMutation({
+    mutationFn: (itemId: number) => leadService.deleteItem(leadId, itemId),
+    onSuccess: invalidate,
+  });
+
+  const proceed = useMutation({
+    mutationFn: () => leadService.proceedItems(leadId),
+    onSuccess: invalidate,
+  });
+
+  const sync = useMutation({
+    mutationFn: (itemId: number) => leadService.syncItem(leadId, itemId),
+    onSuccess: invalidate,
+  });
+
+  return {
+    createItem: create,
+    updateItem: update,
+    deleteItem: remove,
+    proceedItems: proceed,
+    syncItem: sync,
+  };
+}
+
+// ---- Lead categories ----
+
+export function useLeadCategories() {
+  return useQuery({
+    queryKey: LEAD_CATEGORY_QUERY_KEY,
+    queryFn: leadService.getCategories,
+  });
+}
+
+export function useLeadCategoryMutations() {
+  const queryClient = useQueryClient();
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: LEAD_CATEGORY_QUERY_KEY });
+
+  const create = useMutation({
+    mutationFn: (payload: LeadCategoryPayload) =>
+      leadService.createCategory(payload),
+    onSuccess: invalidate,
+  });
+
+  const update = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: LeadCategoryPayload;
+    }) => leadService.updateCategory(id, payload),
+    onSuccess: invalidate,
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: number) => leadService.deleteCategory(id),
+    onSuccess: invalidate,
+  });
+
+  return { createCategory: create, updateCategory: update, deleteCategory: remove };
+}
+
+// ---- Data entry requests ----
+
+export function useDataEntryRequests(params?: DataEntryQueryParams) {
+  return useQuery({
+    queryKey: ["data-entry-requests", params ?? {}],
+    queryFn: () => leadService.getDataEntryRequests(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useDataEntryRequestMutations() {
+  const queryClient = useQueryClient();
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ["data-entry-requests"] });
+
+  const assign = useMutation({
+    mutationFn: ({ id, productId }: { id: number; productId: number }) =>
+      leadService.assignDataEntryRequest(id, productId),
+    onSuccess: invalidate,
+  });
+
+  const cancel = useMutation({
+    mutationFn: (id: number) => leadService.cancelDataEntryRequest(id),
+    onSuccess: invalidate,
+  });
+
+  return { assignDataEntryRequest: assign, cancelDataEntryRequest: cancel };
+}
+
+// ---- Customer assignment history ----
+
+export function useCustomerAssignments(
+  customerId: number,
+  params?: LeadAssignmentQueryParams
+) {
+  return useQuery({
+    queryKey: ["customers", customerId, "assignments", params ?? {}],
+    queryFn: () => leadService.getAssignments(customerId, params),
+    enabled: !!customerId,
+    placeholderData: keepPreviousData,
+  });
 }

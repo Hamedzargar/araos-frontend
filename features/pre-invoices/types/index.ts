@@ -335,6 +335,11 @@ export interface CheckoutDraft {
   walletMode: "max" | "custom";
   walletAmount: number | null;
   notes: string;
+  /** Funnel 4 shop data completed at checkout (empty when already on the customer). */
+  legalName: string;
+  nationalId: string;
+  economicCode: string;
+  postalCode: string;
 }
 
 /** Method-specific fields shared by the checkout editor and the add-payment form. */
@@ -367,6 +372,11 @@ export interface CreatePreInvoicePayload {
   coupon_codes?: string[];
   wallet_amount?: number;
   notes?: string | null;
+  /** Funnel 4 shop data completed at checkout. */
+  legal_name?: string | null;
+  national_id?: string | null;
+  economic_code?: string | null;
+  postal_code?: string | null;
   items: PreInvoiceItemInput[];
 }
 

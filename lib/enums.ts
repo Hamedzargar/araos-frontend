@@ -26,11 +26,38 @@ export const INDUSTRIES: readonly EnumOption[] = [
   { value: "other", label: "سایر" },
 ];
 
+/** 30 organizational units (marketing funnel v2). */
 export const ORGANIZATIONAL_UNITS: readonly EnumOption[] = [
-  { value: "marketing_pr", label: "Marketing / PR" },
-  { value: "hr", label: "HR" },
-  { value: "ceo", label: "مدیرعامل" },
-  { value: "procurement_other", label: "تدارکات و سایر" },
+  { value: "hr", label: "منابع انسانی" },
+  { value: "public_relations", label: "روابط عمومی" },
+  { value: "marketing", label: "مارکتینگ" },
+  { value: "sales", label: "فروش" },
+  { value: "procurement", label: "تدارکات" },
+  { value: "ceo_office", label: "دفتر مدیرعامل" },
+  { value: "finance", label: "مالی" },
+  { value: "accounting", label: "حسابداری" },
+  { value: "legal", label: "حقوقی" },
+  { value: "it", label: "فناوری اطلاعات" },
+  { value: "operations", label: "عملیات" },
+  { value: "planning", label: "برنامه‌ریزی" },
+  { value: "rnd", label: "تحقیق و توسعه" },
+  { value: "support", label: "پشتیبانی" },
+  { value: "quality_control", label: "کنترل کیفیت" },
+  { value: "project_management", label: "مدیریت پروژه" },
+  { value: "business_development", label: "توسعه کسب‌وکار" },
+  { value: "customer_affairs", label: "امور مشتریان" },
+  { value: "security", label: "حراست" },
+  { value: "hse", label: "HSE" },
+  { value: "training", label: "آموزش" },
+  { value: "documentation", label: "مستندسازی" },
+  { value: "administrative", label: "اداری" },
+  { value: "commercial", label: "بازرگانی" },
+  { value: "logistics", label: "لجستیک" },
+  { value: "warehousing", label: "انبارداری" },
+  { value: "strategy", label: "استراتژی" },
+  { value: "supervision", label: "نظارت" },
+  { value: "international_relations", label: "روابط بین‌الملل" },
+  { value: "protocol", label: "تشریفات" },
 ];
 
 export const SENIORITY_LEVELS: readonly EnumOption[] = [
@@ -45,6 +72,13 @@ export const ORDER_SIZES: readonly EnumOption[] = [
   { value: "large", label: "بزرگ (بالای ۱۰۰۰ بسته)" },
   { value: "medium", label: "متوسط (۱۰۱ تا ۱۰۰۰ بسته)" },
   { value: "small", label: "کوچک (تا ۱۰۰ بسته)" },
+];
+
+/** Customer organization size (OrderSize enum, compact labels). */
+export const ORGANIZATION_SIZES: readonly EnumOption[] = [
+  { value: "large", label: "بزرگ" },
+  { value: "medium", label: "متوسط" },
+  { value: "small", label: "کوچک" },
 ];
 
 export const PURCHASE_INTENTS: readonly EnumOption[] = [
@@ -66,10 +100,24 @@ export const LEAD_POOLS: readonly EnumOption[] = [
   { value: "fifth_pool", label: "گروه پنجم" },
 ];
 
+/** Lead type (marketing funnel v2). */
+export const LEAD_TYPES: readonly EnumOption[] = [
+  { value: "pull", label: "دریافت" },
+  { value: "push", label: "ارسال" },
+];
+
+/** How the lead reached us (marketing funnel v2). */
 export const INTERACTION_TYPES: readonly EnumOption[] = [
-  { value: "showroom", label: "Showroom" },
-  { value: "customer_site", label: "Customer Site" },
-  { value: "fast_track", label: "Fast Track" },
+  { value: "phone", label: "تلفنی" },
+  { value: "in_person", label: "حضوری" },
+  { value: "direct", label: "مستقیم از طریق کانال" },
+];
+
+/** Connection type / preferred interaction (was INTERACTION_TYPES). */
+export const CONNECTION_TYPES: readonly EnumOption[] = [
+  { value: "showroom", label: "شوروم" },
+  { value: "customer_site", label: "محل مشتری" },
+  { value: "fast_track", label: "فست‌ترک" },
 ];
 
 export const SHOWROOM_SLOT_STATUSES: readonly EnumOption[] = [
@@ -87,16 +135,92 @@ export const SUPPLY_ORDER_STATUSES: readonly EnumOption[] = [
   { value: "cancelled", label: "لغو شده" },
 ];
 
+/** Marketing funnel v2 lead stages. */
 export const LEAD_STAGES: readonly EnumOption[] = [
   { value: "lead", label: "لید" },
-  { value: "base_pool", label: "استخر پایه" },
-  { value: "assigned_to_admin", label: "تخصیص‌یافته به ادمین" },
-  { value: "reached_to_sale", label: "رسیده به واحد فروش" },
-  { value: "sale_assigned", label: "تخصیص به فروش" },
-  { value: "sale_manager", label: "مدیر فروش" },
-  { value: "pre_invoice", label: "پیش‌فاکتور" },
+  { value: "funnel_1_1", label: "قیف ۱-۱" },
+  { value: "funnel_2_1", label: "قیف ۲-۱" },
+  { value: "funnel_2_2", label: "قیف ۲-۲" },
+  { value: "funnel_3_1", label: "قیف ۳-۱" },
+  { value: "funnel_3_2", label: "قیف ۳-۲" },
+  { value: "funnel_4", label: "قیف ۴" },
+  { value: "funnel_5", label: "قیف ۵" },
   { value: "invoiced", label: "فاکتور شده" },
-  { value: "cancelled", label: "لغو شده" },
   { value: "cold_pool", label: "استخر سرد" },
   { value: "death_pool", label: "استخر مرگ" },
+  { value: "cancelled", label: "لغو شده" },
+];
+
+/** Stages owned by marketing (prospector). */
+export const MARKETING_LEAD_STAGES = [
+  "lead",
+  "funnel_1_1",
+  "funnel_2_1",
+  "funnel_2_2",
+] as const;
+
+/** Stages owned by sale (negotiator). */
+export const SALE_LEAD_STAGES = [
+  "funnel_3_1",
+  "funnel_3_2",
+  "funnel_4",
+  "funnel_5",
+  "invoiced",
+] as const;
+
+/** Terminal stages (no active funnel action). */
+export const TERMINAL_LEAD_STAGES = [
+  "invoiced",
+  "cold_pool",
+  "death_pool",
+  "cancelled",
+] as const;
+
+/** `next_action.key` → Persian label (marketing funnel v2). */
+export const LEAD_NEXT_ACTIONS: readonly EnumOption[] = [
+  { value: "evaluate", label: "ارزیابی" },
+  { value: "complete_data", label: "تکمیل اطلاعات" },
+  { value: "copy_lead_code", label: "کپی کد" },
+  { value: "complete_shop_data", label: "تکمیل اطلاعات فروشگاه" },
+  { value: "create_pre_invoice", label: "ایجاد پیش‌فاکتور" },
+  { value: "view", label: "مشاهده" },
+];
+
+/** Funnel 3-1 lead item types. */
+export const LEAD_ITEM_TYPES: readonly EnumOption[] = [
+  { value: "product", label: "محصول" },
+  { value: "bundle", label: "باندل" },
+  { value: "custom_product", label: "محصول سفارشی" },
+  { value: "blueroom", label: "بلو‌روم" },
+];
+
+export const LEAD_ITEM_STATUSES: readonly EnumOption[] = [
+  { value: "draft", label: "پیش‌نویس" },
+  { value: "pending_price", label: "در انتظار قیمت" },
+  { value: "priced", label: "قیمت‌گذاری شده" },
+  { value: "awaiting_data_entry", label: "در انتظار ورود اطلاعات" },
+  { value: "awaiting_supply_price", label: "در انتظار قیمت تامین" },
+  { value: "ready", label: "آماده" },
+  { value: "cancelled", label: "لغو شده" },
+];
+
+export const LEAD_ITEM_COMPONENT_STATUSES: readonly EnumOption[] = [
+  { value: "pending_price", label: "در انتظار قیمت" },
+  { value: "priced", label: "قیمت‌گذاری شده" },
+  { value: "expired", label: "منقضی شده" },
+];
+
+export const DATA_ENTRY_STATUSES: readonly EnumOption[] = [
+  { value: "pending", label: "در انتظار" },
+  { value: "in_progress", label: "در حال انجام" },
+  { value: "done", label: "انجام شده" },
+  { value: "cancelled", label: "لغو شده" },
+];
+
+export const SALES_MEETING_STATUSES: readonly EnumOption[] = [
+  { value: "scheduled", label: "زمان‌بندی شده" },
+  { value: "completed", label: "انجام شده" },
+  { value: "customer_no_show", label: "عدم حضور مشتری" },
+  { value: "expert_no_show", label: "عدم حضور کارشناس" },
+  { value: "cancelled", label: "لغو شده" },
 ];

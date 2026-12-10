@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
@@ -10,104 +10,131 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { AsyncSelect, Select } from "@/components/ui/select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
 import {
-  INDUSTRIES,
+  INTERACTION_TYPES,
+  LEAD_TYPES,
   ORGANIZATIONAL_UNITS,
-  SENIORITY_LEVELS,
 } from "@/lib/enums";
-import { leadCreateSchema, LeadCreateFormValues } from "../schemas/lead.schema";
+import {
+  leadCreateSchema,
+  LeadCreateFormValues,
+  PHONE_TYPES,
+} from "../schemas/lead.schema";
 import { LEAD_QUERY_KEYS, useLeadMutations } from "../hooks/use-leads";
-import { leadService } from "../services/lead.service";
 import { useInputSources } from "@/features/input-sources/hooks/use-input-sources";
-import { useAdmins } from "@/features/users/hooks/use-users";
-import { useCustomer } from "@/features/customers/hooks/use-customers";
-import { customerService } from "@/features/customers/services/customer.service";
 
-export function LeadFormPage({ customerId }: { customerId?: number }) {
+const PHONE_TYPE_OPTIONS = [
+  { value: PHONE_TYPES[0], label: "همراه" },
+  { value: PHONE_TYPES[1], label: "ثابت" },
+] as const;
+
+interface AdditionalPhone {
+  type: "phone" | "fixed";
+  number: string;
+  extension: string;
+}
+
+export function LeadFormPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { create } = useLeadMutations();
   const { data: sourcesData } = useInputSources({ per_page: 100 });
-  const { data: customer } = useCustomer(customerId ?? 0);
   const sourceOptions = (sourcesData?.data ?? []).map((s) => ({
     value: s.id,
     label: s.name,
-  }));
-  const { data: adminsData } = useAdmins({ per_page: 1000 });
-  const adminOptions = (adminsData?.data ?? []).map((admin) => ({
-    value: admin.id,
-    label: admin.full_name ?? admin.email ?? `#${admin.id}`,
   }));
 
   const form = useForm<LeadCreateFormValues>({
     resolver: zodResolver(leadCreateSchema),
     defaultValues: {
+      trade_name: "",
+      organizational_unit: "",
       full_name: "",
-      customer_id: null,
-      organization_name: "",
-      organizational_unit: undefined,
-      organizational_position: undefined,
+      phone_type: PHONE_TYPES[0],
       phone: "",
-      email: "",
+      phone_extension: "",
+      lead_type: "",
+      interaction_type: "",
       input_source_id: 0,
-      industry: "",
-      initial_note: "",
-      is_outbound: false,
-      admin_id: null,
+      referrer_name: "",
+      referrer_phone: "",
+      other_channel_name: "",
+      note: "",
     },
   });
   const { register, control, handleSubmit, watch, setValue, formState } = form;
-  const isOutbound = watch("is_outbound");
-  const selectedCustomerId = watch("customer_id");
+  const selectedSourceId = watch("input_source_id");
+  const phoneType = watch("phone_type");
+  const selectedSource = (sourcesData?.data ?? []).find(
+    (s) => s.id === selectedSourceId
+  );
 
-  const loadCustomerOptions = async (input: string) => {
-    const term = input.trim();
-    if (term.length < 3) return [];
-    const res = await customerService.getList({ search: term, per_page: 20 });
-    return (res.data ?? []).map((c) => ({ value: c.id, label: c.legal_name }));
-  };
+  const [showAdditionalPhones, setShowAdditionalPhones] = useState(false);
+  const [additionalPhones, setAdditionalPhones] = useState<AdditionalPhone[]>(
+    []
+  );
+  const [additionalPhoneErrors, setAdditionalPhoneErrors] = useState<
+    Record<string, string>
+  >({});
 
-  // Preselect from the linked customer (ثبت لید جدید from the customer list).
-  useEffect(() => {
-    if (!customer) return;
-    const relation =
-      customer.relations?.find((r) => r.is_default) ?? customer.relations?.[0];
-    form.reset({
-      full_name: relation?.full_name ?? "",
-      customer_id: customer.id,
-      organization_name: customer.legal_name ?? "",
-      organizational_unit: relation?.organizational_unit ?? undefined,
-      organizational_position: relation?.organizational_position ?? undefined,
-      phone: relation?.phone ?? "",
-      email: relation?.email ?? "",
-      input_source_id: 0,
-      industry: customer.industry ?? "",
-      initial_note: "",
-      is_outbound: false,
-      admin_id: null,
+  const clearAdditionalPhoneError = (key: string) =>
+    setAdditionalPhoneErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customer]);
 
   const onSubmit = handleSubmit((values) => {
-    create.mutate(values, {
-      onSuccess: async (lead) => {
-        // The initial note is stored as a lead note (lead_stage = "lead").
-        const note = values.initial_note?.trim();
-        if (note && lead?.id) {
-          await leadService
-            .createNote(lead.id, { body: note, lead_stage: "lead" })
-            .catch(() => undefined);
-        }
-        queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.all });
-        toast.success("لید ثبت شد");
-        router.push("/dashboard/marketing/leads");
-      },
-      onError: () => toast.error("خطا در ثبت لید"),
+    if (selectedSource?.requires_referrer) {
+      if (!values.referrer_name?.trim() || !values.referrer_phone?.trim()) {
+        toast.error("نام و تلفن معرف برای این کانال الزامی است");
+        return;
+      }
+    }
+    if (selectedSource?.requires_other_name && !values.other_channel_name?.trim()) {
+      toast.error("نام سایر کانال برای این کانال الزامی است");
+      return;
+    }
+
+    const phoneErrors: Record<string, string> = {};
+    additionalPhones.forEach((row, index) => {
+      if (!row.number.trim()) {
+        phoneErrors[`phones.${index}.number`] = "شماره الزامی است";
+      }
     });
+    if (Object.keys(phoneErrors).length > 0) {
+      setAdditionalPhoneErrors(phoneErrors);
+      return;
+    }
+    setAdditionalPhoneErrors({});
+
+    create.mutate(
+      {
+        ...values,
+        phones: additionalPhones.map((p) => ({
+          type: p.type,
+          number: p.number.trim(),
+          extension: p.type === "fixed" ? p.extension : "",
+        })),
+      },
+      {
+        onSuccess: (lead) => {
+          queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.all });
+          toast.success("لید ثبت شد");
+          router.push(
+            lead?.is_second_lead
+              ? "/dashboard/crm/leads"
+              : "/dashboard/marketing/leads"
+          );
+        },
+        onError: () => toast.error("خطا در ثبت لید"),
+      }
+    );
   });
 
   return (
@@ -118,96 +145,18 @@ export function LeadFormPage({ customerId }: { customerId?: number }) {
       />
 
       <form onSubmit={onSubmit} className="space-y-6">
-        <div className="space-y-4 rounded-xl border border-gray-200 p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-800">
-                آیا لید تهاجمی است؟
-              </p>
-              <p className="mt-0.5 text-xs text-gray-500">
-                لیدهای تهاجمی باید به یک کارشناس تخصیص داده شوند.
-              </p>
-            </div>
-            <Toggle
-              checked={isOutbound}
-              onChange={(v) => {
-                setValue("is_outbound", v, { shouldDirty: true });
-                if (!v) setValue("admin_id", null, { shouldDirty: true });
-              }}
-              label={isOutbound ? "بله" : "خیر"}
-            />
-          </div>
-
-          {isOutbound && (
-            <FormField
-              label="کارشناس *"
-              error={formState.errors.admin_id?.message}
-            >
-              <Controller
-                control={control}
-                name="admin_id"
-                render={({ field }) => (
-                  <Select
-                    instanceId="lead-admin"
-                    isClearable
-                    placeholder="انتخاب کارشناس..."
-                    options={adminOptions}
-                    value={
-                      adminOptions.find((o) => o.value === field.value) ?? null
-                    }
-                    onChange={(opt) => field.onChange(opt?.value ?? null)}
-                  />
-                )}
-              />
-            </FormField>
-          )}
-        </div>
-
         <div className="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 p-6 sm:grid-cols-2">
           <FormField
-            label="نام و نام خانوادگی *"
-            error={formState.errors.full_name?.message}
+            label="نام تجاری *"
+            error={formState.errors.trade_name?.message}
           >
-            <Input {...register("full_name")} />
+            <Input {...register("trade_name")} />
           </FormField>
 
           <FormField
-            label="نام سازمان *"
-            error={formState.errors.organization_name?.message}
+            label="واحد سازمانی *"
+            error={formState.errors.organizational_unit?.message}
           >
-            <Controller
-              control={control}
-              name="organization_name"
-              render={({ field }) => (
-                <AsyncSelect
-                  instanceId="lead-organization"
-                  isClearable
-                  placeholder="نام سازمان را جستجو یا وارد کنید..."
-                  loadOptions={loadCustomerOptions}
-                  value={
-                    selectedCustomerId != null
-                      ? { value: selectedCustomerId, label: field.value ?? "" }
-                      : null
-                  }
-                  inputValue={selectedCustomerId != null ? "" : field.value ?? ""}
-                  onInputChange={(val, action) => {
-                    if (action === "input-change") {
-                      field.onChange(val);
-                      setValue("customer_id", null, { shouldDirty: true });
-                    }
-                  }}
-                  onChange={(opt) => {
-                    setValue("customer_id", opt ? Number(opt.value) : null, {
-                      shouldDirty: true,
-                    });
-                    field.onChange(opt?.label ?? "");
-                  }}
-                />
-              )}
-            />
-          </FormField>
-
-          <FormField label="واحد سازمانی">
             <Controller
               control={control}
               name="organizational_unit"
@@ -221,40 +170,214 @@ export function LeadFormPage({ customerId }: { customerId?: number }) {
                     ORGANIZATIONAL_UNITS.find((o) => o.value === field.value) ??
                     null
                   }
-                  onChange={(opt) => field.onChange(opt?.value ?? undefined)}
-                />
-              )}
-            />
-          </FormField>
-
-          <FormField label="سمت سازمانی">
-            <Controller
-              control={control}
-              name="organizational_position"
-              render={({ field }) => (
-                <Select
-                  instanceId="lead-org-position"
-                  isClearable
-                  placeholder="انتخاب سمت..."
-                  options={[...SENIORITY_LEVELS]}
-                  value={
-                    SENIORITY_LEVELS.find((o) => o.value === field.value) ?? null
-                  }
-                  onChange={(opt) => field.onChange(opt?.value ?? undefined)}
+                  onChange={(opt) => field.onChange(opt?.value ?? "")}
                 />
               )}
             />
           </FormField>
 
           <FormField
-            label="شماره تماس *"
-            error={formState.errors.phone?.message}
+            label="نام و نام خانوادگی رابط *"
+            error={formState.errors.full_name?.message}
           >
-            <Input dir="ltr" {...register("phone")} />
+            <Input {...register("full_name")} />
           </FormField>
 
-          <FormField label="ایمیل" error={formState.errors.email?.message}>
-            <Input dir="ltr" {...register("email")} />
+          <FormField
+            label="شماره تماس رابط"
+            className="sm:col-span-2"
+            error={
+              formState.errors.phone?.message ||
+              formState.errors.phone_extension?.message
+            }
+          >
+            <div className="space-y-2">
+              <Controller
+                control={control}
+                name="phone_type"
+                render={({ field }) => (
+                  <SegmentedControl
+                    options={PHONE_TYPE_OPTIONS}
+                    value={field.value}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      if (value !== "fixed") setValue("phone_extension", "");
+                    }}
+                  />
+                )}
+              />
+              <Input
+                dir="ltr"
+                placeholder={
+                  phoneType === "fixed" ? "شماره ثابت" : "شماره همراه"
+                }
+                {...register("phone")}
+              />
+              {phoneType === "fixed" && (
+                <Input
+                  dir="ltr"
+                  placeholder="داخلی (اختیاری)"
+                  {...register("phone_extension")}
+                />
+              )}
+
+              <div className="space-y-3 rounded-lg border border-gray-200 p-4">
+                <div className="flex items-center justify-between">
+                  <Toggle
+                    checked={showAdditionalPhones}
+                    onChange={setShowAdditionalPhones}
+                    label="شماره‌های تماس اضافی"
+                  />
+                  {showAdditionalPhones && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setAdditionalPhones((rows) => [
+                          ...rows,
+                          { type: "phone", number: "", extension: "" },
+                        ])
+                      }
+                    >
+                      افزودن شماره
+                    </Button>
+                  )}
+                </div>
+
+                {showAdditionalPhones &&
+                  (additionalPhones.length === 0 ? (
+                    <p className="text-xs text-gray-500">
+                      شماره اضافی ثبت نشده است.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {additionalPhones.map((row, index) => (
+                        <div
+                          key={index}
+                          className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-center"
+                        >
+                          <SegmentedControl
+                            options={PHONE_TYPE_OPTIONS}
+                            value={row.type}
+                            onChange={(value) =>
+                              setAdditionalPhones((rows) =>
+                                rows.map((r, i) =>
+                                  i === index
+                                    ? {
+                                        ...r,
+                                        type: value,
+                                        extension:
+                                          value === "fixed" ? r.extension : "",
+                                      }
+                                    : r
+                                )
+                              )
+                            }
+                          />
+                          <Input
+                            dir="ltr"
+                            placeholder={
+                              row.type === "fixed"
+                                ? "شماره ثابت"
+                                : "شماره همراه"
+                            }
+                            value={row.number}
+                            onChange={(e) => {
+                              setAdditionalPhones((rows) =>
+                                rows.map((r, i) =>
+                                  i === index
+                                    ? { ...r, number: e.target.value }
+                                    : r
+                                )
+                              );
+                              clearAdditionalPhoneError(
+                                `phones.${index}.number`
+                              );
+                            }}
+                          />
+                          {row.type === "fixed" ? (
+                            <Input
+                              dir="ltr"
+                              placeholder="داخلی (اختیاری)"
+                              value={row.extension}
+                              onChange={(e) =>
+                                setAdditionalPhones((rows) =>
+                                  rows.map((r, i) =>
+                                    i === index
+                                      ? { ...r, extension: e.target.value }
+                                      : r
+                                  )
+                                )
+                              }
+                            />
+                          ) : (
+                            <div />
+                          )}
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            onClick={() =>
+                              setAdditionalPhones((rows) =>
+                                rows.filter((_, i) => i !== index)
+                              )
+                            }
+                          >
+                            حذف
+                          </Button>
+                          {additionalPhoneErrors[`phones.${index}.number`] && (
+                            <p className="text-xs text-red-500 sm:col-span-4">
+                              {additionalPhoneErrors[`phones.${index}.number`]}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </FormField>
+
+          <FormField
+            label="نوع لید *"
+            error={formState.errors.lead_type?.message}
+          >
+            <Controller
+              control={control}
+              name="lead_type"
+              render={({ field }) => (
+                <Select
+                  instanceId="lead-type"
+                  isClearable
+                  placeholder="انتخاب نوع..."
+                  options={[...LEAD_TYPES]}
+                  value={LEAD_TYPES.find((o) => o.value === field.value) ?? null}
+                  onChange={(opt) => field.onChange(opt?.value ?? "")}
+                />
+              )}
+            />
+          </FormField>
+
+          <FormField
+            label="نوع تعامل *"
+            error={formState.errors.interaction_type?.message}
+          >
+            <Controller
+              control={control}
+              name="interaction_type"
+              render={({ field }) => (
+                <Select
+                  instanceId="lead-interaction"
+                  isClearable
+                  placeholder="انتخاب نوع تعامل..."
+                  options={[...INTERACTION_TYPES]}
+                  value={
+                    INTERACTION_TYPES.find((o) => o.value === field.value) ??
+                    null
+                  }
+                  onChange={(opt) => field.onChange(opt?.value ?? "")}
+                />
+              )}
+            />
           </FormField>
 
           <FormField
@@ -278,33 +401,30 @@ export function LeadFormPage({ customerId }: { customerId?: number }) {
             />
           </FormField>
 
-          <FormField
-            label="حوزه کاری سازمان *"
-            error={formState.errors.industry?.message}
-          >
-            <Controller
-              control={control}
-              name="industry"
-              render={({ field }) => (
-                <Select
-                  instanceId="lead-industry"
-                  isClearable
-                  placeholder="انتخاب حوزه..."
-                  options={[...INDUSTRIES]}
-                  value={INDUSTRIES.find((o) => o.value === field.value) ?? null}
-                  onChange={(opt) => field.onChange(opt?.value ?? "")}
-                />
-              )}
-            />
-          </FormField>
+          {selectedSource?.requires_referrer && (
+            <>
+              <FormField label="نام معرف *">
+                <Input {...register("referrer_name")} />
+              </FormField>
+              <FormField label="شماره همراه معرف *">
+                <Input dir="ltr" {...register("referrer_phone")} />
+              </FormField>
+            </>
+          )}
+
+          {selectedSource?.requires_other_name && (
+            <FormField label="نام سایر کانال *">
+              <Input {...register("other_channel_name")} />
+            </FormField>
+          )}
         </div>
 
         <div className="rounded-xl border border-gray-200 p-6">
-          <FormField label="یادداشت اولیه">
+          <FormField label="یادداشت">
             <Textarea
               rows={4}
-              placeholder="یادداشت اولیه درباره لید..."
-              {...register("initial_note")}
+              placeholder="یادداشت درباره لید..."
+              {...register("note")}
             />
           </FormField>
         </div>

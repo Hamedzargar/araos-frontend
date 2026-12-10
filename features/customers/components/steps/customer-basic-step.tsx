@@ -4,7 +4,8 @@ import { Controller, UseFormReturn } from "react-hook-form";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { INDUSTRIES } from "@/lib/enums";
+import { Toggle } from "@/components/ui/toggle";
+import { INDUSTRIES, ORGANIZATION_SIZES } from "@/lib/enums";
 import type {
   CustomerBasicValues,
   CustomerFormValues,
@@ -15,7 +16,8 @@ export function CustomerBasicFields({
 }: {
   formMethods: UseFormReturn<CustomerBasicValues>;
 }) {
-  const { register, control, formState } = formMethods;
+  const { register, control, formState, watch, setValue } = formMethods;
+  const isActive = watch("is_active");
 
   return (
     <div className="space-y-6">
@@ -57,11 +59,42 @@ export function CustomerBasicFields({
           />
         </FormField>
 
-        <FormField label="حوزه کاری سازمان" htmlFor="customer-work-area">
-          <Input
-            id="customer-work-area"
-            placeholder="حوزه کاری سازمان..."
-            {...register("organization_work_area")}
+        <FormField label="صنعت دیگر" htmlFor="customer-other-industry">
+          <Controller
+            control={control}
+            name="other_industry"
+            render={({ field }) => (
+              <Select
+                instanceId="customer-other-industry"
+                isClearable
+                placeholder="انتخاب صنعت..."
+                options={[...INDUSTRIES]}
+                value={INDUSTRIES.find((o) => o.value === field.value) ?? null}
+                onChange={(opt) => field.onChange(opt?.value ?? "")}
+              />
+            )}
+          />
+        </FormField>
+
+        <FormField
+          label="اندازه سازمان *"
+          htmlFor="customer-organization-size"
+          error={formState.errors.organization_size?.message}
+        >
+          <Controller
+            control={control}
+            name="organization_size"
+            render={({ field }) => (
+              <Select
+                instanceId="customer-organization-size"
+                placeholder="انتخاب اندازه..."
+                options={[...ORGANIZATION_SIZES]}
+                value={
+                  ORGANIZATION_SIZES.find((o) => o.value === field.value) ?? null
+                }
+                onChange={(opt) => field.onChange(opt?.value ?? "")}
+              />
+            )}
           />
         </FormField>
 
@@ -80,6 +113,10 @@ export function CustomerBasicFields({
             placeholder="example.com"
             {...register("website")}
           />
+        </FormField>
+
+        <FormField label="ایمیل" htmlFor="customer-email" error={formState.errors.email?.message}>
+          <Input id="customer-email" dir="ltr" {...register("email")} />
         </FormField>
 
         <FormField
@@ -108,6 +145,16 @@ export function CustomerBasicFields({
             type="number"
             dir="ltr"
             {...register("number_of_employees", { valueAsNumber: true })}
+          />
+        </FormField>
+
+        <FormField label="وضعیت">
+          <Toggle
+            checked={isActive}
+            onChange={(value) =>
+              setValue("is_active", value, { shouldDirty: true })
+            }
+            label={isActive ? "فعال" : "غیرفعال"}
           />
         </FormField>
       </div>

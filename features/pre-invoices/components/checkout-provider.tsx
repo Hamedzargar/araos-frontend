@@ -22,6 +22,10 @@ function defaultDraft(): CheckoutDraft {
     walletMode: "max",
     walletAmount: null,
     notes: "",
+    legalName: "",
+    nationalId: "",
+    economicCode: "",
+    postalCode: "",
   };
 }
 

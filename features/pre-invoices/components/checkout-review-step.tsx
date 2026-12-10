@@ -115,6 +115,10 @@ export function CheckoutReviewStep() {
       coupon_codes: draft.couponCodes,
       wallet_amount: walletAmount,
       notes: draft.notes.trim() || null,
+      legal_name: draft.legalName || null,
+      national_id: draft.nationalId || null,
+      economic_code: draft.economicCode || null,
+      postal_code: draft.postalCode || null,
       items: items.map((item) => ({
         bundle_id: item.bundleId,
         quantity: item.quantity,

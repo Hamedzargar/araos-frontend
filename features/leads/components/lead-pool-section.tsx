@@ -113,7 +113,11 @@ export function LeadPoolSection({
         onPaginationChange={handlePaginationChange}
         sorting={sorting}
         onSortingChange={handleSortingChange}
-        onRevive={openRevive}
+        onRevive={
+          stage === "cold_pool" || stage === "death_pool"
+            ? openRevive
+            : undefined
+        }
         isLoading={isLoading}
       />
 

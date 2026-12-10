@@ -1,31 +1,135 @@
 // features/leads/types/index.ts
 import type { DataTableQueryParams } from "@/features/data-table/types";
 
-export interface LeadBundle {
-  id?: number;
-  bundle_id: number;
-  bundle?: { id: number; name: string } | null;
+export type LeadItemType = "product" | "bundle" | "custom_product" | "blueroom";
+
+export type PhoneType = "phone" | "fixed";
+
+export interface CustomerUserPhone {
+  id: number;
+  type: PhoneType;
+  type_label?: string | null;
+  number: string;
+  extension?: string | null;
+  is_default: boolean;
+}
+
+export interface LeadItemComponent {
+  id: number;
+  product?: {
+    id: number;
+    name: string;
+    featured_image?: string | null;
+  } | null;
   quantity: number;
-  bundle_needed_date?: string | null;
+  status: string;
+  price_status?: string | null;
+}
+
+export interface DataEntryRequest {
+  id: number;
+  name: string;
+  photo_media_id?: number | null;
+  quantity: number;
+  status: string;
+  product?: { id: number; name: string } | null;
+  assigned_to?: number | null;
+}
+
+export interface LeadItem {
+  id: number;
+  type: LeadItemType;
+  product?: {
+    id: number;
+    name: string;
+    featured_image?: string | null;
+  } | null;
+  bundle?: {
+    id: number;
+    name: string;
+    featured_image?: string | null;
+  } | null;
+  custom_name?: string | null;
+  custom_photo_media_id?: number | null;
+  custom_photo_url?: string | null;
+  quantity: number;
+  status: string;
+  price_status?: string | null;
+  components?: LeadItemComponent[];
+  data_entry_request?: DataEntryRequest | null;
+}
+
+export interface LeadItemsSummary {
+  products: number;
+  bundles: number;
+  custom_products: number;
+  pending_price: number;
+  awaiting_data_entry: number;
+}
+
+export interface LeadItemsResponse {
+  items: LeadItem[];
+  summary: LeadItemsSummary;
+}
+
+export interface LeadCategory {
+  id: number;
+  name: string;
+  slug: string;
+  is_active: boolean;
+}
+
+export interface LeadAssignment {
+  id: number;
+  lead_id: number;
+  customer_id?: number | null;
+  organization_unit?: string | null;
+  admin_id: number;
+  admin?: { id: number; full_name?: string | null } | null;
+  role: string;
+  stage?: string | null;
+  assigned_at?: string | null;
+  released_at?: string | null;
+  released_reason?: string | null;
+}
+
+export interface LeadNextAction {
+  key: string;
+  label: string;
+  can_act: boolean;
 }
 
 export interface Lead {
   id: number;
-  /** Unique lead code (falls back to id). */
-  code?: string | number | null;
   // Contact / organization
   full_name?: string | null;
   organization_name?: string | null;
   customer_id?: number | null;
-  customer?: { id: number; legal_name: string } | null;
+  customer_user_id?: number | null;
+  customer?: {
+    id: number;
+    legal_name: string;
+    trade_name?: string | null;
+  } | null;
   organizational_unit?: string | null;
+  organizational_unit_label?: string | null;
   organizational_position?: string | null;
+  organizational_position_label?: string | null;
   phone?: string | null;
+  phone_type?: PhoneType | null;
+  phone_type_label?: string | null;
+  phone_extension?: string | null;
+  phones?: CustomerUserPhone[];
   email?: string | null;
   input_source_id?: number | null;
-  input_source?: { id: number; name: string } | null;
+  input_source?: {
+    id: number;
+    name: string;
+    requires_referrer?: boolean;
+    requires_other_name?: boolean;
+  } | null;
   industry?: string | null;
-  organization_work_area?: string | null;
+  industry_label?: string | null;
 
   // Pipeline / assignment
   admin_id?: number | null;
@@ -33,85 +137,175 @@ export interface Lead {
   stage?: string | null;
   stage_label?: string | null;
   pool?: string | null;
+  pool_label?: string | null;
   score?: number | null;
   /** Score-based level: diamond | golden | silver | stone. */
   level?: string | null;
   level_label?: string | null;
   completion_percent?: number | null;
-  deadline?: string | null;
-  is_outbound?: boolean;
+
+  // v2 lead fields
+  lead_type?: string | null;
+  lead_type_label?: string | null;
+  interaction_type?: string | null;
+  interaction_type_label?: string | null;
+  connection_type?: string | null;
+  connection_type_label?: string | null;
+  request_category?: { id: number; name: string } | null;
+  request_title?: string | null;
+  referrer_name?: string | null;
+  referrer_phone?: string | null;
+  other_channel_name?: string | null;
+  lead_code?: string | null;
+  created_by?: number | null;
 
   // Qualification
   order_size?: string | null;
+  order_size_label?: string | null;
   total_budget?: number | null;
-  time_lead_needs_to_order?: string | null;
-  lead_goal?: string | null;
   purchase_volume?: number | null;
-  occasion?: string | null;
   purchase_intent?: string | null;
+  purchase_intent_label?: string | null;
 
-  // Interaction
-  preferred_interaction_type?: string | null;
-  interaction_status?: string | null;
+  // Connection / scheduling
   showroom_slot_id?: number | null;
   customer_site_suggested_date?: string | null;
   customer_site_suggested_time?: string | null;
   customer_site_address?: string | null;
   customer_site_address_id?: number | null;
 
-  pre_invoice_code?: string | null;
+  // Funnel actions
+  next_action?: LeadNextAction | null;
+  shop_data_complete?: boolean;
+  can_create_pre_invoice?: boolean;
 
   // Rejection
   rejection_reason_id?: number | null;
   rejection_reason_title?: string | null;
   rejection_notes?: string | null;
 
-  /** Remaining SLA minutes (cartable timer). */
-  sla_minutes?: number | null;
-  /** Cartable milestone checklist. */
-  milestones?: {
-    order_size?: boolean;
-    purchase_intent?: boolean;
-    meeting?: boolean;
-    sales_approval?: boolean;
-  };
+  // 3-1 informational "not interested" reason
+  not_interested_reason?: { id: number; title: string } | null;
+  not_interested_notes?: string | null;
 
-  bundles?: LeadBundle[];
+  // Second lead (existing customer + org unit)
+  is_second_lead?: boolean;
+  customer_locked?: boolean;
+  second_lead_evaluated_at?: string | null;
+
+  // Information discrepancy (3-1 gate)
+  information_discrepancy?: boolean;
+  information_discrepancy_notes?: string | null;
+
+  items?: LeadItem[];
+  assignments?: LeadAssignment[];
   created_at?: string;
   updated_at?: string;
 }
 
 export interface LeadQueryParams extends DataTableQueryParams {
   stage?: string;
+  exclude_stage?: string;
   pool?: string;
   input_source_id?: number;
   admin_id?: number;
-  is_outbound?: boolean;
-  sort_by?: "id" | "created_at" | "deadline" | "score";
+  sort_by?: "id" | "created_at" | "score";
 }
 
 export interface LeadStats {
   lead?: number;
-  base_pool?: number;
-  assigned_to_admin?: number;
-  reached_to_sale?: number;
-  sale_assigned?: number;
-  sale_manager?: number;
-  pre_invoice?: number;
+  funnel_1_1?: number;
+  funnel_2_1?: number;
+  funnel_2_2?: number;
+  funnel_3_1?: number;
+  funnel_3_2?: number;
+  funnel_4?: number;
+  funnel_5?: number;
   invoiced?: number;
   cold_pool?: number;
   death_pool?: number;
+  cancelled?: number;
   total?: number;
 }
 
-/** Append-only note on a lead (the "تاریخچه یادداشت‌ها" timeline). */
+/** Append-only note on a lead (shared `notes` table). */
 export interface LeadNote {
   id: number;
   title?: string | null;
   body: string;
-  lead_stage?: string | null;
-  lead_stage_label?: string | null;
+  /** Stage at creation (legacy). */
+  context?: string | null;
+  /** marketing | sale | crm */
+  side?: string | null;
+  /** lead_create | evaluation | funnel_1_1 … funnel_5; null for CRM. */
+  stage?: string | null;
+  /** Lead code for sale/marketing notes; null for CRM. */
+  lead_code?: string | null;
   noted_by?: number | null;
-  noter?: { id: number; full_name?: string | null } | null;
+  author?: { id: number; full_name?: string | null } | null;
   created_at?: string;
+}
+
+/** Org unit that already has a negotiator binding (CRM add-lead). */
+export interface UnitWithNegotiator {
+  organization_unit: string;
+  admin: { id: number; full_name?: string | null };
+}
+
+/** Customer-scoped history for one admin in the second-lead brief. */
+export interface SecondLeadBriefCustomerHistory {
+  leads?: number;
+  completed_leads?: number;
+  meetings?: number;
+  pre_invoices?: number;
+  sales?: number;
+  last_activity_at?: string | null;
+}
+
+/**
+ * One admin row in the second-lead brief.
+ * Global statistics + history scoped to the current customer.
+ */
+export interface SecondLeadBriefAdmin {
+  id: number;
+  full_name?: string | null;
+  /** Global: completed leads (prospectors). */
+  completed_leads?: number;
+  /** Global: meetings / pre-invoices / sales (negotiators). */
+  meetings?: number;
+  pre_invoices?: number;
+  sales?: number;
+  /** History scoped to the current customer. */
+  customer_history?: SecondLeadBriefCustomerHistory | null;
+}
+
+export interface SecondLeadBrief {
+  prospectors: SecondLeadBriefAdmin[];
+  negotiators: SecondLeadBriefAdmin[];
+}
+
+export interface SecondLeadBriefResponse {
+  lead: Lead;
+  brief: SecondLeadBrief;
+}
+
+export interface SecondLeadEvaluatePayload {
+  prospector_id: number;
+  negotiator_id: number;
+}
+
+/** Body of POST /admin/customers/{customer}/leads (CRM add-lead). */
+export interface CustomerLeadCreatePayload {
+  organizational_unit: string;
+  full_name: string;
+  phone?: string;
+  phone_type?: "phone" | "fixed";
+  phone_extension?: string | null;
+  lead_type: string;
+  interaction_type: string;
+  input_source_id: number;
+  referrer_name?: string | null;
+  referrer_phone?: string | null;
+  other_channel_name?: string | null;
+  note?: string | null;
 }

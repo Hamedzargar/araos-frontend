@@ -90,6 +90,11 @@ export const navigationData: MenuGroup[] = [
           },
         ],
       },
+      {
+        title: 'ورود اطلاعات',
+        href: '/dashboard/products/data-entry',
+        icon: ClipboardList,
+      },
     ],
   },
   {
@@ -264,6 +269,11 @@ export const navigationData: MenuGroup[] = [
             href: '/dashboard/marketing/death-pool',
             icon: Archive,
           },
+          {
+            title: 'دسته‌بندی درخواست‌ها',
+            href: '/dashboard/marketing/lead-categories',
+            icon: Tags,
+          },
         ],
       },
       {
@@ -417,6 +427,16 @@ export const navigationData: MenuGroup[] = [
             icon: Users,
           },
           {
+            title: 'ارزیابی لیدهای دوم',
+            href: '/dashboard/crm/second-leads',
+            icon: ClipboardCheck,
+          },
+          {
+            title: 'کارتابل لیدهای CRM',
+            href: '/dashboard/crm/leads',
+            icon: ClipboardList,
+          },
+          {
             title: 'ارزیابی سفارش‌ها',
             href: '/dashboard/deliveries/qualifications',
             icon: ClipboardCheck,
@@ -477,6 +497,7 @@ export const navigationData: MenuGroup[] = [
 export const ROUTE_MODULES: Record<string, string> = {
   '/dashboard/products': 'products',
   '/dashboard/products/settings': 'products',
+  '/dashboard/products/data-entry': 'products',
   '/dashboard/bundles': 'bundles',
   '/dashboard/bundles/settings': 'bundles',
   '/dashboard/suppliers': 'suppliers',
@@ -505,6 +526,7 @@ export const ROUTE_MODULES: Record<string, string> = {
   '/dashboard/marketing/pool': 'marketing',
   '/dashboard/marketing/cold-pool': 'marketing',
   '/dashboard/marketing/death-pool': 'marketing',
+  '/dashboard/marketing/lead-categories': 'marketing',
   '/dashboard/marketing/input-sources': 'marketing',
   '/dashboard/marketing/showroom-slots': 'marketing',
   '/dashboard/marketing/showroom-settings': 'marketing',
@@ -523,6 +545,8 @@ export const ROUTE_MODULES: Record<string, string> = {
   '/dashboard/finance/supply-order-payment-requests': 'finance',
   '/dashboard/finance/supply-order-payment-orders': 'finance',
   '/dashboard/crm/customers': 'crm',
+  '/dashboard/crm/second-leads': 'crm',
+  '/dashboard/crm/leads': 'crm',
   '/dashboard/deliveries/qualifications': 'crm',
   '/dashboard/crm/settings': 'crm',
   '/dashboard/admins': 'admins',

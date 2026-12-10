@@ -1,0 +1,306 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "react-toastify";
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  INTERACTION_TYPES,
+  LEAD_TYPES,
+  ORGANIZATIONAL_UNITS,
+  enumLabel,
+} from "@/lib/enums";
+import { useInputSources } from "@/features/input-sources/hooks/use-input-sources";
+import type { CustomerRelation } from "@/features/customers/types";
+import {
+  customerLeadCreateSchema,
+  type CustomerLeadCreateFormValues,
+} from "../schemas/customer-lead.schema";
+import { PHONE_TYPES } from "../schemas/lead.schema";
+import { useSecondLeadMutations } from "../hooks/use-leads";
+
+const PHONE_TYPE_OPTIONS = [
+  { value: PHONE_TYPES[0], label: "همراه" },
+  { value: PHONE_TYPES[1], label: "ثابت" },
+] as const;
+
+export function CustomerLeadFormPage({
+  customerId,
+  customerName,
+  unit,
+  contact,
+}: {
+  customerId: number;
+  customerName: string;
+  unit: string;
+  contact?: CustomerRelation | null;
+}) {
+  const router = useRouter();
+  const { createCustomerLead } = useSecondLeadMutations();
+  const { data: sourcesData } = useInputSources({ per_page: 100 });
+  const sourceOptions = (sourcesData?.data ?? []).map((s) => ({
+    value: s.id,
+    label: s.name,
+  }));
+
+  const defaultPhone =
+    contact?.phones?.find((p) => p.is_default) ?? contact?.phones?.[0];
+  const fullNameLocked = Boolean(contact?.full_name?.trim());
+  const phoneLocked = Boolean(
+    contact?.phone?.trim() || defaultPhone?.number?.trim()
+  );
+
+  const form = useForm<CustomerLeadCreateFormValues>({
+    resolver: zodResolver(customerLeadCreateSchema),
+    defaultValues: {
+      full_name: contact?.full_name ?? "",
+      phone: contact?.phone ?? defaultPhone?.number ?? "",
+      phone_type: defaultPhone?.type ?? PHONE_TYPES[0],
+      phone_extension: defaultPhone?.extension ?? "",
+      lead_type: "",
+      interaction_type: "",
+      input_source_id: 0,
+      referrer_name: "",
+      referrer_phone: "",
+      other_channel_name: "",
+      note: "",
+    },
+  });
+  const { register, control, handleSubmit, watch, setValue, formState } = form;
+  const phoneType = watch("phone_type");
+  const selectedSourceId = watch("input_source_id");
+  const selectedSource = (sourcesData?.data ?? []).find(
+    (s) => s.id === selectedSourceId
+  );
+
+  const onSubmit = handleSubmit((values) => {
+    if (selectedSource?.requires_referrer) {
+      if (!values.referrer_name?.trim() || !values.referrer_phone?.trim()) {
+        toast.error("نام و تلفن معرف برای این کانال الزامی است");
+        return;
+      }
+    }
+    if (
+      selectedSource?.requires_other_name &&
+      !values.other_channel_name?.trim()
+    ) {
+      toast.error("نام سایر کانال برای این کانال الزامی است");
+      return;
+    }
+
+    createCustomerLead.mutate(
+      {
+        customerId,
+        payload: {
+          organizational_unit: unit,
+          full_name: values.full_name,
+          phone: values.phone || undefined,
+          phone_type: values.phone_type,
+          phone_extension:
+            values.phone_type === "fixed"
+              ? values.phone_extension || null
+              : null,
+          lead_type: values.lead_type,
+          interaction_type: values.interaction_type,
+          input_source_id: values.input_source_id,
+          referrer_name: values.referrer_name || null,
+          referrer_phone: values.referrer_phone || null,
+          other_channel_name: values.other_channel_name || null,
+          note: values.note || null,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success("لید دوم ثبت شد");
+          router.push("/dashboard/crm/second-leads");
+        },
+        onError: () => toast.error("خطا در ثبت لید"),
+      }
+    );
+  });
+
+  return (
+    <div className="w-full space-y-6">
+      <PageHeader
+        title="افزودن لید"
+        description="ثبت لید دوم برای مشتری موجود"
+      />
+
+      <form onSubmit={onSubmit} className="space-y-6">
+        <div className="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 p-6 sm:grid-cols-2">
+          <FormField label="شرکت">
+            <Input value={customerName} disabled />
+          </FormField>
+          <FormField label="واحد سازمانی">
+            <Input value={enumLabel(ORGANIZATIONAL_UNITS, unit)} disabled />
+          </FormField>
+
+          <FormField
+            label="نام و نام خانوادگی رابط *"
+            error={formState.errors.full_name?.message}
+          >
+            <Input {...register("full_name")} disabled={fullNameLocked} />
+          </FormField>
+
+          <FormField
+            label="شماره تماس رابط"
+            className="sm:col-span-2"
+            error={
+              formState.errors.phone?.message ||
+              formState.errors.phone_extension?.message
+            }
+          >
+            <div className="space-y-2">
+              <Controller
+                control={control}
+                name="phone_type"
+                render={({ field }) => (
+                  <SegmentedControl
+                    options={PHONE_TYPE_OPTIONS}
+                    value={field.value}
+                    disabled={phoneLocked}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      if (value !== "fixed") setValue("phone_extension", "");
+                    }}
+                  />
+                )}
+              />
+              <Input
+                dir="ltr"
+                placeholder={
+                  phoneType === "fixed" ? "شماره ثابت" : "شماره همراه"
+                }
+                disabled={phoneLocked}
+                {...register("phone")}
+              />
+              {phoneType === "fixed" && (
+                <Input
+                  dir="ltr"
+                  placeholder="داخلی (اختیاری)"
+                  disabled={phoneLocked}
+                  {...register("phone_extension")}
+                />
+              )}
+            </div>
+          </FormField>
+
+          <FormField
+            label="نوع لید *"
+            error={formState.errors.lead_type?.message}
+          >
+            <Controller
+              control={control}
+              name="lead_type"
+              render={({ field }) => (
+                <Select
+                  instanceId="customer-lead-type"
+                  isClearable
+                  placeholder="انتخاب نوع..."
+                  options={[...LEAD_TYPES]}
+                  value={LEAD_TYPES.find((o) => o.value === field.value) ?? null}
+                  onChange={(opt) => field.onChange(opt?.value ?? "")}
+                />
+              )}
+            />
+          </FormField>
+
+          <FormField
+            label="نوع تعامل *"
+            error={formState.errors.interaction_type?.message}
+          >
+            <Controller
+              control={control}
+              name="interaction_type"
+              render={({ field }) => (
+                <Select
+                  instanceId="customer-lead-interaction"
+                  isClearable
+                  placeholder="انتخاب نوع تعامل..."
+                  options={[...INTERACTION_TYPES]}
+                  value={
+                    INTERACTION_TYPES.find((o) => o.value === field.value) ??
+                    null
+                  }
+                  onChange={(opt) => field.onChange(opt?.value ?? "")}
+                />
+              )}
+            />
+          </FormField>
+
+          <FormField
+            label="کانال ورودی *"
+            error={formState.errors.input_source_id?.message}
+          >
+            <Controller
+              control={control}
+              name="input_source_id"
+              render={({ field }) => (
+                <Select
+                  instanceId="customer-lead-source"
+                  placeholder="انتخاب کانال..."
+                  options={sourceOptions}
+                  value={
+                    sourceOptions.find((o) => o.value === field.value) ?? null
+                  }
+                  onChange={(opt) => field.onChange(opt?.value ?? 0)}
+                />
+              )}
+            />
+          </FormField>
+
+          {selectedSource?.requires_referrer && (
+            <>
+              <FormField label="نام معرف *">
+                <Input {...register("referrer_name")} />
+              </FormField>
+              <FormField label="شماره همراه معرف *">
+                <Input dir="ltr" {...register("referrer_phone")} />
+              </FormField>
+            </>
+          )}
+
+          {selectedSource?.requires_other_name && (
+            <FormField label="نام سایر کانال *">
+              <Input {...register("other_channel_name")} />
+            </FormField>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-gray-200 p-6">
+          <FormField label="یادداشت">
+            <Textarea
+              rows={4}
+              placeholder="یادداشت درباره لید..."
+              {...register("note")}
+            />
+          </FormField>
+        </div>
+
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => router.push("/dashboard/crm/customers")}
+          >
+            انصراف
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={createCustomerLead.isPending}
+          >
+            {createCustomerLead.isPending ? "در حال ثبت..." : "ثبت لید"}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

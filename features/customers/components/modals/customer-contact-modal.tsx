@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
 import { ORGANIZATIONAL_UNITS, SENIORITY_LEVELS } from "@/lib/enums";
+import { sanitizeEmail } from "@/lib/utils";
 import { useCustomerMutations } from "../../hooks/use-customers";
 import { customerToFormValues } from "../../lib/customer-form-values";
 import {
@@ -58,7 +59,7 @@ export function CustomerContactModal({
             id: relation.id,
             full_name: relation.full_name,
             phone: relation.phone ?? "",
-            email: relation.email ?? "",
+            email: sanitizeEmail(relation.email),
             organizational_unit: relation.organizational_unit ?? "",
             organizational_position: relation.organizational_position ?? "",
             is_default: relation.is_default,

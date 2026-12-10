@@ -78,6 +78,12 @@ export function CheckoutDeliveryStep() {
   const defaultAddress =
     addresses.find((address) => address.is_default) ?? addresses[0];
 
+  const shopDataComplete =
+    Boolean(resolved?.customer?.legal_name || draft.legalName) &&
+    Boolean(resolved?.customer?.national_id || draft.nationalId) &&
+    Boolean(resolved?.customer?.economic_code || draft.economicCode) &&
+    Boolean(defaultAddress?.postal_code || draft.postalCode);
+
   const previewItems = useMemo<PreviewItemInput[]>(
     () =>
       items.map((item) => ({
@@ -103,7 +109,13 @@ export function CheckoutDeliveryStep() {
     resolve.mutate(trimmed, {
       onSuccess: (data) => {
         setResolved(data);
-        updateDraft({ deliveryAddressId: null });
+        updateDraft({
+          deliveryAddressId: null,
+          legalName: "",
+          nationalId: "",
+          economicCode: "",
+          postalCode: "",
+        });
         if (data.already_invoiced) {
           toast.warning("این لید قبلاً فاکتور شده است");
         } else {
@@ -117,7 +129,14 @@ export function CheckoutDeliveryStep() {
 
   const handleRemoveLead = () => {
     setResolved(null);
-    updateDraft({ code: "", deliveryAddressId: null });
+    updateDraft({
+      code: "",
+      deliveryAddressId: null,
+      legalName: "",
+      nationalId: "",
+      economicCode: "",
+      postalCode: "",
+    });
     toast.info("لید از سبد خرید حذف شد.");
   };
 
@@ -132,6 +151,7 @@ export function CheckoutDeliveryStep() {
   const canProceed =
     !!resolved &&
     !resolved.already_invoiced &&
+    shopDataComplete &&
     items.length > 0 &&
     !hasBlockedLine &&
     !hasInvalidDeliveryDate &&
@@ -204,53 +224,93 @@ export function CheckoutDeliveryStep() {
 
           {/* Company info */}
           {resolved && (
-            <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-gray-100 p-5 sm:flex-row sm:items-center">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-gray-300 text-white">
-                <ImageIcon className="h-6 w-6" />
-              </div>
-              <div className="grid flex-1 grid-cols-1 gap-x-8 gap-y-2 text-xs text-gray-600 sm:grid-cols-2">
-                <div className="mb-2 sm:col-span-2">
-                  <div className="mb-1 flex items-center justify-between gap-2">
-                    <div className="text-sm font-bold text-gray-900">
-                      {resolved.customer?.legal_name}
+            <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-gray-100 p-5">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-gray-300 text-white">
+                  <ImageIcon className="h-6 w-6" />
+                </div>
+                <div className="grid flex-1 grid-cols-1 gap-x-8 gap-y-2 text-xs text-gray-600 sm:grid-cols-2">
+                  <div className="mb-2 sm:col-span-2">
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <div className="text-sm font-bold text-gray-900">
+                        {resolved.customer?.legal_name}
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="shrink-0 text-red-600 hover:bg-red-50 hover:text-red-700"
+                        onClick={handleRemoveLead}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        حذف لید
+                      </Button>
                     </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="shrink-0 text-red-600 hover:bg-red-50 hover:text-red-700"
-                      onClick={handleRemoveLead}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      حذف لید
-                    </Button>
+                    <div>نام حقوقی شرکت: {resolved.customer?.legal_name}</div>
+                    <div>
+                      کد اقتصادی: {resolved.customer?.economic_code ?? "—"}
+                    </div>
+                    <div className="mt-1 flex items-center gap-1">
+                      {defaultAddress?.address_detail ?? "—"}
+                      <MapPin className="h-3 w-3 text-gray-400" />
+                    </div>
                   </div>
-                  <div>نام حقوقی شرکت: {resolved.customer?.legal_name}</div>
+                  <div>شماره ملی: {resolved.customer?.national_id ?? "—"}</div>
+                  <div>کد پستی: {defaultAddress?.postal_code ?? "—"}</div>
+                  <div>تلفن: {defaultAddress?.phone_number ?? "—"}</div>
+                  <div>رابط: {resolved.customer_user?.full_name ?? "—"}</div>
                   <div>
-                    کد اقتصادی: {resolved.customer?.economic_code ?? "—"}
+                    واحد سازمانی:{" "}
+                    {enumLabel(
+                      ORGANIZATIONAL_UNITS,
+                      resolved.customer_user?.organizational_unit
+                    )}
                   </div>
-                  <div className="mt-1 flex items-center gap-1">
-                    {defaultAddress?.address_detail ?? "—"}
-                    <MapPin className="h-3 w-3 text-gray-400" />
+                  <div>
+                    سمت:{" "}
+                    {enumLabel(
+                      SENIORITY_LEVELS,
+                      resolved.customer_user?.organizational_position
+                    )}
                   </div>
                 </div>
-                <div>شماره ملی: {resolved.customer?.national_id ?? "—"}</div>
-                <div>کد پستی: {defaultAddress?.postal_code ?? "—"}</div>
-                <div>تلفن: {defaultAddress?.phone_number ?? "—"}</div>
-                <div>رابط: {resolved.customer_user?.full_name ?? "—"}</div>
-                <div>
-                  واحد سازمانی:{" "}
-                  {enumLabel(
-                    ORGANIZATIONAL_UNITS,
-                    resolved.customer_user?.organizational_unit
-                  )}
-                </div>
-                <div>
-                  سمت:{" "}
-                  {enumLabel(
-                    SENIORITY_LEVELS,
-                    resolved.customer_user?.organizational_position
-                  )}
-                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 border-t border-gray-200 pt-4 sm:grid-cols-2">
+                <FormField label="نام حقوقی سازمان *">
+                  <Input
+                    value={resolved.customer?.legal_name || draft.legalName}
+                    readOnly={!!resolved.customer?.legal_name}
+                    onChange={(e) => updateDraft({ legalName: e.target.value })}
+                  />
+                </FormField>
+                <FormField label="شناسه ملی *">
+                  <Input
+                    dir="ltr"
+                    value={resolved.customer?.national_id || draft.nationalId}
+                    readOnly={!!resolved.customer?.national_id}
+                    onChange={(e) => updateDraft({ nationalId: e.target.value })}
+                  />
+                </FormField>
+                <FormField label="کد اقتصادی *">
+                  <Input
+                    dir="ltr"
+                    value={
+                      resolved.customer?.economic_code || draft.economicCode
+                    }
+                    readOnly={!!resolved.customer?.economic_code}
+                    onChange={(e) =>
+                      updateDraft({ economicCode: e.target.value })
+                    }
+                  />
+                </FormField>
+                <FormField label="کد پستی *">
+                  <Input
+                    dir="ltr"
+                    value={defaultAddress?.postal_code || draft.postalCode}
+                    readOnly={!!defaultAddress?.postal_code}
+                    onChange={(e) => updateDraft({ postalCode: e.target.value })}
+                  />
+                </FormField>
               </div>
             </div>
           )}
@@ -484,8 +544,9 @@ export function CheckoutDeliveryStep() {
         <div className="border-t border-gray-200 p-6">
           {!canProceed && (
             <p className="mb-2 text-xs text-gray-500">
-              برای ادامه، کد یک بار مصرف را بررسی کنید، تاریخ تحویل هر محصول را
-              وارد کنید و در صورت ارسال به آدرس، آدرس را انتخاب کنید.
+              برای ادامه، کد یک بار مصرف را بررسی کنید، اطلاعات حقوقی/فروشگاهی
+              را تکمیل کنید، تاریخ تحویل هر محصول را وارد کنید و در صورت ارسال
+              به آدرس، آدرس را انتخاب کنید.
             </p>
           )}
           <Button

@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/ui/copy-button";
 import { InfoRow } from "@/components/ui/info-row";
 import { SectionCard } from "@/components/ui/section-card";
 import {
-  INTERACTION_TYPES,
+  CONNECTION_TYPES,
   ORDER_SIZES,
   PURCHASE_INTENTS,
   enumLabel,
@@ -32,18 +33,34 @@ export function SalesLeadDetail({ leadId }: { leadId: number }) {
 
   if (!lead) return null;
 
+  const nextAction = lead.next_action;
+  const showAction =
+    nextAction != null && nextAction.key !== "complete_shop_data";
+
   return (
     <div className="w-full space-y-6">
       <PageHeader
         title={lead.full_name ?? `لید #${lead.id}`}
         description={lead.organization_name ?? "جزئیات لید"}
-      />
+      >
+        {showAction && (
+          <Link
+            href={`/dashboard/sales/leads/${leadId}/finalize`}
+            className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-main-700"
+          >
+            {nextAction.label}
+          </Link>
+        )}
+      </PageHeader>
 
       <div className="flex flex-wrap items-center gap-2">
         <LeadStageBadge stage={lead.stage} />
         <LeadPoolBadge pool={lead.pool} />
-        {lead.pre_invoice_code && (
-          <Badge tone="green">کد پیش‌فاکتور: {lead.pre_invoice_code}</Badge>
+        {lead.lead_code && (
+          <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
+            کد لید: {lead.lead_code}
+            <CopyButton value={lead.lead_code} label="کپی کد لید" />
+          </span>
         )}
       </div>
 
@@ -52,7 +69,7 @@ export function SalesLeadDetail({ leadId }: { leadId: number }) {
       <SectionCard title="ارزیابی و نیاز">
         <InfoRow
           label="اندازه سفارش"
-          value={enumLabel(ORDER_SIZES, lead.order_size)}
+          value={lead.order_size_label ?? enumLabel(ORDER_SIZES, lead.order_size)}
         />
         <InfoRow
           label="بودجه کل"
@@ -65,45 +82,26 @@ export function SalesLeadDetail({ leadId }: { leadId: number }) {
         <InfoRow label="حجم خرید" value={lead.purchase_volume} />
         <InfoRow
           label="قصد خرید"
-          value={enumLabel(PURCHASE_INTENTS, lead.purchase_intent)}
+          value={
+            lead.purchase_intent_label ??
+            enumLabel(PURCHASE_INTENTS, lead.purchase_intent)
+          }
         />
-        <InfoRow label="هدف لید" value={lead.lead_goal} />
-        <InfoRow label="مناسبت" value={lead.occasion} />
         <InfoRow label="امتیاز" value={lead.score} />
       </SectionCard>
 
-      <SectionCard title="تعامل">
+      <SectionCard title="ارتباط">
         <InfoRow
-          label="نوع تعامل ترجیحی"
-          value={enumLabel(INTERACTION_TYPES, lead.preferred_interaction_type)}
+          label="نوع ارتباط"
+          value={
+            lead.connection_type_label ??
+            enumLabel(CONNECTION_TYPES, lead.connection_type)
+          }
         />
-        <InfoRow label="وضعیت تعامل" value={lead.interaction_status} />
+        <InfoRow label="تاریخ پیشنهادی" value={lead.customer_site_suggested_date} />
+        <InfoRow label="ساعت پیشنهادی" value={lead.customer_site_suggested_time} />
         <InfoRow label="آدرس حضوری" value={lead.customer_site_address} />
-        <InfoRow label="کد پیش‌فاکتور" value={lead.pre_invoice_code} />
       </SectionCard>
-
-      {lead.bundles && lead.bundles.length > 0 && (
-        <SectionCard title="محصولات درخواستی">
-          <div className="space-y-2">
-            {lead.bundles.map((bundle, i) => (
-              <div
-                key={bundle.id ?? i}
-                className="flex items-center justify-between rounded-lg border border-gray-100 px-3 py-2 text-sm"
-              >
-                <span className="font-medium text-gray-900">
-                  {bundle.bundle?.name ?? `محصول #${bundle.bundle_id}`}
-                </span>
-                <span className="text-gray-500">
-                  تعداد: {bundle.quantity}
-                  {bundle.bundle_needed_date
-                    ? ` · تاریخ نیاز: ${bundle.bundle_needed_date}`
-                    : ""}
-                </span>
-              </div>
-            ))}
-          </div>
-        </SectionCard>
-      )}
 
       {(lead.rejection_reason_title || lead.rejection_notes) && (
         <SectionCard title="دلیل رد">

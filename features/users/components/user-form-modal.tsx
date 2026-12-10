@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { sanitizeEmail } from "@/lib/utils";
 import {
   adminFormSchema,
   AdminFormValues,
@@ -62,7 +63,7 @@ export function UserFormModal({
       formMethods.reset({
         first_name: editingUser.first_name,
         last_name: editingUser.last_name,
-        email: editingUser.email,
+        email: sanitizeEmail(editingUser.email),
         phone: editingUser.phone ?? "",
         status: editingUser.status,
         password: "",

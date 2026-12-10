@@ -3,15 +3,19 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
+import { toast } from "react-toastify";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { INDUSTRIES, enumLabel } from "@/lib/enums";
+import { useCustomerMutations } from "../hooks/use-customers";
 import type { Customer } from "../types";
+import { CustomerAddLeadButton } from "./customer-add-lead-button";
 
 const columnHelper = createServerColumnHelper<Customer>();
 
@@ -34,35 +38,38 @@ export function CustomerTable({
   onSortingChange,
   isLoading = false,
 }: CustomerTableProps) {
+  const { activateCustomer, deactivateCustomer } = useCustomerMutations();
+
   const columns = useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.accessor("legal_name", {
+        columnHelper.display({
+          id: "customer",
           header: "مشتری/شرکت",
-          cell: (info) => (
+          cell: ({ row }) => (
             <Link
-              href={`/dashboard/crm/customers/${info.row.original.id}`}
+              href={`/dashboard/crm/customers/${row.original.id}`}
               className="font-medium text-main-600 hover:underline"
             >
-              {info.getValue()}
+              {row.original.trade_name ?? row.original.legal_name}
             </Link>
           ),
         }),
-        columnHelper.accessor("trade_name", {
-          header: "نام تجاری",
+        columnHelper.accessor("legal_name", {
+          header: "نام حقوقی",
           cell: (info) => info.getValue() ?? "—",
         }),
         columnHelper.accessor("industry", {
           header: "صنعت",
           cell: (info) => enumLabel(INDUSTRIES, info.getValue()),
         }),
-        columnHelper.accessor("is_verified", {
+        columnHelper.accessor("is_active", {
           header: "وضعیت",
           cell: (info) =>
             info.getValue() ? (
-              <Badge tone="green">تایید شده</Badge>
+              <Badge tone="green">فعال</Badge>
             ) : (
-              <Badge tone="amber">ثبت نشده</Badge>
+              <Badge tone="red">غیرفعال</Badge>
             ),
         }),
         columnHelper.display({
@@ -80,29 +87,44 @@ export function CustomerTable({
                 >
                   پروفایل
                 </LinkButton>
-                {customer.is_verified ? (
-                  <LinkButton
-                    href={`/dashboard/marketing/leads/create?customer_id=${customer.id}`}
-                    variant="primary"
-                    size="sm"
-                  >
-                    ثبت لید جدید
-                  </LinkButton>
+                <CustomerAddLeadButton customerId={customer.id} />
+                {customer.is_active ? (
+                  <>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() =>
+                        deactivateCustomer.mutate(customer.id, {
+                          onSuccess: () => toast.success("مشتری غیرفعال شد"),
+                          onError: () => toast.error("خطا در غیرفعال‌سازی"),
+                        })
+                      }
+                      disabled={deactivateCustomer.isPending}
+                    >
+                      غیرفعال
+                    </Button>
+                  </>
                 ) : (
-                  <LinkButton
-                    href={`/dashboard/crm/customers/${customer.id}/edit`}
+                  <Button
                     variant="primary"
                     size="sm"
+                    onClick={() =>
+                      activateCustomer.mutate(customer.id, {
+                        onSuccess: () => toast.success("مشتری فعال شد"),
+                        onError: () => toast.error("خطا در فعال‌سازی"),
+                      })
+                    }
+                    disabled={activateCustomer.isPending}
                   >
-                    ثبت شرکت
-                  </LinkButton>
+                    فعال‌سازی
+                  </Button>
                 )}
               </div>
             );
           },
         }),
       ]),
-    []
+    [activateCustomer, deactivateCustomer]
   );
 
   const table = useServerTable({
@@ -110,8 +132,8 @@ export function CustomerTable({
     columns,
     totalRecords,
     pagination,
-    sorting,
     onPaginationChange,
+    sorting,
     onSortingChange,
   });
 

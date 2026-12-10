@@ -53,7 +53,11 @@ export function useSalesMeetingMutations() {
       payload,
     }: {
       id: number;
-      payload: { reason?: string; notes?: string };
+      payload: {
+        who?: "customer" | "expert";
+        reason?: string;
+        notes?: string;
+      };
     }) => salesMeetingService.noShow(id, payload),
     onSuccess: invalidate,
   });

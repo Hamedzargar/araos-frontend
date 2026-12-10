@@ -5,7 +5,9 @@ import { Drawer } from "@/components/ui/drawer";
 import { Field } from "@/components/ui/field";
 import { SectionCard } from "@/components/ui/section-card";
 import {
+  CONNECTION_TYPES,
   INTERACTION_TYPES,
+  LEAD_TYPES,
   ORDER_SIZES,
   PURCHASE_INTENTS,
   enumLabel,
@@ -41,7 +43,9 @@ export function CartableLeadDetailDrawer({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field
                 label="اندازه سفارش"
-                value={enumLabel(ORDER_SIZES, lead.order_size)}
+                value={
+                  lead.order_size_label ?? enumLabel(ORDER_SIZES, lead.order_size)
+                }
               />
               <Field
                 label="بودجه کل"
@@ -54,26 +58,39 @@ export function CartableLeadDetailDrawer({
               <Field label="حجم خرید" value={lead.purchase_volume} />
               <Field
                 label="قصد خرید"
-                value={enumLabel(PURCHASE_INTENTS, lead.purchase_intent)}
+                value={
+                  lead.purchase_intent_label ??
+                  enumLabel(PURCHASE_INTENTS, lead.purchase_intent)
+                }
               />
-              <Field label="هدف لید" value={lead.lead_goal} />
-              <Field label="مناسبت" value={lead.occasion} />
               <Field label="امتیاز" value={lead.score} />
             </div>
           </SectionCard>
 
-          <SectionCard title="تعامل">
+          <SectionCard title="ارتباط">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field
-                label="نوع تعامل ترجیحی"
-                value={enumLabel(
-                  INTERACTION_TYPES,
-                  lead.preferred_interaction_type
-                )}
+                label="نوع لید"
+                value={
+                  lead.lead_type_label ?? enumLabel(LEAD_TYPES, lead.lead_type)
+                }
               />
-              <Field label="وضعیت تعامل" value={lead.interaction_status} />
+              <Field
+                label="نوع تعامل"
+                value={
+                  lead.interaction_type_label ??
+                  enumLabel(INTERACTION_TYPES, lead.interaction_type)
+                }
+              />
+              <Field
+                label="نوع ارتباط"
+                value={
+                  lead.connection_type_label ??
+                  enumLabel(CONNECTION_TYPES, lead.connection_type)
+                }
+              />
               <Field label="آدرس حضوری" value={lead.customer_site_address} />
-              <Field label="کد پیش‌فاکتور" value={lead.pre_invoice_code} />
+              <Field label="کد لید" value={lead.lead_code} />
             </div>
           </SectionCard>
         </div>

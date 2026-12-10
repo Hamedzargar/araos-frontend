@@ -53,6 +53,16 @@ export function InputRequestTable({
           cell: (info) => info.getValue() ?? "—",
         }),
         columnHelper.display({
+          id: "similar",
+          header: "مشتریان مشابه",
+          cell: ({ row }) => {
+            const count = row.original.similar_customers?.length ?? 0;
+            return (
+              <Badge tone={count > 0 ? "amber" : "gray"}>{count}</Badge>
+            );
+          },
+        }),
+        columnHelper.display({
           id: "organizational_unit",
           header: "واحد سازمانی",
           cell: ({ row }) =>

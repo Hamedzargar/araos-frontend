@@ -15,6 +15,14 @@ export interface CustomerAddress {
   is_default: boolean;
 }
 
+export interface CustomerUserPhone {
+  id: number;
+  type: "fixed" | "phone";
+  number: string;
+  extension?: string | null;
+  is_default: boolean;
+}
+
 export interface CustomerRelation {
   id?: number;
   user_id?: number;
@@ -27,28 +35,29 @@ export interface CustomerRelation {
   organizational_position?: string | null;
   is_default: boolean;
   relationship_description?: string | null;
+  /** Multiple contact numbers (when loaded). */
+  phones?: CustomerUserPhone[];
 }
 
 export interface Customer {
   id: number;
   legal_name: string;
-  organization_work_area?: string | null;
-  national_id?: string | null;
-  sepidar_code?: string | null;
   trade_name?: string | null;
   industry?: string | null;
+  other_industry?: string | null;
+  organization_size?: string | null;
   organization_type?: string | null;
   website?: string | null;
+  email?: string | null;
+  national_id?: string | null;
+  sepidar_code?: string | null;
   economic_code?: string | null;
   number_of_employees?: number | null;
-  is_verified?: boolean;
+  is_active?: boolean;
   /** Customer wallet balance (0 when no wallet row exists). */
   wallet?: { balance: number };
   /** Aggregated profile metrics (show/profile endpoints). */
   profile_stats?: CustomerProfileStats;
-  rejection_reason_id?: number | null;
-  rejection_reason_title?: string | null;
-  rejection_notes?: string | null;
   addresses?: CustomerAddress[];
   /** Read shape returned by the API. */
   customer_users?: CustomerRelation[];
@@ -59,14 +68,33 @@ export interface Customer {
 }
 
 export interface CustomerQueryParams extends DataTableQueryParams {
-  is_verified?: boolean;
+  is_active?: boolean;
   industry?: string;
+  organization_size?: string;
   sort_by?: "id" | "legal_name" | "created_at";
+  /** Omit this customer id from the list + meta.total (lead-evaluation search). */
+  exclude_id?: number;
 }
 
-export interface RejectCustomerPayload {
-  rejection_reason_id: number;
-  rejection_notes?: string | null;
+/** One assignment-history row (GET /admin/customers/{customer}/assignments). */
+export interface CustomerAssignment {
+  id: number;
+  lead_id: number;
+  customer_id?: number | null;
+  organization_unit?: string | null;
+  admin_id: number;
+  admin?: { id: number; full_name?: string | null } | null;
+  role: string;
+  stage?: string | null;
+  assigned_at?: string | null;
+  released_at?: string | null;
+  released_reason?: string | null;
+}
+
+export interface CustomerAssignmentQueryParams extends DataTableQueryParams {
+  role?: string;
+  organization_unit?: string;
+  released_reason?: string;
 }
 
 /** State/city reference rows used by the address form. */
@@ -174,6 +202,12 @@ export interface CustomerNote {
   /** Unique across customer + lead notes (`{source}:{id}`). */
   key: string;
   body: string;
+  /** crm | marketing | sale */
+  side?: string | null;
+  /** lead_create | evaluation | funnel stage; null for CRM. */
+  stage?: string | null;
+  /** Lead code for lead notes; null for customer notes. */
+  lead_code?: string | null;
   author?: string | null;
   created_at: string;
   /** `customer_note` or `lead_note`. */

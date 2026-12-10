@@ -1,41 +1,39 @@
 // features/leads/schemas/lead.schema.ts
 import { z } from "zod";
 
+export const PHONE_TYPES = ["phone", "fixed"] as const;
+
 export const leadCreateSchema = z
   .object({
-    full_name: z.string().min(1, "نام و نام خانوادگی الزامی است"),
-    /** Existing customer picked from the org-name search (optional). */
-    customer_id: z.number().nullable().optional(),
-    /** Free-text org name; required only when no existing customer is picked. */
-    organization_name: z.string().optional(),
-    organizational_unit: z.string().optional(),
-    organizational_position: z.string().optional(),
-    phone: z.string().min(1, "شماره تماس الزامی است"),
-    email: z
-      .string()
-      .email("فرمت ایمیل نامعتبر است")
-      .optional()
-      .or(z.literal("")),
+    trade_name: z.string().min(1, "نام تجاری الزامی است"),
+    organizational_unit: z.string().min(1, "واحد سازمانی الزامی است"),
+    full_name: z.string().min(1, "نام و نام خانوادگی رابط الزامی است"),
+    phone_type: z.enum(PHONE_TYPES),
+    phone: z.string().optional(),
+    phone_extension: z.string().optional(),
+    lead_type: z.string().min(1, "نوع لید الزامی است"),
+    interaction_type: z.string().min(1, "نوع تعامل الزامی است"),
     input_source_id: z.number().min(1, "کانال ورودی الزامی است"),
-    industry: z.string().min(1, "حوزه کاری سازمان الزامی است"),
-    initial_note: z.string().optional(),
-    is_outbound: z.boolean(),
-    /** Required only when `is_outbound` is true. */
-    admin_id: z.number().nullable().optional(),
+    referrer_name: z.string().optional(),
+    referrer_phone: z.string().optional(),
+    other_channel_name: z.string().optional(),
+    note: z.string().optional(),
+    phones: z
+      .array(
+        z.object({
+          type: z.enum(PHONE_TYPES),
+          number: z.string(),
+          extension: z.string().optional(),
+        })
+      )
+      .optional(),
   })
-  .superRefine((val, ctx) => {
-    if (!val.customer_id && !val.organization_name?.trim()) {
+  .superRefine((values, ctx) => {
+    if (values.phone_type !== "fixed" && values.phone_extension?.trim()) {
       ctx.addIssue({
         code: "custom",
-        path: ["organization_name"],
-        message: "نام سازمان یا انتخاب مشتری الزامی است",
-      });
-    }
-    if (val.is_outbound && !val.admin_id) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["admin_id"],
-        message: "برای لیدهای تهاجمی انتخاب کارشناس الزامی است",
+        path: ["phone_extension"],
+        message: "داخلی فقط برای شماره ثابت مجاز است",
       });
     }
   });

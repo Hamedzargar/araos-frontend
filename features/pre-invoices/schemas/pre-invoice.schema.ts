@@ -109,6 +109,10 @@ export const preInvoiceSchema = z
     coupon_codes: z.array(z.string()).optional(),
     wallet_amount: z.number().min(0).optional(),
     notes: z.string().nullish(),
+    legal_name: z.string().nullish(),
+    national_id: z.string().nullish(),
+    economic_code: z.string().nullish(),
+    postal_code: z.string().nullish(),
     items: z.array(itemSchema).min(1, "سبد خرید خالی است"),
   })
   .superRefine((value, ctx) => {

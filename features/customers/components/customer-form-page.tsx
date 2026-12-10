@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import {
   customerFormSchema,
   CustomerFormValues,
@@ -21,7 +20,6 @@ import {
   CUSTOMER_QUERY_KEYS,
   useCustomer,
   useCustomerMutations,
-  useCustomerRejectionReasons,
 } from "../hooks/use-customers";
 import { customerToFormValues } from "../lib/customer-form-values";
 import { CustomerBasicStep } from "./steps/customer-basic-step";
@@ -29,7 +27,7 @@ import { CustomerAddressesStep } from "./steps/customer-addresses-step";
 import { CustomerRelationsStep } from "./steps/customer-relations-step";
 
 const STEP_FIELDS: (keyof CustomerFormValues)[][] = [
-  ["legal_name", "trade_name", "industry", "national_id", "sepidar_code"],
+  ["legal_name", "trade_name", "industry", "organization_size", "national_id", "sepidar_code"],
   ["addresses"],
   ["relations"],
 ];
@@ -39,24 +37,26 @@ export function CustomerFormPage({ customerId }: { customerId?: number }) {
   const queryClient = useQueryClient();
   const isEdit = typeof customerId === "number";
   const { data: customer, isLoading } = useCustomer(customerId ?? 0);
-  const { create, update, rejectCustomer } = useCustomerMutations();
-  const { data: rejectionReasons } = useCustomerRejectionReasons();
+  const { create, update } = useCustomerMutations();
   const [current, setCurrent] = useState(0);
   const [successOpen, setSuccessOpen] = useState(false);
-  const [rejectOpen, setRejectOpen] = useState(false);
 
   const form = useForm<CustomerFormValues>({
     resolver: zodResolver(customerFormSchema),
     defaultValues: {
       legal_name: "",
-      organization_work_area: "",
-      national_id: "",
-      sepidar_code: "",
       trade_name: "",
       industry: undefined,
+      other_industry: "",
+      organization_size: "small",
+      organization_type: "",
+      website: "",
+      email: "",
+      national_id: "",
+      sepidar_code: "",
       economic_code: "",
       number_of_employees: undefined,
-      is_verified: false,
+      is_active: true,
       addresses: [],
       relations: [],
     },
@@ -88,33 +88,11 @@ export function CustomerFormPage({ customerId }: { customerId?: number }) {
     const onError = () => toast.error("خطا در ذخیره مشتری");
 
     if (isEdit) {
-      // First update approves the customer (ثبت شرکت → تایید شده).
-      update.mutate(
-        { id: customerId!, payload: { ...values, is_verified: true } },
-        { onSuccess, onError }
-      );
+      update.mutate({ id: customerId!, payload: values }, { onSuccess, onError });
     } else {
       create.mutate(values, { onSuccess, onError });
     }
   });
-
-  const onReject = (reasonId: number, notes: string) => {
-    if (!isEdit) return;
-    rejectCustomer.mutate(
-      {
-        id: customerId!,
-        payload: { rejection_reason_id: reasonId, rejection_notes: notes || null },
-      },
-      {
-        onSuccess: () => {
-          toast.success("شرکت رد شد");
-          setRejectOpen(false);
-          router.push("/dashboard/crm/customers");
-        },
-        onError: () => toast.error("خطا در رد شرکت"),
-      }
-    );
-  };
 
   if (isEdit && isLoading) {
     return (
@@ -193,11 +171,6 @@ export function CustomerFormPage({ customerId }: { customerId?: number }) {
           </Button>
         )}
         <div className="flex items-center gap-2">
-          {isEdit && (
-            <Button variant="danger" onClick={() => setRejectOpen(true)}>
-              رد شرکت
-            </Button>
-          )}
           {isLast ? (
             <Button variant="primary" onClick={onSubmit} disabled={isPending}>
               {isPending ? "در حال ذخیره..." : "ذخیره"}
@@ -241,15 +214,6 @@ export function CustomerFormPage({ customerId }: { customerId?: number }) {
           </div>
         </div>
       </Modal>
-
-      <RejectionModal
-        open={rejectOpen}
-        onClose={() => setRejectOpen(false)}
-        title="رد شرکت"
-        reasons={rejectionReasons ?? []}
-        onSubmit={onReject}
-        isLoading={rejectCustomer.isPending}
-      />
     </div>
   );
 }

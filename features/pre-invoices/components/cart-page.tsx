@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Image as ImageIcon, Loader2, ShoppingCart, Trash2 } from "lucide-react";
+import { ChevronLeft, Image as ImageIcon, Loader2, ShoppingCart, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,13 +70,15 @@ export function CartPage() {
   return (
     <div className="space-y-6 pb-4">
       {/* Steps */}
-      <div className="flex flex-wrap items-center justify-end gap-2 rounded-lg bg-gray-100 p-3 text-sm text-gray-600">
+      <div className="flex flex-wrap items-center justify-start gap-2 rounded-lg bg-gray-100 p-3 text-sm text-gray-600">
         {STEPS.map((step, index) => (
           <span key={step} className="flex items-center gap-2">
-            {index > 0 && <span className="text-gray-400">‹</span>}
             <span className={index === 0 ? "font-bold text-gray-900" : ""}>
               {step}
             </span>
+            {index < STEPS.length - 1 && (
+              <ChevronLeft className="h-4 w-4 text-gray-400" />
+            )}
           </span>
         ))}
       </div>

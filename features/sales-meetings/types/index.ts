@@ -8,15 +8,37 @@ export interface SalesMeeting {
     id: number;
     full_name?: string | null;
     organization_name?: string | null;
-    pre_invoice_code?: string | null;
+    lead_code?: string | null;
+    stage?: string | null;
+    stage_label?: string | null;
   } | null;
   expert?: { id: number; full_name?: string | null } | null;
   /** showroom | fast_track | customer_site */
   route?: string | null;
   date?: string | null;
   time?: string | null;
+  /** Display fallback when there is no schedule (e.g. «فست‌ترک», «بدون زمان‌بندی»). */
+  schedule_label?: string | null;
+  /** scheduled | completed | customer_no_show | expert_no_show | cancelled */
   status?: string | null;
+  status_label?: string | null;
   completion_percent?: number | null;
+  result?: string | null;
+  no_show_reason?: string | null;
+  notes?: SalesMeetingNote[];
+}
+
+export interface SalesMeetingNote {
+  id: number;
+  title?: string | null;
+  body: string;
+  /** sale | marketing | crm */
+  side?: string | null;
+  /** lead_create | evaluation | funnel stage; null for CRM. */
+  stage?: string | null;
+  lead_code?: string | null;
+  author?: string | null;
+  created_at?: string | null;
 }
 
 export interface SalesMeetingQueryParams extends DataTableQueryParams {
@@ -24,8 +46,9 @@ export interface SalesMeetingQueryParams extends DataTableQueryParams {
 }
 
 export interface SalesMeetingStats {
-  pending_decision?: number;
+  scheduled?: number;
   completed?: number;
   customer_no_show?: number;
   expert_no_show?: number;
+  cancelled?: number;
 }

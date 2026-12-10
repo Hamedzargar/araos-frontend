@@ -161,6 +161,36 @@ export interface SupplyPriceInquiriesQueryParams extends DataTableQueryParams {
   search?: string;
 }
 
+/** Funnel 3-1 bundle select (GET /admin/sales/bundles). */
+export interface SaleBundleOption {
+  id: number;
+  name: string;
+  bundle_type?: string | null;
+  bundle_type_label?: string | null;
+  is_sellable?: boolean;
+  minimum_order_quantity?: number | null;
+  moq?: {
+    level_one?: number;
+    level_two?: number;
+    level_three?: number;
+  } | null;
+  featured_image?: string | null;
+  featured_image_id?: number | null;
+}
+
+export interface SaleBundlesQueryParams {
+  search?: string;
+  per_page?: number;
+}
+
+/** Funnel 3-1 result listing (GET /admin/sales/price-inquiries). */
+export interface SalePriceInquiriesQueryParams extends DataTableQueryParams {
+  lead_id?: number;
+  lead_item_id?: number;
+  product_id?: number;
+  status?: PriceInquiryStatus;
+}
+
 export interface CreatePriceInquiryPayload {
   product_id: number;
   quantity: number;

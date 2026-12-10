@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { DateObject } from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
@@ -11,28 +12,71 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { FreeMode } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/free-mode";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeEmail, toEnglishDigits } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { DateField } from "@/components/ui/date-field";
 import { FormField } from "@/components/ui/form-field";
+import { InfoRow } from "@/components/ui/info-row";
 import { Input } from "@/components/ui/input";
+import { PriceInput } from "@/components/ui/price-input";
+import { SectionCard } from "@/components/ui/section-card";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useBundles } from "@/features/bundles/hooks/use-bundles";
-import { useCustomer } from "@/features/customers/hooks/use-customers";
+import { Toggle } from "@/components/ui/toggle";
+import {
+  useCities,
+  useCustomer,
+  useStates,
+} from "@/features/customers/hooks/use-customers";
 import { useShowroomAvailability } from "@/features/showroom-slots/hooks/use-showroom-slots";
 import {
-  INTERACTION_TYPES,
+  CONNECTION_TYPES,
+  INDUSTRIES,
+  LEAD_STAGES,
   ORDER_SIZES,
+  ORGANIZATION_SIZES,
   PURCHASE_INTENTS,
+  SENIORITY_LEVELS,
+  enumLabel,
 } from "@/lib/enums";
-import { useLead, useLeadMutations } from "../hooks/use-leads";
-import { leadService, type LeadWizardPayload } from "../services/lead.service";
+import {
+  useLead,
+  useLeadCategories,
+  useLeadMutations,
+} from "../hooks/use-leads";
+import { leadService, type LeadAdvancePayload } from "../services/lead.service";
 import { LeadInfoSection } from "./lead-info-section";
+import { LeadItemsPanel } from "./lead-items-panel";
 
-const STEPS = ["اطلاعات اولیه", "نوع تعامل", "زمان‌بندی"] as const;
+const FLOW = [
+  "funnel_1_1",
+  "funnel_2_1",
+  "funnel_2_2",
+  "funnel_3_1",
+  "funnel_3_2",
+  "funnel_4",
+  "funnel_5",
+] as const;
+
+const TERMINAL = ["invoiced", "cold_pool", "death_pool", "cancelled"];
+
+const MARKETING_STAGES = ["lead", "funnel_1_1", "funnel_2_1", "funnel_2_2"];
+const SALE_STAGES = ["funnel_3_1", "funnel_3_2", "funnel_4", "funnel_5"];
+
+const PHONE_TYPE_OPTIONS = [
+  { value: "phone", label: "همراه" },
+  { value: "fixed", label: "ثابت" },
+] as const;
+
+interface AdditionalPhone {
+  type: "phone" | "fixed";
+  number: string;
+  extension: string;
+}
 
 function formatDayLabel(date: string) {
   const [year, month, day] = date.split("/").map(Number);
@@ -46,58 +90,133 @@ function formatDayLabel(date: string) {
   return `${d.day} ${d.month.name}`;
 }
 
-interface RequestedProduct {
-  bundle_id: number;
-  quantity: number;
-  bundle_needed_date: string;
+/** Groups typed digits into `hh:mm` (e.g. "1430" → "14:30"). */
+function formatTimeInput(raw: string) {
+  const digits = raw.replace(/\D/g, "").slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
 }
 
-export function LeadFunnelWizard({ leadId }: { leadId: number }) {
+export function LeadFunnelWizard({
+  leadId,
+  mode = "marketing",
+}: {
+  leadId: number;
+  mode?: "marketing" | "sales";
+}) {
   const router = useRouter();
   const { data: lead, isLoading } = useLead(leadId);
-  const { saveWizardLead, completeLead } = useLeadMutations();
-  const { data: bundlesData } = useBundles({ per_page: 1000 });
+  const { advanceLead } = useLeadMutations();
+  const { data: categories } = useLeadCategories();
   const { data: customer } = useCustomer(lead?.customer_id ?? 0);
+  const { data: availability } = useShowroomAvailability();
+  const { data: states } = useStates();
 
-  const [current, setCurrent] = useState(0);
   const [hydrated, setHydrated] = useState(false);
-
+  const [customerHydrated, setCustomerHydrated] = useState(false);
   const [orderSize, setOrderSize] = useState("");
   const [purchaseIntent, setPurchaseIntent] = useState("");
-  const [step1Note, setStep1Note] = useState("");
-  const [interactionType, setInteractionType] = useState("");
-  const [step2Note, setStep2Note] = useState("");
-  const [showroomSlotId, setShowroomSlotId] = useState<number | null>(null);
-  const [showroomDate, setShowroomDate] = useState("");
+  const [connectionType, setConnectionType] = useState("");
   const [suggestedDate, setSuggestedDate] = useState("");
   const [suggestedTime, setSuggestedTime] = useState("");
   const [siteAddress, setSiteAddress] = useState("");
-  const [products, setProducts] = useState<RequestedProduct[]>([]);
+  const [showroomSlotId, setShowroomSlotId] = useState<number | null>(null);
+  const [showroomDate, setShowroomDate] = useState("");
+  const [requestCategoryId, setRequestCategoryId] = useState<number | null>(null);
+  const [requestTitle, setRequestTitle] = useState("");
+  const [purchaseVolume, setPurchaseVolume] = useState("");
+  const [totalBudget, setTotalBudget] = useState("");
 
-  const { data: availability } = useShowroomAvailability();
-  const days = availability ?? [];
+  // Funnel 1-1 → 2-1 (contact + customer + default address)
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactPhoneType, setContactPhoneType] = useState<"phone" | "fixed">(
+    "phone"
+  );
+  const [contactPhoneExtension, setContactPhoneExtension] = useState("");
+  const [organizationalPosition, setOrganizationalPosition] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [industry, setIndustry] = useState("");
+  const [otherIndustry, setOtherIndustry] = useState("");
+  const [organizationSize, setOrganizationSize] = useState("");
+  const [numberOfEmployees, setNumberOfEmployees] = useState("");
+  const [organizationEmail, setOrganizationEmail] = useState("");
+  const [stateId, setStateId] = useState<number | null>(null);
+  const [cityId, setCityId] = useState<number | null>(null);
+  const [addressDetail, setAddressDetail] = useState("");
+  const [additionalPhones, setAdditionalPhones] = useState<AdditionalPhone[]>(
+    []
+  );
+  const [showAdditionalPhones, setShowAdditionalPhones] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [deliveryNote, setDeliveryNote] = useState("");
+  const [itemsNote, setItemsNote] = useState("");
 
-  const selectedDay =
-    days.find((day) => day.date === showroomDate) ??
-    days.find((day) => day.slots.some((slot) => slot.id === showroomSlotId));
-  const daySlots = selectedDay?.slots ?? [];
+  const { data: cities } = useCities(stateId ?? undefined);
+
+  const today = useMemo(
+    () =>
+      toEnglishDigits(
+        new DateObject({ calendar: persian, locale: persian_fa }).format(
+          "YYYY/MM/DD"
+        )
+      ),
+    []
+  );
 
   if (lead && !hydrated) {
     setHydrated(true);
     setOrderSize(lead.order_size ?? "");
     setPurchaseIntent(lead.purchase_intent ?? "");
-    setInteractionType(lead.preferred_interaction_type ?? "");
-    setShowroomSlotId(lead.showroom_slot_id ?? null);
+    setConnectionType(lead.connection_type ?? "");
     setSuggestedDate(lead.customer_site_suggested_date ?? "");
     setSuggestedTime(lead.customer_site_suggested_time ?? "");
     setSiteAddress(lead.customer_site_address ?? "");
-    setProducts(
-      (lead.bundles ?? []).map((b) => ({
-        bundle_id: b.bundle_id,
-        quantity: b.quantity,
-        bundle_needed_date: b.bundle_needed_date ?? "",
-      }))
+    setShowroomSlotId(lead.showroom_slot_id ?? null);
+    setRequestCategoryId(lead.request_category?.id ?? null);
+    setRequestTitle(lead.request_title ?? "");
+    setPurchaseVolume(
+      lead.purchase_volume != null ? String(lead.purchase_volume) : ""
     );
+    setTotalBudget(
+      lead.total_budget != null ? String(lead.total_budget) : ""
+    );
+    setContactPhone(lead.phone ?? "");
+    setContactPhoneType(lead.phone_type ?? "phone");
+    setContactPhoneExtension(lead.phone_extension ?? "");
+    setOrganizationalPosition(lead.organizational_position ?? "");
+    setContactEmail(sanitizeEmail(lead.email));
+    setAdditionalPhones(
+      (lead.phones ?? [])
+        .filter((p) => !p.is_default)
+        .map((p) => ({
+          type: p.type,
+          number: p.number,
+          extension: p.extension ?? "",
+        }))
+    );
+    setShowAdditionalPhones(
+      (lead.phones ?? []).some((p) => !p.is_default)
+    );
+  }
+
+  if (customer && !customerHydrated) {
+    setCustomerHydrated(true);
+    const defaultAddress =
+      customer.addresses?.find((a) => a.is_default) ?? customer.addresses?.[0];
+    setIndustry(customer.industry ?? "");
+    setOtherIndustry(customer.other_industry ?? "");
+    setOrganizationSize(customer.organization_size ?? "");
+    setNumberOfEmployees(
+      customer.number_of_employees != null
+        ? String(customer.number_of_employees)
+        : ""
+    );
+    setOrganizationEmail(sanitizeEmail(customer.email));
+    if (defaultAddress) {
+      setStateId(defaultAddress.state_id ?? null);
+      setCityId(defaultAddress.city_id ?? null);
+      setAddressDetail(defaultAddress.address_detail ?? "");
+    }
   }
 
   if (isLoading) {
@@ -110,132 +229,1000 @@ export function LeadFunnelWizard({ leadId }: { leadId: number }) {
 
   if (!lead) return null;
 
-  const step1Done = Boolean(lead.order_size && lead.purchase_intent);
-  const step2Done = Boolean(lead.preferred_interaction_type);
-  const step3Done =
-    lead.preferred_interaction_type === "showroom"
-      ? Boolean(lead.showroom_slot_id)
-      : lead.preferred_interaction_type === "customer_site"
-        ? Boolean(
-            lead.customer_site_suggested_date &&
-              lead.customer_site_suggested_time
-          )
-        : lead.preferred_interaction_type === "fast_track"
-          ? Boolean(lead.bundles?.length)
-          : false;
+  const stage = lead.stage ?? "";
+  const currentIndex = FLOW.indexOf(stage as (typeof FLOW)[number]);
+  const isTerminal = TERMINAL.includes(stage);
+  const customerLocked = lead.customer_locked ?? false;
 
-  const canEnter = (index: number) =>
-    index === 0 || (index === 1 && step1Done) || (index === 2 && step2Done);
-
-  const bundleOptions = (bundlesData?.data ?? []).map((b) => ({
-    value: b.id,
-    label: b.name,
+  const categoryOptions = (categories ?? []).map((c) => ({
+    value: c.id,
+    label: c.name,
   }));
 
-  const save = (payload: LeadWizardPayload, note: string, title: string, next: number) => {
-    saveWizardLead.mutate(
+  const stateOptions = (states ?? []).map((s) => ({
+    value: s.id,
+    label: s.name,
+  }));
+
+  const cityOptions = (cities ?? []).map((c) => ({
+    value: c.id,
+    label: c.name,
+  }));
+
+  const days = availability ?? [];
+  const selectedDay =
+    days.find((day) => day.date === showroomDate) ??
+    days.find((day) => day.slots.some((slot) => slot.id === showroomSlotId));
+  const daySlots = selectedDay?.slots ?? [];
+
+  const advance = (payload: LeadAdvancePayload, successMessage: string) => {
+    advanceLead.mutate(
       { id: leadId, payload },
       {
-        onSuccess: async () => {
-          const body = note.trim();
-          if (body) {
-            await leadService
-              .createNote(leadId, { title, body })
-              .catch(() => undefined);
+        onSuccess: () => {
+          setErrors({});
+          toast.success(successMessage);
+        },
+        onError: (error) => {
+          const err = error as {
+            response?: { data?: { errors?: Record<string, string[]> } };
+          };
+          const backendErrors = err.response?.data?.errors;
+          if (backendErrors) {
+            const mapped: Record<string, string> = {};
+            Object.entries(backendErrors).forEach(([key, value]) => {
+              mapped[key] = value[0];
+            });
+            setErrors(mapped);
           }
-          toast.success("ذخیره شد");
-          setCurrent(next);
+          toast.error("اطلاعات ناقص است یا خطایی رخ داد");
         },
-        onError: () => toast.error("خطا در ذخیره"),
       }
     );
   };
 
-  const saveStep1 = () => {
-    if (!orderSize || !purchaseIntent) {
-      toast.error("اندازه سفارش و قصد خرید الزامی است");
+  const clearError = (key: string) =>
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+
+  const validateFunnel11 = () => {
+    const next: Record<string, string> = {};
+    if (!contactPhone.trim()) next.phone = "شماره تماس رابط الزامی است";
+    if (!organizationalPosition)
+      next.organizational_position = "سمت سازمانی رابط الزامی است";
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (contactEmail.trim() && !emailRe.test(contactEmail.trim()))
+      next.contact_email = "ایمیل رابط معتبر نیست";
+    if (!customerLocked) {
+      if (!industry) next.industry = "حوزه کاری / صنعت الزامی است";
+      if (industry === "other" && !otherIndustry.trim())
+        next.other_industry = "سایر صنعت الزامی است";
+      if (!organizationSize)
+        next.organization_size = "اندازه سازمان الزامی است";
+      if (cityId == null) next.city_id = "شهر الزامی است";
+      if (!addressDetail.trim()) next.address_detail = "آدرس الزامی است";
+      if (organizationEmail.trim() && !emailRe.test(organizationEmail.trim()))
+        next.organization_email = "ایمیل سازمانی معتبر نیست";
+      if (numberOfEmployees.trim() && !/^\d+$/.test(numberOfEmployees.trim()))
+        next.number_of_employees = "تعداد کارکنان باید عدد باشد";
+    }
+    additionalPhones.forEach((row, index) => {
+      if (!row.number.trim())
+        next[`phones.${index}.number`] = "شماره الزامی است";
+    });
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const deliverToSales = async () => {
+    if (
+      connectionType === "customer_site" &&
+      suggestedDate &&
+      suggestedDate < today
+    ) {
+      toast.error("تاریخ پیشنهادی نمی‌تواند قبل از امروز باشد");
       return;
     }
-    save(
-      { order_size: orderSize, purchase_intent: purchaseIntent },
-      step1Note,
-      "شرح درخواست - مرحله ۱",
-      1
-    );
-  };
-
-  const saveStep2 = () => {
-    if (!interactionType) {
-      toast.error("نوع تعامل ترجیحی الزامی است");
-      return;
+    const note = deliveryNote.trim();
+    if (note) {
+      await leadService
+        .createNote(leadId, { body: note })
+        .catch(() => undefined);
     }
-    save(
-      { preferred_interaction_type: interactionType },
-      step2Note,
-      "شرح درخواست - مرحله ۲",
-      2
-    );
-  };
-
-  const saveStep3 = () => {
-    const payload: LeadWizardPayload = {};
-    if (interactionType === "showroom") {
-      if (!showroomSlotId) {
-        toast.error("انتخاب زمان شوروم الزامی است");
-        return;
-      }
-      payload.showroom_slot_id = showroomSlotId;
-    } else if (interactionType === "customer_site") {
-      if (!suggestedDate || !suggestedTime) {
-        toast.error("تاریخ و ساعت پیشنهادی الزامی است");
-        return;
-      }
-      payload.customer_site_suggested_date = suggestedDate;
-      payload.customer_site_suggested_time = suggestedTime;
-      payload.customer_site_address = siteAddress.trim() || null;
-    } else if (interactionType === "fast_track") {
-      const valid = products.filter((p) => p.bundle_id > 0);
-      if (valid.length === 0) {
-        toast.error("حداقل یک محصول الزامی است");
-        return;
-      }
-      payload.requested_products = valid.map((p) => ({
-        bundle_id: p.bundle_id,
-        quantity: p.quantity,
-        bundle_needed_date: p.bundle_needed_date || null,
-      }));
-    }
-    saveWizardLead.mutate(
-      { id: leadId, payload },
+    advance(
       {
-        onSuccess: () => {
-          toast.success("ذخیره شد");
-        },
-        onError: () => toast.error("خطا در ذخیره"),
-      }
-    );
-  };
-
-  const sendForSale = () => {
-    completeLead.mutate(
-      {
-        id: leadId,
-        payload: {
-          order_size: orderSize,
-          purchase_intent: purchaseIntent,
-          preferred_interaction_type: interactionType,
-          showroom_slot_id:
-            interactionType === "showroom" ? showroomSlotId : undefined,
-        },
+        connection_type: connectionType,
+        customer_site_suggested_date: suggestedDate || null,
+        customer_site_suggested_time: suggestedTime || null,
+        customer_site_address: siteAddress || null,
+        showroom_slot_id:
+          connectionType === "showroom" ? showroomSlotId : null,
       },
-      {
-        onSuccess: () => {
-          toast.success("لید برای فروش ارسال شد");
-          router.push("/dashboard/marketing/cartable");
-        },
-        onError: () => toast.error("اطلاعات ناقص است یا خطایی رخ داد"),
-      }
+      "لید به فروش تحویل داده شد"
     );
+  };
+
+  const handleItemsProceeded = async (discrepancy?: {
+    information_discrepancy: boolean;
+    information_discrepancy_notes: string | null;
+  }) => {
+    const note = itemsNote.trim();
+    if (note) {
+      await leadService
+        .createNote(leadId, { body: note })
+        .catch(() => undefined);
+    }
+    advance(
+      {
+        information_discrepancy: discrepancy?.information_discrepancy ?? false,
+        information_discrepancy_notes:
+          discrepancy?.information_discrepancy_notes ?? null,
+      },
+      "مرحله ۳-۲ ثبت شد"
+    );
+  };
+
+  const connectionFields = (
+    <div className="space-y-4">
+      <FormField label="نوع ارتباط *">
+        <Select
+          instanceId="funnel-connection"
+          placeholder="انتخاب کنید..."
+          options={[...CONNECTION_TYPES]}
+          value={
+            CONNECTION_TYPES.find((o) => o.value === connectionType) ?? null
+          }
+          onChange={(opt) => setConnectionType(opt?.value ?? "")}
+        />
+      </FormField>
+
+      {connectionType === "showroom" && (
+        <div className="space-y-4">
+          <h3 className="text-sm font-semibold text-gray-900">
+            ثبت زمان بازدید مشتری از شوروم
+          </h3>
+
+          {days.length === 0 ? (
+            <p className="text-xs text-gray-400">
+              زمان قابل رزروی برای شوروم ثبت نشده است.
+            </p>
+          ) : (
+            <Swiper
+              modules={[FreeMode]}
+              dir="rtl"
+              slidesPerView="auto"
+              spaceBetween={8}
+              freeMode
+              className="!pb-2"
+            >
+              {days.map((day) => {
+                const disabled = day.is_holiday || day.is_closed;
+                const active = selectedDay?.date === day.date;
+                return (
+                  <SwiperSlide key={day.date} className="!w-auto">
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => {
+                        setShowroomDate(day.date);
+                        setShowroomSlotId(null);
+                      }}
+                      className={cn(
+                        "flex min-w-24 flex-col items-center gap-1 rounded-xl border px-3 py-3 text-center transition-colors",
+                        active
+                          ? "border-main-600 bg-main-50 text-main-700"
+                          : "border-gray-200 text-gray-700 hover:border-gray-300",
+                        disabled && "cursor-not-allowed opacity-40"
+                      )}
+                    >
+                      <span className="text-xs text-gray-500">
+                        {day.week_day}
+                      </span>
+                      <span className="text-sm font-semibold">
+                        {formatDayLabel(day.date)}
+                      </span>
+                      <span className="text-[10px] text-gray-500">
+                        {day.is_holiday
+                          ? "روز تعطیل"
+                          : day.is_closed
+                            ? "بسته"
+                            : `${day.free_count} زمان خالی`}
+                      </span>
+                    </button>
+                  </SwiperSlide>
+                );
+              })}
+            </Swiper>
+          )}
+
+          {selectedDay &&
+            (daySlots.length === 0 ? (
+              <p className="text-xs text-gray-400">
+                اسلاتی برای این تاریخ ثبت نشده است.
+              </p>
+            ) : (
+              <Swiper
+                modules={[FreeMode]}
+                dir="rtl"
+                slidesPerView="auto"
+                spaceBetween={8}
+                freeMode
+                className="!pb-2"
+              >
+                {daySlots
+                  .filter(
+                    (slot) =>
+                      slot.status !== "holiday" && slot.status !== "closed"
+                  )
+                  .map((slot) => {
+                    const selectable = slot.status === "available";
+                    return (
+                      <SwiperSlide key={slot.id} className="!w-auto">
+                        <button
+                          type="button"
+                          disabled={!selectable}
+                          onClick={() => setShowroomSlotId(slot.id)}
+                          className={cn(
+                            "min-w-20 rounded-xl border px-3 py-3 text-center transition-colors",
+                            showroomSlotId === slot.id
+                              ? "border-main-600 bg-main-50 text-main-700"
+                              : "border-gray-200 text-gray-700 hover:border-gray-300",
+                            !selectable && "cursor-not-allowed opacity-40"
+                          )}
+                        >
+                          <span className="block text-sm font-semibold">
+                            {slot.start_time}
+                          </span>
+                          <span className="block text-[10px] text-gray-500">
+                            {slot.status === "available"
+                              ? "آزاد"
+                              : slot.status === "blocked"
+                                ? "مسدود"
+                                : slot.status === "reserved"
+                                  ? "رزرو موقت"
+                                  : "رزرو شده"}
+                          </span>
+                        </button>
+                      </SwiperSlide>
+                    );
+                  })}
+              </Swiper>
+            ))}
+        </div>
+      )}
+
+      {connectionType === "customer_site" && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField label="تاریخ پیشنهادی *">
+            <DateField
+              value={suggestedDate}
+              onChange={setSuggestedDate}
+              minDate={today}
+            />
+          </FormField>
+          <FormField label="ساعت پیشنهادی *">
+            <Input
+              dir="ltr"
+              inputMode="numeric"
+              maxLength={5}
+              placeholder="مثال: 14:30"
+              value={suggestedTime}
+              onChange={(e) =>
+                setSuggestedTime(formatTimeInput(e.target.value))
+              }
+            />
+          </FormField>
+          <FormField label="آدرس مشتری" className="sm:col-span-2">
+            <Textarea
+              rows={3}
+              placeholder="آدرس کامل محل ملاقات"
+              value={siteAddress}
+              onChange={(e) => setSiteAddress(e.target.value)}
+            />
+          </FormField>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderStage = () => {
+    if (mode === "sales" && MARKETING_STAGES.includes(stage)) {
+      return (
+        <SectionCard title="در انتظار تحویل به فروش">
+          <p className="text-sm text-gray-600">
+            این لید هنوز در مرحله بازاریابی است و در کارتابل فروش قابل اقدام
+            نیست.
+          </p>
+        </SectionCard>
+      );
+    }
+
+    if (mode === "marketing" && SALE_STAGES.includes(stage) && !isTerminal) {
+      return (
+        <SectionCard title="تحویل به فروش">
+          <p className="text-sm text-gray-600">
+            این لید به فروش تحویل داده شده است و در کارتابل فروش قابل پیگیری
+            است.
+          </p>
+        </SectionCard>
+      );
+    }
+
+    if (stage === "lead") {
+      const assessmentHref = lead.is_second_lead
+        ? "/dashboard/crm/second-leads"
+        : `/dashboard/marketing/leads/${leadId}/assessment`;
+      return (
+        <SectionCard title="ارزیابی لید">
+          <p className="mb-4 text-sm text-gray-600">
+            این لید در مرحله ارزیابی است. ابتدا آن را ارزیابی و به قیف وارد کنید.
+          </p>
+          <Link
+            href={assessmentHref}
+            className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-main-700"
+          >
+            {lead.is_second_lead ? "ارزیابی در CRM" : "رفتن به ارزیابی"}
+          </Link>
+        </SectionCard>
+      );
+    }
+
+    if (isTerminal) {
+      return (
+        <SectionCard title="مرحله نهایی">
+          <p className="text-sm text-gray-600">
+            این لید در مرحله «{enumLabel(LEAD_STAGES, stage)}» است و اقدام
+            فعالی ندارد.
+          </p>
+        </SectionCard>
+      );
+    }
+
+    if (stage === "funnel_1_1") {
+      return (
+        <SectionCard title="تکمیل اطلاعات ۱-۱ → ۲-۱">
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField
+                label="شماره تماس رابط *"
+                className="sm:col-span-2"
+                error={errors.phone}
+              >
+                <div className="space-y-2">
+                  <SegmentedControl
+                    options={PHONE_TYPE_OPTIONS}
+                    value={contactPhoneType}
+                    onChange={(value) => {
+                      setContactPhoneType(value);
+                      if (value !== "fixed") setContactPhoneExtension("");
+                    }}
+                  />
+                  <Input
+                    dir="ltr"
+                    placeholder={
+                      contactPhoneType === "fixed" ? "شماره ثابت" : "شماره همراه"
+                    }
+                    value={contactPhone}
+                    onChange={(e) => {
+                      setContactPhone(e.target.value);
+                      clearError("phone");
+                    }}
+                  />
+                  {contactPhoneType === "fixed" && (
+                    <Input
+                      dir="ltr"
+                      placeholder="داخلی (اختیاری)"
+                      value={contactPhoneExtension}
+                      onChange={(e) =>
+                        setContactPhoneExtension(e.target.value)
+                      }
+                    />
+                  )}
+
+                  <div className="space-y-3 rounded-lg border border-gray-200 p-4">
+                    <div className="flex items-center justify-between">
+                      <Toggle
+                        checked={showAdditionalPhones}
+                        onChange={setShowAdditionalPhones}
+                        label="شماره‌های تماس اضافی"
+                      />
+                      {showAdditionalPhones && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            setAdditionalPhones((rows) => [
+                              ...rows,
+                              { type: "phone", number: "", extension: "" },
+                            ])
+                          }
+                        >
+                          افزودن شماره
+                        </Button>
+                      )}
+                    </div>
+
+                    {showAdditionalPhones &&
+                      (additionalPhones.length === 0 ? (
+                        <p className="text-xs text-gray-500">
+                          شماره اضافی ثبت نشده است.
+                        </p>
+                      ) : (
+                        <div className="space-y-3">
+                          {additionalPhones.map((row, index) => (
+                            <div
+                              key={index}
+                              className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-center"
+                            >
+                              <SegmentedControl
+                                options={PHONE_TYPE_OPTIONS}
+                                value={row.type}
+                                onChange={(value) =>
+                                  setAdditionalPhones((rows) =>
+                                    rows.map((r, i) =>
+                                      i === index
+                                        ? {
+                                            ...r,
+                                            type: value,
+                                            extension:
+                                              value === "fixed"
+                                                ? r.extension
+                                                : "",
+                                          }
+                                        : r
+                                    )
+                                  )
+                                }
+                              />
+                              <Input
+                                dir="ltr"
+                                placeholder={
+                                  row.type === "fixed"
+                                    ? "شماره ثابت"
+                                    : "شماره همراه"
+                                }
+                                value={row.number}
+                                onChange={(e) => {
+                                  setAdditionalPhones((rows) =>
+                                    rows.map((r, i) =>
+                                      i === index
+                                        ? { ...r, number: e.target.value }
+                                        : r
+                                    )
+                                  );
+                                  clearError(`phones.${index}.number`);
+                                }}
+                              />
+                              {row.type === "fixed" ? (
+                                <Input
+                                  dir="ltr"
+                                  placeholder="داخلی (اختیاری)"
+                                  value={row.extension}
+                                  onChange={(e) =>
+                                    setAdditionalPhones((rows) =>
+                                      rows.map((r, i) =>
+                                        i === index
+                                          ? { ...r, extension: e.target.value }
+                                          : r
+                                      )
+                                    )
+                                  }
+                                />
+                              ) : (
+                                <div />
+                              )}
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                onClick={() =>
+                                  setAdditionalPhones((rows) =>
+                                    rows.filter((_, i) => i !== index)
+                                  )
+                                }
+                              >
+                                حذف
+                              </Button>
+                              {errors[`phones.${index}.number`] && (
+                                <p className="text-xs text-red-500 sm:col-span-4">
+                                  {errors[`phones.${index}.number`]}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              </FormField>
+
+              <FormField
+                label="سمت سازمانی رابط *"
+                error={errors.organizational_position}
+              >
+                <Select
+                  instanceId="funnel-position"
+                  placeholder="انتخاب کنید..."
+                  options={[...SENIORITY_LEVELS]}
+                  value={
+                    SENIORITY_LEVELS.find(
+                      (o) => o.value === organizationalPosition
+                    ) ?? null
+                  }
+                  onChange={(opt) => {
+                    setOrganizationalPosition(opt?.value ?? "");
+                    clearError("organizational_position");
+                  }}
+                />
+              </FormField>
+
+              <FormField label="ایمیل رابط" error={errors.contact_email}>
+                <Input
+                  dir="ltr"
+                  value={contactEmail}
+                  onChange={(e) => {
+                    setContactEmail(e.target.value);
+                    clearError("contact_email");
+                  }}
+                />
+              </FormField>
+
+              <FormField label="حوزه کاری / صنعت *" error={errors.industry}>
+                <Select
+                  instanceId="funnel-industry"
+                  isDisabled={customerLocked}
+                  placeholder="انتخاب کنید..."
+                  options={[...INDUSTRIES]}
+                  value={INDUSTRIES.find((o) => o.value === industry) ?? null}
+                  onChange={(opt) => {
+                    const value = opt?.value ?? "";
+                    setIndustry(value);
+                    clearError("industry");
+                    if (value !== "other") {
+                      setOtherIndustry("");
+                      clearError("other_industry");
+                    }
+                  }}
+                />
+              </FormField>
+
+              {industry === "other" && (
+                <FormField label="سایر صنعت *" error={errors.other_industry}>
+                  <Input
+                    value={otherIndustry}
+                    disabled={customerLocked}
+                    onChange={(e) => {
+                      setOtherIndustry(e.target.value);
+                      clearError("other_industry");
+                    }}
+                  />
+                </FormField>
+              )}
+
+              <FormField
+                label="اندازه سازمان *"
+                error={errors.organization_size}
+              >
+                <Select
+                  instanceId="funnel-organization-size"
+                  isDisabled={customerLocked}
+                  placeholder="انتخاب کنید..."
+                  options={[...ORGANIZATION_SIZES]}
+                  value={
+                    ORGANIZATION_SIZES.find(
+                      (o) => o.value === organizationSize
+                    ) ?? null
+                  }
+                  onChange={(opt) => {
+                    setOrganizationSize(opt?.value ?? "");
+                    clearError("organization_size");
+                  }}
+                />
+              </FormField>
+
+              <FormField
+                label="تعداد کارکنان"
+                error={errors.number_of_employees}
+              >
+                <Input
+                  type="number"
+                  dir="ltr"
+                  value={numberOfEmployees}
+                  disabled={customerLocked}
+                  onChange={(e) => {
+                    setNumberOfEmployees(e.target.value);
+                    clearError("number_of_employees");
+                  }}
+                />
+              </FormField>
+
+              <FormField
+                label="ایمیل سازمانی"
+                error={errors.organization_email}
+              >
+                <Input
+                  dir="ltr"
+                  value={organizationEmail}
+                  disabled={customerLocked}
+                  onChange={(e) => {
+                    setOrganizationEmail(e.target.value);
+                    clearError("organization_email");
+                  }}
+                />
+              </FormField>
+
+              <FormField label="استان *">
+                <Select
+                  instanceId="funnel-state"
+                  isClearable
+                  isDisabled={customerLocked}
+                  placeholder="انتخاب استان..."
+                  options={stateOptions}
+                  value={stateOptions.find((o) => o.value === stateId) ?? null}
+                  onChange={(opt) => {
+                    setStateId(opt?.value ?? null);
+                    setCityId(null);
+                  }}
+                />
+              </FormField>
+
+              <FormField label="شهر *" error={errors.city_id}>
+                <Select
+                  instanceId="funnel-city"
+                  isClearable
+                  isDisabled={customerLocked}
+                  placeholder={
+                    stateId ? "انتخاب شهر..." : "ابتدا استان را انتخاب کنید"
+                  }
+                  options={cityOptions}
+                  value={cityOptions.find((o) => o.value === cityId) ?? null}
+                  onChange={(opt) => {
+                    setCityId(opt?.value ?? null);
+                    clearError("city_id");
+                  }}
+                />
+              </FormField>
+
+              <FormField
+                label="آدرس *"
+                className="sm:col-span-2"
+                error={errors.address_detail}
+              >
+                <Textarea
+                  rows={3}
+                  value={addressDetail}
+                  disabled={customerLocked}
+                  onChange={(e) => {
+                    setAddressDetail(e.target.value);
+                    clearError("address_detail");
+                  }}
+                />
+              </FormField>
+            </div>
+
+            <div className="flex justify-end">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  if (!validateFunnel11()) return;
+                  const payload: LeadAdvancePayload = {
+                    phone: contactPhone,
+                    phone_type: contactPhoneType,
+                    phone_extension:
+                      contactPhoneType === "fixed"
+                        ? contactPhoneExtension || null
+                        : null,
+                    organizational_position: organizationalPosition,
+                    contact_email: contactEmail || null,
+                    phones: additionalPhones.map((p) => ({
+                      type: p.type,
+                      number: p.number,
+                      extension:
+                        p.type === "fixed" ? p.extension || null : null,
+                    })),
+                  };
+                  if (!customerLocked) {
+                    payload.industry = industry;
+                    payload.other_industry =
+                      industry === "other" ? otherIndustry || null : null;
+                    payload.organization_size = organizationSize;
+                    payload.number_of_employees = numberOfEmployees
+                      ? Number(numberOfEmployees)
+                      : null;
+                    payload.organization_email = organizationEmail || null;
+                    payload.city_id = cityId;
+                    payload.address_detail = addressDetail;
+                    payload.address_name = "آدرس اصلی";
+                  }
+                  advance(payload, "مرحله ۲-۱ ثبت شد");
+                }}
+                disabled={advanceLead.isPending}
+              >
+                ذخیره و مرحله بعد
+              </Button>
+            </div>
+          </div>
+        </SectionCard>
+      );
+    }
+
+    if (stage === "funnel_2_1") {
+      return (
+        <SectionCard title="تکمیل اطلاعات ۲-۱ → ۲-۲">
+          <div className="space-y-4">
+            <FormField label="اندازه سفارش *" error={errors.order_size}>
+              <Select
+                instanceId="funnel-order-size"
+                placeholder="انتخاب کنید..."
+                options={[...ORDER_SIZES]}
+                value={ORDER_SIZES.find((o) => o.value === orderSize) ?? null}
+                onChange={(opt) => {
+                  setOrderSize(opt?.value ?? "");
+                  clearError("order_size");
+                }}
+              />
+            </FormField>
+            <FormField label="قصد خرید *">
+              <Select
+                instanceId="funnel-purchase-intent-2"
+                placeholder="انتخاب کنید..."
+                options={[...PURCHASE_INTENTS]}
+                value={
+                  PURCHASE_INTENTS.find((o) => o.value === purchaseIntent) ??
+                  null
+                }
+                onChange={(opt) => setPurchaseIntent(opt?.value ?? "")}
+              />
+            </FormField>
+            <FormField label="دسته درخواست *">
+              <Select
+                instanceId="funnel-request-category"
+                isClearable
+                placeholder="انتخاب دسته..."
+                options={categoryOptions}
+                value={
+                  categoryOptions.find((o) => o.value === requestCategoryId) ??
+                  null
+                }
+                onChange={(opt) => setRequestCategoryId(opt?.value ?? null)}
+              />
+            </FormField>
+            <FormField label="عنوان درخواست *" error={errors.request_title}>
+              <Input
+                value={requestTitle}
+                onChange={(e) => {
+                  setRequestTitle(e.target.value);
+                  clearError("request_title");
+                }}
+              />
+            </FormField>
+            <div className="flex justify-end">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  if (!orderSize) {
+                    setErrors((prev) => ({
+                      ...prev,
+                      order_size: "اندازه سفارش الزامی است",
+                    }));
+                    return;
+                  }
+                  if (!requestTitle.trim()) {
+                    setErrors((prev) => ({
+                      ...prev,
+                      request_title: "عنوان درخواست الزامی است",
+                    }));
+                    return;
+                  }
+                  advance(
+                    {
+                      order_size: orderSize,
+                      purchase_intent: purchaseIntent,
+                      request_category_id: requestCategoryId,
+                      request_title: requestTitle,
+                    },
+                    "مرحله ۲-۲ ثبت شد"
+                  );
+                }}
+                disabled={advanceLead.isPending}
+              >
+                ذخیره و مرحله بعد
+              </Button>
+            </div>
+          </div>
+        </SectionCard>
+      );
+    }
+
+    if (stage === "funnel_2_2") {
+      return (
+        <SectionCard title="تحویل به فروش (۲-۲ → ۳-۱)">
+          <div className="space-y-4">
+            {connectionFields}
+            <FormField label="یادداشت (اختیاری)">
+              <Textarea
+                rows={3}
+                placeholder="یادداشت درباره تحویل به فروش..."
+                value={deliveryNote}
+                onChange={(e) => setDeliveryNote(e.target.value)}
+              />
+            </FormField>
+            <div className="flex justify-end">
+              <Button
+                variant="primary"
+                onClick={deliverToSales}
+                disabled={advanceLead.isPending}
+              >
+                تحویل به فروش
+              </Button>
+            </div>
+          </div>
+        </SectionCard>
+      );
+    }
+
+    if (stage === "funnel_3_1") {
+      return (
+        <div className="space-y-4">
+          <LeadItemsPanel leadId={leadId} onProceeded={handleItemsProceeded} />
+          <FormField label="یادداشت (اختیاری)">
+            <Textarea
+              rows={3}
+              placeholder="یادداشت درباره تکمیل کالا/محصولات..."
+              value={itemsNote}
+              onChange={(e) => setItemsNote(e.target.value)}
+            />
+          </FormField>
+        </div>
+      );
+    }
+
+    if (stage === "funnel_3_2") {
+      return (
+        <SectionCard title="تکمیل اطلاعات ۳-۲ → ۴">
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField label="حجم خرید *" error={errors.purchase_volume}>
+                <Input
+                  type="number"
+                  dir="ltr"
+                  value={purchaseVolume}
+                  onChange={(e) => {
+                    setPurchaseVolume(e.target.value);
+                    clearError("purchase_volume");
+                  }}
+                />
+              </FormField>
+              <FormField label="بودجه کل *" error={errors.total_budget}>
+                <PriceInput
+                  dir="ltr"
+                  value={totalBudget}
+                  onValueChange={(value) => {
+                    setTotalBudget(value);
+                    clearError("total_budget");
+                  }}
+                />
+              </FormField>
+            </div>
+            <div className="flex justify-end">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  const next: Record<string, string> = {};
+                  const volume = Number(purchaseVolume);
+                  const budget = Number(totalBudget);
+                  if (!purchaseVolume.trim())
+                    next.purchase_volume = "حجم خرید الزامی است";
+                  else if (!Number.isFinite(volume) || volume < 0)
+                    next.purchase_volume =
+                      "حجم خرید باید عددی بزرگ‌تر یا مساوی صفر باشد";
+                  if (!totalBudget.trim())
+                    next.total_budget = "بودجه کل الزامی است";
+                  else if (!Number.isFinite(budget) || budget < 0)
+                    next.total_budget =
+                      "بودجه کل باید عددی بزرگ‌تر یا مساوی صفر باشد";
+                  setErrors(next);
+                  if (Object.keys(next).length > 0) return;
+                  advance(
+                    {
+                      purchase_volume: Number(purchaseVolume),
+                      total_budget: Number(totalBudget),
+                    },
+                    "کد لید صادر شد"
+                  );
+                }}
+                disabled={advanceLead.isPending}
+              >
+                ذخیره و صدور کد لید
+              </Button>
+            </div>
+          </div>
+        </SectionCard>
+      );
+    }
+
+    if (stage === "funnel_4") {
+      const shopComplete =
+        lead.shop_data_complete ??
+        Boolean(
+          customer?.legal_name &&
+            customer?.national_id &&
+            customer?.economic_code
+        );
+      const defaultAddress =
+        customer?.addresses?.find((a) => a.is_default) ??
+        customer?.addresses?.[0];
+      return (
+        <SectionCard title="قیف ۴ — اطلاعات فروشگاه">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={shopComplete ? "green" : "amber"}>
+                {shopComplete
+                  ? "اطلاعات فروشگاه کامل است"
+                  : "اطلاعات مشتری ناقص است"}
+              </Badge>
+              {lead.lead_code && (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
+                  کد لید: {lead.lead_code}
+                  <CopyButton value={lead.lead_code} label="کپی کد لید" />
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-gray-600">
+              اطلاعات حقوقی و فروشگاهی این لید هنگام خرید در فروشگاه تکمیل
+              می‌شود.
+            </p>
+            <div className="space-y-1">
+              <InfoRow label="نام حقوقی سازمان" value={customer?.legal_name} />
+              <InfoRow label="شناسه ملی" value={customer?.national_id} />
+              <InfoRow label="کد اقتصادی" value={customer?.economic_code} />
+              <InfoRow label="کد پستی" value={defaultAddress?.postal_code} />
+            </div>
+            <div className="flex justify-end">
+              <Link
+                href="/shop"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-main-700"
+              >
+                باز کردن فروشگاه
+              </Link>
+            </div>
+          </div>
+        </SectionCard>
+      );
+    }
+
+    if (stage === "funnel_5") {
+      return (
+        <SectionCard title="قیف ۵ — پیش‌فاکتور">
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">
+              پیش‌فاکتور این لید ایجاد شده است.
+            </p>
+            {lead.lead_code && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
+                کد لید: {lead.lead_code}
+                <CopyButton value={lead.lead_code} label="کپی کد لید" />
+              </span>
+            )}
+            <div className="flex justify-end">
+              <Link
+                href="/dashboard/pre-invoices"
+                className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-main-700"
+              >
+                مشاهده پیش‌فاکتورها
+              </Link>
+            </div>
+          </div>
+        </SectionCard>
+      );
+    }
+
+    return null;
   };
 
   return (
@@ -247,454 +1234,48 @@ export function LeadFunnelWizard({ leadId }: { leadId: number }) {
 
       <LeadInfoSection lead={lead} />
 
-      <ol className="flex flex-wrap items-center gap-2">
-        {STEPS.map((label, i) => {
-          const active = i === current;
-          const done = i < current;
-          const allowed = canEnter(i);
-          return (
-            <li key={label} className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={!allowed}
-                onClick={() => allowed && setCurrent(i)}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-main-600 text-white"
-                    : done
-                      ? "cursor-pointer bg-main-100 text-main-700 hover:bg-main-200"
-                      : "bg-gray-100 text-gray-500",
-                  !allowed && "cursor-not-allowed opacity-50"
-                )}
-              >
+      {!isTerminal && stage !== "lead" && (
+        <ol className="flex flex-wrap items-center gap-2">
+          {FLOW.map((flowStage, i) => {
+            const active = flowStage === stage;
+            const done = currentIndex > i;
+            return (
+              <li key={flowStage} className="flex items-center gap-2">
                 <span
                   className={cn(
-                    "flex h-5 w-5 items-center justify-center rounded-full text-[10px]",
+                    "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium",
                     active
-                      ? "bg-white/25"
+                      ? "bg-main-600 text-white"
                       : done
-                        ? "bg-main-600 text-white"
-                        : "bg-gray-300 text-gray-600"
+                        ? "bg-main-100 text-main-700"
+                        : "bg-gray-100 text-gray-500"
                   )}
                 >
-                  {done ? "✓" : i + 1}
-                </span>
-                {label}
-              </button>
-              {i < STEPS.length - 1 && <span className="h-px w-4 bg-gray-300" />}
-            </li>
-          );
-        })}
-      </ol>
-
-      <div className="rounded-xl border border-gray-200 p-6">
-        {current === 0 && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField label="اندازه سفارش *">
-                <Select
-                  instanceId="funnel-order-size"
-                  placeholder="انتخاب کنید..."
-                  options={[...ORDER_SIZES]}
-                  value={ORDER_SIZES.find((o) => o.value === orderSize) ?? null}
-                  onChange={(opt) => setOrderSize(opt?.value ?? "")}
-                />
-              </FormField>
-              <FormField label="قصد خرید *">
-                <Select
-                  instanceId="funnel-purchase-intent"
-                  placeholder="انتخاب کنید..."
-                  options={[...PURCHASE_INTENTS]}
-                  value={
-                    PURCHASE_INTENTS.find((o) => o.value === purchaseIntent) ??
-                    null
-                  }
-                  onChange={(opt) => setPurchaseIntent(opt?.value ?? "")}
-                />
-              </FormField>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Badge tone="gray">مجموع امتیازات مشتری: {lead.score ?? 0}</Badge>
-              <Badge tone="amber">
-                سطح مشتری: {lead.level_label ?? "—"}
-              </Badge>
-            </div>
-
-            <FormField label="توضیحات مربوط به درخواست ارائه شده از طرف لید *">
-              <Textarea
-                rows={4}
-                placeholder="توضیحات مربوط به درخواست ارائه شده از طرف لید"
-                value={step1Note}
-                onChange={(e) => setStep1Note(e.target.value)}
-              />
-            </FormField>
-
-            <div className="flex justify-end">
-              <Button
-                variant="primary"
-                onClick={saveStep1}
-                disabled={saveWizardLead.isPending}
-              >
-                ذخیره مرحله
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {current === 1 && (
-          <div className="space-y-6">
-            <FormField label="نوع تعامل ترجیحی *">
-              <Select
-                instanceId="funnel-interaction"
-                placeholder="انتخاب کنید..."
-                options={[...INTERACTION_TYPES]}
-                value={
-                  INTERACTION_TYPES.find((o) => o.value === interactionType) ??
-                  null
-                }
-                onChange={(opt) => setInteractionType(opt?.value ?? "")}
-              />
-            </FormField>
-
-            <FormField label="توضیحات مربوط به درخواست ارائه شده از طرف لید *">
-              <Textarea
-                rows={4}
-                placeholder="اگر چیزی نوشته از قبل هم نمایش بده"
-                value={step2Note}
-                onChange={(e) => setStep2Note(e.target.value)}
-              />
-            </FormField>
-
-            <div className="flex justify-end">
-              <Button
-                variant="primary"
-                onClick={saveStep2}
-                disabled={saveWizardLead.isPending}
-              >
-                ذخیره مرحله
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {current === 2 && (
-          <div className="space-y-6">
-            {interactionType === "showroom" && (
-              <div className="space-y-4">
-                <h3 className="text-sm font-semibold text-gray-900">
-                  ثبت زمان بازدید مشتری از شوروم
-                </h3>
-
-                {days.length === 0 ? (
-                  <p className="text-xs text-gray-400">
-                    زمان قابل رزروی برای شوروم ثبت نشده است.
-                  </p>
-                ) : (
-                  <Swiper
-                    modules={[FreeMode]}
-                    dir="rtl"
-                    slidesPerView="auto"
-                    spaceBetween={8}
-                    freeMode
-                    className="!pb-2"
-                  >
-                    {days.map((day) => {
-                      const disabled = day.is_holiday || day.is_closed;
-                      const active = selectedDay?.date === day.date;
-                      return (
-                        <SwiperSlide key={day.date} className="!w-auto">
-                          <button
-                            type="button"
-                            disabled={disabled}
-                            onClick={() => {
-                              setShowroomDate(day.date);
-                              setShowroomSlotId(null);
-                            }}
-                            className={cn(
-                              "flex min-w-24 flex-col items-center gap-1 rounded-xl border px-3 py-3 text-center transition-colors",
-                              active
-                                ? "border-main-600 bg-main-50 text-main-700"
-                                : "border-gray-200 text-gray-700 hover:border-gray-300",
-                              disabled && "cursor-not-allowed opacity-40"
-                            )}
-                          >
-                            <span className="text-xs text-gray-500">
-                              {day.week_day}
-                            </span>
-                            <span className="text-sm font-semibold">
-                              {formatDayLabel(day.date)}
-                            </span>
-                            <span className="text-[10px] text-gray-500">
-                              {day.is_holiday
-                                ? "روز تعطیل"
-                                : day.is_closed
-                                  ? "بسته"
-                                  : `${day.free_count} زمان خالی`}
-                            </span>
-                          </button>
-                        </SwiperSlide>
-                      );
-                    })}
-                  </Swiper>
-                )}
-
-                {selectedDay &&
-                  (daySlots.length === 0 ? (
-                    <p className="text-xs text-gray-400">
-                      اسلاتی برای این تاریخ ثبت نشده است.
-                    </p>
+                  {done ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
                   ) : (
-                    <Swiper
-                      modules={[FreeMode]}
-                      dir="rtl"
-                      slidesPerView="auto"
-                      spaceBetween={8}
-                      freeMode
-                      className="!pb-2"
-                    >
-                      {daySlots
-                        .filter(
-                          (slot) =>
-                            slot.status !== "holiday" &&
-                            slot.status !== "closed"
-                        )
-                        .map((slot) => {
-                          const selectable = slot.status === "available";
-                          return (
-                            <SwiperSlide key={slot.id} className="!w-auto">
-                              <button
-                                type="button"
-                                disabled={!selectable}
-                                onClick={() => setShowroomSlotId(slot.id)}
-                                className={cn(
-                                  "min-w-20 rounded-xl border px-3 py-3 text-center transition-colors",
-                                  showroomSlotId === slot.id
-                                    ? "border-main-600 bg-main-50 text-main-700"
-                                    : "border-gray-200 text-gray-700 hover:border-gray-300",
-                                  !selectable && "cursor-not-allowed opacity-40"
-                                )}
-                              >
-                                <span className="block text-sm font-semibold">
-                                  {slot.start_time}
-                                </span>
-                                <span className="block text-[10px] text-gray-500">
-                                  {slot.status === "available"
-                                    ? "آزاد"
-                                    : slot.status === "blocked"
-                                      ? "مسدود"
-                                      : slot.status === "reserved"
-                                        ? "رزرو موقت"
-                                        : "رزرو شده"}
-                                </span>
-                              </button>
-                            </SwiperSlide>
-                          );
-                        })}
-                    </Swiper>
-                  ))}
-              </div>
-            )}
+                    <span>{i + 1}</span>
+                  )}
+                  {enumLabel(LEAD_STAGES, flowStage)}
+                </span>
+                {i < FLOW.length - 1 && (
+                  <span className="h-px w-3 bg-gray-300" />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
 
-            {interactionType === "customer_site" && (
-              <div className="space-y-4">
-                <h3 className="text-sm font-semibold text-gray-900">
-                  ثبت زمان بازدید حضوری
-                </h3>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <FormField label="تاریخ پیشنهادی مشتری *">
-                    <DateField value={suggestedDate} onChange={setSuggestedDate} />
-                  </FormField>
-                  <FormField label="ساعت پیشنهادی *">
-                    <Input
-                      dir="ltr"
-                      placeholder="مثال: 14:30"
-                      value={suggestedTime}
-                      onChange={(e) => setSuggestedTime(e.target.value)}
-                    />
-                  </FormField>
-                </div>
-                <FormField label="آدرس مشتری">
-                  <Textarea
-                    rows={3}
-                    placeholder="آدرس کامل محل ملاقات"
-                    value={siteAddress}
-                    onChange={(e) => setSiteAddress(e.target.value)}
-                  />
-                </FormField>
-                {customer?.addresses?.length ? (
-                  <div>
-                    <p className="mb-2 text-xs text-gray-500">
-                      آدرس پیش‌فرض از CRM
-                    </p>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                      {customer.addresses.map((address, i) => (
-                        <button
-                          key={address.id ?? i}
-                          type="button"
-                          onClick={() => setSiteAddress(address.address_detail)}
-                          className="rounded-lg border border-gray-200 p-3 text-right text-xs hover:border-main-500"
-                        >
-                          <span className="block font-medium text-gray-900">
-                            {address.address_name}
-                          </span>
-                          <span className="text-gray-500">
-                            {address.address_detail}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            )}
+      {renderStage()}
 
-            {interactionType === "fast_track" && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-gray-900">محصولات</h3>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="border border-gray-300"
-                    onClick={() =>
-                      setProducts((prev) => [
-                        ...prev,
-                        { bundle_id: 0, quantity: 1, bundle_needed_date: "" },
-                      ])
-                    }
-                  >
-                    <Plus className="h-4 w-4" />
-                    محصول جدید
-                  </Button>
-                </div>
-                {products.map((product, index) => (
-                  <div
-                    key={index}
-                    className="space-y-3 rounded-lg border border-gray-100 p-3"
-                  >
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <FormField label="انتخاب محصول *">
-                        <Select
-                          instanceId={`funnel-product-${index}`}
-                          placeholder="انتخاب کنید..."
-                          options={bundleOptions}
-                          value={
-                            bundleOptions.find(
-                              (o) => o.value === product.bundle_id
-                            ) ?? null
-                          }
-                          onChange={(opt) =>
-                            setProducts((prev) =>
-                              prev.map((p, i) =>
-                                i === index
-                                  ? { ...p, bundle_id: opt?.value ?? 0 }
-                                  : p
-                              )
-                            )
-                          }
-                        />
-                      </FormField>
-                      <FormField label="تعداد *">
-                        <Input
-                          type="number"
-                          dir="ltr"
-                          value={product.quantity}
-                          onChange={(e) =>
-                            setProducts((prev) =>
-                              prev.map((p, i) =>
-                                i === index
-                                  ? { ...p, quantity: Number(e.target.value) || 1 }
-                                  : p
-                              )
-                            )
-                          }
-                        />
-                      </FormField>
-                    </div>
-                    <FormField label="تاریخ نیاز به محصول *">
-                      <DateField
-                        value={product.bundle_needed_date}
-                        onChange={(value) =>
-                          setProducts((prev) =>
-                            prev.map((p, i) =>
-                              i === index
-                                ? { ...p, bundle_needed_date: value }
-                                : p
-                            )
-                          )
-                        }
-                      />
-                    </FormField>
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setProducts((prev) =>
-                            prev.filter((_, i) => i !== index)
-                          )
-                        }
-                        className="text-red-500 hover:text-red-700"
-                        aria-label="حذف محصول"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {!interactionType && (
-              <p className="text-sm text-gray-500">
-                ابتدا نوع تعامل ترجیحی را در مرحله قبل انتخاب کنید.
-              </p>
-            )}
-
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="ghost"
-                className="border border-gray-300"
-                onClick={saveStep3}
-                disabled={saveWizardLead.isPending || !interactionType}
-              >
-                ذخیره مرحله
-              </Button>
-              <Button
-                variant="primary"
-                onClick={sendForSale}
-                disabled={completeLead.isPending || !step3Done}
-              >
-                {completeLead.isPending ? "در حال ارسال..." : "ارسال برای فروش"}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div
-        className={cn(
-          "flex items-center",
-          current === 0 ? "justify-end" : "justify-between"
-        )}
-      >
-        {current > 0 && (
-          <Button variant="ghost" onClick={() => setCurrent((c) => c - 1)}>
-            <ChevronRight className="h-4 w-4" />
-            مرحله قبل
-          </Button>
-        )}
-        {current < STEPS.length - 1 && (
-          <Button
-            variant="primary"
-            onClick={() => canEnter(current + 1) && setCurrent((c) => c + 1)}
-            disabled={!canEnter(current + 1)}
-          >
-            مرحله بعد
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-        )}
+      <div className="flex justify-end">
+        <Button
+          variant="ghost"
+          onClick={() => router.push("/dashboard/marketing/leads")}
+        >
+          بازگشت به لیست لیدها
+        </Button>
       </div>
     </div>
   );

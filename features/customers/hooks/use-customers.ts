@@ -9,12 +9,12 @@ import { createResourceHooks, createResourceKeys } from "@/features/data-table";
 import { customerService } from "../services/customer.service";
 import type {
   CustomerActiveLeadQueryParams,
+  CustomerAssignmentQueryParams,
   CustomerNoteQueryParams,
   CustomerPurchaseQueryParams,
   CustomerQueryParams,
   CustomerScoreQueryParams,
   CustomerWalletTransactionQueryParams,
-  RejectCustomerPayload,
 } from "../types";
 
 export const CUSTOMER_QUERY_KEYS =
@@ -58,18 +58,38 @@ export function useCustomerMutations() {
   const queryClient = useQueryClient();
   const base = customerHooks.useMutations();
 
-  const reject = useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: RejectCustomerPayload }) =>
-      customerService.reject(id, payload),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: CUSTOMER_QUERY_KEYS.detail(variables.id),
-      });
-      queryClient.invalidateQueries({ queryKey: CUSTOMER_QUERY_KEYS.all });
-    },
+  const invalidate = (id: number) => {
+    queryClient.invalidateQueries({ queryKey: CUSTOMER_QUERY_KEYS.detail(id) });
+    queryClient.invalidateQueries({ queryKey: CUSTOMER_QUERY_KEYS.all });
+  };
+
+  const activate = useMutation({
+    mutationFn: (id: number) => customerService.activate(id),
+    onSuccess: (_, id) => invalidate(id),
   });
 
-  return { ...base, rejectCustomer: reject };
+  const deactivate = useMutation({
+    mutationFn: (id: number) => customerService.deactivate(id),
+    onSuccess: (_, id) => invalidate(id),
+  });
+
+  return {
+    ...base,
+    activateCustomer: activate,
+    deactivateCustomer: deactivate,
+  };
+}
+
+export function useCustomerAssignments(
+  id: number,
+  params?: CustomerAssignmentQueryParams
+) {
+  return useQuery({
+    queryKey: ["customers", id, "assignments", params ?? {}],
+    queryFn: () => customerService.getAssignments(id, params),
+    enabled: !!id,
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useCustomerRejectionReasons() {

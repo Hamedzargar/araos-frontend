@@ -13,6 +13,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { ActionIcon } from "@/components/ui/action-icon";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { sanitizeEmail } from "@/lib/utils";
 import { departmentFormSchema, DepartmentFormValues } from "@/features/users/schemas/user.schema";
 import { Department } from "@/features/users/types/user.types";
 import {
@@ -277,7 +278,7 @@ export function DepartmentSection() {
                       >
                         <span className="text-gray-800">{user.full_name}</span>
                         <span className="text-gray-500" dir="ltr">
-                          {user.email}
+                          {sanitizeEmail(user.email)}
                         </span>
                       </div>
                     ))}

@@ -1,8 +1,13 @@
 // components/ui/react-select-styles.ts
+import { cn } from "@/lib/utils";
+
 /** Shared `classNames` prop for react-select used across feature forms. */
 export const selectClassNames = {
-  control: () =>
-    "text-sm !bg-white !border-gray-300 !rounded-md",
+  control: ({ isDisabled }: { isDisabled: boolean }) =>
+    cn(
+      "text-sm !bg-white !border-gray-300 !rounded-md",
+      isDisabled && "!bg-zinc-50 !cursor-not-allowed"
+    ),
   menu: () => "!bg-white border !rounded-md z-20",
   menuPortal: () => "!z-[60]",
   option: ({ isFocused, isSelected }: { isFocused: boolean; isSelected: boolean }) =>
@@ -16,7 +21,8 @@ export const selectClassNames = {
   multiValueRemove: () => "hover:!bg-blue-200 !text-blue-800",
   input: () => "!text-gray-900",
   placeholder: () => "text-gray-400",
-  singleValue: () => "!text-gray-900",
+  singleValue: ({ isDisabled }: { isDisabled: boolean }) =>
+    cn("!text-gray-900", isDisabled && "!text-zinc-400"),
 };
 
 /**

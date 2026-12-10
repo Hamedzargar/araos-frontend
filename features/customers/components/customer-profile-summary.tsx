@@ -41,7 +41,7 @@ export function CustomerProfileSummary({ customer }: { customer: Customer }) {
   const tone = loyaltyTone(stats?.loyalty_tier);
   const loyaltyLabel =
     stats?.loyalty_label ??
-    (customer.is_verified ? "مشتری وفادار" : "در انتظار تایید");
+    (customer.is_active ? "مشتری فعال" : "غیرفعال");
 
   return (
     <div className="flex flex-col items-center gap-6 rounded-xl border border-gray-200 p-6 md:flex-row">

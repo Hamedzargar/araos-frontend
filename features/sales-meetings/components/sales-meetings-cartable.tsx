@@ -1,32 +1,77 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Copy, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { useDataTableParams, DataTableSearch } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { ActionBox } from "@/components/ui/action-box";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
+import { FormField } from "@/components/ui/form-field";
 import { Modal } from "@/components/ui/modal";
 import { Progress } from "@/components/ui/progress";
+import { Select } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
-import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
-import { useLeadRejectionReasons } from "@/features/leads/hooks/use-leads";
-import { useSalesLeadMutations } from "@/features/sales/hooks/use-sales";
+import { Textarea } from "@/components/ui/textarea";
+import { LEAD_STAGES, enumLabel } from "@/lib/enums";
+import { LeadStageBadge } from "@/features/leads/components/lead-status-badge";
 import {
   useMySalesMeetings,
   useSalesMeetingMutations,
   useSalesMeetingStats,
 } from "../hooks/use-sales-meetings";
 import type { SalesMeeting } from "../types";
+import { MeetingPriceInquiryButton } from "./meeting-price-inquiry-button";
 
-const FINALIZED_STATUSES = ["completed", "customer_no_show", "expert_no_show"];
+const NOTE_SIDE_LABELS: Record<string, string> = {
+  marketing: "مارکتینگ",
+  sale: "فروش",
+  crm: "CRM",
+};
+
+const NOTE_SIDE_TONES: Record<string, "blue" | "green" | "gray"> = {
+  marketing: "blue",
+  sale: "green",
+  crm: "gray",
+};
+
+function noteStageLabel(stage?: string | null) {
+  if (!stage) return null;
+  if (stage === "lead_create") return "ثبت لید";
+  if (stage === "evaluation") return "ارزیابی";
+  return enumLabel(LEAD_STAGES, stage);
+}
+
+const LEAD_STAGE_ORDER = [
+  "lead",
+  "funnel_1_1",
+  "funnel_2_1",
+  "funnel_2_2",
+  "funnel_3_1",
+  "funnel_3_2",
+  "funnel_4",
+  "funnel_5",
+  "invoiced",
+];
+
+const FUNNEL_4_INDEX = LEAD_STAGE_ORDER.indexOf("funnel_4");
+
+const NO_SHOW_WHO = [
+  { value: "customer", label: "عدم حضور مشتری" },
+  { value: "expert", label: "عدم حضور کارشناس" },
+];
+
+const ROUTE_ACTION_LABELS: Record<string, string> = {
+  showroom: "حضور یافت",
+  customer_site: "انجام شد",
+  fast_track: "تکمیل اطلاعات",
+};
 
 export function SalesMeetingsCartable() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const codeParam = searchParams.get("code");
   const { page, perPage, searchQuery, searchTerm, setSearchTerm } =
     useDataTableParams({ defaultSortBy: "id" });
 
@@ -36,58 +81,46 @@ export function SalesMeetingsCartable() {
     search: searchQuery,
   });
   const { data: stats } = useSalesMeetingStats();
-  const { requestMeeting } = useSalesMeetingMutations();
-  const { rejectLead } = useSalesLeadMutations();
-  const { data: reasons } = useLeadRejectionReasons();
+  const { requestMeeting, noShowMeeting } = useSalesMeetingMutations();
 
-  const [rejectTarget, setRejectTarget] = useState<SalesMeeting | null>(null);
-  const [preInvoiceTarget, setPreInvoiceTarget] = useState<SalesMeeting | null>(
-    null
-  );
+  const [noShowTarget, setNoShowTarget] = useState<SalesMeeting | null>(null);
+  const [who, setWho] = useState<"customer" | "expert">("customer");
+  const [reason, setReason] = useState("");
+  const [notes, setNotes] = useState("");
 
   const meetings = data?.data ?? [];
-
-  // Opened from a meeting card, or auto-opened after the finalize redirect (?code=).
-  const codeModal = preInvoiceTarget?.lead?.pre_invoice_code ?? codeParam;
-
-  const closeCodeModal = () => {
-    setPreInvoiceTarget(null);
-    if (codeParam) router.replace("/dashboard/sales/meetings");
-  };
-
-  const handleCopyPreInvoice = async () => {
-    if (!codeModal) return;
-    try {
-      await navigator.clipboard.writeText(codeModal);
-      toast.success("کد پیش‌فاکتور کپی شد");
-    } catch {
-      toast.error("کپی ناموفق بود");
-    }
-  };
 
   const handleRequest = () => {
     requestMeeting.mutate(undefined, {
       onSuccess: () => toast.success("لید جدید به شما تخصیص یافت"),
-      onError: () => toast.error("لیدی در استخر پایه موجود نیست"),
+      onError: () => toast.error("لیدی در استخر موجود نیست"),
     });
   };
 
-  const handleReject = (reasonId: number, notes: string) => {
-    if (!rejectTarget) return;
-    rejectLead.mutate(
+  const openNoShow = (meeting: SalesMeeting) => {
+    setNoShowTarget(meeting);
+    setWho("customer");
+    setReason("");
+    setNotes("");
+  };
+
+  const submitNoShow = () => {
+    if (!noShowTarget) return;
+    noShowMeeting.mutate(
       {
-        leadId: rejectTarget.lead_id,
+        id: noShowTarget.id,
         payload: {
-          rejection_reason_id: reasonId,
-          rejection_notes: notes || undefined,
+          who,
+          reason: reason.trim() || undefined,
+          notes: notes.trim() || undefined,
         },
       },
       {
         onSuccess: () => {
-          toast.success("لید رد شد");
-          setRejectTarget(null);
+          toast.success("عدم حضور ثبت شد");
+          setNoShowTarget(null);
         },
-        onError: () => toast.error("خطا در رد لید"),
+        onError: () => toast.error("خطا در ثبت عدم حضور"),
       }
     );
   };
@@ -101,8 +134,8 @@ export function SalesMeetingsCartable() {
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <StatCard
-          label="در انتظار تصمیم"
-          value={stats?.pending_decision ?? 0}
+          label="زمان‌بندی شده"
+          value={stats?.scheduled ?? 0}
           tone="amber"
         />
         <StatCard
@@ -120,6 +153,7 @@ export function SalesMeetingsCartable() {
           value={stats?.expert_no_show ?? 0}
           tone="red"
         />
+        <StatCard label="لغو شده" value={stats?.cancelled ?? 0} />
       </div>
 
       <ActionBox
@@ -149,10 +183,12 @@ export function SalesMeetingsCartable() {
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {meetings.map((meeting) => {
-            const isFinalized = FINALIZED_STATUSES.includes(
-              meeting.status ?? ""
-            );
-            const isPreInvoice = meeting.status === "pre_invoice";
+            const stage = meeting.lead?.stage ?? "";
+            const stageIndex = LEAD_STAGE_ORDER.indexOf(stage);
+            const beforeFunnel4 =
+              stageIndex >= 0 && stageIndex < FUNNEL_4_INDEX;
+            const canAct =
+              meeting.status === "scheduled" && beforeFunnel4;
             return (
               <div
                 key={meeting.id}
@@ -167,9 +203,21 @@ export function SalesMeetingsCartable() {
                       {meeting.lead?.organization_name ?? "—"}
                     </p>
                   </div>
-                  <span className="text-xs text-gray-500">
-                    {meeting.expert?.full_name ?? "—"}
-                  </span>
+                  <LeadStageBadge stage={meeting.lead?.stage} />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                  {meeting.schedule_label ? (
+                    <span>{meeting.schedule_label}</span>
+                  ) : (
+                    <>
+                      <span>{meeting.date ?? "—"}</span>
+                      <span>·</span>
+                      <span>{meeting.time ?? "—"}</span>
+                    </>
+                  )}
+                  <span>·</span>
+                  <span>{meeting.expert?.full_name ?? "—"}</span>
                 </div>
 
                 <div className="space-y-1">
@@ -180,36 +228,61 @@ export function SalesMeetingsCartable() {
                   <Progress value={meeting.completion_percent ?? 0} />
                 </div>
 
-                <div className="flex justify-end gap-2">
-                  {isPreInvoice ? (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => setPreInvoiceTarget(meeting)}
-                    >
-                      کد لید
-                    </Button>
-                  ) : isFinalized ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="border border-gray-300"
-                      onClick={() =>
-                        router.push(`/dashboard/sales/leads/${meeting.lead_id}`)
-                      }
-                    >
-                      جزئیات
-                    </Button>
-                  ) : (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="border border-red-200 text-red-600"
-                        onClick={() => setRejectTarget(meeting)}
+                {meeting.notes && meeting.notes.length > 0 && (
+                  <div className="space-y-2 border-t border-gray-100 pt-3">
+                    {meeting.notes.map((note) => (
+                      <div
+                        key={note.id}
+                        className="space-y-1 rounded-lg bg-gray-50 p-2 text-xs"
                       >
-                        عدم ملاقات
-                      </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {note.side && (
+                            <Badge tone={NOTE_SIDE_TONES[note.side] ?? "gray"}>
+                              {NOTE_SIDE_LABELS[note.side] ?? note.side}
+                              {noteStageLabel(note.stage)
+                                ? ` · ${noteStageLabel(note.stage)}`
+                                : ""}
+                            </Badge>
+                          )}
+                          {note.lead_code && (
+                            <span className="font-mono text-[10px] text-gray-500">
+                              کد لید: {note.lead_code}
+                            </span>
+                          )}
+                          <span className="text-gray-500">
+                            {note.author ?? "—"}
+                          </span>
+                        </div>
+                        <p className="text-gray-700">{note.body}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {meeting.lead?.lead_code ? (
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
+                      کد لید: {meeting.lead.lead_code}
+                      <CopyButton
+                        value={meeting.lead.lead_code}
+                        label="کپی کد لید"
+                      />
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <MeetingPriceInquiryButton leadId={meeting.lead_id} />
+                    {canAct ? (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="border border-red-200 text-red-600"
+                          onClick={() => openNoShow(meeting)}
+                        >
+                          عدم ملاقات
+                        </Button>
                       <Button
                         variant="primary"
                         size="sm"
@@ -219,10 +292,24 @@ export function SalesMeetingsCartable() {
                           )
                         }
                       >
-                        حضور یافت
+                        {ROUTE_ACTION_LABELS[meeting.route ?? ""] ?? "حضور یافت"}
                       </Button>
-                    </>
-                  )}
+                      </>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="border border-gray-300"
+                        onClick={() =>
+                          router.push(
+                            `/dashboard/sales/leads/${meeting.lead_id}`
+                          )
+                        }
+                      >
+                        جزئیات
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
@@ -230,39 +317,49 @@ export function SalesMeetingsCartable() {
         </div>
       )}
 
-      <RejectionModal
-        open={!!rejectTarget}
-        onClose={() => setRejectTarget(null)}
-        title="رد لید"
-        reasons={reasons ?? []}
-        onSubmit={handleReject}
-        isLoading={rejectLead.isPending}
-      />
-
       <Modal
-        open={!!codeModal}
-        onClose={closeCodeModal}
-        title="کد یک بار مصرف"
-        size="lg"
+        open={!!noShowTarget}
+        onClose={() => setNoShowTarget(null)}
+        title="ثبت عدم حضور"
+        description={noShowTarget?.lead?.full_name ?? undefined}
       >
         <div className="space-y-4">
-          <p className="text-center text-sm text-gray-500">
-            کد یک بار مصرف پیش‌فاکتور را کپی کنید
-          </p>
-          <button
-            type="button"
-            onClick={handleCopyPreInvoice}
-            disabled={!codeModal}
-            className="group mx-auto flex w-fit items-center justify-center gap-4 rounded-xl bg-gray-100 px-8 py-10 transition-colors hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <code
-              dir="ltr"
-              className="text-2xl font-bold tracking-[0.3em] text-gray-900"
+          <FormField label="چه کسی حاضر نشد؟">
+            <Select
+              instanceId="meeting-no-show-who"
+              options={NO_SHOW_WHO}
+              value={NO_SHOW_WHO.find((o) => o.value === who) ?? null}
+              onChange={(opt) =>
+                setWho((opt?.value as "customer" | "expert") ?? "customer")
+              }
+            />
+          </FormField>
+          <FormField label="دلیل">
+            <Textarea
+              rows={2}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </FormField>
+          <FormField label="یادداشت">
+            <Textarea
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </FormField>
+          <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
+            <Button variant="ghost" onClick={() => setNoShowTarget(null)}>
+              انصراف
+            </Button>
+            <Button
+              variant="primary"
+              onClick={submitNoShow}
+              disabled={noShowMeeting.isPending}
             >
-              {codeModal ?? "—"}
-            </code>
-            <Copy className="h-5 w-5 text-gray-500 transition-colors group-hover:text-gray-700" />
-          </button>
+              ثبت
+            </Button>
+          </div>
         </div>
       </Modal>
     </div>

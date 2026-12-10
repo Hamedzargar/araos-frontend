@@ -7,6 +7,7 @@ import { ActionIcon } from "@/components/ui/action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import {
   useCustomerNoteMutations,
   useCustomerNotes,
@@ -16,6 +17,25 @@ import { CustomerNoteEditModal } from "./modals/customer-note-edit-modal";
 import { CustomerProfileTablePagination } from "./customer-profile-table-pagination";
 
 const PER_PAGE = 15;
+
+const SIDE_LABELS: Record<string, string> = {
+  marketing: "مارکتینگ",
+  sale: "فروش",
+  crm: "CRM",
+};
+
+const SIDE_TONES: Record<string, "blue" | "green" | "gray"> = {
+  marketing: "blue",
+  sale: "green",
+  crm: "gray",
+};
+
+function stageLabel(stage?: string | null) {
+  if (!stage) return null;
+  if (stage === "lead_create") return "ثبت لید";
+  if (stage === "evaluation") return "ارزیابی";
+  return enumLabel(LEAD_STAGES, stage);
+}
 
 export function CustomerNotesHistoryTab({
   customerId,
@@ -130,10 +150,18 @@ export function CustomerNotesHistoryTab({
                   <span className="text-xs font-bold text-gray-900">
                     {note.author ?? "—"}
                   </span>
-                  {note.source === "lead_note" && (
-                    <Badge tone="gray">
-                      {note.source_label ?? "یادداشت لید"}
+                  {note.side && (
+                    <Badge tone={SIDE_TONES[note.side] ?? "gray"}>
+                      {SIDE_LABELS[note.side] ?? note.side}
+                      {stageLabel(note.stage)
+                        ? ` · ${stageLabel(note.stage)}`
+                        : ""}
                     </Badge>
+                  )}
+                  {note.lead_code && (
+                    <span className="font-mono text-[10px] text-gray-500">
+                      کد لید: {note.lead_code}
+                    </span>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
