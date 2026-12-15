@@ -10,23 +10,111 @@ import {
 } from "@/features/suppliers/schemas/supplier.schema";
 import { SUPPLIER_STATUS_LABELS } from "@/features/suppliers/components/supplier-status-badge";
 import {
+  SupplierBankAccount,
+  SupplierCategory,
   SupplierConnectedGoods,
   SupplierDocument,
+  SupplierPhone,
   SupplierStatus,
   SupplierWorkArea,
 } from "@/features/suppliers/types/supplier.types";
 
-const ARRAY_FIELDS = new Set(["work_areas", "connected_goods", "documents"]);
+const ARRAY_FIELDS = new Set([
+  "categories",
+  "work_areas",
+  "phones",
+  "bank_accounts",
+  "connected_goods",
+  "documents",
+]);
 
 function formatFieldValue(field: string, value: unknown): string {
   if (value == null || value === "") return "—";
   if (field === "nature") return value === "legal" ? "حقوقی" : "حقیقی";
   if (field === "vat_status") return value === "yes" ? "دارد" : "ندارد";
   if (field === "is_active") return value ? "فعال" : "غیرفعال";
+  if (field === "is_profile_completed")
+    return value ? "تکمیل شده" : "ناقص";
   if (field === "status") {
     return SUPPLIER_STATUS_LABELS[value as SupplierStatus] ?? String(value);
   }
   return String(value);
+}
+
+function CategoriesList({ categories }: { categories: SupplierCategory[] }) {
+  if (categories.length === 0) {
+    return <p className="text-xs text-gray-400">هیچ دسته‌بندی ثبت نشده است.</p>;
+  }
+  return (
+    <div className="flex flex-wrap gap-2">
+      {categories.map((category) => (
+        <span
+          key={category.id}
+          className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700"
+        >
+          {category.name}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function PhonesList({ phones }: { phones: SupplierPhone[] }) {
+  if (phones.length === 0) {
+    return <p className="text-xs text-gray-400">شماره‌ای ثبت نشده است.</p>;
+  }
+  return (
+    <ul className="space-y-2">
+      {phones.map((phone, index) => (
+        <li
+          key={phone.id ?? index}
+          className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-sm"
+        >
+          <span className="text-xs text-gray-500">
+            {phone.type === "fixed" ? "ثابت" : "همراه"}
+            {phone.label ? ` - ${phone.label}` : ""}
+          </span>
+          <span className="font-medium text-gray-900" dir="ltr">
+            {phone.number}
+            {phone.extension ? ` - ${phone.extension}` : ""}
+            {phone.is_default ? " (پیش‌فرض)" : ""}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function BankAccountsList({ accounts }: { accounts: SupplierBankAccount[] }) {
+  if (accounts.length === 0) {
+    return <p className="text-xs text-gray-400">حسابی ثبت نشده است.</p>;
+  }
+  return (
+    <ul className="space-y-2">
+      {accounts.map((account, index) => (
+        <li
+          key={account.id ?? index}
+          className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-sm"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-gray-900">{account.bank_name}</span>
+            {account.is_default && (
+              <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700">
+                پیش‌فرض
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-gray-500">
+            صاحب حساب: {account.account_holder}
+          </p>
+          <p className="text-xs text-gray-500" dir="ltr">
+            حساب: {account.account_number} · کارت: {account.card_number} · شبا:{" "}
+            {account.sheba_number}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function WorkAreasList({ areas }: { areas: SupplierWorkArea[] }) {
@@ -93,7 +181,13 @@ function DocumentsList({ documents }: { documents: SupplierDocument[] }) {
 }
 
 function renderArrayField(field: string, value: unknown) {
+  if (field === "categories")
+    return <CategoriesList categories={(value as SupplierCategory[]) ?? []} />;
   if (field === "work_areas") return <WorkAreasList areas={(value as SupplierWorkArea[]) ?? []} />;
+  if (field === "phones")
+    return <PhonesList phones={(value as SupplierPhone[]) ?? []} />;
+  if (field === "bank_accounts")
+    return <BankAccountsList accounts={(value as SupplierBankAccount[]) ?? []} />;
   if (field === "connected_goods")
     return <ConnectedGoodsList goods={(value as SupplierConnectedGoods[]) ?? []} />;
   if (field === "documents") return <DocumentsList documents={(value as SupplierDocument[]) ?? []} />;
@@ -103,6 +197,8 @@ function renderArrayField(field: string, value: unknown) {
 interface ReviewStepPanelProps {
   step: ApprovalStep;
   approvable: Record<string, unknown> | null;
+  /** Extra profile fields appended to this step (not in the backend config). */
+  extraFields?: string[];
   expanded: boolean;
   onToggle: () => void;
   selected: boolean;
@@ -112,13 +208,14 @@ interface ReviewStepPanelProps {
 export function ReviewStepPanel({
   step,
   approvable,
+  extraFields = [],
   expanded,
   onToggle,
   selected,
   onSelect,
 }: ReviewStepPanelProps) {
   const pending = step.status === "pending";
-  const fields = step.fields ?? [];
+  const fields = [...(step.fields ?? []), ...extraFields];
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">

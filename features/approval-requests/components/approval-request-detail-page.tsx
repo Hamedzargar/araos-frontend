@@ -11,10 +11,19 @@ import {
   useDecideApprovalRequest,
   useRejectionReasons,
 } from "../hooks/use-approval-requests";
-import { SupplierSummaryCard } from "./supplier-summary-card";
 import { ReviewStepPanel } from "./review-step-panel";
 import { RejectionModal } from "./rejection-modal";
-import { Supplier } from "@/features/suppliers/types/supplier.types";
+
+/**
+ * New supplier-profile fields that are not yet part of the backend step
+ * `fields` config. They are appended to the matching step panel so the whole
+ * profile stays inside the collapsible boxes (no extra summary card).
+ */
+const EXTRA_STEP_FIELDS: Record<number, string[]> = {
+  1: ["categories", "work_areas"],
+  2: ["phones"],
+  3: ["bank_accounts", "is_profile_completed"],
+};
 
 function getErrorMessage(error: unknown) {
   return (
@@ -33,7 +42,7 @@ export function ApprovalRequestDetailPage({ id }: { id: number }) {
   const [rejectOpen, setRejectOpen] = useState(false);
 
   const steps = request?.steps ?? [];
-  const supplier = request?.approvable as Supplier | null;
+  const allStepFields = new Set(steps.flatMap((step) => step.fields ?? []));
 
   // Panel 1 is expanded by default until the user toggles any panel.
   const isExpanded = (stepId: number) =>
@@ -125,20 +134,24 @@ export function ApprovalRequestDetailPage({ id }: { id: number }) {
         </Link>
       </PageHeader>
 
-      <SupplierSummaryCard supplier={supplier} />
-
       <div className="space-y-3">
-        {steps.map((step) => (
-          <ReviewStepPanel
-            key={step.id}
-            step={step}
-            approvable={request.approvable ?? null}
-            expanded={isExpanded(step.id)}
-            onToggle={() => toggleExpanded(step.id)}
-            selected={selected.has(step.id)}
-            onSelect={(checked) => toggleSelect(step.id, checked)}
-          />
-        ))}
+        {steps.map((step) => {
+          const extraFields = (EXTRA_STEP_FIELDS[step.step_order] ?? []).filter(
+            (field) => !allStepFields.has(field)
+          );
+          return (
+            <ReviewStepPanel
+              key={step.id}
+              step={step}
+              approvable={request.approvable ?? null}
+              extraFields={extraFields}
+              expanded={isExpanded(step.id)}
+              onToggle={() => toggleExpanded(step.id)}
+              selected={selected.has(step.id)}
+              onSelect={(checked) => toggleSelect(step.id, checked)}
+            />
+          );
+        })}
       </div>
 
       {pendingSteps.length === 0 && (

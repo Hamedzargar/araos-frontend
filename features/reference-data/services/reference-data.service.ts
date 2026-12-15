@@ -8,6 +8,7 @@ import {
   BundleTag,
   BundleBadge,
   WorkArea,
+  SupplierCategory,
 } from "../types";
 import {
   BrandFormValues,
@@ -16,6 +17,7 @@ import {
   BundleTagFormValues,
   BundleBadgeFormValues,
   WorkAreaFormValues,
+  SupplierCategoryFormValues,
 } from "../schemas/reference-data.schema";
 
 export const brandService = createResourceService<Brand, BrandFormValues>(
@@ -48,3 +50,9 @@ export const workAreaService = createResourceService<WorkArea, WorkAreaFormValue
   `${ADMIN_API_PREFIX}/suppliers/work-areas`,
   { unwrapKey: "work_area" }
 );
+
+/** Supplier Categories */
+export const supplierCategoryService = createResourceService<
+  SupplierCategory,
+  SupplierCategoryFormValues
+>(`${ADMIN_API_PREFIX}/suppliers/categories`, { unwrapKey: "category" });

@@ -7,8 +7,8 @@ import type { ReferenceField } from "./reference-form";
 import type { ReferenceRow } from "../types";
 import { Supplier as ReferenceSupplier } from "../types";
 import { SupplierStatusBadge } from "@/features/suppliers/components/supplier-status-badge";
+import { SupplierImportActions } from "@/features/suppliers/components/supplier-import-actions";
 import type { SupplierStatus } from "@/features/suppliers/types/supplier.types";
-import { useDepartments } from "@/features/users/hooks/use-users";
 import {
   useBrands,
   useBrandMutations,
@@ -23,6 +23,8 @@ import {
   useUnitOfMeasureMutations,
   useWorkAreas,
   useWorkAreaMutations,
+  useSupplierCategories,
+  useSupplierCategoryMutations,
 } from "../hooks/use-reference-data";
 
 const brandFields: ReferenceField[] = [
@@ -43,10 +45,15 @@ const workAreaFields: ReferenceField[] = [
   { name: "name", label: "نام حوزه کاری", placeholder: "مثلاً: صنایع دستی" },
 ];
 
+const supplierCategoryFields: ReferenceField[] = [
+  { name: "name", label: "نام دسته‌بندی", placeholder: "مثلاً: بسته‌بندی" },
+  { name: "is_active", label: "فعال", type: "boolean", hidden: true, defaultValue: true },
+];
+
 const supplierFields: ReferenceField[] = [
   { name: "name", label: "نام تأمین‌کننده", placeholder: "نام شرکت یا فرد" },
-  { name: "legal_name", label: "نام حقوقی", dir: "ltr", type: "email", placeholder: "name@example.com", optional: true },
-  { name: "phone", label: "تلفن", dir: "ltr", placeholder: "۰۹۱۲...", optional: true },
+  { name: "legal_name", label: "نام حقوقی", optional: true },
+  { name: "contact_mobile", label: "تلفن همراه", dir: "ltr", placeholder: "۰۹۱۲...", optional: true },
 ];
 
 const unitOfMeasureFields: ReferenceField[] = [
@@ -103,6 +110,11 @@ function useBundleBadgeSectionMutations() {
 
 function useWorkAreaSectionMutations() {
   const m = useWorkAreaMutations();
+  return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
+}
+
+function useSupplierCategorySectionMutations() {
+  const m = useSupplierCategoryMutations();
   return { delete: m.remove, create: adapt(m.create), update: adapt(m.update) };
 }
 
@@ -168,6 +180,21 @@ export function WorkAreaSection() {
   );
 }
 
+export function SupplierCategorySection() {
+  return (
+    <ReferenceSection
+      title="دسته‌بندی تأمین‌کنندگان"
+      description="مدیریت دسته‌بندی‌های تأمین‌کنندگان"
+      fields={supplierCategoryFields}
+      editBasePath="/dashboard/suppliers/settings/categories"
+      resourceKey="supplier-categories"
+      emptyMessage="دسته‌بندی‌ای یافت نشد."
+      useList={useSupplierCategories}
+      useMutations={useSupplierCategorySectionMutations}
+    />
+  );
+}
+
 const STATUS_FILTER_OPTIONS: { value: SupplierStatus | "all"; label: string }[] = [
   { value: "all", label: "همه وضعیت‌ها" },
   { value: "pending_approval", label: "در انتظار تأیید" },
@@ -177,9 +204,6 @@ const STATUS_FILTER_OPTIONS: { value: SupplierStatus | "all"; label: string }[] 
 
 export function SupplierSection() {
   const [statusFilter, setStatusFilter] = useState<SupplierStatus | "all">("all");
-  const [departmentFilter, setDepartmentFilter] = useState<number | "all">("all");
-  const { data: departmentsData } = useDepartments();
-  const departments = departmentsData?.data ?? [];
 
   return (
     <ReferenceSection
@@ -187,6 +211,7 @@ export function SupplierSection() {
       description="مدیریت تأمین‌کنندگان محصولات"
       createHref="/dashboard/suppliers/create"
       createLabel="افزودن تأمین‌کننده"
+      headerActions={<SupplierImportActions />}
       fields={supplierFields}
       editBasePath="/dashboard/suppliers"
       viewBasePath="/dashboard/suppliers"
@@ -204,28 +229,7 @@ export function SupplierSection() {
               </option>
             ))}
           </select>
-          <select
-            value={departmentFilter}
-            onChange={(e) =>
-              setDepartmentFilter(
-                e.target.value === "all" ? "all" : Number(e.target.value)
-              )
-            }
-            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
-          >
-            <option value="all">همه دپارتمان‌ها</option>
-            {departments.map((dept) => (
-              <option key={dept.id} value={dept.id}>
-                {dept.name}
-              </option>
-            ))}
-          </select>
         </div>
-      }
-      extraParams={
-        departmentFilter === "all"
-          ? undefined
-          : { department_id: departmentFilter }
       }
       filterRows={(rows) =>
         statusFilter === "all"

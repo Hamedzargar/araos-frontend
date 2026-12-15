@@ -2,6 +2,7 @@
 import { createResourceService } from "@/features/data-table";
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
+import { downloadBlob } from "@/lib/download-blob";
 import type { PaginatedResponse } from "@/features/data-table/types";
 import type { RejectionReason } from "@/features/approval-requests/types/approval-request.types";
 import type {
@@ -10,6 +11,7 @@ import type {
   Lead,
   LeadAssignment,
   LeadCategory,
+  LeadImportResult,
   LeadItem,
   LeadItemsResponse,
   LeadItemType,
@@ -157,6 +159,31 @@ export const leadService = {
   async getStats(): Promise<LeadStats> {
     const { data } = await adminApiClient.get(`${ADMIN_API_PREFIX}/leads/stats`);
     return unwrap<LeadStats>(data) ?? {};
+  },
+
+  /** GET /admin/leads/import/template — downloads the .xlsx template. */
+  async downloadImportTemplate(): Promise<void> {
+    const response = await adminApiClient.get<Blob>(
+      `${ADMIN_API_PREFIX}/leads/import/template`,
+      { responseType: "blob" }
+    );
+    downloadBlob(
+      response.data,
+      "lead-import-template.xlsx",
+      response.headers["content-disposition"] as string | undefined
+    );
+  },
+
+  /** POST /admin/leads/import — bulk-create marketing leads from an .xlsx file. */
+  async importLeads(file: File): Promise<LeadImportResult> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const { data } = await adminApiClient.post<unknown>(
+      `${ADMIN_API_PREFIX}/leads/import`,
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
+    );
+    return unwrap<LeadImportResult>(data);
   },
 
   /** GET /admin/leads/my — leads owned by the acting admin (admin_id forced). */

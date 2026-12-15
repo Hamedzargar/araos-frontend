@@ -22,13 +22,17 @@ import { useRejectionReasons } from "@/features/approval-requests/hooks/use-appr
 import { ProductDetailsDrawer } from "@/features/inquiries/components/product-details-drawer";
 import { useProduct } from "@/features/products/hooks/use-products";
 import { useSupplierAccountingDetail } from "@/features/supplier-accounting/hooks/use-supplier-accounting";
-import { formatPrice } from "@/lib/utils";
+import { useSupplierBankAccounts } from "@/features/suppliers/hooks/use-suppliers";
+import { cn, formatPrice } from "@/lib/utils";
 import {
   useSupplyOrder,
   useSupplyOrderMutations,
 } from "../hooks/use-supply-orders";
 import { useSupplyOrderFreeze } from "../hooks/use-supply-order-freeze";
-import { supplyOrderErrorMessage } from "../lib/supply-order-error";
+import {
+  isSupplierProfileIncomplete,
+  supplyOrderErrorMessage,
+} from "../lib/supply-order-error";
 import { FeasibilityCard, type FeasibilityDecision } from "./feasibility-card";
 import { FileApprovalCard, type Decision } from "./file-approval-card";
 import { SupplyComponentSpecs } from "./supply-component-info";
@@ -75,8 +79,28 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   const [documentAmount, setDocumentAmount] = useState<string | null>(null);
   const [requestedAmount, setRequestedAmount] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [bankMode, setBankMode] = useState<"saved" | "new">("saved");
+  const [bankAccountId, setBankAccountId] = useState<number | null>(null);
+  const [bankDraft, setBankDraft] = useState({
+    bank_name: "",
+    bank_account_holder: "",
+    bank_account_number: "",
+    bank_card_number: "",
+    bank_sheba_number: "",
+  });
 
   const supplierId = order?.supplier_id ?? order?.supplier?.id ?? 0;
+  const { data: supplierBankAccounts } = useSupplierBankAccounts(
+    supplierId,
+    !!supplierId
+  );
+  const defaultBankAccount =
+    supplierBankAccounts?.find((account) => account.is_default) ??
+    supplierBankAccounts?.[0] ??
+    null;
+  const effectiveBankAccountId = bankAccountId ?? defaultBankAccount?.id ?? null;
+  const supplierProfileIncomplete =
+    order?.supplier?.is_profile_completed === false;
   const { data: supplierAccounting } = useSupplierAccountingDetail(
     supplierId,
     { per_page: 1 },
@@ -162,6 +186,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
     settlement.settlement_method ?? order.settlement_method ?? "cash";
   const isCredit =
     settlementMethod === "credit" || order.requires_finance_approval === false;
+  const cashProfileBlocked = !isCredit && supplierProfileIncomplete;
   const invoiceType = isCredit
     ? "unofficial"
     : settlement.invoice_type ?? order.invoice_type ?? undefined;
@@ -184,9 +209,16 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
 
   // Prefill the settlement bank/check fields from the supplier block (§16.4b).
   const supplier = order.supplier;
+  const selectedBankAccount =
+    supplierBankAccounts?.find(
+      (account) => account.id === effectiveBankAccountId
+    ) ?? null;
   const bankAccountValue =
     settlement.bank_account ??
     order.bank_account ??
+    (selectedBankAccount
+      ? `${selectedBankAccount.bank_name} - ${selectedBankAccount.account_number}`
+      : undefined) ??
     supplier?.card_number ??
     supplier?.account_number ??
     supplier?.sheba_number ??
@@ -224,6 +256,17 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
     }
     if (requestedExceedsDocument) {
       toast.error("مبلغ درخواستی نمی‌تواند بیشتر از مبلغ کل فاکتور باشد");
+      return false;
+    }
+    if (bankMode === "saved" && !effectiveBankAccountId) {
+      toast.error("حساب بانکی برای درخواست پرداخت را انتخاب کنید");
+      return false;
+    }
+    if (
+      bankMode === "new" &&
+      (!bankDraft.bank_name.trim() || !bankDraft.bank_account_number.trim())
+    ) {
+      toast.error("اطلاعات حساب بانکی جدید را کامل کنید");
       return false;
     }
     return true;
@@ -337,6 +380,19 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   const publish = async () => {
     if (!validateCashAmounts()) return;
 
+    const bankPayload =
+      bankMode === "new"
+        ? {
+            bank_name: bankDraft.bank_name || null,
+            bank_account_holder: bankDraft.bank_account_holder || null,
+            bank_account_number: bankDraft.bank_account_number || null,
+            bank_card_number: bankDraft.bank_card_number || null,
+            bank_sheba_number: bankDraft.bank_sheba_number || null,
+          }
+        : effectiveBankAccountId
+          ? { supplier_bank_account_id: effectiveBankAccountId }
+          : {};
+
     try {
       await setPaymentRequirement.mutateAsync({
         id: orderId,
@@ -349,6 +405,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             receipt_media_id: invoiceFile?.id ?? null,
             document_amount: Number(effectiveDocumentAmount),
             requested_amount: Number(effectiveRequestedAmount),
+            ...bankPayload,
           },
         });
       }
@@ -359,7 +416,13 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
       );
       router.push(`/dashboard/supply-orders/${orderId}`);
     } catch (error) {
-      toast.error(supplyOrderErrorMessage(error, "ثبت درخواست ناموفق بود"));
+      if (isSupplierProfileIncomplete(error)) {
+        toast.error(
+          "پروفایل تأمین‌کننده تکمیل نشده است؛ ابتدا پروفایل را تکمیل کنید"
+        );
+      } else {
+        toast.error(supplyOrderErrorMessage(error, "ثبت درخواست ناموفق بود"));
+      }
     }
   };
 
@@ -480,6 +543,26 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
 
       {selectedStep === "settlement" && (
         <div className="flex flex-col space-y-4 rounded-xl border border-gray-200 p-5">
+          {!isCredit && supplierProfileIncomplete && (
+            <Alert tone="warning" title="پروفایل تأمین‌کننده تکمیل نشده است">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span>
+                  برای ثبت درخواست پرداخت، ابتدا پروفایل تأمین‌کننده را تکمیل
+                  کنید.
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    router.push(`/dashboard/suppliers/${supplierId}/edit`)
+                  }
+                >
+                  تکمیل پروفایل
+                </Button>
+              </div>
+            </Alert>
+          )}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <InfoTile
               label="مبلغ محاسبه شده"
@@ -574,7 +657,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                   }
                 />
 
-                {paymentExecution === "check" ? (
+                {paymentExecution === "check" && (
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <FormField label="ذی‌نفع چک">
                       <Input
@@ -623,22 +706,121 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                       />
                     </FormField>
                   </div>
-                ) : (
-                  <FormField label="مقصد بانکی تاییدشده تامین‌کننده">
-                    <Input
-                      value={bankAccountValue}
-                      onChange={(e) =>
-                        setSettlement((prev) => ({
-                          ...prev,
-                          bank_account: e.target.value,
-                        }))
-                      }
-                    />
-                  </FormField>
                 )}
+
+                <div className="space-y-3">
+                  <FormField label="حساب بانکی برای درخواست پرداخت">
+                      <SegmentedControl
+                        options={[
+                          { value: "saved", label: "حساب ثبت‌شده" },
+                          { value: "new", label: "حساب جدید" },
+                        ]}
+                        value={bankMode}
+                        onChange={(value) =>
+                          setBankMode(value as "saved" | "new")
+                        }
+                      />
+                    </FormField>
+
+                    {bankMode === "saved" ? (
+                      <FormField label="انتخاب حساب">
+                        <Select
+                          instanceId="payment-request-bank-account"
+                          placeholder="انتخاب حساب..."
+                          options={(supplierBankAccounts ?? []).map(
+                            (account) => ({
+                              value: account.id ?? 0,
+                              label: `${account.bank_name} - ${account.account_number}`,
+                            })
+                          )}
+                          value={
+                            effectiveBankAccountId
+                              ? {
+                                  value: effectiveBankAccountId,
+                                  label: selectedBankAccount
+                                    ? `${selectedBankAccount.bank_name} - ${selectedBankAccount.account_number}`
+                                    : "",
+                                }
+                              : null
+                          }
+                          onChange={(option) =>
+                            setBankAccountId(
+                              option ? Number(option.value) : null
+                            )
+                          }
+                        />
+                      </FormField>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <FormField label="نام بانک">
+                          <Input
+                            value={bankDraft.bank_name}
+                            onChange={(e) =>
+                              setBankDraft((prev) => ({
+                                ...prev,
+                                bank_name: e.target.value,
+                              }))
+                            }
+                          />
+                        </FormField>
+                        <FormField label="نام صاحب حساب">
+                          <Input
+                            value={bankDraft.bank_account_holder}
+                            onChange={(e) =>
+                              setBankDraft((prev) => ({
+                                ...prev,
+                                bank_account_holder: e.target.value,
+                              }))
+                            }
+                          />
+                        </FormField>
+                        <FormField label="شماره حساب">
+                          <Input
+                            dir="ltr"
+                            value={bankDraft.bank_account_number}
+                            onChange={(e) =>
+                              setBankDraft((prev) => ({
+                                ...prev,
+                                bank_account_number: e.target.value,
+                              }))
+                            }
+                          />
+                        </FormField>
+                        <FormField label="شماره کارت">
+                          <Input
+                            dir="ltr"
+                            value={bankDraft.bank_card_number}
+                            onChange={(e) =>
+                              setBankDraft((prev) => ({
+                                ...prev,
+                                bank_card_number: e.target.value,
+                              }))
+                            }
+                          />
+                        </FormField>
+                        <FormField label="شماره شبا">
+                          <Input
+                            dir="ltr"
+                            value={bankDraft.bank_sheba_number}
+                            onChange={(e) =>
+                              setBankDraft((prev) => ({
+                                ...prev,
+                                bank_sheba_number: e.target.value,
+                              }))
+                            }
+                          />
+                        </FormField>
+                      </div>
+                    )}
+                </div>
               </div>
 
-              <div className="flex flex-col gap-4">
+              <div
+                className={cn(
+                  "flex flex-col gap-4",
+                  supplierProfileIncomplete && "pointer-events-none opacity-60"
+                )}
+              >
                 <span className="text-right text-sm font-bold text-gray-900">
                   بارگذاری فاکتور خرید
                 </span>
@@ -749,7 +931,13 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
         <Button
           variant="default"
           onClick={isReviewCurrent ? publish : goNext}
-          disabled={pending || filesBlocked || isFrozen}
+          disabled={
+            pending ||
+            filesBlocked ||
+            isFrozen ||
+            (cashProfileBlocked &&
+              (selectedStep === "settlement" || isReviewCurrent))
+          }
         >
           {pending
             ? "در حال ذخیره..."

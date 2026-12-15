@@ -9,6 +9,8 @@ export type SupplierStatus = "pending_approval" | "approved" | "rejected";
 
 export type ApprovalRequestStatus = "pending" | "approved" | "rejected";
 
+export type SupplierPhoneType = "phone" | "fixed";
+
 export interface ApprovalRequestDepartment {
   id: number;
   name: string;
@@ -51,35 +53,63 @@ export interface ApprovalRequest {
   updated_at?: string;
 }
 
+/** Flat supplier taxonomy (categories & work areas). */
+export interface SupplierCategory {
+  id: number;
+  name: string;
+  slug?: string;
+  is_active?: boolean;
+}
+
 export interface SupplierWorkArea {
   id: number;
   name: string;
   slug?: string;
 }
 
+export interface SupplierPhone {
+  id?: number;
+  type: SupplierPhoneType;
+  number: string;
+  /** Only meaningful for `type = "fixed"`. */
+  extension?: string | null;
+  /** Optional label, e.g. «فروش» / «مدیر». */
+  label?: string | null;
+  is_default: boolean;
+}
+
+export interface SupplierBankAccount {
+  id?: number;
+  bank_name: string;
+  account_holder: string;
+  account_number: string;
+  card_number: string;
+  sheba_number: string;
+  is_default: boolean;
+}
+
 export interface SupplierConnectedGoods {
   id: number;
   name: string;
-  code: string;
-  category: string;
-  has_supplier?: boolean;
-  detach_reason?: string;
-  detach_notes?: string;
+  code?: string | null;
+  category?: string | null;
+  has_supplier?: boolean | null;
+  detach_reason?: string | null;
+  detach_notes?: string | null;
 }
 
 export interface SupplierDocument {
   kind: SupplierDocumentKind;
-  media_id?: number;
-  url?: string;
-  file_name?: string;
+  media_id?: number | null;
+  url?: string | null;
+  file_name?: string | null;
 }
 
 export interface SupplierFormValues {
   nature: SupplierNature;
 
   // Identity — legal
-  company_name: string;
-  registration_number: string;
+  legal_name: string;
   national_id: string;
   economic_code: string;
 
@@ -88,78 +118,94 @@ export interface SupplierFormValues {
   national_code: string;
 
   // Contact & location (both natures)
+  contact_name: string;
+  contact_mobile: string;
   head_office_address: string;
   warehouse_address: string;
   landline: string;
-  mobile: string;
-
-  // Contact extras (legal + sales for both)
-  second_landline: string;
-  manager_name: string;
-  manager_mobile: string;
-  sales_contact_name: string;
-  sales_contact_mobile: string;
-  supplier_marketer_id: number | null;
 
   // Financial & accounting
   financial_manager_name: string;
   financial_manager_mobile: string;
-  account_holder: string;
-  account_number: string;
-  card_number: string;
-  sheba_number: string;
-  vat_status: "yes" | "no";
 
-  // Goods area
+  // Classification
+  category_ids: number[];
   work_area_ids: number[];
-  connected_goods: SupplierConnectedGoods[];
 
-  // Documents
+  // Rows
+  bank_accounts: SupplierBankAccount[];
+}
+
+/** Optional profile fields — edited from the supplier profile, not creation/completion. */
+export interface SupplierProfileFormValues {
+  email: string;
+  registration_number: string;
+  supplier_marketer_id: number | null;
   documents: SupplierDocument[];
+  is_active: boolean;
 }
 
 export interface Supplier {
   id: number;
   nature: SupplierNature;
+  /** Server-derived: `legal_name ?? supplier_name`. */
   name?: string;
-  company_name?: string | null;
+  legal_name?: string | null;
+  supplier_name?: string | null;
+  email?: string | null;
+  contact_name?: string | null;
+  contact_mobile?: string | null;
+  head_office_address?: string | null;
   registration_number?: string | null;
   national_id?: string | null;
-  economic_code?: string | null;
-  supplier_name?: string | null;
   national_code?: string | null;
-  head_office_address?: string | null;
+  economic_code?: string | null;
   warehouse_address?: string | null;
   landline?: string | null;
-  mobile?: string | null;
-  second_landline?: string | null;
-  manager_name?: string | null;
-  manager_mobile?: string | null;
-  sales_contact_name?: string | null;
-  sales_contact_mobile?: string | null;
-  supplier_marketer_id?: number | null;
   financial_manager_name?: string | null;
   financial_manager_mobile?: string | null;
-  account_holder?: string | null;
-  account_number?: string | null;
-  card_number?: string | null;
-  sheba_number?: string | null;
-  vat_status?: "yes" | "no";
+  is_profile_completed?: boolean;
+  is_active?: boolean;
   status?: SupplierStatus;
+  rating?: number | null;
+  supplier_marketer_id?: number | null;
+  specialist?: { id: number; full_name: string } | null;
   approval_request?: ApprovalRequest | null;
+  categories?: SupplierCategory[];
   work_areas?: SupplierWorkArea[];
+  phones?: SupplierPhone[];
+  bank_accounts?: SupplierBankAccount[];
   connected_goods?: SupplierConnectedGoods[];
   documents?: SupplierDocument[];
-  email?: string | null;
-  phone?: string | null;
-  is_active?: boolean;
   created_at?: string;
   updated_at?: string;
 }
 
 export interface SupplierQueryParams extends DataTableQueryParams {
   nature?: SupplierNature;
+  is_active?: boolean;
   sort_by?: "id" | "name" | "created_at";
 }
 
 export type SupplierListResponse = PaginatedResponse<Supplier>;
+
+export type SupplierImportRowStatus = "created" | "skipped" | "failed";
+
+export interface SupplierImportRow {
+  row: number;
+  status: SupplierImportRowStatus;
+  supplier_id?: number;
+  name?: string | null;
+  /** Present on `skipped` rows — currently always `duplicate`. */
+  reason?: string;
+  /** Present on `failed` rows, keyed by field (or `row`). */
+  errors?: Record<string, string[] | string>;
+}
+
+export interface SupplierImportResult {
+  total_rows: number;
+  created: number;
+  skipped: number;
+  failed: number;
+  rows: SupplierImportRow[];
+}

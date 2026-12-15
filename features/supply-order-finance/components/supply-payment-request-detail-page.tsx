@@ -148,7 +148,17 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
             }
           />
           <InfoTile label="نیاز خالص" value={orderedQuantity ?? "—"} />
-          <InfoTile label="تامین‌کننده" value={supplier?.name ?? "—"} />
+          <InfoTile
+            label="تامین‌کننده"
+            value={
+              <span className="inline-flex flex-wrap items-center gap-2">
+                {supplier?.name ?? "—"}
+                {supplier?.is_profile_completed === false && (
+                  <Badge tone="amber">اطلاعات ناقص</Badge>
+                )}
+              </span>
+            }
+          />
           <InfoTile
             label="قیمت خرید ادعایی"
             value={`${formatPrice(order?.claimed_price ?? 0)} ریال`}

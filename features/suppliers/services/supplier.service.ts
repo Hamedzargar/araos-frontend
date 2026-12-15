@@ -1,9 +1,18 @@
 // features/suppliers/services/supplier.service.ts
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
+import { downloadBlob } from "@/lib/download-blob";
 import type { Product } from "@/features/products/types/product.types";
-import { SupplierFormValues } from "../schemas/supplier.schema";
-import { Supplier } from "../types/supplier.types";
+import { SupplierFormValues, SupplierProfileFormValues } from "../schemas/supplier.schema";
+import type {
+  Supplier,
+  SupplierBankAccount,
+  SupplierCategory,
+  SupplierImportResult,
+  SupplierPhone,
+} from "../types/supplier.types";
+
+const BASE = `${ADMIN_API_PREFIX}/suppliers`;
 
 function str(value: string | null | undefined): string | null {
   const trimmed = (value ?? "").trim();
@@ -26,95 +35,179 @@ function unwrapSupplier(payload: unknown): Supplier {
   return payload as Supplier;
 }
 
-/** Maps the wizard form into the backend create/update payload. */
+function unwrapList<T>(payload: unknown, key: string): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  if (payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+    if (Array.isArray(record[key])) return record[key] as T[];
+    const data = record.data as Record<string, unknown> | T[] | undefined;
+    if (Array.isArray(data)) return data as T[];
+    if (data && typeof data === "object" && Array.isArray((data as Record<string, unknown>)[key])) {
+      return (data as Record<string, unknown>)[key] as T[];
+    }
+  }
+  return [];
+}
+
+function unwrapItem<T>(payload: unknown, key: string): T {
+  if (payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+    if (record[key] !== undefined) return record[key] as T;
+    const data = record.data as Record<string, unknown> | undefined;
+    if (data && typeof data === "object" && data[key] !== undefined) {
+      return data[key] as T;
+    }
+    if (record.data !== undefined) return record.data as T;
+  }
+  return payload as T;
+}
+
+function unwrapImportResult(payload: unknown): SupplierImportResult {
+  if (payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+    if (record.data !== undefined) return record.data as SupplierImportResult;
+  }
+  return payload as SupplierImportResult;
+}
+
+/** Maps the single-page form into the backend create/update payload. */
 export function supplierPayload(values: SupplierFormValues) {
   const isLegal = values.nature === "legal";
+
+  const contactMobile = values.contact_mobile.trim();
+  const phones = contactMobile
+    ? [
+        {
+          type: "phone" as const,
+          number: contactMobile,
+          extension: null,
+          label: "رابط اصلی",
+          is_default: true,
+        },
+      ]
+    : [];
+
+  const bankAccounts = values.bank_accounts
+    .filter((account) => account.bank_name.trim() !== "")
+    .map((account) => ({
+      bank_name: account.bank_name.trim(),
+      account_holder: account.account_holder.trim(),
+      account_number: account.account_number.trim(),
+      card_number: account.card_number.trim(),
+      sheba_number: account.sheba_number.trim(),
+      is_default: account.is_default,
+    }));
+
   return {
     nature: values.nature,
 
-    company_name: isLegal ? str(values.company_name) : null,
-    registration_number: isLegal ? str(values.registration_number) : null,
-    national_id: isLegal ? str(values.national_id) : null,
-    economic_code: isLegal ? str(values.economic_code) : null,
+    legal_name: isLegal ? str(values.legal_name) : null,
     supplier_name: isLegal ? null : str(values.supplier_name),
+    national_id: isLegal ? str(values.national_id) : null,
     national_code: isLegal ? null : str(values.national_code),
+    economic_code: str(values.economic_code),
 
-    // Back-compat: simple "name" used by the existing list/table.
-    name: isLegal ? str(values.company_name) : str(values.supplier_name),
-
+    contact_name: str(values.contact_name),
+    contact_mobile: contactMobile || null,
     head_office_address: str(values.head_office_address),
     warehouse_address: str(values.warehouse_address),
     landline: str(values.landline),
-    mobile: str(values.mobile),
-    second_landline: str(values.second_landline) ?? null,
-    manager_name: isLegal ? str(values.manager_name) : null,
-    manager_mobile: isLegal ? str(values.manager_mobile) : null,
-    sales_contact_name: str(values.sales_contact_name) ?? null,
-    sales_contact_mobile: str(values.sales_contact_mobile) ?? null,
-    supplier_marketer_id: num(values.supplier_marketer_id),
 
     financial_manager_name: str(values.financial_manager_name),
-    financial_manager_mobile: str(values.financial_manager_mobile) ?? null,
-    account_holder: str(values.account_holder),
-    account_number: str(values.account_number),
-    card_number: str(values.card_number) ?? null,
-    sheba_number: str(values.sheba_number),
-    vat_status: values.vat_status,
+    financial_manager_mobile: str(values.financial_manager_mobile),
 
+    category_ids: values.category_ids,
     work_area_ids: values.work_area_ids,
 
-    connected_goods: values.connected_goods.map((g) => ({
-      id: g.id,
-      name: str(g.name),
-      code: str(g.code),
-      category: str(g.category),
-      detach_reason: str(g.detach_reason),
-      detach_notes: str(g.detach_notes),
-    })),
+    phones,
+    bank_accounts: bankAccounts,
+  };
+}
 
+/** Maps the optional profile fields (edited from the supplier profile). */
+export function supplierProfilePayload(values: SupplierProfileFormValues) {
+  return {
+    email: str(values.email),
+    registration_number: str(values.registration_number),
+    supplier_marketer_id: num(values.supplier_marketer_id),
     documents: values.documents.map((doc) => ({
       kind: doc.kind,
       media_id: num(doc.media_id),
       file_name: str(doc.file_name),
     })),
+    is_active: values.is_active,
   };
 }
 
 export const supplierWizardService = {
   async create(values: SupplierFormValues): Promise<Supplier> {
     const { data } = await adminApiClient.post<unknown>(
-      `${ADMIN_API_PREFIX}/suppliers`,
-      { ...supplierPayload(values), request_type: values.request_type ?? "registration" }
+      BASE,
+      supplierPayload(values)
     );
     return unwrapSupplier(data);
   },
 
   async update(id: number, values: SupplierFormValues): Promise<Supplier> {
     const { data } = await adminApiClient.put<unknown>(
-      `${ADMIN_API_PREFIX}/suppliers/${id}`,
+      `${BASE}/${id}`,
       supplierPayload(values)
     );
     return unwrapSupplier(data);
   },
 
-  async detail(id: number): Promise<Supplier> {
-    const { data } = await adminApiClient.get<unknown>(
-      `${ADMIN_API_PREFIX}/suppliers/${id}`
+  /** PUT /admin/suppliers/{id} — optional profile fields only. */
+  async updateProfile(
+    id: number,
+    values: SupplierProfileFormValues
+  ): Promise<Supplier> {
+    const { data } = await adminApiClient.put<unknown>(
+      `${BASE}/${id}`,
+      supplierProfilePayload(values)
     );
     return unwrapSupplier(data);
+  },
+
+  async detail(id: number): Promise<Supplier> {
+    const { data } = await adminApiClient.get<unknown>(`${BASE}/${id}`);
+    return unwrapSupplier(data);
+  },
+
+  /** GET /admin/suppliers/import/template — downloads the .xlsx template. */
+  async downloadImportTemplate(): Promise<void> {
+    const response = await adminApiClient.get<Blob>(`${BASE}/import/template`, {
+      responseType: "blob",
+    });
+    downloadBlob(
+      response.data,
+      "supplier-import-template.xlsx",
+      response.headers["content-disposition"] as string | undefined
+    );
+  },
+
+  /** POST /admin/suppliers/import — bulk-create suppliers from an .xlsx file. */
+  async importSuppliers(file: File): Promise<SupplierImportResult> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const { data } = await adminApiClient.post<unknown>(
+      `${BASE}/import`,
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
+    );
+    return unwrapImportResult(data);
   },
 
   /** GET /admin/suppliers/{id}/goods — assigned products with this supplier's pivot. */
   async getGoods(id: number): Promise<Product[]> {
     const { data } = await adminApiClient.get<{ data: Product[] }>(
-      `${ADMIN_API_PREFIX}/suppliers/${id}/goods`
+      `${BASE}/${id}/goods`
     );
     return data.data ?? [];
   },
 
   /** POST /admin/suppliers/{id}/goods — append products (syncWithoutDetaching, idempotent). */
   async attachGoods(id: number, goodsIds: number[]): Promise<void> {
-    await adminApiClient.post(`${ADMIN_API_PREFIX}/suppliers/${id}/goods`, {
+    await adminApiClient.post(`${BASE}/${id}/goods`, {
       goods_ids: goodsIds,
     });
   },
@@ -135,5 +228,117 @@ export const supplierWizardService = {
   /** Delete an uploaded-but-unused attachment. */
   async deleteMedia(id: number): Promise<void> {
     await adminApiClient.delete(`${ADMIN_API_PREFIX}/media/${id}`);
+  },
+
+  // --- Categories ---------------------------------------------------------
+
+  async getCategories(): Promise<SupplierCategory[]> {
+    const { data } = await adminApiClient.get<unknown>(
+      `${BASE}/categories`
+    );
+    return unwrapList<SupplierCategory>(data, "categories");
+  },
+
+  async createCategory(payload: {
+    name: string;
+    is_active?: boolean;
+  }): Promise<SupplierCategory> {
+    const { data } = await adminApiClient.post<unknown>(
+      `${BASE}/categories`,
+      payload
+    );
+    return unwrapItem<SupplierCategory>(data, "category");
+  },
+
+  async updateCategory(
+    id: number,
+    payload: { name?: string; is_active?: boolean }
+  ): Promise<SupplierCategory> {
+    const { data } = await adminApiClient.put<unknown>(
+      `${BASE}/categories/${id}`,
+      payload
+    );
+    return unwrapItem<SupplierCategory>(data, "category");
+  },
+
+  async deleteCategory(id: number): Promise<void> {
+    await adminApiClient.delete(`${BASE}/categories/${id}`);
+  },
+
+  // --- Phones -------------------------------------------------------------
+
+  async getPhones(supplierId: number): Promise<SupplierPhone[]> {
+    const { data } = await adminApiClient.get<unknown>(
+      `${BASE}/${supplierId}/phones`
+    );
+    return unwrapList<SupplierPhone>(data, "phones");
+  },
+
+  async createPhone(
+    supplierId: number,
+    payload: Omit<SupplierPhone, "id">
+  ): Promise<SupplierPhone> {
+    const { data } = await adminApiClient.post<unknown>(
+      `${BASE}/${supplierId}/phones`,
+      payload
+    );
+    return unwrapItem<SupplierPhone>(data, "phone");
+  },
+
+  async updatePhone(
+    supplierId: number,
+    phoneId: number,
+    payload: Partial<Omit<SupplierPhone, "id">>
+  ): Promise<SupplierPhone> {
+    const { data } = await adminApiClient.put<unknown>(
+      `${BASE}/${supplierId}/phones/${phoneId}`,
+      payload
+    );
+    return unwrapItem<SupplierPhone>(data, "phone");
+  },
+
+  async deletePhone(supplierId: number, phoneId: number): Promise<void> {
+    await adminApiClient.delete(`${BASE}/${supplierId}/phones/${phoneId}`);
+  },
+
+  // --- Bank accounts ------------------------------------------------------
+
+  async getBankAccounts(supplierId: number): Promise<SupplierBankAccount[]> {
+    const { data } = await adminApiClient.get<unknown>(
+      `${BASE}/${supplierId}/bank-accounts`
+    );
+    return unwrapList<SupplierBankAccount>(data, "bank_accounts");
+  },
+
+  async createBankAccount(
+    supplierId: number,
+    payload: Omit<SupplierBankAccount, "id">
+  ): Promise<SupplierBankAccount> {
+    const { data } = await adminApiClient.post<unknown>(
+      `${BASE}/${supplierId}/bank-accounts`,
+      payload
+    );
+    return unwrapItem<SupplierBankAccount>(data, "bank_account");
+  },
+
+  async updateBankAccount(
+    supplierId: number,
+    accountId: number,
+    payload: Partial<Omit<SupplierBankAccount, "id">>
+  ): Promise<SupplierBankAccount> {
+    const { data } = await adminApiClient.put<unknown>(
+      `${BASE}/${supplierId}/bank-accounts/${accountId}`,
+      payload
+    );
+    return unwrapItem<SupplierBankAccount>(data, "bank_account");
+  },
+
+  async deleteBankAccount(
+    supplierId: number,
+    accountId: number
+  ): Promise<void> {
+    await adminApiClient.delete(
+      `${BASE}/${supplierId}/bank-accounts/${accountId}`
+    );
   },
 };

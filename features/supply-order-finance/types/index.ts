@@ -63,10 +63,29 @@ export interface SupplyPaymentRequestSupplier {
   legal_name?: string | null;
   national_id?: string | null;
   economic_code?: string | null;
+  is_profile_completed?: boolean;
   account_holder?: string | null;
   account_number?: string | null;
   card_number?: string | null;
   sheba_number?: string | null;
+  bank_accounts?: {
+    id: number;
+    bank_name: string;
+    account_holder: string;
+    account_number: string;
+    card_number: string;
+    sheba_number: string;
+    is_default: boolean;
+  }[];
+  default_bank_account?: {
+    id: number;
+    bank_name: string;
+    account_holder: string;
+    account_number: string;
+    card_number: string;
+    sheba_number: string;
+    is_default: boolean;
+  } | null;
 }
 
 export interface SupplyPaymentRequestOrder {
@@ -171,6 +190,9 @@ export interface SupplyPaymentRequest {
   can_create_payment_orders?: boolean;
   /** Request is `pending` and has no active payment order. */
   can_reject?: boolean;
+  supplier_bank_account_id?: number | null;
+  bank_name?: string | null;
+  bank_snapshot?: string | null;
   created_at: string;
   supplier?: SupplyPaymentRequestSupplier | null;
   supply_order?: SupplyPaymentRequestOrder | null;
@@ -255,6 +277,12 @@ export interface PayPaymentOrderPayload {
 export interface LateReceiptPayload {
   receipt_media_id: number;
   document_amount: number;
+  supplier_bank_account_id?: number | null;
+  bank_name?: string | null;
+  bank_account_holder?: string | null;
+  bank_account_number?: string | null;
+  bank_card_number?: string | null;
+  bank_sheba_number?: string | null;
 }
 
 /** Body of `POST /admin/finance/supply-order-payment-requests/{request}/reject`. */

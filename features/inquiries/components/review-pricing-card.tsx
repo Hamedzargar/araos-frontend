@@ -47,6 +47,7 @@ export function ReviewPricingCard({
   const priceTtl = pricing?.price_ttl ?? "—";
   const leadTimeRanges = pricing?.lead_time_ranges ?? [];
   const notSuppliable = pricing?.can_supply === false;
+  const unanswered = inquirySupplier.status === "assigned" && !pricing;
 
   const cardClassName = cn(
     "block rounded-xl border transition-colors",
@@ -162,7 +163,8 @@ export function ReviewPricingCard({
         )}
       </div>
 
-      {(notSuppliable || leadTimeRanges.length === 0 || pricing?.notes) && (
+      {!unanswered &&
+        (notSuppliable || leadTimeRanges.length === 0 || pricing?.notes) && (
         <div className="border-t border-gray-100 px-4 py-3">
           {notSuppliable ? (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">

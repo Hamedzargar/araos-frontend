@@ -23,6 +23,7 @@ export const unitOfMeasureSchema = nameOnlySchema;
 export const bundleTagSchema = nameOnlySchema;
 export const bundleBadgeSchema = nameOnlySchema;
 export const workAreaSchema = nameOnlySchema;
+export const supplierCategorySchema = nameOnlySchema;
 
 export type NameOnlyFormValues = z.infer<typeof nameOnlySchema>;
 export type BrandFormValues = z.infer<typeof brandSchema>;
@@ -31,3 +32,4 @@ export type UnitOfMeasureFormValues = z.infer<typeof unitOfMeasureSchema>;
 export type BundleTagFormValues = NameOnlyFormValues;
 export type BundleBadgeFormValues = NameOnlyFormValues;
 export type WorkAreaFormValues = NameOnlyFormValues;
+export type SupplierCategoryFormValues = NameOnlyFormValues;

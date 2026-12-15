@@ -56,7 +56,7 @@ export function SalePricingProductsTable({
                   </span>
                 )}
                 {info.row.original.need_sale_review && (
-                  <Badge tone="amber">تغییر قیمت تامین</Badge>
+                  <Badge tone="amber">نیاز به بازبینی قیمت فروش</Badge>
                 )}
               </div>
             );

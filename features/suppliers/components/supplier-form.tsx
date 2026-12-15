@@ -1,15 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import { Supplier } from "../types/supplier.types";
 import { SupplierFormValues } from "../schemas/supplier.schema";
 import { useSupplierFormState } from "../hooks/use-supplier-form-state";
-import { SupplierWizard } from "./supplier-wizard";
-import { Admin } from "@/features/users/types/user.types";
+import { SupplierFormBody } from "./supplier-wizard";
 
 interface SupplierFormProps {
   initialData?: Supplier | null;
-  marketers: Admin[];
+  mode: "create" | "edit" | "complete";
   onSubmit: (values: SupplierFormValues) => void;
   isLoading?: boolean;
   /** Read-only lock (e.g. pending_approval): disables inputs and the save button. */
@@ -18,27 +16,21 @@ interface SupplierFormProps {
 
 export function SupplierForm({
   initialData,
-  marketers,
+  mode,
   onSubmit,
   isLoading,
   locked = false,
 }: SupplierFormProps) {
-  const [uploadedMedia, setUploadedMedia] = useState<
-    Record<number, { url: string; file_name?: string }>
-  >({});
-
   // Mounted only after the detail has loaded, so defaultValues are the real
-  // supplier record (same pattern as the product wizard).
+  // supplier record (same pattern as the product form).
   const { formMethods } = useSupplierFormState(initialData ?? null);
 
   const handlePublish = () => onSubmit(formMethods.getValues());
 
   return (
-    <SupplierWizard
+    <SupplierFormBody
       formMethods={formMethods}
-      marketers={marketers}
-      uploadedMedia={uploadedMedia}
-      setUploadedMedia={setUploadedMedia}
+      mode={mode}
       isLoading={isLoading}
       locked={locked}
       onPublish={handlePublish}

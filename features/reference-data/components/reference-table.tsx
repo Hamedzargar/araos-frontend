@@ -94,7 +94,7 @@ export function ReferenceTable({
           },
         }),
         ...fields
-          .filter((f) => f.name !== "name")
+          .filter((f) => f.name !== "name" && !f.hidden)
           .map((f) =>
             columnHelper.accessor(f.name as keyof ReferenceRow, {
               header: f.label,

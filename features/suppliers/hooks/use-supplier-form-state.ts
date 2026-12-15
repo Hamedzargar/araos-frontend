@@ -1,9 +1,13 @@
 // features/suppliers/hooks/use-supplier-form-state.ts
-import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { supplierFormSchema, SupplierFormValues } from "../schemas/supplier.schema";
-import { Supplier } from "../types/supplier.types";
+import {
+  supplierFormSchema,
+  supplierProfileFormSchema,
+  SupplierFormValues,
+  SupplierProfileFormValues,
+} from "../schemas/supplier.schema";
+import type { Supplier, SupplierBankAccount } from "../types/supplier.types";
 
 function str(value?: string | null): string {
   return value ?? "";
@@ -20,89 +24,93 @@ function numOrZero(value: unknown): number {
   return num(value) ?? 0;
 }
 
-export function useSupplierFormState(initialData?: Supplier | null) {
-  const [uploadedMediaMap, setUploadedMediaMap] = useState<Record<number, { url: string; file_name?: string }>>({});
+function toBankAccount(account: SupplierBankAccount): SupplierBankAccount {
+  return {
+    id: account.id,
+    bank_name: str(account.bank_name),
+    account_holder: str(account.account_holder),
+    account_number: str(account.account_number),
+    card_number: str(account.card_number),
+    sheba_number: str(account.sheba_number),
+    is_default: Boolean(account.is_default),
+  };
+}
 
+/** Creation + completion form (sections 1 & 2 only). */
+export function useSupplierFormState(initialData?: Supplier | null) {
   const formMethods = useForm<SupplierFormValues>({
     resolver: zodResolver(supplierFormSchema),
     defaultValues: initialData
       ? {
           nature: initialData.nature ?? "legal",
-          request_type: "registration",
-          company_name: str(initialData.company_name) || (initialData.nature !== "natural" ? str(initialData.name) : ""),
-          registration_number: str(initialData.registration_number),
+          legal_name:
+            str(initialData.legal_name) ||
+            (initialData.nature !== "natural" ? str(initialData.name) : ""),
           national_id: str(initialData.national_id),
           economic_code: str(initialData.economic_code),
-          supplier_name: str(initialData.supplier_name) || (initialData.nature === "natural" ? str(initialData.name) : ""),
+          supplier_name:
+            str(initialData.supplier_name) ||
+            (initialData.nature === "natural" ? str(initialData.name) : ""),
           national_code: str(initialData.national_code),
+          contact_name: str(initialData.contact_name),
+          contact_mobile: str(initialData.contact_mobile),
           head_office_address: str(initialData.head_office_address),
           warehouse_address: str(initialData.warehouse_address),
           landline: str(initialData.landline),
-          mobile: str(initialData.mobile) || str(initialData.phone),
-          second_landline: str(initialData.second_landline),
-          manager_name: str(initialData.manager_name),
-          manager_mobile: str(initialData.manager_mobile),
-          sales_contact_name: str(initialData.sales_contact_name),
-          sales_contact_mobile: str(initialData.sales_contact_mobile),
-          supplier_marketer_id: num(initialData.supplier_marketer_id),
           financial_manager_name: str(initialData.financial_manager_name),
           financial_manager_mobile: str(initialData.financial_manager_mobile),
-          account_holder: str(initialData.account_holder),
-          account_number: str(initialData.account_number),
-          card_number: str(initialData.card_number),
-          sheba_number: str(initialData.sheba_number),
-          vat_status: initialData.vat_status ?? "yes",
-          work_area_ids: (initialData.work_areas ?? []).map((area) => numOrZero(area.id)),
-          connected_goods: (initialData.connected_goods ?? []).map((good) => ({
-            ...good,
-            id: numOrZero(good.id),
-          })),
-          documents: (initialData.documents ?? []).map((doc) => ({
-            ...doc,
-            media_id: num(doc.media_id) ?? undefined,
-          })),
+          category_ids: (initialData.categories ?? []).map((category) =>
+            numOrZero(category.id)
+          ),
+          work_area_ids: (initialData.work_areas ?? []).map((area) =>
+            numOrZero(area.id)
+          ),
+          bank_accounts: (initialData.bank_accounts ?? []).map(toBankAccount),
         }
       : {
           nature: "legal",
-          request_type: "registration",
-          company_name: "",
-          registration_number: "",
+          legal_name: "",
           national_id: "",
           economic_code: "",
           supplier_name: "",
           national_code: "",
+          contact_name: "",
+          contact_mobile: "",
           head_office_address: "",
           warehouse_address: "",
           landline: "",
-          mobile: "",
-          second_landline: "",
-          manager_name: "",
-          manager_mobile: "",
-          sales_contact_name: "",
-          sales_contact_mobile: "",
-          supplier_marketer_id: null,
           financial_manager_name: "",
           financial_manager_mobile: "",
-          account_holder: "",
-          account_number: "",
-          card_number: "",
-          sheba_number: "",
-          vat_status: "yes",
+          category_ids: [],
           work_area_ids: [],
-          connected_goods: [],
-          documents: [],
+          bank_accounts: [],
         },
   });
 
   const nature = formMethods.watch("nature");
   const isLegal = nature === "legal";
 
-  const uploadedMedia = useMemo(() => uploadedMediaMap, [uploadedMediaMap]);
-
   return {
     formMethods,
     isLegal,
-    uploadedMedia,
-    setUploadedMediaMap,
   };
+}
+
+/** Optional profile fields (edited from the supplier profile). */
+export function useSupplierProfileFormState(initialData?: Supplier | null) {
+  const formMethods = useForm<SupplierProfileFormValues>({
+    resolver: zodResolver(supplierProfileFormSchema),
+    defaultValues: {
+      email: str(initialData?.email),
+      registration_number: str(initialData?.registration_number),
+      supplier_marketer_id: num(initialData?.supplier_marketer_id),
+      documents: (initialData?.documents ?? []).map((doc) => ({
+        ...doc,
+        media_id: num(doc.media_id) ?? undefined,
+      })),
+      is_active: initialData?.is_active ?? true,
+    },
+  });
+
+  return { formMethods };
 }

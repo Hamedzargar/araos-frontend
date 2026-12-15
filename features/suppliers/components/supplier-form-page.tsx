@@ -6,9 +6,8 @@ import { toast } from "react-toastify";
 import { Loader2, Lock } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { useSupplierDetail, useSupplierWizardMutations, SUPPLIER_WIZARD_QUERY_KEYS } from "../hooks/use-suppliers";
-import { useAdmins } from "@/features/users/hooks/use-users";
 import { SupplierForm } from "./supplier-form";
-import { ApprovalPanel } from "./approval-panel";
+import { SupplierCompletionSummary } from "./supplier-completion-summary";
 import { SupplierFormValues } from "../schemas/supplier.schema";
 
 function getErrorMessage(error: unknown) {
@@ -25,8 +24,6 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
   const isEdit = typeof editId === "number";
 
   const { data: detail, isLoading: loadingDetail } = useSupplierDetail(editId ?? 0);
-  const { data: adminsData, isLoading: loadingAdmins } = useAdmins({ per_page: 1000 });
-  const marketers = adminsData?.data ?? [];
 
   const locked = isEdit && detail?.status === "pending_approval";
 
@@ -41,7 +38,7 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
         { id: editId, values },
         {
           onSuccess: () => {
-            toast.success("تأمین‌کننده با موفقیت بروزرسانی شد");
+            toast.success("پروفایل تأمین‌کننده با موفقیت بروزرسانی شد");
             afterSaved();
           },
           onError: (error) => toast.error(getErrorMessage(error)),
@@ -58,7 +55,7 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
     }
   };
 
-  if (isEdit && (loadingDetail || loadingAdmins)) {
+  if (isEdit && loadingDetail) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-main-500" />
@@ -69,8 +66,12 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title={isEdit ? "ویرایش تأمین‌کننده" : "افزودن تأمین‌کننده"}
-        description="مراحل را به‌ترتیب طی کنید؛ تأمین‌کننده در پایان منتشر می‌شود"
+        title={isEdit ? "تکمیل پروفایل تأمین‌کننده" : "افزودن تأمین‌کننده"}
+        description={
+          isEdit
+            ? "اطلاعات تکمیلی پروفایل را وارد کنید"
+            : "اطلاعات پایه تأمین‌کننده را وارد کنید"
+        }
       />
 
       {locked && (
@@ -80,11 +81,11 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
         </div>
       )}
 
-      {detail?.approval_request && <ApprovalPanel approvalRequest={detail.approval_request} />}
+      {isEdit && detail && <SupplierCompletionSummary supplier={detail} />}
 
       <SupplierForm
         initialData={isEdit ? (detail ?? null) : null}
-        marketers={marketers}
+        mode={isEdit ? "complete" : "create"}
         onSubmit={handleSubmit}
         isLoading={create.isPending || update.isPending}
         locked={locked}

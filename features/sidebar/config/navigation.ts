@@ -485,6 +485,11 @@ export const navigationData: MenuGroup[] = [
     groupLabel: 'تنظیمات',
     items: [
       {
+        title: 'تنظیمات برنامه',
+        href: '/dashboard/settings',
+        icon: Settings2,
+      },
+      {
         title: 'گزارش رویدادها',
         href: '/dashboard/audit-logs',
         icon: ScrollText,
@@ -553,6 +558,7 @@ export const ROUTE_MODULES: Record<string, string> = {
   '/dashboard/admins/departments': 'admins',
   '/dashboard/admins/history': 'admins',
   '/dashboard/admins/roles': 'admins',
+  '/dashboard/settings': 'settings',
   '/dashboard/audit-logs': 'settings',
 };
 

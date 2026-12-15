@@ -2,63 +2,65 @@
 
 import { useState } from "react";
 import { X, Upload, ImagePlus, Loader2 } from "lucide-react";
-import { UseFormReturn } from "react-hook-form";
-import { SupplierFormValues, DOCUMENT_KIND_LABELS } from "../../schemas/supplier.schema";
+import { DOCUMENT_KIND_LABELS } from "../../schemas/supplier.schema";
 import { supplierWizardService } from "../../services/supplier.service";
+import type { SupplierDocument } from "../../types/supplier.types";
 import { cn } from "@/lib/utils";
 
-interface DocumentsStepProps {
-  formMethods: UseFormReturn<SupplierFormValues>;
-  uploadedMedia: Record<number, { url: string; file_name?: string }>;
-  setUploadedMedia: React.Dispatch<React.SetStateAction<Record<number, { url: string; file_name?: string }>>>;
+interface SupplierDocumentsEditorProps {
+  value: SupplierDocument[];
+  onChange: (value: SupplierDocument[]) => void;
+  disabled?: boolean;
 }
 
 const KINDS = ["official_newspaper", "vat_cert", "contract"] as const;
 
-export function DocumentsStep({ formMethods, uploadedMedia, setUploadedMedia }: DocumentsStepProps) {
-  const { getValues, setValue, watch } = formMethods;
+/** Controlled document uploader used by the supplier profile editor. */
+export function SupplierDocumentsEditor({
+  value,
+  onChange,
+  disabled = false,
+}: SupplierDocumentsEditorProps) {
   const [uploading, setUploading] = useState<string | null>(null);
+  const [uploadedMedia, setUploadedMedia] = useState<
+    Record<number, { url: string; file_name?: string }>
+  >({});
 
   const uploadFile = async (kind: (typeof KINDS)[number], file: File) => {
     setUploading(kind);
     try {
       const uploaded = await supplierWizardService.uploadDocument(file);
-      const existing = getValues("documents").filter((d) => d.kind !== kind);
-      setUploadedMedia((prev) => ({ ...prev, [uploaded.id]: { url: uploaded.url, file_name: uploaded.file_name } }));
-      setValue("documents", [...existing, { kind, media_id: uploaded.id, url: uploaded.url, file_name: uploaded.file_name }], {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
+      const existing = value.filter((d) => d.kind !== kind);
+      setUploadedMedia((prev) => ({
+        ...prev,
+        [uploaded.id]: { url: uploaded.url, file_name: uploaded.file_name },
+      }));
+      onChange([
+        ...existing,
+        {
+          kind,
+          media_id: uploaded.id,
+          url: uploaded.url,
+          file_name: uploaded.file_name,
+        },
+      ]);
     } finally {
       setUploading(null);
     }
   };
 
   const removeFile = (kind: (typeof KINDS)[number]) => {
-    const doc = getValues("documents").find((d) => d.kind === kind);
+    const doc = value.find((d) => d.kind === kind);
     if (doc?.media_id) {
-      deleteIfUnused(doc.media_id);
+      supplierWizardService.deleteMedia(doc.media_id).catch(() => undefined);
     }
-    setValue("documents", getValues("documents").filter((d) => d.kind !== kind), {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
-  };
-
-  const deleteIfUnused = (id: number) => {
-    setUploadedMedia((prev) => {
-      if (!prev[id]) return prev;
-      supplierWizardService.deleteMedia(id).catch(() => undefined);
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
+    onChange(value.filter((d) => d.kind !== kind));
   };
 
   return (
     <div className="space-y-5">
       {KINDS.map((kind) => {
-        const doc = watch("documents").find((d) => d.kind === kind) ?? null;
+        const doc = value.find((d) => d.kind === kind) ?? null;
         const preview = doc?.media_id
           ? uploadedMedia[doc.media_id] ??
             (doc.url || doc.file_name
@@ -79,8 +81,9 @@ export function DocumentsStep({ formMethods, uploadedMedia, setUploadedMedia }: 
                 </div>
                 <button
                   type="button"
+                  disabled={disabled}
                   onClick={() => removeFile(kind)}
-                  className="rounded p-1 text-gray-400 hover:text-red-500"
+                  className="rounded p-1 text-gray-400 hover:text-red-500 disabled:opacity-50"
                   aria-label="حذف فایل"
                 >
                   <X className="h-4 w-4" />
@@ -90,13 +93,14 @@ export function DocumentsStep({ formMethods, uploadedMedia, setUploadedMedia }: 
               <label
                 className={cn(
                   "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center transition-colors hover:bg-gray-100",
-                  uploading === kind && "opacity-60"
+                  (uploading === kind || disabled) && "pointer-events-none opacity-60"
                 )}
               >
                 <input
                   type="file"
                   className="hidden"
                   accept=".pdf,.jpg,.jpeg,.png"
+                  disabled={disabled}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) uploadFile(kind, file);

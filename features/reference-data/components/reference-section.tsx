@@ -41,6 +41,8 @@ export interface ReferenceSectionConfig {
   /** Legacy header "add" button linking to a create page (page-based resources only). */
   createHref?: string;
   createLabel?: string;
+  /** Extra header actions rendered before the create button (e.g. import). */
+  headerActions?: ReactNode;
   /** Query-key prefix used to invalidate lists after create/update. */
   resourceKey?: string;
   /** Extra controls rendered next to the search input (e.g. a status filter). */
@@ -81,6 +83,7 @@ export function ReferenceSection({
   emptyMessage,
   createHref,
   createLabel,
+  headerActions,
   resourceKey,
   filterBar,
   filterRows,
@@ -217,6 +220,7 @@ export function ReferenceSection({
   return (
     <div className="w-full space-y-6">
       <PageHeader title={title} description={description}>
+        {headerActions}
         {mutations.create ? (
           <button
             type="button"

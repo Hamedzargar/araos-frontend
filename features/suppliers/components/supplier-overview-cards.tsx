@@ -37,7 +37,7 @@ export function performanceTone(value: number): "green" | "amber" | "red" {
 
 export function supplierDisplayName(supplier: Supplier) {
   return (
-    supplier.company_name ||
+    supplier.legal_name ||
     supplier.supplier_name ||
     supplier.name ||
     "پروفایل تأمین‌کننده"
@@ -80,6 +80,12 @@ export function SupplierOverviewCards({
             <div className="flex flex-wrap items-center gap-2">
               <SupplierStatusBadge status={supplier.status} />
               <Badge tone="blue">{isLegal ? "حقوقی" : "حقیقی"}</Badge>
+              <Badge tone={supplier.is_active === false ? "gray" : "green"}>
+                {supplier.is_active === false ? "غیرفعال" : "فعال"}
+              </Badge>
+              <Badge tone={supplier.is_profile_completed ? "green" : "amber"}>
+                {supplier.is_profile_completed ? "پروفایل تکمیل شده" : "پروفایل ناقص"}
+              </Badge>
             </div>
           </div>
           <LinkButton

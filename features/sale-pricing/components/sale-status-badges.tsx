@@ -16,7 +16,9 @@ export function SaleStatusBadges({
       <Badge tone={active ? "green" : "red"}>
         {active ? "فعال" : "غیر فعال"}
       </Badge>
-      {needSaleReview && <Badge tone="amber">نیازمند بازبینی</Badge>}
+      {needSaleReview && (
+        <Badge tone="amber">نیاز به بازبینی قیمت فروش</Badge>
+      )}
     </div>
   );
 }

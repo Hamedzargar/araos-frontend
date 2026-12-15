@@ -46,6 +46,15 @@ function apiErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/** Read-only display for customer fields that already have a value. */
+function ReadOnlyValue({ value }: { value: string }) {
+  return (
+    <div className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-2.5 px-3 text-sm text-zinc-700">
+      {value}
+    </div>
+  );
+}
+
 const DELIVERY_METHOD_CARDS: Array<{
   value: DeliveryMethod;
   title: string;
@@ -78,11 +87,19 @@ export function CheckoutDeliveryStep() {
   const defaultAddress =
     addresses.find((address) => address.is_default) ?? addresses[0];
 
+  // Prefer the resolve-lead snapshot, then the full customer detail (the lead
+  // summary may omit some fields). A value that exists is shown read-only.
+  const legalName = resolved?.customer?.legal_name ?? customer?.legal_name ?? "";
+  const nationalId = resolved?.customer?.national_id ?? customer?.national_id ?? "";
+  const economicCode =
+    resolved?.customer?.economic_code ?? customer?.economic_code ?? "";
+  const postalCode = defaultAddress?.postal_code ?? "";
+
   const shopDataComplete =
-    Boolean(resolved?.customer?.legal_name || draft.legalName) &&
-    Boolean(resolved?.customer?.national_id || draft.nationalId) &&
-    Boolean(resolved?.customer?.economic_code || draft.economicCode) &&
-    Boolean(defaultAddress?.postal_code || draft.postalCode);
+    Boolean(legalName || draft.legalName) &&
+    Boolean(nationalId || draft.nationalId) &&
+    Boolean(economicCode || draft.economicCode) &&
+    Boolean(postalCode || draft.postalCode);
 
   const previewItems = useMemo<PreviewItemInput[]>(
     () =>
@@ -277,39 +294,49 @@ export function CheckoutDeliveryStep() {
 
               <div className="grid grid-cols-1 gap-3 border-t border-gray-200 pt-4 sm:grid-cols-2">
                 <FormField label="نام حقوقی سازمان *">
-                  <Input
-                    value={resolved.customer?.legal_name || draft.legalName}
-                    readOnly={!!resolved.customer?.legal_name}
-                    onChange={(e) => updateDraft({ legalName: e.target.value })}
-                  />
+                  {legalName ? (
+                    <ReadOnlyValue value={legalName} />
+                  ) : (
+                    <Input
+                      value={draft.legalName}
+                      onChange={(e) => updateDraft({ legalName: e.target.value })}
+                    />
+                  )}
                 </FormField>
                 <FormField label="شناسه ملی *">
-                  <Input
-                    dir="ltr"
-                    value={resolved.customer?.national_id || draft.nationalId}
-                    readOnly={!!resolved.customer?.national_id}
-                    onChange={(e) => updateDraft({ nationalId: e.target.value })}
-                  />
+                  {nationalId ? (
+                    <ReadOnlyValue value={nationalId} />
+                  ) : (
+                    <Input
+                      dir="ltr"
+                      value={draft.nationalId}
+                      onChange={(e) => updateDraft({ nationalId: e.target.value })}
+                    />
+                  )}
                 </FormField>
                 <FormField label="کد اقتصادی *">
-                  <Input
-                    dir="ltr"
-                    value={
-                      resolved.customer?.economic_code || draft.economicCode
-                    }
-                    readOnly={!!resolved.customer?.economic_code}
-                    onChange={(e) =>
-                      updateDraft({ economicCode: e.target.value })
-                    }
-                  />
+                  {economicCode ? (
+                    <ReadOnlyValue value={economicCode} />
+                  ) : (
+                    <Input
+                      dir="ltr"
+                      value={draft.economicCode}
+                      onChange={(e) =>
+                        updateDraft({ economicCode: e.target.value })
+                      }
+                    />
+                  )}
                 </FormField>
                 <FormField label="کد پستی *">
-                  <Input
-                    dir="ltr"
-                    value={defaultAddress?.postal_code || draft.postalCode}
-                    readOnly={!!defaultAddress?.postal_code}
-                    onChange={(e) => updateDraft({ postalCode: e.target.value })}
-                  />
+                  {postalCode ? (
+                    <ReadOnlyValue value={postalCode} />
+                  ) : (
+                    <Input
+                      dir="ltr"
+                      value={draft.postalCode}
+                      onChange={(e) => updateDraft({ postalCode: e.target.value })}
+                    />
+                  )}
                 </FormField>
               </div>
             </div>

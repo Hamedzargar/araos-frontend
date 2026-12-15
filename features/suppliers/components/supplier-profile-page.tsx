@@ -30,6 +30,9 @@ import {
   performanceTone,
   supplierDisplayName,
 } from "./supplier-overview-cards";
+import { SupplierPhonesPanel } from "./supplier-phones-panel";
+import { SupplierBankAccountsPanel } from "./supplier-bank-accounts-panel";
+import { SupplierProfileEditModal } from "./supplier-profile-edit-modal";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -39,11 +42,12 @@ function getErrorMessage(error: unknown) {
 }
 
 const SUPPLIER_TABS = [
-  { key: "identity", label: "اطلاعات هویتی و تماس" },
-  { key: "financial", label: "اطلاعات مالی و حسابداری" },
+  { key: "identity", label: "اطلاعات هویتی" },
+  { key: "contact", label: "اطلاعات تماس" },
+  { key: "financial", label: "اطلاعات مالی" },
   { key: "products", label: "محصولات متصل" },
   { key: "evaluation", label: "شاخص‌های ارزیابی" },
-  { key: "documents", label: "اسناد و پیوست‌ها" },
+  { key: "documents", label: "مدارک" },
 ] as const;
 
 type SupplierTabKey = (typeof SUPPLIER_TABS)[number]["key"];
@@ -52,6 +56,7 @@ const DOCUMENT_KINDS = ["official_newspaper", "vat_cert", "contract"] as const;
 
 function IdentityTab({ supplier }: { supplier: Supplier }) {
   const isLegal = supplier.nature === "legal";
+  const categories = supplier.categories ?? [];
   const workAreas = supplier.work_areas ?? [];
 
   return (
@@ -60,48 +65,77 @@ function IdentityTab({ supplier }: { supplier: Supplier }) {
         <InfoRow label="ماهیت تأمین‌کننده" value={isLegal ? "حقوقی" : "حقیقی"} />
         {isLegal ? (
           <>
-            <InfoRow label="نام شرکت" value={supplier.company_name} />
+            <InfoRow label="نام تامین‌کننده (حقوقی)" value={supplier.legal_name} />
             <InfoRow label="شماره ثبت" value={supplier.registration_number} />
             <InfoRow label="شناسه ملی" value={supplier.national_id} />
-            <InfoRow label="کد اقتصادی" value={supplier.economic_code} />
           </>
         ) : (
           <>
-            <InfoRow label="نام تأمین‌کننده" value={supplier.supplier_name} />
+            <InfoRow label="نام تامین‌کننده (حقیقی)" value={supplier.supplier_name} />
             <InfoRow label="کد ملی" value={supplier.national_code} />
           </>
         )}
+        <InfoRow label="کد اقتصادی" value={supplier.economic_code} />
       </SectionCard>
 
+      <SectionCard title="دسته‌بندی و حوزه کاری">
+        <div className="space-y-4">
+          <div>
+            <p className="mb-2 text-xs font-medium text-gray-500">دسته‌بندی</p>
+            {categories.length === 0 ? (
+              <p className="text-xs text-gray-400">دسته‌بندی ثبت نشده است.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {categories.map((category) => (
+                  <Badge key={category.id} tone="indigo">
+                    {category.name}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-medium text-gray-500">حوزه کاری</p>
+            {workAreas.length === 0 ? (
+              <p className="text-xs text-gray-400">حوزه کاری ثبت نشده است.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {workAreas.map((area) => (
+                  <Badge key={area.id} tone="blue">
+                    {area.name}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </SectionCard>
+    </div>
+  );
+}
+
+function ContactTab({ supplier }: { supplier: Supplier }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <SectionCard title="اطلاعات تماس و موقعیت">
-        <InfoRow label="آدرس دفتر مرکزی" value={supplier.head_office_address} />
-        <InfoRow label="آدرس انبار / کارگاه" value={supplier.warehouse_address} />
+        <InfoRow label="نام و نام خانوادگی رابط" value={supplier.contact_name} />
+        <InfoRow label="شماره همراه رابط" value={supplier.contact_mobile} />
+        <InfoRow label="آدرس مرکزی شرکت" value={supplier.head_office_address} />
+        <InfoRow label="آدرس انبار یا کارگاه" value={supplier.warehouse_address} />
         <InfoRow label="تلفن ثابت" value={supplier.landline} />
-        <InfoRow label="تلفن ثابت دوم" value={supplier.second_landline} />
-        <InfoRow label="تلفن همراه" value={supplier.mobile} />
-        <InfoRow label="نام مدیرعامل" value={supplier.manager_name} />
-        <InfoRow label="شماره تماس مدیرعامل" value={supplier.manager_mobile} />
-        <InfoRow label="نام رابط فروش" value={supplier.sales_contact_name} />
-        <InfoRow label="شماره تماس رابط" value={supplier.sales_contact_mobile} />
+        <InfoRow label="ایمیل" value={supplier.email} />
         <InfoRow
-          label="کارشناس تأمین"
-          value={supplier.supplier_marketer_id ? `#${supplier.supplier_marketer_id}` : undefined}
+          label="بازاریاب تامین‌کننده"
+          value={
+            supplier.specialist?.full_name ??
+            (supplier.supplier_marketer_id
+              ? `#${supplier.supplier_marketer_id}`
+              : undefined)
+          }
         />
       </SectionCard>
 
-      <SectionCard title="حوزه‌های کاری">
-        {workAreas.length === 0 ? (
-          <p className="text-xs text-gray-400">حوزه کاری ثبت نشده است.</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {workAreas.map((area) => (
-              <Badge key={area.id} tone="blue">
-                {area.name}
-              </Badge>
-            ))}
-          </div>
-        )}
-      </SectionCard>
+      <SupplierPhonesPanel supplierId={supplier.id} />
     </div>
   );
 }
@@ -110,20 +144,11 @@ function FinancialTab({ supplier }: { supplier: Supplier }) {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <SectionCard title="اطلاعات مالی و حسابداری">
-        <InfoRow label="نام مدیر مالی" value={supplier.financial_manager_name} />
-        <InfoRow label="شماره تماس مدیر مالی" value={supplier.financial_manager_mobile} />
-        <InfoRow
-          label="وضعیت ارزش افزوده"
-          value={supplier.vat_status === "yes" ? "دارد" : "ندارد"}
-        />
+        <InfoRow label="نام مسئول حسابداری" value={supplier.financial_manager_name} />
+        <InfoRow label="شماره مسئول حسابداری" value={supplier.financial_manager_mobile} />
       </SectionCard>
 
-      <SectionCard title="اطلاعات حساب بانکی">
-        <InfoRow label="نام صاحب حساب" value={supplier.account_holder} />
-        <InfoRow label="شماره حساب" value={supplier.account_number} />
-        <InfoRow label="شماره کارت" value={supplier.card_number} />
-        <InfoRow label="شماره شبا" value={supplier.sheba_number} />
-      </SectionCard>
+      <SupplierBankAccountsPanel supplierId={supplier.id} />
     </div>
   );
 }
@@ -161,7 +186,7 @@ function DocumentsTab({ supplier }: { supplier: Supplier }) {
   const documents = supplier.documents ?? [];
 
   return (
-    <SectionCard title="اسناد و پیوست‌ها">
+    <SectionCard title="مدارک">
       {DOCUMENT_KINDS.map((kind) => {
         const doc = documents.find((d) => d.kind === kind);
         return (
@@ -297,6 +322,7 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
   const { attachGoods, setInquiryPreference } = useSupplierGoodsMutations();
 
   const [tab, setTab] = useState<SupplierTabKey>("identity");
+  const [profileEditOpen, setProfileEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
@@ -378,7 +404,15 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
       <PageHeader
         title={supplierDisplayName(supplier)}
         description="مشاهده اطلاعات کامل تأمین‌کننده، کالاهای متصل و شاخص‌های عملکرد"
-      />
+      >
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setProfileEditOpen(true)}
+        >
+          ویرایش پروفایل
+        </Button>
+      </PageHeader>
 
       <SupplierOverviewCards
         supplier={supplier}
@@ -388,6 +422,7 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
       <Tabs items={SUPPLIER_TABS} value={tab} onChange={setTab} />
 
       {tab === "identity" && <IdentityTab supplier={supplier} />}
+      {tab === "contact" && <ContactTab supplier={supplier} />}
       {tab === "financial" && <FinancialTab supplier={supplier} />}
       {tab === "products" && (
         <ProductsTab
@@ -490,6 +525,14 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
           </div>
         </div>
       </Modal>
+
+      {profileEditOpen && (
+        <SupplierProfileEditModal
+          supplier={supplier}
+          open
+          onClose={() => setProfileEditOpen(false)}
+        />
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import type {
   PaginatedResponse,
   PaginationMeta,
 } from "@/features/data-table/types";
+import type { SupplierBankAccount } from "@/features/suppliers/types/supplier.types";
 
 export type SupplyOrderStatus = "draft" | "ordered" | "delivered" | "cancelled";
 
@@ -356,10 +357,13 @@ export interface SupplyRequest {
   requested_amount?: number | null;
   approval_mode?: "manual" | "automatic";
   created_by?: number | null;
+  supplier_bank_account_id?: number | null;
+  bank_name?: string | null;
   bank_account_holder?: string | null;
   bank_account_number?: string | null;
   bank_card_number?: string | null;
   bank_sheba_number?: string | null;
+  bank_snapshot?: string | null;
   notes?: string | null;
   rejection_reason_id?: number | null;
   rejection_reason_title?: string | null;
@@ -442,10 +446,14 @@ export interface SupplyOrder {
     name: string;
     legal_name?: string | null;
     national_id?: string | null;
+    economic_code?: string | null;
+    is_profile_completed?: boolean;
     account_holder?: string | null;
     account_number?: string | null;
     card_number?: string | null;
     sheba_number?: string | null;
+    bank_accounts?: SupplierBankAccount[];
+    default_bank_account?: SupplierBankAccount | null;
   } | null;
   supplier_name?: string | null;
   warehouse_id: number | null;
@@ -656,15 +664,21 @@ export interface StageUpdatePayload {
   notes?: string | null;
 }
 
-/** Body of `POST /admin/supply-orders/{id}/requests` (§16.9 legacy). */
-export interface SupplyRequestPayload {
-  invoice_media_id: number;
-  document_amount: number;
-  requested_amount: number;
+/** Bank selection for payment requests: a saved account id or plain-text snapshot. */
+export interface BankSelectionPayload {
+  supplier_bank_account_id?: number | null;
+  bank_name?: string | null;
   bank_account_holder?: string | null;
   bank_account_number?: string | null;
   bank_card_number?: string | null;
   bank_sheba_number?: string | null;
+}
+
+/** Body of `POST /admin/supply-orders/{id}/requests` (§16.9 legacy). */
+export interface SupplyRequestPayload extends BankSelectionPayload {
+  invoice_media_id: number;
+  document_amount: number;
+  requested_amount: number;
   notes?: string | null;
 }
 
@@ -674,21 +688,21 @@ export interface PaymentRequirementPayload {
 }
 
 /** Body of `POST /admin/supply-orders/{id}/payment-requests`. */
-export interface PaymentRequestPayload {
+export interface PaymentRequestPayload extends BankSelectionPayload {
   receipt_media_id?: number | null;
   document_amount?: number | null;
   requested_amount?: number | null;
 }
 
 /** Body of `POST /admin/supply-orders/{id}/delayed-receipt` (flow 26). */
-export interface DelayedReceiptPayload {
+export interface DelayedReceiptPayload extends BankSelectionPayload {
   receipt_media_id: number;
   document_amount: number;
   requested_amount?: number | null;
 }
 
 /** Body of `PUT /admin/supply-orders/{id}/payment-requests/{request}/receipt`. */
-export interface PaymentRequestReceiptPayload {
+export interface PaymentRequestReceiptPayload extends BankSelectionPayload {
   receipt_media_id: number;
   document_amount: number;
 }

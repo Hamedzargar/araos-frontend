@@ -50,15 +50,27 @@ export interface WorkArea {
   deleted_at?: string | null;
 }
 
-export interface Supplier {
+export interface SupplierCategory {
   id: number;
   name: string;
+  slug?: string;
+  is_active?: boolean;
+  created_at?: string;
+  deleted_at?: string | null;
+}
+
+export interface Supplier {
+  id: number;
+  nature?: "legal" | "natural";
+  name: string;
   legal_name?: string | null;
+  supplier_name?: string | null;
+  contact_name?: string | null;
+  contact_mobile?: string | null;
   email?: string | null;
-  phone?: string | null;
+  is_profile_completed?: boolean;
   status?: SupplierStatus;
   is_active?: boolean;
-  address?: unknown;
   created_at?: string;
   updated_at?: string;
   deleted_at?: string | null;
@@ -84,4 +96,5 @@ export type ReferenceRow =
   | UnitOfMeasure
   | BundleTag
   | BundleBadge
-  | WorkArea;
+  | WorkArea
+  | SupplierCategory;

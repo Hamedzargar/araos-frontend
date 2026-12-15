@@ -321,7 +321,11 @@ export function isSupplierDeclined(supplier: InquirySupplier): boolean {
 
 /** A supplier is resolved once it has answered: a quote or an explicit decline. */
 export function isSupplierResolved(supplier: InquirySupplier): boolean {
-  return supplier.status === "pricing_submitted" || isSupplierDeclined(supplier);
+  return (
+    supplier.status === "pricing_submitted" ||
+    supplier.status === "approved" ||
+    isSupplierDeclined(supplier)
+  );
 }
 
 /** A supplier can actually supply: enabled and answered `can_supply: true`. */

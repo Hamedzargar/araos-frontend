@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { useLeads, useLeadStats } from "../hooks/use-leads";
 import { LeadTable } from "./lead-table";
+import { LeadImportActions } from "./lead-import-actions";
 import type { LeadQueryParams } from "../types";
 
 export function LeadSection() {
@@ -39,6 +40,7 @@ export function LeadSection() {
         title="کنترل مرکزی لیدها"
         description="مدیریت و پیگیری لیدهای ورودی در مراحل مختلف"
       >
+        <LeadImportActions />
         <Link
           href="/dashboard/marketing/leads/create"
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"

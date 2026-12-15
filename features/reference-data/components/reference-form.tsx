@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
+import { Toggle } from "@/components/ui/toggle";
 import { selectClassNames, getSelectMenuPortalTarget } from "@/components/ui/react-select-styles";
 import { ReferenceRow } from "../types";
 
@@ -19,10 +20,14 @@ export interface ReferenceOption {
 export interface ReferenceField {
   name: string;
   label: string;
-  type?: "text" | "email" | "number" | "select";
+  type?: "text" | "email" | "number" | "select" | "boolean";
   placeholder?: string;
   dir?: "rtl" | "ltr";
   optional?: boolean;
+  /** Hide from the table (still rendered in the form). */
+  hidden?: boolean;
+  /** Default value for `type: "boolean"` fields when creating. */
+  defaultValue?: boolean;
 }
 
 interface ReferenceFormProps {
@@ -39,6 +44,8 @@ function buildSchema(fields: ReferenceField[]) {
   fields.forEach((f) => {
     if (f.type === "select") {
       shape[f.name] = z.number().nullable().optional();
+    } else if (f.type === "boolean") {
+      shape[f.name] = z.boolean().optional();
     } else {
       shape[f.name] = f.optional
         ? z.string().optional()
@@ -60,6 +67,8 @@ function buildDefaults(
     const v = record[f.name];
     if (f.type === "select") {
       out[f.name] = typeof v === "number" ? v : null;
+    } else if (f.type === "boolean") {
+      out[f.name] = typeof v === "boolean" ? v : (f.defaultValue ?? false);
     } else {
       out[f.name] = typeof v === "string" ? v : "";
     }
@@ -117,6 +126,14 @@ export function ReferenceForm({
                   classNames={selectClassNames}
                   menuPortalTarget={getSelectMenuPortalTarget()}
                 />
+              )}
+            />
+          ) : f.type === "boolean" ? (
+            <Controller
+              control={form.control}
+              name={f.name}
+              render={({ field: { onChange, value } }) => (
+                <Toggle checked={Boolean(value)} onChange={onChange} />
               )}
             />
           ) : (

@@ -18,41 +18,56 @@ export const supplierDocumentSchema = z.object({
   file_name: z.string().nullable().optional(),
 });
 
+export const supplierPhoneSchema = z.object({
+  id: z.number().optional(),
+  type: z.enum(["phone", "fixed"]),
+  number: z.string(),
+  extension: z.string().nullable().optional(),
+  label: z.string().nullable().optional(),
+  is_default: z.boolean(),
+});
+
+export const supplierBankAccountSchema = z.object({
+  id: z.number().optional(),
+  bank_name: z.string(),
+  account_holder: z.string(),
+  account_number: z.string(),
+  card_number: z.string(),
+  sheba_number: z.string(),
+  is_default: z.boolean(),
+});
+
+const BANK_FIELDS = [
+  "bank_name",
+  "account_holder",
+  "account_number",
+  "card_number",
+  "sheba_number",
+] as const;
+
 export const supplierFormSchema = z
   .object({
     nature: z.enum(["legal", "natural"]),
-    request_type: z.enum(["registration"]).optional(),
 
-    company_name: z.string(),
-    registration_number: z.string(),
+    legal_name: z.string(),
     national_id: z.string(),
     economic_code: z.string(),
     supplier_name: z.string(),
     national_code: z.string(),
 
+    contact_name: z.string(),
+    contact_mobile: z.string(),
     head_office_address: z.string(),
     warehouse_address: z.string(),
     landline: z.string(),
-    mobile: z.string(),
-    second_landline: z.string(),
-    manager_name: z.string(),
-    manager_mobile: z.string(),
-    sales_contact_name: z.string(),
-    sales_contact_mobile: z.string(),
-    supplier_marketer_id: z.number().nullable(),
 
     financial_manager_name: z.string(),
     financial_manager_mobile: z.string(),
-    account_holder: z.string(),
-    account_number: z.string(),
-    card_number: z.string(),
-    sheba_number: z.string(),
-    vat_status: z.enum(["yes", "no"]),
 
+    category_ids: z.array(z.number()),
     work_area_ids: z.array(z.number()),
-    connected_goods: z.array(supplierConnectedGoodsSchema),
 
-    documents: z.array(supplierDocumentSchema),
+    bank_accounts: z.array(supplierBankAccountSchema),
   })
   .superRefine((val, ctx) => {
     const require = (field: keyof SupplierFormValues, message: string) => {
@@ -62,42 +77,59 @@ export const supplierFormSchema = z
     };
 
     if (val.nature === "legal") {
-      require("company_name", "نام شرکت الزامی است");
-      require("registration_number", "شماره ثبت الزامی است");
-      require("national_id", "شناسه ملی الزامی است");
-      require("economic_code", "کد اقتصادی الزامی است");
-      require("manager_name", "نام مدیرعامل الزامی است");
-      require("manager_mobile", "شماره تماس مستقیم مدیرعامل الزامی است");
+      require("legal_name", "نام تامین‌کننده (حقوقی) الزامی است");
     } else {
-      require("supplier_name", "نام تأمین‌کننده الزامی است");
-      require("national_code", "کد ملی الزامی است");
+      require("supplier_name", "نام تامین‌کننده (حقیقی) الزامی است");
     }
 
-    require("head_office_address", "آدرس دقیق دفتر مرکزی الزامی است");
-    require("landline", "تلفن ثابت الزامی است");
-    require("mobile", "تلفن همراه الزامی است");
-    if (!val.supplier_marketer_id) {
-      ctx.addIssue({ code: "custom", path: ["supplier_marketer_id"], message: "کارشناس تأمین را انتخاب کنید" });
-    }
+    require("contact_name", "نام و نام خانوادگی رابط الزامی است");
+    require("contact_mobile", "شماره همراه رابط الزامی است");
+    require("head_office_address", "آدرس مرکزی شرکت الزامی است");
 
-    require("financial_manager_name", "نام مدیر مالی / مسئول حسابداری الزامی است");
-    require("account_holder", "نام صاحب حساب الزامی است");
-    require("account_number", "شماره حساب الزامی است");
-    require("sheba_number", "شماره شبا الزامی است");
+    val.bank_accounts.forEach((account, index) => {
+      const touched = BANK_FIELDS.some((field) => account[field].trim() !== "");
+      if (!touched) return;
+      BANK_FIELDS.forEach((field) => {
+        if (!account[field].trim()) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["bank_accounts", index, field],
+            message: "این فیلد الزامی است",
+          });
+        }
+      });
+    });
+  });
+
+export const supplierProfileFormSchema = z
+  .object({
+    email: z.string(),
+    registration_number: z.string(),
+    supplier_marketer_id: z.number().nullable(),
+    documents: z.array(supplierDocumentSchema),
+    is_active: z.boolean(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.email.trim())) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["email"],
+        message: "فرمت ایمیل نامعتبر است",
+      });
+    }
   });
 
 export type SupplierFormValues = z.infer<typeof supplierFormSchema>;
-
-export const SUPPLIER_STEPS = [
-  "اطلاعات هویتی و تماس",
-  "اطلاعات مالی و حسابداری",
-  "حوزه کالاهای تأمین‌کننده",
-  "اسناد و پیوست‌ها",
-] as const;
+export type SupplierProfileFormValues = z.infer<typeof supplierProfileFormSchema>;
 
 export const SUPPLIER_NATURE_OPTIONS = [
   { value: "legal", label: "حقوقی (شرکت ثبت‌شده)" },
   { value: "natural", label: "حقیقی (کارگاه‌های کوچک / هنرمندان مستقل)" },
+] as const;
+
+export const SUPPLIER_PHONE_TYPE_OPTIONS = [
+  { value: "phone", label: "همراه" },
+  { value: "fixed", label: "ثابت" },
 ] as const;
 
 export const DOCUMENT_KIND_LABELS: Record<string, string> = {
@@ -116,34 +148,28 @@ export const DETACH_REASON_OPTIONS = [
 
 /** Persian labels for supplier fields, used to render approval-step slices. */
 export const SUPPLIER_FIELD_LABELS: Record<string, string> = {
-  nature: "ماهیت",
+  nature: "ماهیت تامین‌کننده",
   name: "نام",
-  legal_name: "نام حقوقی",
-  company_name: "نام شرکت",
+  legal_name: "نام تامین‌کننده (حقوقی)",
+  supplier_name: "نام تامین‌کننده (حقیقی)",
   registration_number: "شماره ثبت",
   national_id: "شناسه ملی",
-  economic_code: "کد اقتصادی",
-  supplier_name: "نام تأمین‌کننده",
   national_code: "کد ملی",
+  economic_code: "کد اقتصادی",
   email: "ایمیل",
-  phone: "تلفن",
-  head_office_address: "آدرس دفتر مرکزی",
-  warehouse_address: "آدرس انبار / کارگاه",
+  contact_name: "نام و نام خانوادگی رابط",
+  contact_mobile: "شماره همراه رابط",
+  head_office_address: "آدرس مرکزی شرکت",
+  warehouse_address: "آدرس انبار یا کارگاه",
   landline: "تلفن ثابت",
-  mobile: "تلفن همراه",
-  second_landline: "تلفن ثابت دوم",
-  manager_name: "نام مدیرعامل",
-  manager_mobile: "شماره تماس مستقیم مدیرعامل",
-  sales_contact_name: "نام رابط فروش / ثبت سفارش",
-  sales_contact_mobile: "شماره تماس مستقیم رابط",
-  supplier_marketer_id: "کارشناس تأمین",
-  financial_manager_name: "نام مدیر مالی / مسئول حسابداری",
-  financial_manager_mobile: "شماره تماس مستقیم مدیر مالی",
-  account_holder: "نام صاحب حساب تاییدشده",
-  account_number: "شماره حساب",
-  card_number: "شماره کارت",
-  sheba_number: "شماره شبا",
-  vat_status: "وضعیت مالیات بر ارزش افزوده",
-  is_active: "وضعیت فعال بودن",
+  supplier_marketer_id: "بازاریاب تامین‌کننده",
+  financial_manager_name: "نام مسئول حسابداری",
+  financial_manager_mobile: "شماره مسئول حسابداری",
+  categories: "دسته‌بندی",
+  work_areas: "حوزه کاری",
+  phones: "شماره‌های تماس",
+  bank_accounts: "حساب‌های بانکی",
+  is_active: "فعال",
   status: "وضعیت تأمین‌کننده",
+  is_profile_completed: "تکمیل پروفایل",
 };

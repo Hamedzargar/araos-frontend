@@ -2,16 +2,49 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supplierWizardService } from "../services/supplier.service";
 import { productService } from "@/features/products/services/product.service";
-import { SupplierFormValues } from "../schemas/supplier.schema";
+import { SupplierFormValues, SupplierProfileFormValues } from "../schemas/supplier.schema";
+import type {
+  SupplierBankAccount,
+  SupplierCategory,
+  SupplierPhone,
+} from "../types/supplier.types";
 
 export const SUPPLIER_WIZARD_QUERY_KEYS = ["suppliers"] as const;
+export const SUPPLIER_QUERY_KEYS = SUPPLIER_WIZARD_QUERY_KEYS;
 export const SUPPLIER_GOODS_QUERY_KEYS = ["suppliers", "goods"] as const;
+export const SUPPLIER_CATEGORIES_QUERY_KEYS = [
+  "suppliers",
+  "categories",
+] as const;
+export const SUPPLIER_PHONES_QUERY_KEYS = ["suppliers", "phones"] as const;
+export const SUPPLIER_BANK_ACCOUNTS_QUERY_KEYS = [
+  "suppliers",
+  "bank-accounts",
+] as const;
 
 export function useSupplierDetail(id: number) {
   return useQuery({
     queryKey: [SUPPLIER_WIZARD_QUERY_KEYS[0], "detail", id],
     queryFn: () => supplierWizardService.detail(id),
     enabled: !!id,
+  });
+}
+
+/** GET /admin/suppliers/import/template — downloads the bulk-import template. */
+export function useSupplierTemplateDownload() {
+  return useMutation({
+    mutationFn: () => supplierWizardService.downloadImportTemplate(),
+  });
+}
+
+/** POST /admin/suppliers/import — bulk-create suppliers from an .xlsx file. */
+export function useSupplierImportMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (file: File) => supplierWizardService.importSuppliers(file),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: SUPPLIER_WIZARD_QUERY_KEYS }),
   });
 }
 
@@ -75,3 +108,158 @@ export function useSupplierWizardMutations() {
 
   return { create, update };
 }
+
+/** PUT /admin/suppliers/{id} — optional profile fields only. */
+export function useSupplierProfileMutation() {
+  const queryClient = useQueryClient();
+
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: SUPPLIER_WIZARD_QUERY_KEYS });
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      values,
+    }: {
+      id: number;
+      values: SupplierProfileFormValues;
+    }) => supplierWizardService.updateProfile(id, values),
+    onSuccess: invalidate,
+  });
+}
+
+// --- Categories -----------------------------------------------------------
+
+export function useSupplierCategories(enabled = true) {
+  return useQuery({
+    queryKey: SUPPLIER_CATEGORIES_QUERY_KEYS,
+    queryFn: () => supplierWizardService.getCategories(),
+    enabled,
+  });
+}
+
+export function useSupplierCategoryMutations() {
+  const queryClient = useQueryClient();
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: SUPPLIER_CATEGORIES_QUERY_KEYS });
+
+  const create = useMutation({
+    mutationFn: (payload: { name: string; is_active?: boolean }) =>
+      supplierWizardService.createCategory(payload),
+    onSuccess: invalidate,
+  });
+
+  const update = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: { name?: string; is_active?: boolean };
+    }) => supplierWizardService.updateCategory(id, payload),
+    onSuccess: invalidate,
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: number) => supplierWizardService.deleteCategory(id),
+    onSuccess: invalidate,
+  });
+
+  return { create, update, remove };
+}
+
+// --- Phones ---------------------------------------------------------------
+
+export function useSupplierPhones(supplierId: number, enabled = true) {
+  return useQuery({
+    queryKey: [...SUPPLIER_PHONES_QUERY_KEYS, supplierId],
+    queryFn: () => supplierWizardService.getPhones(supplierId),
+    enabled: !!supplierId && enabled,
+  });
+}
+
+export function useSupplierPhoneMutations(supplierId: number) {
+  const queryClient = useQueryClient();
+  const invalidate = () => {
+    queryClient.invalidateQueries({
+      queryKey: [...SUPPLIER_PHONES_QUERY_KEYS, supplierId],
+    });
+    queryClient.invalidateQueries({
+      queryKey: [SUPPLIER_WIZARD_QUERY_KEYS[0], "detail", supplierId],
+    });
+  };
+
+  const create = useMutation({
+    mutationFn: (payload: Omit<SupplierPhone, "id">) =>
+      supplierWizardService.createPhone(supplierId, payload),
+    onSuccess: invalidate,
+  });
+
+  const update = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: Partial<Omit<SupplierPhone, "id">>;
+    }) => supplierWizardService.updatePhone(supplierId, id, payload),
+    onSuccess: invalidate,
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: number) =>
+      supplierWizardService.deletePhone(supplierId, id),
+    onSuccess: invalidate,
+  });
+
+  return { create, update, remove };
+}
+
+// --- Bank accounts --------------------------------------------------------
+
+export function useSupplierBankAccounts(supplierId: number, enabled = true) {
+  return useQuery({
+    queryKey: [...SUPPLIER_BANK_ACCOUNTS_QUERY_KEYS, supplierId],
+    queryFn: () => supplierWizardService.getBankAccounts(supplierId),
+    enabled: !!supplierId && enabled,
+  });
+}
+
+export function useSupplierBankAccountMutations(supplierId: number) {
+  const queryClient = useQueryClient();
+  const invalidate = () => {
+    queryClient.invalidateQueries({
+      queryKey: [...SUPPLIER_BANK_ACCOUNTS_QUERY_KEYS, supplierId],
+    });
+    queryClient.invalidateQueries({
+      queryKey: [SUPPLIER_WIZARD_QUERY_KEYS[0], "detail", supplierId],
+    });
+  };
+
+  const create = useMutation({
+    mutationFn: (payload: Omit<SupplierBankAccount, "id">) =>
+      supplierWizardService.createBankAccount(supplierId, payload),
+    onSuccess: invalidate,
+  });
+
+  const update = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: Partial<Omit<SupplierBankAccount, "id">>;
+    }) => supplierWizardService.updateBankAccount(supplierId, id, payload),
+    onSuccess: invalidate,
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: number) =>
+      supplierWizardService.deleteBankAccount(supplierId, id),
+    onSuccess: invalidate,
+  });
+
+  return { create, update, remove };
+}
+
+export type { SupplierCategory };

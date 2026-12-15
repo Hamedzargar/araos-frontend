@@ -124,25 +124,47 @@ export function useInquiryMutations() {
       supplierId: number;
       payload: SavePricingPayload;
     }) => inquiryService.savePricing(inquiryId, supplierId, payload),
-    onSuccess: (data) => {
+    onSuccess: async (data, variables) => {
       const inquiry = data?.inquiry;
+      if (process.env.NODE_ENV !== "production") {
+        // Temporary diagnostic: capture the inquiry state right after saving a
+        // quote (status / checklist approval / need_sale_review / primary).
+        console.log("[inquiry after savePricing]", {
+          status: inquiry?.status,
+          checklist: inquiry?.checklist,
+          need_sale_review: (
+            inquiry as { need_sale_review?: boolean } | undefined
+          )?.need_sale_review,
+          inquiry_suppliers: inquiry?.inquiry_suppliers?.map((s) => ({
+            id: s.id,
+            supplier_id: s.supplier_id,
+            is_primary: s.is_primary,
+            status: s.status,
+          })),
+        });
+      }
       if (inquiry?.id) {
         queryClient.setQueryData<Inquiry>(
           [...INQUIRY_QUERY_KEYS, "detail", inquiry.id],
           (prev) => mergeInquiry(prev, inquiry)
         );
-        queryClient.invalidateQueries({
-          queryKey: [...INQUIRY_QUERY_KEYS, "detail", inquiry.id],
-        });
       }
-      queryClient.invalidateQueries({ queryKey: [...INQUIRY_QUERY_KEYS, "list"] });
+      // Always refresh the inquiry after a save so the checklist/approval step
+      // reflects the backend decision (a non-chosen supplier or an unchanged
+      // chosen quote must not reopen «تایید قیمت کالا»).
+      await queryClient.invalidateQueries({
+        queryKey: [...INQUIRY_QUERY_KEYS, "detail", variables.inquiryId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: [...INQUIRY_QUERY_KEYS, "list"],
+      });
     },
   });
 
   const approveSupplier = useMutation({
     mutationFn: ({ id, supplierId }: { id: number; supplierId: number }) =>
       inquiryService.approveSupplier(id, supplierId),
-    onSuccess: (data) => {
+    onSuccess: async (data, variables) => {
       // The approve response carries the updated inquiry, including the new
       // primary-supplier flag — merge it so the indicator updates immediately.
       if (data?.id) {
@@ -150,12 +172,13 @@ export function useInquiryMutations() {
           [...INQUIRY_QUERY_KEYS, "detail", data.id],
           (prev) => mergeInquiry(prev, data)
         );
-      } else {
-        queryClient.invalidateQueries({
-          queryKey: [...INQUIRY_QUERY_KEYS, "detail"],
-        });
       }
-      queryClient.invalidateQueries({ queryKey: [...INQUIRY_QUERY_KEYS, "list"] });
+      await queryClient.invalidateQueries({
+        queryKey: [...INQUIRY_QUERY_KEYS, "detail", variables.id],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: [...INQUIRY_QUERY_KEYS, "list"],
+      });
     },
   });
 

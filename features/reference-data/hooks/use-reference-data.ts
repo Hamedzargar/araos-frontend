@@ -11,6 +11,7 @@ import {
   bundleTagService,
   bundleBadgeService,
   workAreaService,
+  supplierCategoryService,
 } from "../services/reference-data.service";
 import type { ReferenceQueryParams } from "../types";
 
@@ -37,6 +38,7 @@ export const UOM_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("unit-of-
 export const BUNDLE_TAG_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("bundle-tags");
 export const BUNDLE_BADGE_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("bundle-badges");
 export const WORK_AREA_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("work-areas");
+export const SUPPLIER_CATEGORY_QUERY_KEYS = createResourceKeys<ReferenceQueryParams>("supplier-categories");
 
 export const brands = makeHooks("brands", brandService);
 export const suppliers = makeHooks("suppliers", supplierService);
@@ -64,3 +66,10 @@ export const useBundleBadges = bundleBadges.useList;
 export const useBundleBadgeMutations = bundleBadges.useMutations;
 export const useWorkAreas = workAreas.useList;
 export const useWorkAreaMutations = workAreas.useMutations;
+
+export const supplierCategories = makeHooks(
+  "supplier-categories",
+  supplierCategoryService
+);
+export const useSupplierCategories = supplierCategories.useList;
+export const useSupplierCategoryMutations = supplierCategories.useMutations;

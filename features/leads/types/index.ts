@@ -203,6 +203,29 @@ export interface Lead {
   updated_at?: string;
 }
 
+export type LeadImportRowStatus = "created" | "skipped" | "failed";
+
+export interface LeadImportRow {
+  row: number;
+  status: LeadImportRowStatus;
+  lead_id?: number;
+  trade_name?: string | null;
+  /** Present on `created` rows — true when the row went to the CRM queue. */
+  is_second_lead?: boolean;
+  /** Present on `skipped` rows — currently always `duplicate`. */
+  reason?: string;
+  /** Present on `failed` rows, keyed by field (or `row`). */
+  errors?: Record<string, string[] | string>;
+}
+
+export interface LeadImportResult {
+  total_rows: number;
+  created: number;
+  skipped: number;
+  failed: number;
+  rows: LeadImportRow[];
+}
+
 export interface LeadQueryParams extends DataTableQueryParams {
   stage?: string;
   exclude_stage?: string;

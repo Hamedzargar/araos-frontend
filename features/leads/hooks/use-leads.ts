@@ -124,6 +124,28 @@ export function useLeadStats() {
   });
 }
 
+/** GET /admin/leads/import/template — downloads the bulk-import template. */
+export function useLeadTemplateDownload() {
+  return useMutation({
+    mutationFn: () => leadService.downloadImportTemplate(),
+  });
+}
+
+/** POST /admin/leads/import — bulk-create marketing leads from an .xlsx file. */
+export function useLeadImportMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (file: File) => leadService.importLeads(file),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: LEAD_STATS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ["crm", "second-leads"] });
+      queryClient.invalidateQueries({ queryKey: ["crm", "leads"] });
+    },
+  });
+}
+
 export function useLeadRejectionReasons(context = "lead") {
   return useQuery({
     queryKey: ["lead-rejection-reasons", context],

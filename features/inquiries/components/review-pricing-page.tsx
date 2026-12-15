@@ -69,6 +69,7 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
 
   const suppliers = inquiry.inquiry_suppliers ?? [];
   const selected = suppliers.find((s) => s.id === selectedId);
+  const selectedApprovable = selected ? isSupplierApprovable(selected) : false;
   const canApprove = APPROVABLE_INQUIRY_STATUSES.includes(inquiry.status);
   const canReject = REJECTABLE_INQUIRY_STATUSES.includes(inquiry.status);
 
@@ -184,7 +185,12 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
         <Button
           type="button"
           variant="primary"
-          disabled={!canApprove || !selectedId || approveSupplier.isPending}
+          disabled={
+            !canApprove ||
+            !selectedId ||
+            !selectedApprovable ||
+            approveSupplier.isPending
+          }
           onClick={handleApprove}
         >
           {approveSupplier.isPending

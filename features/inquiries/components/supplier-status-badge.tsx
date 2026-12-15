@@ -24,11 +24,16 @@ function hasPrice(supplier: InquirySupplier) {
  * whether a price exists and whether its Price TTL has passed.
  */
 export function SupplierStatusBadge({ supplier }: { supplier: InquirySupplier }) {
-  if (supplier.inquiries_enabled == null && supplier.pricing == null) return null;
-
   if (isSupplierDeclined(supplier)) {
     return <Badge tone="gray">امکان تامین ندارد</Badge>;
   }
+
+  // Unanswered supplier: still assigned, no pricing submitted yet.
+  if (supplier.status === "assigned" && supplier.pricing == null) {
+    return <Badge tone="gray">بدون پاسخ</Badge>;
+  }
+
+  if (supplier.inquiries_enabled == null && supplier.pricing == null) return null;
 
   if (!hasPrice(supplier)) {
     return <Badge tone="gray">بدون قیمت</Badge>;

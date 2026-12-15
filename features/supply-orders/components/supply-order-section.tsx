@@ -100,8 +100,18 @@ export function SupplyOrderSection() {
         columnHelper.display({
           id: "supplier",
           header: "تأمین‌کننده",
-          cell: ({ row }) =>
-            row.original.supplier?.name ?? row.original.supplier_name ?? "—",
+          cell: ({ row }) => {
+            const order = row.original;
+            const name = order.supplier?.name ?? order.supplier_name ?? "—";
+            return (
+              <div className="flex flex-col items-start gap-1">
+                <span>{name}</span>
+                {order.supplier?.is_profile_completed === false && (
+                  <Badge tone="amber">اطلاعات ناقص</Badge>
+                )}
+              </div>
+            );
+          },
         }),
         columnHelper.display({
           id: "warehouse",
@@ -182,8 +192,7 @@ export function SupplyOrderSection() {
           ),
         }),
       ]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [router]
   );
 
   const table = useServerTable({
