@@ -120,14 +120,21 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
       {hasMismatch && (
         <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
-          <p className="text-right text-xs font-medium leading-relaxed text-gray-800">
+          <div className="flex flex-col gap-1 text-right text-xs font-medium leading-relaxed text-gray-800">
             <span className="font-bold">هشدار مغایرت مبلغ</span>
-            <br />
-            درخواست {request.id}: مبلغ ادعایی تامین‌کننده برابر{" "}
-            {formatPrice(systemAmount)} ریال است اما فاکتور تامین‌کننده{" "}
-            {formatPrice(documentAmount)} ریال ثبت شده است؛ اختلاف{" "}
-            {formatPrice(difference)} ریال.
-          </p>
+            <span>
+              درخواست {request.id}: مبلغ ادعایی تامین‌کننده برابر{" "}
+              {formatPrice(systemAmount)} ریال است اما فاکتور تامین‌کننده{" "}
+              {formatPrice(documentAmount)} ریال ثبت شده است؛ اختلاف{" "}
+              {formatPrice(difference)} ریال.
+            </span>
+            {request.mismatch_type_label && (
+              <span>
+                نوع مغایرت:{" "}
+                <span className="font-bold">{request.mismatch_type_label}</span>
+              </span>
+            )}
+          </div>
         </div>
       )}
 

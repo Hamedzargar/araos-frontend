@@ -8,8 +8,8 @@ import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/toggle";
 import { useAdmins } from "@/features/users/hooks/use-users";
-import { formatApiError } from "@/lib/api-error";
-import { sanitizeEmail } from "@/lib/utils";
+import { adminPickerLabel } from "@/features/users/lib/admin-label";
+import { formatApiError, getApiFieldErrors } from "@/lib/api-error";
 import {
   useSupplierProfileFormState,
 } from "../hooks/use-supplier-form-state";
@@ -31,14 +31,17 @@ export function SupplierProfileEditModal({
 }: SupplierProfileEditModalProps) {
   const { formMethods } = useSupplierProfileFormState(supplier);
   const updateProfile = useSupplierProfileMutation();
-  const { data: adminsData } = useAdmins({ per_page: 1000 });
+  const { data: adminsData } = useAdmins({
+    per_page: 1000,
+    same_department: 1,
+  });
   const marketers = adminsData?.data ?? [];
 
   const { register, watch, setValue, handleSubmit, formState } = formMethods;
 
   const marketerOptions = marketers.map((admin) => ({
     value: admin.id,
-    label: admin.full_name || sanitizeEmail(admin.email),
+    label: adminPickerLabel(admin),
   }));
   const marketerId = watch("supplier_marketer_id");
   const documents = watch("documents") ?? [];
@@ -51,7 +54,12 @@ export function SupplierProfileEditModal({
           toast.success("پروفایل تأمین‌کننده بروزرسانی شد");
           onClose();
         },
-        onError: (error) => toast.error(formatApiError(error)),
+        onError: (error) => {
+          const fieldErrors = getApiFieldErrors(error);
+          toast.error(
+            fieldErrors.supplier_marketer_id ?? formatApiError(error)
+          );
+        },
       }
     );
   });

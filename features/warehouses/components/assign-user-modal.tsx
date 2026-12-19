@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Modal } from "@/components/ui/modal";
 import { AsyncSelect } from "@/components/ui/select";
-import { getApiErrorMessage } from "@/lib/utils";
+import { getApiErrorMessage, getApiFieldErrors } from "@/lib/api-error";
 import { searchAdmins } from "@/features/users/hooks/use-users";
+import { adminPickerLabel } from "@/features/users/lib/admin-label";
 import { useWarehouseUserMutations } from "../hooks/use-warehouses";
 
 interface AssignUserModalProps {
@@ -38,7 +39,10 @@ export function AssignUserModal({
         toast.success("کاربر به انبار اضافه شد");
         handleClose();
       },
-      onError: (error) => toast.error(getApiErrorMessage(error)),
+      onError: (error) => {
+        const fieldErrors = getApiFieldErrors(error);
+        toast.error(fieldErrors.admin_id ?? getApiErrorMessage(error));
+      },
     });
   };
 
@@ -53,10 +57,12 @@ export function AssignUserModal({
             placeholder="جست‌وجوی کاربر..."
             defaultOptions
             loadOptions={async (input) =>
-              (await searchAdmins(input)).map((item) => ({
-                value: item.id,
-                label: item.full_name,
-              }))
+              (await searchAdmins(input, { sameDepartment: true })).map(
+                (item) => ({
+                  value: item.id,
+                  label: adminPickerLabel(item),
+                })
+              )
             }
           />
         </FormField>

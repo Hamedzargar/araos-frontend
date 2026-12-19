@@ -20,7 +20,7 @@ export interface Admin {
   /** Team-based department memberships (Spatie Teams). */
   department_roles: DepartmentRole[];
   /** Department ids (grouping only, roles-permissions.md §6). */
-  departments?: (number | { id: number })[];
+  departments?: (number | { id: number; name?: string })[];
   /** User-specific permission overrides granted on top of the role. */
   direct_permissions: string[];
   created_at?: string;
@@ -142,4 +142,6 @@ export interface AdminQueryParams extends DataTableQueryParams {
   role?: string;
   status?: "active" | "suspended";
   sort_by?: "id" | "first_name" | "last_name" | "email" | "created_at";
+  /** Restrict to admins sharing at least one department with the acting admin. */
+  same_department?: 1;
 }

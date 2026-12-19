@@ -1,5 +1,6 @@
 // features/credits/schemas/credit.schema.ts
 import { z } from "zod";
+import { toEnglishDigits } from "@/lib/utils";
 
 export const createCreditSchema = z.object({
   requested_amount: z
@@ -15,7 +16,8 @@ export const customerConfirmSchema = z.object({
   customer_phone: z
     .string()
     .min(1, "شماره همراه را وارد کنید")
-    .regex(/^0?9\d{9}$/, "شماره همراه معتبر نیست"),
+    .transform(toEnglishDigits)
+    .pipe(z.string().regex(/^0?9\d{9}$/, "شماره همراه معتبر نیست")),
 });
 
 export const approveCreditSchema = z.object({

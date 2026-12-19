@@ -18,11 +18,24 @@ export function useAdmins(params: AdminQueryParams) {
   });
 }
 
-/** Server-side admin search for pickers (e.g. assigning a warehouse user). */
-export async function searchAdmins(search: string): Promise<Admin[]> {
+/**
+ * Server-side admin search for pickers (e.g. assigning a warehouse user).
+ * Pass `sameDepartment` to restrict results to admins sharing at least one
+ * department with the acting admin (`?same_department=1`).
+ */
+export async function searchAdmins(
+  search: string,
+  options?: { sameDepartment?: boolean }
+): Promise<Admin[]> {
   const { data } = await adminApiClient.get<{ data: Admin[] }>(
     `${ADMIN_API_PREFIX}/admins`,
-    { params: { search: search || undefined, per_page: 20 } }
+    {
+      params: {
+        search: search || undefined,
+        per_page: 20,
+        ...(options?.sameDepartment ? { same_department: 1 } : {}),
+      },
+    }
   );
   return data.data;
 }

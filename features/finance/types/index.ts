@@ -1,7 +1,7 @@
 // features/finance/types/index.ts
 import type { EnumOption } from "@/lib/enums";
 import type { DataTableQueryParams } from "@/features/data-table/types";
-import type { PreInvoice } from "@/features/pre-invoices/types";
+import type { InvoicePayment, PreInvoice } from "@/features/pre-invoices/types";
 
 /** Payment status used by the finance listing filter (see pre-invoice.md §15.1). */
 export type FinancePaymentStatus =
@@ -171,15 +171,19 @@ export interface ExtendPaymentPayload {
   due_date: string;
 }
 
+/** Customer reference on a debt row (flow 27 §9). `name = trade_name ?? legal_name`. */
+export interface CustomerDebtCustomerRef {
+  id: number;
+  name: string;
+  legal_name?: string | null;
+  trade_name?: string | null;
+}
+
 /** Customer-scoped debt row (flow 27 §9). */
 export interface CustomerDebtRow {
-  customer_id?: number;
-  customer?: { id: number; legal_name: string } | null;
-  customer_name?: string;
+  customer: CustomerDebtCustomerRef;
+  orders_count: number;
   total_debt: number;
-  overdue_debt: number;
-  decision_required_count: number;
-  next_due_date?: string | null;
   last_payment_date?: string | null;
   wallet_balance: number;
 }
@@ -188,16 +192,40 @@ export interface CustomerDebtQueryParams extends DataTableQueryParams {
   search?: string;
 }
 
-export interface CustomerDebtDetail {
-  customer?: { id: number; legal_name: string } | null;
-  customer_name?: string;
-  wallet_balance?: number;
-  total_debt?: number;
-  overdue_debt?: number;
-  decision_required_count?: number;
-  next_due_date?: string | null;
+/** One order inside the customer debt detail (flow 27 §9). */
+export interface CustomerDebtOrder {
+  /** Invoice id — the primary order identifier. */
+  order_id: number;
+  order_number: string;
+  /** Secondary reference only. */
+  pre_invoice_code?: string | null;
+  status: string;
+  status_label?: string;
+  total: number;
+  paid_amount: number;
+  debt_amount: number;
+  cancellation_penalty: number;
+  created_at?: string;
+  payments: InvoicePayment[];
+}
+
+export interface CustomerDebtSummary {
+  orders_count: number;
+  total_debt: number;
   last_payment_date?: string | null;
-  invoices?: unknown[];
-  payments?: unknown[];
-  cancellation_penalties?: unknown[];
+}
+
+export interface CustomerDebtCustomer {
+  id: number;
+  name: string;
+  legal_name?: string | null;
+  trade_name?: string | null;
+  national_id?: string | null;
+  wallet?: { balance: number } | null;
+  summary: CustomerDebtSummary;
+  orders: CustomerDebtOrder[];
+}
+
+export interface CustomerDebtDetail {
+  customer: CustomerDebtCustomer;
 }

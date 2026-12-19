@@ -271,9 +271,10 @@ export function SupplyPaymentRequestsPage() {
                   const remaining =
                     request.remaining_amount ?? Math.max(0, documentAmount - paid);
                   const mismatch =
-                    request.document_amount != null &&
-                    request.system_amount != null &&
-                    request.document_amount !== request.system_amount;
+                    request.has_mismatch ??
+                    (request.document_amount != null &&
+                      request.system_amount != null &&
+                      request.document_amount !== request.system_amount);
                   return (
                     <tr
                       key={request.id}
@@ -295,12 +296,22 @@ export function SupplyPaymentRequestsPage() {
                             "—"}
                         </div>
                         {mismatch && (
-                          <Badge
-                            tone="red"
-                            className="mt-1 border border-red-200 bg-red-50 px-3 py-0.5 text-[10px]"
-                          >
-                            مغایرت
-                          </Badge>
+                          <div className="mt-1 flex flex-wrap items-center gap-1">
+                            <Badge
+                              tone="red"
+                              className="border border-red-200 bg-red-50 px-3 py-0.5 text-[10px]"
+                            >
+                              مغایرت
+                            </Badge>
+                            {request.mismatch_type_label && (
+                              <Badge
+                                tone="gray"
+                                className="border border-gray-300 bg-white px-3 py-0.5 text-[10px]"
+                              >
+                                {request.mismatch_type_label}
+                              </Badge>
+                            )}
+                          </div>
                         )}
                       </td>
                       <td className="p-4 text-gray-600">

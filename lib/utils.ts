@@ -5,14 +5,17 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹"
-const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
-
-/** Converts Persian/Arabic-Indic digits to ASCII (e.g. "۱۴۰۵/۰۲/۱۲" → "1405/02/12"). */
+/**
+ * Converts Persian (۰-۹), Arabic-Indic (٠-٩), and fullwidth (０-９) digits to
+ * ASCII (e.g. "۱۴۰۵/۰۲/۱۲" → "1405/02/12"). Matches the backend contract in
+ * `docs/digit-normalization.md`.
+ */
 export function toEnglishDigits(value: string) {
-  return value.replace(/[۰-۹٠-٩]/g, (digit) => {
-    const index = PERSIAN_DIGITS.indexOf(digit)
-    return String(index !== -1 ? index : ARABIC_DIGITS.indexOf(digit))
+  return value.replace(/[\u06F0-\u06F9\u0660-\u0669\uFF10-\uFF19]/g, (digit) => {
+    const code = digit.charCodeAt(0)
+    if (code >= 0x06f0 && code <= 0x06f9) return String(code - 0x06f0)
+    if (code >= 0x0660 && code <= 0x0669) return String(code - 0x0660)
+    return String(code - 0xff10)
   })
 }
 

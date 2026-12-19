@@ -4,6 +4,7 @@ import { useState } from "react";
 import { WEIGHT_UNITS } from "../schemas/product.schema";
 import { Toggle } from "@/components/ui/toggle";
 import { Select } from "@/components/ui/select";
+import { toEnglishDigits } from "@/lib/utils";
 
 interface WeightConverterProps {
   value: {
@@ -89,7 +90,7 @@ export function WeightConverter({ value, onChange, error }: WeightConverterProps
               type="number"
               step="any"
               value={value.weight_value ?? ""}
-              onChange={(e) => handleValueChange(e.target.value)}
+              onChange={(e) => handleValueChange(toEnglishDigits(e.target.value))}
               className="block w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
             />
           </div>

@@ -15,7 +15,10 @@ import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { SectionCard } from "@/components/ui/section-card";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import { ProductDetailsDrawer } from "@/features/inquiries/components/product-details-drawer";
+import { useProduct } from "@/features/products/hooks/use-products";
 import { useSupplierAccountingDetail } from "@/features/supplier-accounting/hooks/use-supplier-accounting";
+import { resolveMediaUrl } from "@/features/media/services/media.service";
 import { formatPrice } from "@/lib/utils";
 import {
   useSupplyOrder,
@@ -150,6 +153,8 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const [delayedReceiptOpen, setDelayedReceiptOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<number | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const { data: fullProduct } = useProduct(order?.component?.product_id ?? 0);
 
   if (isLoading) {
     return (
@@ -457,9 +462,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
             product={
               component.product ?? { name: component.product_name ?? "—" }
             }
-            onDetailsClick={() =>
-              router.push(`/dashboard/products/${component.product_id}`)
-            }
+            onDetailsClick={() => setDetailsOpen(true)}
           />
           <SectionCard contentClassName="p-4">
             <SupplyComponentSpecs
@@ -467,6 +470,11 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
               supplierName={supplierName}
             />
           </SectionCard>
+          <ProductDetailsDrawer
+            open={detailsOpen}
+            onClose={() => setDetailsOpen(false)}
+            product={fullProduct ?? null}
+          />
         </div>
       )}
 
@@ -707,6 +715,12 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                     تاریخ پرداخت
                   </th>
                   <th className="p-3 text-center font-bold text-gray-900">
+                    شماره پیگیری
+                  </th>
+                  <th className="p-3 text-center font-bold text-gray-900">
+                    تصویر فیش پرداختی
+                  </th>
+                  <th className="p-3 text-center font-bold text-gray-900">
                     تایید تامین‌کننده
                   </th>
                   <th className="p-3 text-center font-bold text-gray-900">
@@ -755,6 +769,30 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                         </td>
                         <td className="p-3 text-center text-gray-600">
                           {paymentOrder.paid_at ?? "—"}
+                        </td>
+                        <td
+                          className="p-3 text-center font-mono text-gray-600"
+                          dir="ltr"
+                        >
+                          {paymentOrder.reference ?? "—"}
+                        </td>
+                        <td className="p-3 text-center">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="px-3 py-1.5 text-[10px] font-bold"
+                            disabled={!paymentOrder.receipt_url}
+                            onClick={() =>
+                              paymentOrder.receipt_url &&
+                              window.open(
+                                resolveMediaUrl(paymentOrder.receipt_url),
+                                "_blank",
+                                "noopener,noreferrer"
+                              )
+                            }
+                          >
+                            مشاهده
+                          </Button>
                         </td>
                         <td className="p-3 text-center text-gray-600">
                           {paymentOrder.supplier_approved_at ?? "—"}
@@ -811,7 +849,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                       </tr>
                       {rejected && (
                         <tr className="border-b border-gray-100 bg-red-50/40">
-                          <td colSpan={7} className="p-3">
+                          <td colSpan={9} className="p-3">
                             <div className="flex flex-col gap-1 text-xs text-red-700">
                               {paymentOrder.rejection_reason_title && (
                                 <span>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Toggle } from "@/components/ui/toggle";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn, formatPrice, toEnglishDigits } from "@/lib/utils";
 import { headcountSchema } from "../schemas/production-slot.schema";
 import type {
   OpenShiftPayload,
@@ -128,7 +128,9 @@ export function ShiftCard({
             value={isActive ? headcount : ""}
             placeholder="-"
             disabled={!isActive || disabled}
-            onChange={(event) => setHeadcount(Number(event.target.value))}
+            onChange={(event) =>
+              setHeadcount(Number(toEnglishDigits(event.target.value)))
+            }
             onBlur={commitHeadcount}
             className={cn(
               "w-16 rounded-lg border p-1.5 text-center text-sm focus:outline-none",

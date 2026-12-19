@@ -33,7 +33,6 @@ import type { SupplyPaymentMethod } from "../types";
 interface OrderRow {
   amount: string;
   due_date: string;
-  mismatch_type: string;
 }
 
 const METHOD_OPTIONS = [
@@ -49,7 +48,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
     : 0;
   const { isFrozen } = useInvoiceFreeze(invoiceId);
   const { data: fetchedMismatchTypes = [] } = useSupplyPaymentMismatchTypes(
-    request?.has_mismatch === true
+    request?.has_mismatch === true && !request?.mismatch_type
   );
   const { createOrders } = useSupplyPaymentRequestMutations();
   const today = useMemo(
@@ -63,8 +62,9 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   );
   const [method, setMethod] = useState<SupplyPaymentMethod>("bank_transfer");
   const [rows, setRows] = useState<OrderRow[]>([
-    { amount: "", due_date: today, mismatch_type: "" },
+    { amount: "", due_date: today },
   ]);
+  const [mismatchType, setMismatchType] = useState("");
   const [notes, setNotes] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -79,23 +79,14 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   if (!request) return null;
 
   const canCreate = request.can_create_payment_orders !== false;
-  const defaultAmount =
-    request.requested_amount ??
-    request.remaining_amount ??
-    request.document_amount ??
-    request.system_amount ??
-    0;
   const hasMismatch = request.has_mismatch === true;
   const mismatchTypes = request.mismatch_types ?? fetchedMismatchTypes;
+  // Mismatch type is request-scoped: ask for it once, before it is stored.
+  const needsMismatchType = hasMismatch && !request.mismatch_type;
 
-  const settlementMethod =
-    request.supply_order?.settlement_method ?? request.settlement_method;
-  const requestCap =
-    settlementMethod === "credit"
-      ? request.document_amount == null
-        ? (request.system_amount ?? 0)
-        : (request.requested_amount ?? 0)
-      : (request.requested_amount ?? 0);
+  // Cap is the request total (document_amount); before a credit invoice is
+  // uploaded (document_amount null) it falls back to system_amount.
+  const requestCap = request.document_amount ?? request.system_amount ?? 0;
   const activeOrdersTotal = (request.payment_orders ?? [])
     .filter(
       (order) =>
@@ -104,6 +95,8 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
         order.is_rejected !== true
     )
     .reduce((sum, order) => sum + order.amount, 0);
+  const remainingCap = Math.max(0, requestCap - activeOrdersTotal);
+  const defaultAmount = remainingCap;
   const newRowsTotal = rows.reduce(
     (sum, row) => sum + Number(row.amount || defaultAmount),
     0
@@ -119,10 +112,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   };
 
   const addRow = () =>
-    setRows((current) => [
-      ...current,
-      { amount: "", due_date: today, mismatch_type: "" },
-    ]);
+    setRows((current) => [...current, { amount: "", due_date: today }]);
 
   const removeRow = (index: number) => {
     setRows((current) =>
@@ -133,8 +123,8 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   };
 
   const handleSubmit = () => {
-    if (hasMismatch && rows.some((row) => !row.mismatch_type)) {
-      toast.error("نوع مغایرت را برای هر دستور پرداخت انتخاب کنید.");
+    if (needsMismatchType && !mismatchType) {
+      toast.error("نوع مغایرت را انتخاب کنید.");
       return;
     }
 
@@ -150,12 +140,6 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
       due_date: row.due_date,
       method,
       notes: notes || undefined,
-      ...(hasMismatch
-        ? {
-            mismatch_type: row.mismatch_type,
-            mismatch_acknowledged: true,
-          }
-        : {}),
     }));
 
     if (orders.some((order) => order.amount < 1 || !order.due_date)) {
@@ -167,7 +151,10 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
     createOrders.mutate(
       {
         requestId,
-        payload: { orders },
+        payload: {
+          ...(needsMismatchType ? { mismatch_type: mismatchType } : {}),
+          orders,
+        },
       },
       {
         onSuccess: () => {
@@ -222,6 +209,23 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
           />
         </FormField>
 
+        {needsMismatchType && (
+          <FormField label="نوع مغایرت *">
+            <Select
+              instanceId="payment-order-mismatch-type"
+              placeholder="انتخاب نوع مغایرت..."
+              options={mismatchTypes}
+              value={
+                mismatchTypes.find((option) => option.value === mismatchType) ??
+                null
+              }
+              onChange={(option) =>
+                setMismatchType((option?.value as string) ?? "")
+              }
+            />
+          </FormField>
+        )}
+
         {method === "bank_transfer" ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <FormField label="مبلغ قابل پرداخت *">
@@ -237,25 +241,6 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
                 onChange={(value) => updateRow(0, { due_date: value })}
               />
             </FormField>
-            {hasMismatch && (
-              <FormField label="نوع مغایرت *">
-                <Select
-                  instanceId="payment-order-mismatch-0"
-                  placeholder="انتخاب نوع مغایرت..."
-                  options={mismatchTypes}
-                  value={
-                    mismatchTypes.find(
-                      (option) => option.value === rows[0]?.mismatch_type
-                    ) ?? null
-                  }
-                  onChange={(option) =>
-                    updateRow(0, {
-                      mismatch_type: (option?.value as string) ?? "",
-                    })
-                  }
-                />
-              </FormField>
-            )}
           </div>
         ) : (
           <div className="flex flex-col gap-4">
@@ -297,25 +282,6 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
                       }
                     />
                   </FormField>
-                  {hasMismatch && (
-                    <FormField label="نوع مغایرت *">
-                      <Select
-                        instanceId={`payment-order-mismatch-${index}`}
-                        placeholder="انتخاب نوع مغایرت..."
-                        options={mismatchTypes}
-                        value={
-                          mismatchTypes.find(
-                            (option) => option.value === row.mismatch_type
-                          ) ?? null
-                        }
-                        onChange={(option) =>
-                          updateRow(index, {
-                            mismatch_type: (option?.value as string) ?? "",
-                          })
-                        }
-                      />
-                    </FormField>
-                  )}
                 </div>
               </div>
             ))}

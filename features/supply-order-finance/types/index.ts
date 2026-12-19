@@ -137,9 +137,6 @@ export interface SupplyPaymentOrder {
   receipt_url?: string | null;
   cheque_media_id?: number | null;
   cheque_url?: string | null;
-  mismatch_type?: string | null;
-  mismatch_type_label?: string | null;
-  mismatch_acknowledged?: boolean;
   /** Set when the supplier approves the paid payment order. */
   supplier_approved_at?: string | null;
   supplier_approved_by?: { id: number; name: string } | number | string | null;
@@ -186,6 +183,9 @@ export interface SupplyPaymentRequest {
   payment_orders_total?: number | null;
   payment_orders_count?: number | null;
   has_mismatch?: boolean;
+  /** Stored once on the request (supply-order-finance.md §4.5). */
+  mismatch_type?: string | null;
+  mismatch_type_label?: string | null;
   mismatch_types?: SupplyPaymentMismatchType[];
   can_create_payment_orders?: boolean;
   /** Request is `pending` and has no active payment order. */
@@ -258,11 +258,11 @@ export interface CreatePaymentOrderItem {
   due_date: string;
   method: SupplyPaymentMethod;
   notes?: string | null;
-  mismatch_type?: string | null;
-  mismatch_acknowledged?: boolean;
 }
 
 export interface CreatePaymentOrdersPayload {
+  /** Sent once on the first payment-order creation when the request has a mismatch. */
+  mismatch_type?: string | null;
   orders: CreatePaymentOrderItem[];
 }
 
