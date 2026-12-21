@@ -15,6 +15,10 @@ import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { SectionCard } from "@/components/ui/section-card";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import {
+  canActSupplyOrders,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { ProductDetailsDrawer } from "@/features/inquiries/components/product-details-drawer";
 import { useProduct } from "@/features/products/hooks/use-products";
 import { useSupplierAccountingDetail } from "@/features/supplier-accounting/hooks/use-supplier-accounting";
@@ -43,6 +47,14 @@ const STAGE_ACTION: Record<string, string> = {
   done: "نمایش",
   rejected: "ویرایش",
 };
+
+/** Stages whose actions belong to the supply side (managers are read-only). */
+const SUPPLY_SIDE_STAGES = new Set([
+  "buying",
+  "warehouse_delivery",
+  "invoice_upload",
+  "final_settlement",
+]);
 
 /** Fallback labels for `next_action` when the API omits `next_action_label`. */
 const NEXT_ACTION_LABELS: Record<string, string> = {
@@ -140,6 +152,8 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
   const { isFrozen } = useSupplyOrderFreeze(order);
+  const { data: permissions } = usePermissions();
+  const canAct = canActSupplyOrders(permissions);
   const { updateStage, approvePaymentOrder, rejectPaymentOrder, cancelSupplyOrder } =
     useSupplyOrderMutations();
   const { data: paymentReasons } = useRejectionReasons("payment");
@@ -223,6 +237,10 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   };
 
   const openStage = (stage: SupplyOrderStage) => {
+    if (!canAct && SUPPLY_SIDE_STAGES.has(stage.key)) {
+      toast.error("شما مجاز به انجام این عملیات نیستید");
+      return;
+    }
     if (stage.next_action === "upload_invoice") {
       setInvoiceModalOpen(true);
       return;
@@ -321,6 +339,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
       action: (() => {
         const hideAction =
           (stage.can_act === false && !isBuyingAwaitingDesign) ||
+          (!canAct && SUPPLY_SIDE_STAGES.has(stage.key)) ||
           isAwaitingFinanceApproval ||
           stage.next_action === "approve_payment" ||
           (stage.key === "buying" && isDone) ||
@@ -382,7 +401,8 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         )}
       </div>
 
-      {order.can_be_cancelled &&
+      {canAct &&
+        order.can_be_cancelled &&
         !order.warehouse_status &&
         order.status !== "delivered" &&
         order.status !== "cancelled" && (
@@ -435,7 +455,8 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         </Alert>
       )}
 
-      {!rejected &&
+      {canAct &&
+        !rejected &&
         order.label === "delayed" &&
         order.settlement_method === "cash" && (
           <div className="flex justify-end">
@@ -733,7 +754,10 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                   const rejected = isPaymentOrderRejected(paymentOrder);
                   const approved = isPaymentOrderApproved(paymentOrder);
                   const canDecide =
-                    paymentOrder.status === "paid" && !approved && !rejected;
+                    canAct &&
+                    paymentOrder.status === "paid" &&
+                    !approved &&
+                    !rejected;
 
                   return (
                     <Fragment key={paymentOrder.id}>

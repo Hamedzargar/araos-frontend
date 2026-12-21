@@ -3,8 +3,6 @@ import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
 import type { SupplyOrder } from "@/features/supply-orders/types";
 import type {
-  ApplySupplierCreditPayload,
-  ApplySupplierCreditResponse,
   SupplierAccountingDetailQueryParams,
   SupplierAccountingDetailResponse,
   SupplierAccountingListResponse,
@@ -52,17 +50,6 @@ export const supplierAccountingService = {
     const { data } = await adminApiClient.get<{
       data: SupplierCreditsResponse;
     }>(`${BASE}/${supplierId}/credits`);
-    return data.data;
-  },
-
-  /** POST /admin/supplier-accounting/credits/{credit}/apply — apply a credit (§5). */
-  async applyCredit(
-    creditId: number,
-    payload: ApplySupplierCreditPayload
-  ): Promise<ApplySupplierCreditResponse> {
-    const { data } = await adminApiClient.post<{
-      data: ApplySupplierCreditResponse;
-    }>(`${BASE}/credits/${creditId}/apply`, payload);
     return data.data;
   },
 };

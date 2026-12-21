@@ -44,7 +44,7 @@ export const inquiryService = {
     await adminApiClient.post(`${ADMIN_API_PREFIX}/inquiries/${inquiryId}/cancel`);
   },
 
-  /** GET /admin/supplier-bank — approved + active suppliers with rating & specialist. */
+  /** GET /admin/supplier-bank — approved + active suppliers with rating & assigned admin. */
   async supplierBank(
     params?: DataTableQueryParams
   ): Promise<PaginatedResponse<SupplierBankEntry>> {

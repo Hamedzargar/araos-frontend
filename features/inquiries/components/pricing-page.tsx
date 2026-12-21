@@ -50,6 +50,9 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
   const suppliers = inquiry.inquiry_suppliers ?? [];
   const pricingComplete = isPricingStepComplete(suppliers);
   const productUom = inquiry.product?.unit_of_measure;
+  const canAct =
+    inquiry.checklist?.steps.find((step) => step.key === "pricing")
+      ?.can_act !== false;
 
   // Persist every card that has unsaved edits before moving to the preview.
   const handleNext = async () => {
@@ -81,6 +84,12 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
 
       {inquiry.status === "pending" && <PendingBanner />}
 
+      {!canAct && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          شما مجاز به انجام این مرحله نیستید.
+        </div>
+      )}
+
       {inquiry.status === "rejected" && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           این استعلام رد شده است — قیمت‌گذاری را ویرایش کنید؛ انتقال به مرحله بازبینی
@@ -110,6 +119,7 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
               }}
               inquirySupplier={s}
               productUom={productUom}
+              disabled={!canAct}
             />
           ))}
         </div>
@@ -136,7 +146,7 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
       {suppliers.length > 0 && (
         <div className="flex justify-end">
           {tab === "edit" ? (
-            <Button variant="primary" onClick={handleNext} disabled={isSavingAll}>
+            <Button variant="primary" onClick={handleNext} disabled={!canAct || isSavingAll}>
               {isSavingAll ? (
                 "در حال ذخیره..."
               ) : (
@@ -149,6 +159,7 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
           ) : (
             <Button
               variant="primary"
+              disabled={!canAct}
               onClick={() => router.push(`/dashboard/inquiries/${inquiryId}`)}
             >
               ثبت نهایی

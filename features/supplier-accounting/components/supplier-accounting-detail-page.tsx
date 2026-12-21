@@ -19,11 +19,9 @@ import {
 } from "../hooks/use-supplier-accounting";
 import type {
   SupplierAccountingOrder,
-  SupplierCredit,
   SupplierOrderStatusFilter,
   SupplierSettlementMethod,
 } from "../types";
-import { ApplyCreditModal } from "./apply-credit-modal";
 import { SupplierAccountingOrderDrawer } from "./supplier-accounting-order-drawer";
 
 const PER_PAGE = 15;
@@ -68,7 +66,6 @@ export function SupplierAccountingDetailPage({
   const [status, setStatus] = useState<SupplierOrderStatusFilter>("all");
   const [page, setPage] = useState(1);
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
-  const [applyCredit, setApplyCredit] = useState<SupplierCredit | null>(null);
 
   const { data: detail, isLoading } = useSupplierAccountingDetail(supplierId, {
     settlement_method: settlementMethod,
@@ -327,9 +324,6 @@ export function SupplierAccountingDetailPage({
                   <th className="whitespace-nowrap p-3 font-bold text-gray-900">
                     تاریخ
                   </th>
-                  <th className="whitespace-nowrap p-3 text-center font-bold text-gray-900">
-                    عملیات
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -360,20 +354,6 @@ export function SupplierAccountingDetailPage({
                     <td className="whitespace-nowrap p-3 text-gray-600">
                       {credit.created_at ?? "—"}
                     </td>
-                    <td className="p-3 text-center">
-                      {credit.status === "open" &&
-                      credit.remaining_amount > 0 ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setApplyCredit(credit)}
-                        >
-                          اعمال اعتبار
-                        </Button>
-                      ) : (
-                        <span className="text-xs text-gray-400">—</span>
-                      )}
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -387,14 +367,6 @@ export function SupplierAccountingDetailPage({
         orderId={selectedOrderId}
         open={selectedOrderId != null}
         onClose={() => setSelectedOrderId(null)}
-      />
-
-      <ApplyCreditModal
-        key={applyCredit?.id ?? "none"}
-        open={applyCredit != null}
-        onClose={() => setApplyCredit(null)}
-        supplierId={supplierId}
-        credit={applyCredit}
       />
     </div>
   );

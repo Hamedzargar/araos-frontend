@@ -132,6 +132,10 @@ export interface SupplierFormValues {
   category_ids: number[];
   work_area_ids: number[];
 
+  // Supply assignment
+  is_printed_only: boolean;
+  assigned_admin_id: number | null;
+
   // Rows
   bank_accounts: SupplierBankAccount[];
 }
@@ -140,7 +144,8 @@ export interface SupplierFormValues {
 export interface SupplierProfileFormValues {
   email: string;
   registration_number: string;
-  supplier_marketer_id: number | null;
+  assigned_admin_id: number | null;
+  is_printed_only: boolean;
   documents: SupplierDocument[];
   is_active: boolean;
 }
@@ -165,11 +170,12 @@ export interface Supplier {
   financial_manager_name?: string | null;
   financial_manager_mobile?: string | null;
   is_profile_completed?: boolean;
+  is_printed_only?: boolean;
   is_active?: boolean;
   status?: SupplierStatus;
   rating?: number | null;
-  supplier_marketer_id?: number | null;
-  specialist?: { id: number; full_name: string } | null;
+  assigned_admin_id?: number | null;
+  assigned_admin?: { id: number; full_name: string } | null;
   approval_request?: ApprovalRequest | null;
   categories?: SupplierCategory[];
   work_areas?: SupplierWorkArea[];

@@ -69,8 +69,10 @@ export interface Supplier {
   contact_mobile?: string | null;
   email?: string | null;
   is_profile_completed?: boolean;
+  is_printed_only?: boolean;
   status?: SupplierStatus;
   is_active?: boolean;
+  assigned_admin_id?: number | null;
   created_at?: string;
   updated_at?: string;
   deleted_at?: string | null;

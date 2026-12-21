@@ -62,6 +62,7 @@ export function SupplierSummaryCard({ supplier }: { supplier: Supplier | null })
             <Badge tone={supplier.is_profile_completed ? "green" : "amber"}>
               {supplier.is_profile_completed ? "پروفایل تکمیل شده" : "پروفایل ناقص"}
             </Badge>
+            {supplier.is_printed_only && <Badge tone="indigo">فقط چاپی</Badge>}
           </div>
         </div>
       </div>

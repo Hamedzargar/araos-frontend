@@ -30,6 +30,7 @@ export function SupplierCompletionSummary({ supplier }: { supplier: Supplier }) 
           <Badge tone={supplier.is_profile_completed ? "green" : "amber"}>
             {supplier.is_profile_completed ? "پروفایل تکمیل شده" : "پروفایل ناقص"}
           </Badge>
+          {supplier.is_printed_only && <Badge tone="indigo">فقط چاپی</Badge>}
         </div>
         <InfoRow label="نام و نام خانوادگی رابط" value={supplier.contact_name} />
         <InfoRow label="شماره همراه رابط" value={supplier.contact_mobile} />

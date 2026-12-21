@@ -13,6 +13,11 @@ import { Progress } from "@/components/ui/progress";
 import { SectionCard } from "@/components/ui/section-card";
 import { Tabs } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/features/data-table";
+import {
+  canEditSupplierRecord,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { useBundleProductOptions } from "@/features/bundles/hooks/use-bundles";
 import { QuoteHistoryModal } from "@/features/inquiries/components/quote-history-modal";
 import type { Product } from "@/features/products/types/product.types";
@@ -125,11 +130,11 @@ function ContactTab({ supplier }: { supplier: Supplier }) {
         <InfoRow label="تلفن ثابت" value={supplier.landline} />
         <InfoRow label="ایمیل" value={supplier.email} />
         <InfoRow
-          label="بازاریاب تامین‌کننده"
+          label="کارشناس تامین"
           value={
-            supplier.specialist?.full_name ??
-            (supplier.supplier_marketer_id
-              ? `#${supplier.supplier_marketer_id}`
+            supplier.assigned_admin?.full_name ??
+            (supplier.assigned_admin_id
+              ? `#${supplier.assigned_admin_id}`
               : undefined)
           }
         />
@@ -320,6 +325,8 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
   const { data: supplier, isLoading } = useSupplierDetail(supplierId);
   const { data: goods, isLoading: goodsLoading } = useSupplierGoods(supplierId);
   const { attachGoods, setInquiryPreference } = useSupplierGoodsMutations();
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
 
   const [tab, setTab] = useState<SupplierTabKey>("identity");
   const [profileEditOpen, setProfileEditOpen] = useState(false);
@@ -398,6 +405,11 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
   if (!supplier) return null;
 
   const goodsList = goods ?? [];
+  const canEdit = canEditSupplierRecord(
+    permissions,
+    supplier,
+    admin?.id ?? null
+  );
 
   return (
     <div className="w-full space-y-6">
@@ -405,18 +417,21 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
         title={supplierDisplayName(supplier)}
         description="مشاهده اطلاعات کامل تأمین‌کننده، کالاهای متصل و شاخص‌های عملکرد"
       >
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setProfileEditOpen(true)}
-        >
-          ویرایش پروفایل
-        </Button>
+        {canEdit && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setProfileEditOpen(true)}
+          >
+            ویرایش پروفایل
+          </Button>
+        )}
       </PageHeader>
 
       <SupplierOverviewCards
         supplier={supplier}
         connectedProductsCount={goodsLoading ? null : goodsList.length}
+        canEdit={canEdit}
       />
 
       <Tabs items={SUPPLIER_TABS} value={tab} onChange={setTab} />

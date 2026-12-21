@@ -53,6 +53,10 @@ export interface ReferenceSectionConfig {
   renderStatus?: (row: ReferenceRow) => ReactNode;
   /** When true, the row's edit/delete actions render disabled. */
   isActionDisabled?: (row: ReferenceRow) => boolean;
+  /** Per-row edit permission (defaults to allowed). */
+  canEditRow?: (row: ReferenceRow) => boolean;
+  /** Per-row delete permission (defaults to allowed). */
+  canDeleteRow?: (row: ReferenceRow) => boolean;
   /** Extra server-side query params (e.g. `department_id`). */
   extraParams?: Record<string, unknown>;
   useList: (params?: ReferenceQueryParams) => {
@@ -89,6 +93,8 @@ export function ReferenceSection({
   filterRows,
   renderStatus,
   isActionDisabled,
+  canEditRow,
+  canDeleteRow,
   extraParams,
   useList,
   useMutations,
@@ -203,6 +209,8 @@ export function ReferenceSection({
       isNested={isNested}
       renderStatus={renderStatus}
       isActionDisabled={isActionDisabled}
+      canEditRow={canEditRow}
+      canDeleteRow={canDeleteRow}
       onEdit={
         createOnly || !mutations.update
           ? undefined

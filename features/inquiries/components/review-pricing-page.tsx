@@ -70,8 +70,11 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
   const suppliers = inquiry.inquiry_suppliers ?? [];
   const selected = suppliers.find((s) => s.id === selectedId);
   const selectedApprovable = selected ? isSupplierApprovable(selected) : false;
-  const canApprove = APPROVABLE_INQUIRY_STATUSES.includes(inquiry.status);
-  const canReject = REJECTABLE_INQUIRY_STATUSES.includes(inquiry.status);
+  const canAct =
+    inquiry.checklist?.steps.find((step) => step.key === "approval")
+      ?.can_act !== false;
+  const canApprove = canAct && APPROVABLE_INQUIRY_STATUSES.includes(inquiry.status);
+  const canReject = canAct && REJECTABLE_INQUIRY_STATUSES.includes(inquiry.status);
 
   const handleApprove = () => {
     if (!selectedId) return;
@@ -117,6 +120,12 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
       />
 
       {inquiry.status === "pending" && <PendingBanner />}
+
+      {!canAct && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          شما مجاز به انجام این مرحله نیستید.
+        </div>
+      )}
 
       {inquiry.status === "rejected" && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4">

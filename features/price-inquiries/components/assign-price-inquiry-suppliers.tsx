@@ -17,7 +17,7 @@ interface LocalSupplier {
   id: number;
   name: string;
   rating?: number | null;
-  specialist?: string | null;
+  assignedAdmin?: string | null;
 }
 
 /**
@@ -57,7 +57,8 @@ export function AssignPriceInquirySuppliers({
           id: entry.id,
           name: entry.name,
           rating: entry.rating,
-          specialist: entry.specialist?.full_name,
+          assignedAdmin:
+            entry.assigned_admin?.full_name ?? entry.specialist?.full_name,
         })),
       ]);
       toast.success("تامین‌کننده‌های انتخابی اضافه شدند");
@@ -162,7 +163,7 @@ export function AssignPriceInquirySuppliers({
                   </span>
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-gray-500">
-                      کارشناس تامین: {row.specialist ?? "—"}
+                      کارشناس تامین: {row.assignedAdmin ?? "-"}
                     </span>
                     <button
                       type="button"

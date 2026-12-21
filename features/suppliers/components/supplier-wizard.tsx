@@ -8,6 +8,7 @@ import { SupplierFormValues } from "../schemas/supplier.schema";
 import { IdentityStep } from "./steps/identity-step";
 import { FinancialStep } from "./steps/financial-step";
 import { GoodsStep } from "./steps/goods-step";
+import { AssignmentStep } from "./steps/assignment-step";
 
 interface SupplierFormBodyProps {
   formMethods: UseFormReturn<SupplierFormValues>;
@@ -15,6 +16,9 @@ interface SupplierFormBodyProps {
   isLoading?: boolean;
   /** Read-only lock (e.g. pending_approval): disables inputs and the save button. */
   locked?: boolean;
+  canEditAssignment?: boolean;
+  canEditPrinted?: boolean;
+  forcePrintedOnly?: boolean;
   onPublish: () => void;
 }
 
@@ -27,6 +31,9 @@ export function SupplierFormBody({
   mode,
   isLoading,
   locked = false,
+  canEditAssignment = true,
+  canEditPrinted = true,
+  forcePrintedOnly = false,
   onPublish,
 }: SupplierFormBodyProps) {
   const handleSubmit = async () => {
@@ -57,6 +64,15 @@ export function SupplierFormBody({
           <FinancialStep formMethods={formMethods} />
         </SectionCard>
       )}
+
+      <SectionCard title="تخصیص و نوع تأمین‌کننده">
+        <AssignmentStep
+          formMethods={formMethods}
+          canEditAssignment={canEditAssignment}
+          canEditPrinted={canEditPrinted}
+          forcePrintedOnly={forcePrintedOnly}
+        />
+      </SectionCard>
 
       <div className="flex justify-end">
         <Button

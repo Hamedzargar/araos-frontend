@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { getApiErrorMessage } from "@/lib/utils";
+import {
+  canActSupplyOrders,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useSuppliers } from "@/features/reference-data/hooks/use-reference-data";
 import { useWarehouses } from "@/features/warehouses/hooks/use-warehouses";
 import { useSupplyOrderMutations } from "../hooks/use-supply-orders";
@@ -13,6 +17,8 @@ import { SupplyOrderForm } from "./supply-order-form";
 
 export function SupplyOrderFormPage() {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canAct = canActSupplyOrders(permissions);
   const { create } = useSupplyOrderMutations();
   const { data: suppliersData } = useSuppliers({ per_page: 100 });
   const { data: warehousesData } = useWarehouses({ per_page: 100 });
@@ -51,11 +57,25 @@ export function SupplyOrderFormPage() {
     );
   };
 
+  if (!canAct) {
+    return (
+      <div className="w-full space-y-6">
+        <PageHeader
+          title="سفارش تامین جدید"
+          description="ایجاد سفارش خرید کالا از تأمین‌کننده"
+        />
+        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          شما مجاز به ایجاد سفارش تامین نیستید.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full space-y-6">
       <PageHeader
         title="سفارش تامین جدید"
-        description="ایجاد سفارش خرید برای یک تأمین‌کننده"
+        description="ایجاد سفارش خرید کالا از تأمین‌کننده"
       />
       <SupplyOrderForm
         supplierOptions={supplierOptions}

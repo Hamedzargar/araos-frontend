@@ -104,7 +104,10 @@ export function SupplierSelectModal({
                     {entry.rating != null ? `امتیاز: ${entry.rating}` : "امتیاز: —"}
                   </span>
                   <span className="text-xs text-gray-500">
-                    کارشناس تامین: {entry.specialist?.full_name ?? "—"}
+                    کارشناس تامین:{" "}
+                    {entry.assigned_admin?.full_name ??
+                      entry.specialist?.full_name ??
+                      "-"}
                   </span>
                 </div>
               );

@@ -67,6 +67,9 @@ export const supplierFormSchema = z
     category_ids: z.array(z.number()),
     work_area_ids: z.array(z.number()),
 
+    is_printed_only: z.boolean(),
+    assigned_admin_id: z.number().nullable(),
+
     bank_accounts: z.array(supplierBankAccountSchema),
   })
   .superRefine((val, ctx) => {
@@ -105,7 +108,8 @@ export const supplierProfileFormSchema = z
   .object({
     email: z.string(),
     registration_number: z.string(),
-    supplier_marketer_id: z.number().nullable(),
+    assigned_admin_id: z.number().nullable(),
+    is_printed_only: z.boolean(),
     documents: z.array(supplierDocumentSchema),
     is_active: z.boolean(),
   })
@@ -162,7 +166,9 @@ export const SUPPLIER_FIELD_LABELS: Record<string, string> = {
   head_office_address: "آدرس مرکزی شرکت",
   warehouse_address: "آدرس انبار یا کارگاه",
   landline: "تلفن ثابت",
-  supplier_marketer_id: "بازاریاب تامین‌کننده",
+  assigned_admin_id: "کارشناس تامین",
+  assigned_admin: "کارشناس تامین",
+  is_printed_only: "فقط چاپی",
   financial_manager_name: "نام مسئول حسابداری",
   financial_manager_mobile: "شماره مسئول حسابداری",
   categories: "دسته‌بندی",

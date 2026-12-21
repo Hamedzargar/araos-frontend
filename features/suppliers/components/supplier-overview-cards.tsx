@@ -57,11 +57,13 @@ interface SupplierOverviewCardsProps {
   supplier: Supplier;
   /** `null` while the connected products are still loading. */
   connectedProductsCount: number | null;
+  canEdit?: boolean;
 }
 
 export function SupplierOverviewCards({
   supplier,
   connectedProductsCount,
+  canEdit = true,
 }: SupplierOverviewCardsProps) {
   const isLegal = supplier.nature === "legal";
   const connectedProducts =
@@ -86,16 +88,19 @@ export function SupplierOverviewCards({
               <Badge tone={supplier.is_profile_completed ? "green" : "amber"}>
                 {supplier.is_profile_completed ? "پروفایل تکمیل شده" : "پروفایل ناقص"}
               </Badge>
+              {supplier.is_printed_only && <Badge tone="indigo">فقط چاپی</Badge>}
             </div>
           </div>
-          <LinkButton
-            href={`/dashboard/suppliers/${supplier.id}/edit`}
-            variant="ghost"
-            className="border border-gray-200"
-          >
-            <Pencil className="h-4 w-4" />
-            ویرایش
-          </LinkButton>
+          {canEdit && (
+            <LinkButton
+              href={`/dashboard/suppliers/${supplier.id}/edit`}
+              variant="ghost"
+              className="border border-gray-200"
+            >
+              <Pencil className="h-4 w-4" />
+              ویرایش
+            </LinkButton>
+          )}
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">

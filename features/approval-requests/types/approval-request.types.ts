@@ -39,4 +39,6 @@ export interface StepDecision {
 
 export interface DecidePayload {
   decisions: StepDecision[];
+  /** Required when the supplier has no assigned admin yet. */
+  assigned_admin_id?: number | null;
 }

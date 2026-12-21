@@ -4,7 +4,6 @@ import type {
   PaginatedResponse,
   PaginationMeta,
 } from "@/features/data-table/types";
-import type { SupplyOrder } from "@/features/supply-orders/types";
 
 export interface SupplierAccountingSupplier {
   id: number;
@@ -116,15 +115,4 @@ export interface SupplierCreditsResponse {
   supplier: SupplierAccountingSupplier;
   credit_balance: number;
   credits: SupplierCredit[];
-}
-
-export interface ApplySupplierCreditPayload {
-  supply_order_id: number;
-  amount: number;
-}
-
-export interface ApplySupplierCreditResponse {
-  payment_order: unknown;
-  credit: SupplierCredit;
-  supply_order: SupplyOrder;
 }

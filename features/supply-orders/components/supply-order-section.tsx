@@ -15,6 +15,10 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
 import { SUPPLY_ORDER_STATUSES } from "@/lib/enums";
+import {
+  canActSupplyOrders,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useSuppliers } from "@/features/reference-data/hooks/use-reference-data";
 import { useWarehouses } from "@/features/warehouses/hooks/use-warehouses";
 import { useSupplyOrders } from "../hooks/use-supply-orders";
@@ -35,6 +39,8 @@ const LABEL_OPTIONS = [
 
 export function SupplyOrderSection() {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canAct = canActSupplyOrders(permissions);
   const [status, setStatus] = useState<string>();
   const [supplierId, setSupplierId] = useState<number>();
   const [warehouseId, setWarehouseId] = useState<number>();
@@ -213,14 +219,16 @@ export function SupplyOrderSection() {
         title="سفارش‌های تامین"
         description="مدیریت سفارش‌های خرید کالا از تأمین‌کنندگان"
       >
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => router.push("/dashboard/supply-orders/create")}
-        >
-          <Plus className="h-4 w-4" />
-          سفارش جدید
-        </Button>
+        {canAct && (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => router.push("/dashboard/supply-orders/create")}
+          >
+            <Plus className="h-4 w-4" />
+            سفارش جدید
+          </Button>
+        )}
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

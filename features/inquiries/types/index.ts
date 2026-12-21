@@ -44,6 +44,8 @@ export interface InquiryChecklistStep {
   key: InquiryStepKey;
   done: boolean;
   status: InquiryChecklistStepStatus;
+  /** Whether the acting admin can open/act this step. */
+  can_act?: boolean;
 }
 
 /** Computed checklist returned by the backend on every inquiry payload. */
@@ -116,7 +118,7 @@ export interface InquirySupplier {
   is_primary?: boolean;
   inquiries_enabled?: boolean;
   rating?: number | null;
-  specialist?: { id: number; full_name: string } | null;
+  assigned_admin?: { id: number; full_name: string } | null;
   pricing?: SupplierPricing | null;
   rejection_reason_id?: number | null;
   rejection_reason_title?: string | null;
@@ -160,11 +162,13 @@ export interface Inquiry {
   updated_at?: string;
 }
 
-/** Entry of the supplier bank (approved + active suppliers with rating/specialist). */
+/** Entry of the supplier bank (approved + active suppliers with rating/assigned admin). */
 export interface SupplierBankEntry {
   id: number;
   name: string;
   rating?: number | null;
+  assigned_admin?: { id: number; full_name: string } | null;
+  /** Legacy field kept as a fallback for older payloads. */
   specialist?: { id: number; full_name: string } | null;
 }
 
@@ -305,6 +309,7 @@ export const EMPTY_CHECKLIST: InquiryChecklist = {
     key: s.key,
     done: false,
     status: "pending",
+    can_act: true,
   })),
 };
 

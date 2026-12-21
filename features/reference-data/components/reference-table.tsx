@@ -36,6 +36,10 @@ interface ReferenceTableProps {
   renderStatus?: (row: ReferenceRow) => ReactNode;
   /** When true, the row's edit/delete actions render disabled. */
   isActionDisabled?: (row: ReferenceRow) => boolean;
+  /** Per-row edit permission (defaults to allowed). */
+  canEditRow?: (row: ReferenceRow) => boolean;
+  /** Per-row delete permission (defaults to allowed). */
+  canDeleteRow?: (row: ReferenceRow) => boolean;
 }
 
 export function ReferenceTable({
@@ -56,6 +60,8 @@ export function ReferenceTable({
   emptyMessage = "موردی یافت نشد.",
   renderStatus,
   isActionDisabled,
+  canEditRow,
+  canDeleteRow,
 }: ReferenceTableProps) {
   const nestedData = isNested ? buildSubRows(data) : data;
   const columns = useMemo(
@@ -69,8 +75,9 @@ export function ReferenceTable({
           header: "نام",
           cell: (info) => {
             const row = info.row.original;
+            const canEdit = canEditRow?.(row) ?? true;
             if (onEdit) {
-              return (
+              return canEdit ? (
                 <button
                   type="button"
                   onClick={() => onEdit(row)}
@@ -78,9 +85,11 @@ export function ReferenceTable({
                 >
                   {info.getValue()}
                 </button>
+              ) : (
+                <span className="font-medium text-gray-900">{info.getValue()}</span>
               );
             }
-            if (createOnly) {
+            if (createOnly || !canEdit) {
               return <span className="font-medium text-gray-900">{info.getValue()}</span>;
             }
             return (
@@ -119,6 +128,8 @@ export function ReferenceTable({
           cell: ({ row }) => {
             const item = row.original;
             const disabled = isActionDisabled?.(item) ?? false;
+            const canEdit = canEditRow?.(item) ?? true;
+            const canDelete = canDeleteRow?.(item) ?? true;
             return (
               <div className="flex items-center gap-1">
                 {viewBasePath && (
@@ -134,7 +145,7 @@ export function ReferenceTable({
                     icon={Pencil}
                     label="ویرایش"
                     tone="blue"
-                    disabled={disabled}
+                    disabled={disabled || !canEdit}
                     onClick={() => onEdit(item)}
                   />
                 ) : !createOnly ? (
@@ -142,7 +153,7 @@ export function ReferenceTable({
                     icon={Pencil}
                     label="ویرایش"
                     tone="blue"
-                    disabled={disabled}
+                    disabled={disabled || !canEdit}
                     href={`${editBasePath}/${item.id}/edit`}
                   />
                 ) : null}
@@ -151,7 +162,7 @@ export function ReferenceTable({
                     icon={Trash2}
                     label="حذف"
                     tone="red"
-                    disabled={disabled}
+                    disabled={disabled || !canDelete}
                     onClick={() => onDelete(item.id)}
                   />
                 )}
@@ -160,7 +171,7 @@ export function ReferenceTable({
           },
         }),
       ]),
-    [createOnly, onDelete, onEdit, fields, editBasePath, viewBasePath, renderStatus, isActionDisabled]
+    [createOnly, onDelete, onEdit, fields, editBasePath, viewBasePath, renderStatus, isActionDisabled, canEditRow, canDeleteRow]
   );
 
   const table = useServerTable({

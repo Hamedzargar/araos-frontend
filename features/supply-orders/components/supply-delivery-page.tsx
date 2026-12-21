@@ -19,6 +19,10 @@ import { Select } from "@/components/ui/select";
 import { Stepper } from "@/components/ui/stepper";
 import { Textarea } from "@/components/ui/textarea";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import {
+  canActSupplyOrders,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { formatPrice, toEnglishDigits } from "@/lib/utils";
 import {
   useSupplyOrder,
@@ -78,6 +82,8 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
   const { isFrozen } = useSupplyOrderFreeze(order);
+  const { data: permissions } = usePermissions();
+  const canAct = canActSupplyOrders(permissions);
   const { setDeliveryDate, delay, rejectStage } = useSupplyOrderMutations();
   const { data: reasons } = useRejectionReasons("supply_order");
 
@@ -133,6 +139,10 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
   const back = () => router.push(`/dashboard/supply-orders/${orderId}`);
 
   const handleAnnounceDate = () => {
+    if (!canAct) {
+      toast.error("شما مجاز به انجام این عملیات نیستید");
+      return;
+    }
     if (overdue) {
       toast.error("سفارش معوق است؛ تاخیر ثبت کنید یا عدم تامین را اعلام کنید");
       return;
@@ -165,6 +175,10 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
   };
 
   const handleCouldnt = () => {
+    if (!canAct) {
+      toast.error("شما مجاز به انجام این عملیات نیستید");
+      return;
+    }
     if (reasonId == null) {
       toast.error("دلیل عدم تامین الزامی است");
       return;
@@ -189,6 +203,10 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
   };
 
   const handleDelay = () => {
+    if (!canAct) {
+      toast.error("شما مجاز به انجام این عملیات نیستید");
+      return;
+    }
     if (reasonId == null || !announcedDate) {
       toast.error("دلیل و تاریخ اعلامی الزامی است");
       return;
@@ -214,6 +232,11 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
 
   return (
     <div className="flex w-full flex-col gap-4">
+      {!canAct && (
+        <Alert tone="warning" title="دسترسی فقط خواندنی">
+          شما مجاز به انجام عملیات روی این سفارش نیستید.
+        </Alert>
+      )}
       <div className="flex flex-col space-y-4 rounded-xl border border-gray-200 p-5 shadow-sm">
         <div className="flex items-center justify-between gap-3 border-b border-gray-200 pb-5">
           <div className="flex items-center gap-3">
@@ -486,7 +509,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
         {step !== "delay" ? (
           <Button
             variant="outline"
-            disabled={isFrozen}
+            disabled={isFrozen || !canAct}
             onClick={() => setStep("delay")}
           >
             ثبت تاخیر
@@ -497,7 +520,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
         {step === "confirm" && (
           <Button
             variant="default"
-            disabled={deliveryBlocked || !canReject || isFrozen}
+            disabled={deliveryBlocked || !canReject || isFrozen || !canAct}
             onClick={() =>
               setStep(overdue || supplyable === false ? "couldnt" : "promised")
             }
@@ -509,7 +532,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           <Button
             variant="default"
             onClick={handleAnnounceDate}
-            disabled={deliveryBlocked || pending || !canReject || isFrozen}
+            disabled={deliveryBlocked || pending || !canReject || isFrozen || !canAct}
           >
             {setDeliveryDate.isPending ? "در حال ثبت..." : "ثبت تاریخ تحویل"}
           </Button>
@@ -518,7 +541,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           <Button
             variant="default"
             onClick={handleCouldnt}
-            disabled={deliveryBlocked || pending || !canReject || isFrozen}
+            disabled={deliveryBlocked || pending || !canReject || isFrozen || !canAct}
           >
             {rejectStage.isPending ? "در حال ثبت..." : "ثبت عدم تامین"}
           </Button>
@@ -527,7 +550,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
           <Button
             variant="default"
             onClick={handleDelay}
-            disabled={deliveryBlocked || pending || !canReject || isFrozen}
+            disabled={deliveryBlocked || pending || !canReject || isFrozen || !canAct}
           >
             {delay.isPending ? "در حال ثبت..." : "ثبت تاخیر"}
           </Button>

@@ -119,6 +119,9 @@ export function supplierPayload(values: SupplierFormValues) {
     category_ids: values.category_ids,
     work_area_ids: values.work_area_ids,
 
+    is_printed_only: values.is_printed_only,
+    assigned_admin_id: num(values.assigned_admin_id),
+
     phones,
     bank_accounts: bankAccounts,
   };
@@ -129,7 +132,8 @@ export function supplierProfilePayload(values: SupplierProfileFormValues) {
   return {
     email: str(values.email),
     registration_number: str(values.registration_number),
-    supplier_marketer_id: num(values.supplier_marketer_id),
+    assigned_admin_id: num(values.assigned_admin_id),
+    is_printed_only: values.is_printed_only,
     documents: values.documents.map((doc) => ({
       kind: doc.kind,
       media_id: num(doc.media_id),

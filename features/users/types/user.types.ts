@@ -144,4 +144,6 @@ export interface AdminQueryParams extends DataTableQueryParams {
   sort_by?: "id" | "first_name" | "last_name" | "email" | "created_at";
   /** Restrict to admins sharing at least one department with the acting admin. */
   same_department?: 1;
+  /** Filter admins by supply permission (excludes super-admins). */
+  supply_permission?: "officer" | "printed_officer";
 }

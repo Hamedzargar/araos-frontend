@@ -5,16 +5,18 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/toggle";
-import { useAdmins } from "@/features/users/hooks/use-users";
-import { adminPickerLabel } from "@/features/users/lib/admin-label";
+import {
+  getSupplyAccess,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { formatApiError, getApiFieldErrors } from "@/lib/api-error";
 import {
   useSupplierProfileFormState,
 } from "../hooks/use-supplier-form-state";
 import { useSupplierProfileMutation } from "../hooks/use-suppliers";
 import type { Supplier } from "../types/supplier.types";
+import { AssignedAdminSelect } from "./assigned-admin-select";
 import { SupplierDocumentsEditor } from "./steps/documents-step";
 
 interface SupplierProfileEditModalProps {
@@ -23,7 +25,7 @@ interface SupplierProfileEditModalProps {
   onClose: () => void;
 }
 
-/** Edits the optional profile fields (email, registration, marketer, docs, active). */
+/** Edits the optional profile fields (email, registration, assigned admin, printed flag, docs, active). */
 export function SupplierProfileEditModal({
   supplier,
   open,
@@ -31,22 +33,21 @@ export function SupplierProfileEditModal({
 }: SupplierProfileEditModalProps) {
   const { formMethods } = useSupplierProfileFormState(supplier);
   const updateProfile = useSupplierProfileMutation();
-  const { data: adminsData } = useAdmins({
-    per_page: 1000,
-    same_department: 1,
-  });
-  const marketers = adminsData?.data ?? [];
+  const { data: permissions } = usePermissions();
+  const access = getSupplyAccess(permissions);
+  const canManage = access.isSuperAdmin || !access.hasAny || access.isManager;
 
   const { register, watch, setValue, handleSubmit, formState } = formMethods;
 
-  const marketerOptions = marketers.map((admin) => ({
-    value: admin.id,
-    label: adminPickerLabel(admin),
-  }));
-  const marketerId = watch("supplier_marketer_id");
+  const assignedAdminId = watch("assigned_admin_id");
+  const isPrintedOnly = Boolean(watch("is_printed_only"));
   const documents = watch("documents") ?? [];
 
   const onSubmit = handleSubmit((values) => {
+    if (access.hasAny && !values.assigned_admin_id) {
+      toast.error("انتخاب کارشناس تأمین الزامی است");
+      return;
+    }
     updateProfile.mutate(
       { id: supplier.id, values },
       {
@@ -56,9 +57,7 @@ export function SupplierProfileEditModal({
         },
         onError: (error) => {
           const fieldErrors = getApiFieldErrors(error);
-          toast.error(
-            fieldErrors.supplier_marketer_id ?? formatApiError(error)
-          );
+          toast.error(fieldErrors.assigned_admin_id ?? formatApiError(error));
         },
       }
     );
@@ -76,20 +75,34 @@ export function SupplierProfileEditModal({
           </FormField>
         </div>
 
-        <FormField label="بازاریاب تامین‌کننده" htmlFor="supplier-profile-marketer">
-          <Select
-            instanceId="supplier-profile-marketer"
-            options={marketerOptions}
-            value={marketerOptions.find((o) => o.value === marketerId) ?? null}
-            onChange={(opt) =>
-              setValue("supplier_marketer_id", opt ? Number(opt.value) : null, {
-                shouldDirty: true,
-              })
+        <FormField label="کارشناس تأمین" htmlFor="supplier-profile-assigned-admin">
+          <AssignedAdminSelect
+            instanceId="supplier-profile-assigned-admin"
+            value={assignedAdminId ?? null}
+            onChange={(next) =>
+              setValue("assigned_admin_id", next, { shouldDirty: true })
             }
-            placeholder="انتخاب کنید..."
-            isClearable
+            isPrintedOnly={isPrintedOnly}
+            disabled={!canManage}
           />
         </FormField>
+
+        <div className="flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-gray-900">فقط چاپی</p>
+            <p className="text-xs text-gray-500">
+              تأمین‌کننده فقط به محصولات چاپی اختصاص می‌یابد.
+            </p>
+          </div>
+          <Toggle
+            checked={isPrintedOnly}
+            disabled={!canManage}
+            onChange={(checked) => {
+              setValue("is_printed_only", checked, { shouldDirty: true });
+              setValue("assigned_admin_id", null, { shouldDirty: true });
+            }}
+          />
+        </div>
 
         <div className="flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3">
           <div>

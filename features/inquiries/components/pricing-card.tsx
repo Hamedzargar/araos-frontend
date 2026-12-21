@@ -36,7 +36,7 @@ interface PricingCardProps {
 /**
  * Expandable supplier pricing card (قیمت‌گذاری کالا). Collapsed header shows
  * the saved offer summary; expanded body holds the امکان تامین form with the
- * lead-time repeater, Price TTL and specialist notes.
+ * lead-time repeater, Price TTL and assigned-admin notes.
  */
 export interface PricingCardHandle {
   /** Saves the card only when it has unsaved changes; resolves the outcome. */
@@ -144,7 +144,7 @@ export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
   }));
 
   const supplier = inquirySupplier.supplier;
-  const specialistName = inquirySupplier.specialist?.full_name ?? "—";
+  const assignedAdminName = inquirySupplier.assigned_admin?.full_name ?? "—";
   const rating =
     inquirySupplier.rating != null ? `امتیاز: ${inquirySupplier.rating}` : null;
   const offeredPrice =
@@ -174,7 +174,7 @@ export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
             </p>
             <SupplierStatusBadge supplier={inquirySupplier} />
           </div>
-          <p className="text-xs text-gray-500">کارشناس تامین: {specialistName}</p>
+          <p className="text-xs text-gray-500">کارشناس تامین: {assignedAdminName}</p>
         </div>
 
         {rating && <span className="text-xs text-gray-600">{rating}</span>}

@@ -5,6 +5,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { Loader2, Lock } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import {
+  canEditSupplierRecord,
+  getSupplyAccess,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { useSupplierDetail, useSupplierWizardMutations, SUPPLIER_WIZARD_QUERY_KEYS } from "../hooks/use-suppliers";
 import { SupplierForm } from "./supplier-form";
 import { SupplierCompletionSummary } from "./supplier-completion-summary";
@@ -22,10 +28,16 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
   const queryClient = useQueryClient();
   const { create, update } = useSupplierWizardMutations();
   const isEdit = typeof editId === "number";
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
+  const access = getSupplyAccess(permissions);
 
   const { data: detail, isLoading: loadingDetail } = useSupplierDetail(editId ?? 0);
 
   const locked = isEdit && detail?.status === "pending_approval";
+  const canEditRecord =
+    !isEdit ||
+    canEditSupplierRecord(permissions, detail ?? null, admin?.id ?? null);
 
   const afterSaved = () => {
     queryClient.invalidateQueries({ queryKey: SUPPLIER_WIZARD_QUERY_KEYS });
@@ -33,6 +45,10 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
   };
 
   const handleSubmit = (values: SupplierFormValues) => {
+    if (isEdit && access.hasAny && !values.assigned_admin_id) {
+      toast.error("انتخاب کارشناس تأمین الزامی است");
+      return;
+    }
     if (isEdit) {
       update.mutate(
         { id: editId, values },
@@ -59,6 +75,18 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-main-500" />
+      </div>
+    );
+  }
+
+  if (isEdit && !canEditRecord) {
+    return (
+      <div className="w-full space-y-6">
+        <PageHeader title="تکمیل پروفایل تأمین‌کننده" />
+        <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <Lock className="h-4 w-4 shrink-0" />
+          شما مجاز به ویرایش این تأمین‌کننده نیستید.
+        </div>
       </div>
     );
   }

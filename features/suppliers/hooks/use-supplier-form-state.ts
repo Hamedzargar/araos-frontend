@@ -65,6 +65,8 @@ export function useSupplierFormState(initialData?: Supplier | null) {
           work_area_ids: (initialData.work_areas ?? []).map((area) =>
             numOrZero(area.id)
           ),
+          is_printed_only: Boolean(initialData.is_printed_only),
+          assigned_admin_id: num(initialData.assigned_admin_id),
           bank_accounts: (initialData.bank_accounts ?? []).map(toBankAccount),
         }
       : {
@@ -83,6 +85,8 @@ export function useSupplierFormState(initialData?: Supplier | null) {
           financial_manager_mobile: "",
           category_ids: [],
           work_area_ids: [],
+          is_printed_only: false,
+          assigned_admin_id: null,
           bank_accounts: [],
         },
   });
@@ -103,7 +107,8 @@ export function useSupplierProfileFormState(initialData?: Supplier | null) {
     defaultValues: {
       email: str(initialData?.email),
       registration_number: str(initialData?.registration_number),
-      supplier_marketer_id: num(initialData?.supplier_marketer_id),
+      assigned_admin_id: num(initialData?.assigned_admin_id),
+      is_printed_only: Boolean(initialData?.is_printed_only),
       documents: (initialData?.documents ?? []).map((doc) => ({
         ...doc,
         media_id: num(doc.media_id) ?? undefined,

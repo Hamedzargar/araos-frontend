@@ -6,8 +6,21 @@ import { navigationData, ROUTE_MODULES, ROUTE_PERMISSIONS } from './config/navig
 import { SidebarHeader } from './components/SidebarHeader';
 import { SidebarToggle } from './components/SidebarToggle';
 import { SidebarNavGroup } from './components/SidebarNavGroup';
-import { can, canModule, usePermissions } from '@/features/admin-auth/hooks/use-permissions';
+import {
+  can,
+  canModule,
+  getSupplyAccess,
+  usePermissions,
+} from '@/features/admin-auth/hooks/use-permissions';
 import type { MenuItem } from './types';
+
+/** Routes where supply-role permissions take precedence over module gates. */
+const SUPPLY_ROLE_ROUTES = new Set([
+  '/dashboard/suppliers',
+  '/dashboard/inquiries',
+  '/dashboard/supply-orders',
+  '/dashboard/supplier-accounting',
+]);
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -16,11 +29,17 @@ export function Sidebar() {
   const { data: permissions } = usePermissions();
 
   const visibleNavigation = useMemo(() => {
+    const supplyAccess = getSupplyAccess(permissions);
     const allowed = (href?: string) => {
       if (!href) return true;
       // While the access payload is loading, keep items visible; the backend
       // still enforces access on every route.
       if (!permissions) return true;
+      if (href === '/dashboard/approval-requests') {
+        if (supplyAccess.hasAny) return supplyAccess.isManager;
+      } else if (SUPPLY_ROLE_ROUTES.has(href)) {
+        if (supplyAccess.hasAny) return true;
+      }
       const moduleKey = ROUTE_MODULES[href];
       if (moduleKey && !canModule(permissions, moduleKey)) return false;
       const permission = ROUTE_PERMISSIONS[href];

@@ -37,7 +37,7 @@ export function ReviewPricingCard({
   const [historyOpen, setHistoryOpen] = useState(false);
   const supplier = inquirySupplier.supplier;
   const pricing = inquirySupplier.pricing;
-  const specialistName = inquirySupplier.specialist?.full_name ?? "—";
+  const assignedAdminName = inquirySupplier.assigned_admin?.full_name ?? "—";
   const rating =
     inquirySupplier.rating != null ? `امتیاز: ${inquirySupplier.rating}` : null;
   const offeredPrice =
@@ -101,7 +101,7 @@ export function ReviewPricingCard({
                 )}
               </div>
               <p className="text-xs text-gray-500">
-                کارشناس تامین: {specialistName}
+                کارشناس تامین: {assignedAdminName}
               </p>
             </div>
           </div>

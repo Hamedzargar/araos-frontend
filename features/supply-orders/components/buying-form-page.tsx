@@ -19,6 +19,10 @@ import { Stepper } from "@/components/ui/stepper";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import type { MediaItem } from "@/features/media/types";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import {
+  canActSupplyOrders,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { ProductDetailsDrawer } from "@/features/inquiries/components/product-details-drawer";
 import { useProduct } from "@/features/products/hooks/use-products";
 import { useSupplierAccountingDetail } from "@/features/supplier-accounting/hooks/use-supplier-accounting";
@@ -55,6 +59,8 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useSupplyOrder(orderId);
   const { isFrozen } = useSupplyOrderFreeze(order);
+  const { data: permissions } = usePermissions();
+  const canAct = canActSupplyOrders(permissions);
   const {
     approveComponentDesign,
     approveComponent,
@@ -273,6 +279,10 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   };
 
   const goNext = async () => {
+    if (!canAct) {
+      toast.error("شما مجاز به انجام این عملیات نیستید");
+      return;
+    }
     if (selectedStep !== currentStep) {
       setStep(currentStep);
       return;
@@ -378,6 +388,10 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   };
 
   const publish = async () => {
+    if (!canAct) {
+      toast.error("شما مجاز به انجام این عملیات نیستید");
+      return;
+    }
     if (!validateCashAmounts()) return;
 
     const bankPayload =
@@ -462,6 +476,11 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
 
   return (
     <div className="flex w-full flex-col gap-4">
+      {!canAct && (
+        <Alert tone="warning" title="دسترسی فقط خواندنی">
+          شما مجاز به انجام عملیات روی این سفارش نیستید.
+        </Alert>
+      )}
       <Stepper
         steps={steps.map((entry) => ({
           key: entry.value,
@@ -932,6 +951,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
           variant="default"
           onClick={isReviewCurrent ? publish : goNext}
           disabled={
+            !canAct ||
             pending ||
             filesBlocked ||
             isFrozen ||

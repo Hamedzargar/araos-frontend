@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { DataTableSearch, useDataTableParams } from "@/features/data-table";
+import {
+  canViewApprovalRequests,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useApprovalRequests } from "../hooks/use-approval-requests";
 import { ApprovalRequestTable } from "./approval-request-table";
 import {
@@ -26,6 +30,8 @@ const selectClassName =
   "rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900";
 
 export function ApprovalRequestsPage() {
+  const { data: permissions } = usePermissions();
+  const canView = canViewApprovalRequests(permissions);
   const {
     page,
     perPage,
@@ -65,6 +71,17 @@ export function ApprovalRequestsPage() {
 
   const rows = data?.data ?? [];
   const totalRecords = data?.meta?.total ?? rows.length;
+
+  if (!canView) {
+    return (
+      <div className="w-full space-y-6">
+        <PageHeader title="درخواست‌های تأیید" />
+        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          شما مجاز به مشاهده درخواست‌های تأیید نیستید.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full space-y-6">

@@ -10,6 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checklist } from "@/components/ui/checklist";
 import { ProductSpecsCard } from "@/components/ui/product-specs-card";
+import {
+  canManageSupply,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useInquiry, useInquiryMutations } from "../hooks/use-inquiries";
 import {
   EMPTY_CHECKLIST,
@@ -48,6 +52,8 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
   const router = useRouter();
   const { cancelInquiry } = useInquiryMutations();
   const { data: inquiry, isLoading } = useInquiry(inquiryId);
+  const { data: permissions } = usePermissions();
+  const canCancel = canManageSupply(permissions);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const handleCancel = () => {
@@ -85,7 +91,7 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
         description="جزئیات استعلام خرید کالا و مراحل تامین"
       >
         <InquiryStatusBadge status={inquiry.status} />
-        {/* {CANCELLABLE_STATUSES.includes(inquiry.status) && (
+        {canCancel && CANCELLABLE_STATUSES.includes(inquiry.status) && (
           <Button
             type="button"
             variant="ghost"
@@ -96,7 +102,7 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
             <Ban className="h-4 w-4" />
             لغو استعلام
           </Button>
-        )} */}
+        )}
       </PageHeader>
 
       {inquiry.status === "pending" && <PendingBanner />}
@@ -145,19 +151,29 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
         }
         steps={INQUIRY_STEPS.map((step) => {
           const meta = stepMeta.get(step.key);
+          const canAct = meta?.can_act !== false;
           return {
             key: step.key,
             title: step.title,
             description: step.description,
             done: meta?.done ?? false,
             status: meta?.status ?? "pending",
-            action: (
+            disabled: !canAct,
+            action: canAct ? (
               <Link
                 href={`/dashboard/inquiries/${inquiry.id}/${INQUIRY_STEP_ROUTES[step.key]}`}
                 className="inline-flex items-center rounded-lg border border-zinc-900 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-900 transition-colors hover:bg-zinc-100"
               >
                 {step.actionLabel}
               </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="inline-flex cursor-not-allowed items-center rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-400"
+              >
+                {step.actionLabel}
+              </button>
             ),
           };
         })}

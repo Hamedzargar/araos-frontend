@@ -10,6 +10,12 @@ import { SupplierStatusBadge } from "@/features/suppliers/components/supplier-st
 import { SupplierImportActions } from "@/features/suppliers/components/supplier-import-actions";
 import type { SupplierStatus } from "@/features/suppliers/types/supplier.types";
 import {
+  canEditSupplierRecord,
+  canManageSupply,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
+import {
   useBrands,
   useBrandMutations,
   useSuppliers,
@@ -204,6 +210,9 @@ const STATUS_FILTER_OPTIONS: { value: SupplierStatus | "all"; label: string }[] 
 
 export function SupplierSection() {
   const [statusFilter, setStatusFilter] = useState<SupplierStatus | "all">("all");
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
+  const canDelete = canManageSupply(permissions);
 
   return (
     <ReferenceSection
@@ -238,6 +247,14 @@ export function SupplierSection() {
       }
       renderStatus={(row) => <SupplierStatusBadge status={(row as ReferenceSupplier).status} />}
       isActionDisabled={(row) => (row as ReferenceSupplier).status === "pending_approval"}
+      canEditRow={(row) =>
+        canEditSupplierRecord(
+          permissions,
+          row as ReferenceSupplier,
+          admin?.id ?? null
+        )
+      }
+      canDeleteRow={() => canDelete}
       useList={useSuppliers}
       useMutations={useSupplierSectionMutations}
     />

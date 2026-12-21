@@ -29,12 +29,20 @@ const ARRAY_FIELDS = new Set([
 ]);
 
 function formatFieldValue(field: string, value: unknown): string {
-  if (value == null || value === "") return "—";
+  if (value == null || value === "") return "-";
   if (field === "nature") return value === "legal" ? "حقوقی" : "حقیقی";
   if (field === "vat_status") return value === "yes" ? "دارد" : "ندارد";
   if (field === "is_active") return value ? "فعال" : "غیرفعال";
+  if (field === "is_printed_only") return value ? "بله" : "خیر";
   if (field === "is_profile_completed")
     return value ? "تکمیل شده" : "ناقص";
+  if (field === "assigned_admin") {
+    if (typeof value === "object") {
+      const admin = value as { full_name?: string; name?: string };
+      return admin.full_name ?? admin.name ?? "-";
+    }
+    return String(value);
+  }
   if (field === "status") {
     return SUPPLIER_STATUS_LABELS[value as SupplierStatus] ?? String(value);
   }

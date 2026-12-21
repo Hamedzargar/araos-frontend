@@ -25,7 +25,7 @@ interface LocalSupplier {
   id: number;
   name: string;
   rating?: number | null;
-  specialist?: string | null;
+  assignedAdmin?: string | null;
 }
 
 /**
@@ -51,7 +51,7 @@ export function AssignSuppliersPage({ inquiryId }: { inquiryId: number }) {
         id: s.supplier_id,
         name: s.supplier?.name ?? `تامین‌کننده #${s.supplier_id}`,
         rating: s.rating,
-        specialist: s.specialist?.full_name,
+        assignedAdmin: s.assigned_admin?.full_name,
       }))
     );
   }
@@ -66,7 +66,8 @@ export function AssignSuppliersPage({ inquiryId }: { inquiryId: number }) {
           id: e.id,
           name: e.name,
           rating: e.rating,
-          specialist: e.specialist?.full_name,
+          assignedAdmin:
+            e.assigned_admin?.full_name ?? e.specialist?.full_name,
         })),
       ]);
       toast.success("تامین‌کننده‌های انتخابی اضافه شدند");
@@ -108,6 +109,10 @@ export function AssignSuppliersPage({ inquiryId }: { inquiryId: number }) {
 
   if (!inquiry) return null;
 
+  const canAct =
+    inquiry.checklist?.steps.find((step) => step.key === "assign_suppliers")
+      ?.can_act !== false;
+
   return (
     <div className="w-full space-y-6">
       <StepBanner title="تعیین کردن تامین‌کننده" />
@@ -116,6 +121,12 @@ export function AssignSuppliersPage({ inquiryId }: { inquiryId: number }) {
         title="انتخاب تامین‌کننده‌ها"
         description="تامین‌کننده‌های کالا را از میان تامین‌کنندگان فعال و تاییدشده انتخاب کنید."
       />
+
+      {!canAct && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          شما مجاز به انجام این مرحله نیستید.
+        </div>
+      )}
 
       <ProductSpecsCard
         product={inquiry.product ?? null}
@@ -132,13 +143,15 @@ export function AssignSuppliersPage({ inquiryId }: { inquiryId: number }) {
       <div className="rounded-xl border border-gray-200">
         <div className="flex items-center justify-between px-4 py-3">
           <p className="text-sm font-semibold text-gray-900">انتخاب تامین‌کننده‌ها</p>
-          <Link
-            href="/dashboard/suppliers/create"
-            className="inline-flex items-center gap-1 rounded-lg bg-main-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-main-700"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            افزودن تامین‌کننده جدید
-          </Link>
+          {canAct && (
+            <Link
+              href="/dashboard/suppliers/create"
+              className="inline-flex items-center gap-1 rounded-lg bg-main-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-main-700"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              افزودن تامین‌کننده جدید
+            </Link>
+          )}
         </div>
 
         <div className="px-4 py-4">
@@ -166,12 +179,13 @@ export function AssignSuppliersPage({ inquiryId }: { inquiryId: number }) {
                   </span>
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-gray-500">
-                      کارشناس تامین: {row.specialist ?? "—"}
+                      کارشناس تامین: {row.assignedAdmin ?? "—"}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleRemove(row.id)}
-                      className="text-gray-400 transition-colors hover:text-red-500"
+                      disabled={!canAct}
+                      className="text-gray-400 transition-colors hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40"
                       aria-label={`حذف ${row.name}`}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -185,7 +199,8 @@ export function AssignSuppliersPage({ inquiryId }: { inquiryId: number }) {
           <button
             type="button"
             onClick={() => setSelectOpen(true)}
-            className="mt-3 w-full rounded-xl border-2 border-dashed border-gray-300 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 flex justify-center gap-2 items-center"
+            disabled={!canAct}
+            className="mt-3 w-full rounded-xl border-2 border-dashed border-gray-300 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 flex justify-center gap-2 items-center disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
             انتخاب تامین‌کننده
@@ -198,7 +213,7 @@ export function AssignSuppliersPage({ inquiryId }: { inquiryId: number }) {
           type="button"
           variant="primary"
           onClick={handleConfirm}
-          disabled={assignSuppliers.isPending}
+          disabled={!canAct || assignSuppliers.isPending}
         >
           {assignSuppliers.isPending ? "در حال ثبت..." : "تایید"}
         </Button>
