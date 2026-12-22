@@ -6,6 +6,10 @@ import { Bundle } from "../types/bundle.types";
 import type { BundleFormValues } from "../schemas/bundle.schema";
 import { useBundleFormState } from "../hooks/use-bundle-form-state";
 import { mediaService } from "@/features/media/services/media.service";
+import {
+  canDeleteMedia,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { MediaItem } from "@/features/media/types";
 import { BundleWizard } from "./bundle-wizard";
 import { ProductOption } from "./bom-item-modal";
@@ -17,6 +21,7 @@ interface BundleFormProps {
   productOptions: ProductOption[];
   onSubmit: (values: BundleFormValues) => void;
   isLoading?: boolean;
+  readOnly?: boolean;
 }
 
 export function BundleForm({
@@ -26,6 +31,7 @@ export function BundleForm({
   productOptions,
   onSubmit,
   isLoading,
+  readOnly = false,
 }: BundleFormProps) {
   const {
     formMethods,
@@ -37,11 +43,15 @@ export function BundleForm({
   } = useBundleFormState(initialData);
 
   const setValue = formMethods.setValue;
+  const { data: permissions } = usePermissions();
+  const canDeleteMediaFiles = canDeleteMedia(permissions);
 
   const deleteIfUnused = useCallback(
     (id: number) => {
       if (uploadedMediaMap[id]) {
-        mediaService.delete(id).catch(() => undefined);
+        if (canDeleteMediaFiles) {
+          mediaService.delete(id).catch(() => undefined);
+        }
         setUploadedMediaMap((prev) => {
           const next = { ...prev };
           delete next[id];
@@ -49,7 +59,7 @@ export function BundleForm({
         });
       }
     },
-    [uploadedMediaMap, setUploadedMediaMap]
+    [uploadedMediaMap, setUploadedMediaMap, canDeleteMediaFiles]
   );
 
   const pushGallery = (key: "gallery_media_ids" | "brief_gallery_media_ids", items: MediaItem[]) => {
@@ -110,6 +120,7 @@ export function BundleForm({
         onBriefGalleryAdd={(items) => pushGallery("brief_gallery_media_ids", items)}
         onBriefGalleryRemove={(id) => popGallery("brief_gallery_media_ids", id)}
         onPublish={handlePublish}
+        readOnly={readOnly}
       />
     </div>
   );

@@ -15,6 +15,13 @@ import { Select } from "@/components/ui/select";
 import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
 import { useCreditMutations } from "@/features/credits/hooks/use-credits";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
+import {
+  canManageInvoiceRecord,
+  canManagePreInvoiceRecord,
+  canManageSalesCredits,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import {
   useAddInvoicePayment,
   usePreInvoice,
@@ -78,6 +85,8 @@ function paymentStatusTone(status?: string | null) {
 
 export function PreInvoicePaymentPage({ id }: { id: number }) {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
   const { data: invoice, isLoading } = usePreInvoice(id);
   const addPayment = useAddInvoicePayment(id);
   const { consume } = useCreditMutations();
@@ -96,6 +105,21 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
   }
 
   if (!invoice) return null;
+
+  const canManage = invoice.is_invoice
+    ? canManageInvoiceRecord(permissions, invoice.created_by, admin?.id)
+    : canManagePreInvoiceRecord(permissions, invoice.created_by, admin?.id);
+  const canManageCredits = canManageSalesCredits(permissions) || canManage;
+
+  if (!canManage) {
+    return (
+      <div className="w-full space-y-6">
+        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          شما دسترسی مدیریت این سفارش را ندارید.
+        </p>
+      </div>
+    );
+  }
 
   const total = invoice.total;
   const paidAmount = invoice.tracking?.paid_amount ?? 0;
@@ -403,43 +427,45 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
         </div>
 
         {/* Credit code */}
-        <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-5">
-          <h3 className="text-right text-sm font-bold text-gray-900">
-            استفاده از کد اعتبار
-          </h3>
-          <p className="text-right text-xs text-gray-500">
-            کد اعتبار را از صفحه «اعتبارات سفارش مشتریان» کپی و در اینجا وارد
-            کنید.
-          </p>
+        {canManageCredits && (
+          <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-5">
+            <h3 className="text-right text-sm font-bold text-gray-900">
+              استفاده از کد اعتبار
+            </h3>
+            <p className="text-right text-xs text-gray-500">
+              کد اعتبار را از صفحه «اعتبارات سفارش مشتریان» کپی و در اینجا وارد
+              کنید.
+            </p>
 
-          <FormField label="کد اعتبار">
-            <div className="flex items-center gap-2">
+            <FormField label="کد اعتبار">
+              <div className="flex items-center gap-2">
+                <Input
+                  dir="ltr"
+                  placeholder="CR-1405-00010"
+                  value={creditCode}
+                  onChange={(event) => setCreditCode(event.target.value)}
+                  className="flex-1 text-left text-xs"
+                />
+                <Button
+                  variant="default"
+                  size="sm"
+                  disabled={!creditCode.trim() || consume.isPending}
+                  onClick={handleApplyCredit}
+                >
+                  {consume.isPending ? "در حال اعمال..." : "اعمال کد"}
+                </Button>
+              </div>
+            </FormField>
+
+            <FormField label="مبلغ پرداخت شده از طریق اعتبار">
               <Input
-                dir="ltr"
-                placeholder="CR-1405-00010"
-                value={creditCode}
-                onChange={(event) => setCreditCode(event.target.value)}
-                className="flex-1 text-left text-xs"
+                readOnly
+                value={`${formatPrice(creditAmount)} ریال`}
+                className="bg-gray-50 text-center"
               />
-              <Button
-                variant="default"
-                size="sm"
-                disabled={!creditCode.trim() || consume.isPending}
-                onClick={handleApplyCredit}
-              >
-                {consume.isPending ? "در حال اعمال..." : "اعمال کد"}
-              </Button>
-            </div>
-          </FormField>
-
-          <FormField label="مبلغ پرداخت شده از طریق اعتبار">
-            <Input
-              readOnly
-              value={`${formatPrice(creditAmount)} ریال`}
-              className="bg-gray-50 text-center"
-            />
-          </FormField>
-        </div>
+            </FormField>
+          </div>
+        )}
 
         {/* Payment summary */}
         <div className="flex flex-col gap-3 rounded-xl border border-gray-200 p-5">

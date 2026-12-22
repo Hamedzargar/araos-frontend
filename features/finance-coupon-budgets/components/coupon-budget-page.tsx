@@ -11,6 +11,10 @@ import { Button } from "@/components/ui/button";
 import { InfoTile } from "@/components/ui/info-tile";
 import { getApiErrorMessage } from "@/lib/utils";
 import {
+  canManageFinanceCouponBudgets,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useCouponBudgetMutations,
   useCouponBudgetSummary,
   useCouponCustomers,
@@ -81,6 +85,8 @@ export function CouponBudgetPage() {
     per_page: 10,
   });
   const { assign } = useCouponBudgetMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageFinanceCouponBudgets(permissions);
 
   const handleAssign = (payload: AssignCouponBudgetPayload) => {
     assign.mutate(payload, {
@@ -146,13 +152,15 @@ export function CouponBudgetPage() {
               کل بودجه تخفیف ۴ درصد از مبلغ کل فروش است.
             </p>
           </div>
-          <Button
-            variant="default"
-            className="shrink-0 bg-black px-6 py-2.5 text-xs hover:bg-gray-800"
-            onClick={() => setAssignOpen(true)}
-          >
-            تخصیص بودجه
-          </Button>
+          {canManage && (
+            <Button
+              variant="default"
+              className="shrink-0 bg-black px-6 py-2.5 text-xs hover:bg-gray-800"
+              onClick={() => setAssignOpen(true)}
+            >
+              تخصیص بودجه
+            </Button>
+          )}
         </div>
       </div>
 
@@ -228,13 +236,15 @@ export function CouponBudgetPage() {
         onDetails={setDetailsCustomer}
       />
 
-      <AssignBudgetModal
-        open={assignOpen}
-        onClose={() => setAssignOpen(false)}
-        onSubmit={handleAssign}
-        isPending={assign.isPending}
-        currentYear={currentYear}
-      />
+      {canManage && (
+        <AssignBudgetModal
+          open={assignOpen}
+          onClose={() => setAssignOpen(false)}
+          onSubmit={handleAssign}
+          isPending={assign.isPending}
+          currentYear={currentYear}
+        />
+      )}
 
       {detailsCustomer && (
         <CouponDetailsSidebar

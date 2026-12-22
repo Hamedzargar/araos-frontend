@@ -28,10 +28,11 @@ export function useMySalesMeetings(params?: DataTableQueryParams) {
   });
 }
 
-export function useSalesMeetingStats() {
+export function useSalesMeetingStats(enabled = true) {
   return useQuery({
     queryKey: SALES_MEETING_STATS_KEY,
     queryFn: salesMeetingService.getStats,
+    enabled,
   });
 }
 
@@ -44,6 +45,22 @@ export function useSalesMeetingMutations() {
 
   const request = useMutation({
     mutationFn: () => salesMeetingService.request(),
+    onSuccess: invalidate,
+  });
+
+  const take = useMutation({
+    mutationFn: (id: number) => salesMeetingService.take(id),
+    onSuccess: invalidate,
+  });
+
+  const assign = useMutation({
+    mutationFn: ({
+      id,
+      assignedAdminId,
+    }: {
+      id: number;
+      assignedAdminId: number;
+    }) => salesMeetingService.assign(id, assignedAdminId),
     onSuccess: invalidate,
   });
 
@@ -64,6 +81,8 @@ export function useSalesMeetingMutations() {
 
   return {
     requestMeeting: request,
+    takeMeeting: take,
+    assignMeeting: assign,
     noShowMeeting: noShow,
   };
 }

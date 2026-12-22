@@ -6,6 +6,10 @@ import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
+import {
+  canManageCustomers,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useCustomer, useCustomerMutations } from "../hooks/use-customers";
 import { CustomerActiveLeadsTab } from "./customer-active-leads-tab";
 import { CustomerAssignmentsTab } from "./customer-assignments-tab";
@@ -39,6 +43,8 @@ const TABS: readonly TabItem<CustomerProfileTab>[] = [
 export function CustomerDetail({ customerId }: { customerId: number }) {
   const { data: customer, isLoading } = useCustomer(customerId);
   const { activateCustomer, deactivateCustomer } = useCustomerMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageCustomers(permissions);
   const [tab, setTab] = useState<CustomerProfileTab>("purchases");
   const [profileEditOpen, setProfileEditOpen] = useState(false);
 
@@ -60,44 +66,48 @@ export function CustomerDetail({ customerId }: { customerId: number }) {
           description="اطلاعات خرید، ارتباط، رضایت و اقدام بعدی روی یک پرونده."
           className="border-b border-gray-200 pb-5"
         >
-          {customer.is_active ? (
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() =>
-                deactivateCustomer.mutate(customerId, {
-                  onSuccess: () => toast.success("مشتری غیرفعال شد"),
-                  onError: () => toast.error("خطا در غیرفعال‌سازی"),
-                })
-              }
-              disabled={deactivateCustomer.isPending}
-            >
-              غیرفعال‌سازی
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() =>
-                activateCustomer.mutate(customerId, {
-                  onSuccess: () => toast.success("مشتری فعال شد"),
-                  onError: () => toast.error("خطا در فعال‌سازی"),
-                })
-              }
-              disabled={activateCustomer.isPending}
-            >
-              فعال‌سازی
-            </Button>
+          {canManage && (
+            <>
+              {customer.is_active ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() =>
+                    deactivateCustomer.mutate(customerId, {
+                      onSuccess: () => toast.success("مشتری غیرفعال شد"),
+                      onError: () => toast.error("خطا در غیرفعال‌سازی"),
+                    })
+                  }
+                  disabled={deactivateCustomer.isPending}
+                >
+                  غیرفعال‌سازی
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() =>
+                    activateCustomer.mutate(customerId, {
+                      onSuccess: () => toast.success("مشتری فعال شد"),
+                      onError: () => toast.error("خطا در فعال‌سازی"),
+                    })
+                  }
+                  disabled={activateCustomer.isPending}
+                >
+                  فعال‌سازی
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-gray-300 px-6 py-2 text-xs font-bold"
+                onClick={() => setProfileEditOpen(true)}
+              >
+                <Pencil className="h-4 w-4" />
+                ویرایش پروفایل
+              </Button>
+            </>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-gray-300 px-6 py-2 text-xs font-bold"
-            onClick={() => setProfileEditOpen(true)}
-          >
-            <Pencil className="h-4 w-4" />
-            ویرایش پروفایل
-          </Button>
         </PageHeader>
 
         <CustomerProfileSummary customer={customer} />

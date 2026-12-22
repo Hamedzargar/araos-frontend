@@ -61,7 +61,20 @@ export function SupplyPriceInquiriesPage() {
         columnHelper.display({
           id: "product",
           header: "کالا",
-          cell: ({ row }) => row.original.product?.name ?? "—",
+          cell: ({ row }) => {
+            const product = row.original.product;
+            if (!product) return "—";
+            return (
+              <div className="flex flex-col items-start gap-0.5">
+                <span>{product.name}</span>
+                {product.product_type_label && (
+                  <span className="text-xs text-gray-500">
+                    {product.product_type_label}
+                  </span>
+                )}
+              </div>
+            );
+          },
         }),
         columnHelper.display({
           id: "requester",

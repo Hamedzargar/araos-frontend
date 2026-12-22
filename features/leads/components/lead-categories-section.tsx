@@ -13,6 +13,10 @@ import { Modal } from "@/components/ui/modal";
 import { SectionCard } from "@/components/ui/section-card";
 import { Toggle } from "@/components/ui/toggle";
 import {
+  canManageMarketingSettings,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useLeadCategories,
   useLeadCategoryMutations,
 } from "../hooks/use-leads";
@@ -22,6 +26,8 @@ export function LeadCategoriesSection() {
   const { data, isLoading } = useLeadCategories();
   const { createCategory, updateCategory, deleteCategory } =
     useLeadCategoryMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageMarketingSettings(permissions);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<LeadCategory | null>(null);
@@ -85,12 +91,14 @@ export function LeadCategoriesSection() {
     <div className="w-full space-y-6">
       <PageHeader
         title="دسته‌بندی درخواست‌ها"
-        description="مدیریت دسته‌های درخواست لید (Lead Categories)"
+        description="مدیریت دسته‌بندی درخواست‌های لید (Lead Categories)"
       >
-        <Button variant="primary" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          دسته جدید
-        </Button>
+        {canManage && (
+          <Button variant="primary" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            دسته جدید
+          </Button>
+        )}
       </PageHeader>
 
       <SectionCard title="دسته‌ها">
@@ -118,54 +126,58 @@ export function LeadCategoriesSection() {
                     {category.is_active ? "فعال" : "غیرفعال"}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-1">
-                  <ActionIcon
-                    icon={Pencil}
-                    label="ویرایش"
-                    tone="blue"
-                    onClick={() => openEdit(category)}
-                  />
-                  <ActionIcon
-                    icon={Trash2}
-                    label="حذف"
-                    tone="red"
-                    onClick={() => handleDelete(category)}
-                  />
-                </div>
+                {canManage && (
+                  <div className="flex items-center gap-1">
+                    <ActionIcon
+                      icon={Pencil}
+                      label="ویرایش"
+                      tone="blue"
+                      onClick={() => openEdit(category)}
+                    />
+                    <ActionIcon
+                      icon={Trash2}
+                      label="حذف"
+                      tone="red"
+                      onClick={() => handleDelete(category)}
+                    />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
         )}
       </SectionCard>
 
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title={editing ? "ویرایش دسته" : "دسته جدید"}
-      >
-        <div className="space-y-4">
-          <FormField label="نام دسته *">
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
-          </FormField>
-          <Toggle
-            checked={isActive}
-            onChange={setIsActive}
-            label="فعال"
-          />
-          <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
-            <Button variant="ghost" onClick={() => setOpen(false)}>
-              انصراف
-            </Button>
-            <Button
-              variant="primary"
-              onClick={submit}
-              disabled={createCategory.isPending || updateCategory.isPending}
-            >
-              {editing ? "ذخیره" : "ایجاد"}
-            </Button>
+      {canManage && (
+        <Modal
+          open={open}
+          onClose={() => setOpen(false)}
+          title={editing ? "ویرایش دسته" : "دسته جدید"}
+        >
+          <div className="space-y-4">
+            <FormField label="نام دسته *">
+              <Input value={name} onChange={(e) => setName(e.target.value)} />
+            </FormField>
+            <Toggle
+              checked={isActive}
+              onChange={setIsActive}
+              label="فعال"
+            />
+            <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
+              <Button variant="ghost" onClick={() => setOpen(false)}>
+                انصراف
+              </Button>
+              <Button
+                variant="primary"
+                onClick={submit}
+                disabled={createCategory.isPending || updateCategory.isPending}
+              >
+                {editing ? "ذخیره" : "ایجاد"}
+              </Button>
+            </div>
           </div>
-        </div>
-      </Modal>
+        </Modal>
+      )}
     </div>
   );
 }

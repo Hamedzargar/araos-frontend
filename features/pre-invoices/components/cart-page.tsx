@@ -10,6 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MediaImage } from "@/components/ui/media-image";
 import { Modal } from "@/components/ui/modal";
+import {
+  canManageShop,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { formatPrice } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 import { useCartPreview } from "../hooks/use-pre-invoices";
@@ -41,6 +45,8 @@ function itemFlags(item: CartItem) {
 
 export function CartPage() {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageShop(permissions);
   const { items, updateItem, removeItem, itemCount } = useCart();
   const [detailsItem, setDetailsItem] = useState<CartItem | null>(null);
 
@@ -307,7 +313,7 @@ export function CartPage() {
             <Button
               variant="default"
               onClick={() => router.push("/shop/checkout/delivery")}
-              disabled={hasBlockedLine || preview.isPending}
+              disabled={hasBlockedLine || preview.isPending || !canManage}
               className="w-full py-3.5"
             >
               ثبت سفارش

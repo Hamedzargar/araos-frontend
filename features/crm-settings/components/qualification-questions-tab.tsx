@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Toggle } from "@/components/ui/toggle";
 import {
+  hasPermission,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useCrmSettingsMutations,
   useQualificationQuestions,
 } from "../hooks/use-crm-settings";
@@ -17,6 +21,8 @@ import { QualificationQuestionForm } from "./qualification-question-form";
 export function QualificationQuestionsTab() {
   const { data, isLoading } = useQualificationQuestions();
   const { updateQuestion, deleteQuestion } = useCrmSettingsMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = hasPermission(permissions, "crm.settings.manage");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<QualificationQuestion | null>(null);
 
@@ -43,10 +49,12 @@ export function QualificationQuestionsTab() {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button variant="primary" size="sm" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          پرسش جدید
-        </Button>
+        {canManage && (
+          <Button variant="primary" size="sm" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            پرسش جدید
+          </Button>
+        )}
       </div>
 
       {isLoading ? (
@@ -77,6 +85,7 @@ export function QualificationQuestionsTab() {
 
               <Toggle
                 checked={question.is_active}
+                disabled={!canManage}
                 onChange={(checked) =>
                   updateQuestion.mutate(
                     {
@@ -96,35 +105,39 @@ export function QualificationQuestionsTab() {
                 label={question.is_active ? "فعال" : "غیرفعال"}
               />
 
-              <div className="flex items-center gap-1">
-                <ActionIcon
-                  icon={Pencil}
-                  label="ویرایش"
-                  tone="blue"
-                  onClick={() => openEdit(question)}
-                />
-                <ActionIcon
-                  icon={Trash2}
-                  label="حذف"
-                  tone="red"
-                  onClick={() => handleDelete(question.id)}
-                />
-              </div>
+              {canManage && (
+                <div className="flex items-center gap-1">
+                  <ActionIcon
+                    icon={Pencil}
+                    label="ویرایش"
+                    tone="blue"
+                    onClick={() => openEdit(question)}
+                  />
+                  <ActionIcon
+                    icon={Trash2}
+                    label="حذف"
+                    tone="red"
+                    onClick={() => handleDelete(question.id)}
+                  />
+                </div>
+              )}
             </div>
           ))}
         </div>
       )}
 
-      <Modal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editing ? "ویرایش پرسش" : "پرسش جدید"}
-      >
-        <QualificationQuestionForm
-          initialData={editing}
-          onDone={() => setModalOpen(false)}
-        />
-      </Modal>
+      {canManage && (
+        <Modal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          title={editing ? "ویرایش پرسش" : "پرسش جدید"}
+        >
+          <QualificationQuestionForm
+            initialData={editing}
+            onDone={() => setModalOpen(false)}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

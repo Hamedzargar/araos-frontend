@@ -16,6 +16,13 @@ import { Modal } from "@/components/ui/modal";
 import { SectionCard } from "@/components/ui/section-card";
 import { enumLabel } from "@/lib/enums";
 import { fileNameFromUrl, formatPrice } from "@/lib/utils";
+import {
+  canManageFinancePayments,
+  canManageFinancePreInvoices,
+  canManageInvoices as canManageSalesInvoices,
+  canManagePreInvoices as canManageSalesPreInvoices,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
@@ -70,6 +77,12 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
   const { approve, reject, approveInvoice, rejectInvoice, markPaid, markBounced, markOverdue, extend } =
     useFinancePaymentMutations(id);
   const transition = useTransitionPreInvoiceStatus(id);
+  const { data: permissions } = usePermissions();
+  const canManagePreInvoices = canManageFinancePreInvoices(permissions);
+  const canManagePayments = canManageFinancePayments(permissions);
+  const canManageSales =
+    canManageSalesPreInvoices(permissions) ||
+    canManageSalesInvoices(permissions);
   const { data: paymentReasons } = useRejectionReasons("payment");
   const { data: invoiceReasons } = useRejectionReasons("pre_invoice");
   const [rejectTarget, setRejectTarget] = useState<
@@ -440,7 +453,7 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
                     </td>
                     <td className="p-3 text-center">
                       <div className="flex flex-wrap items-center justify-center gap-2">
-                        {payment.status === "pending" && (
+                        {canManagePreInvoices && payment.status === "pending" && (
                           <>
                             <Button
                               variant="outline"
@@ -465,52 +478,56 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
                             </Button>
                           </>
                         )}
-                        {payment.allowed_actions?.includes("mark_paid") && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={markPaid.isPending}
-                            onClick={() =>
-                              handleDecision("mark_paid", payment.id)
-                            }
-                          >
-                            ثبت پرداخت
-                          </Button>
-                        )}
-                        {payment.allowed_actions?.includes("mark_bounced") && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={markBounced.isPending}
-                            onClick={() =>
-                              handleDecision("mark_bounced", payment.id)
-                            }
-                          >
-                            برگشتی
-                          </Button>
-                        )}
-                        {payment.allowed_actions?.includes("mark_overdue") && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={markOverdue.isPending}
-                            onClick={() =>
-                              handleDecision("mark_overdue", payment.id)
-                            }
-                          >
-                            معوق
-                          </Button>
-                        )}
-                        {payment.allowed_actions?.includes("extend") && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={extend.isPending}
-                            onClick={() => openExtend(payment)}
-                          >
-                            تمدید
-                          </Button>
-                        )}
+                        {canManagePayments &&
+                          payment.allowed_actions?.includes("mark_paid") && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={markPaid.isPending}
+                              onClick={() =>
+                                handleDecision("mark_paid", payment.id)
+                              }
+                            >
+                              ثبت پرداخت
+                            </Button>
+                          )}
+                        {canManagePayments &&
+                          payment.allowed_actions?.includes("mark_bounced") && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={markBounced.isPending}
+                              onClick={() =>
+                                handleDecision("mark_bounced", payment.id)
+                              }
+                            >
+                              برگشتی
+                            </Button>
+                          )}
+                        {canManagePayments &&
+                          payment.allowed_actions?.includes("mark_overdue") && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={markOverdue.isPending}
+                              onClick={() =>
+                                handleDecision("mark_overdue", payment.id)
+                              }
+                            >
+                              معوق
+                            </Button>
+                          )}
+                        {canManagePayments &&
+                          payment.allowed_actions?.includes("extend") && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={extend.isPending}
+                              onClick={() => openExtend(payment)}
+                            >
+                              تمدید
+                            </Button>
+                          )}
                         {payment.status !== "pending" &&
                           !payment.allowed_actions?.length && (
                             <span className="text-[10px] text-gray-400">
@@ -580,7 +597,7 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
         </SectionCard>
       )}
 
-      {canDecide && pendingPayment && (
+      {canDecide && pendingPayment && canManagePreInvoices && (
         <div className="flex justify-end gap-3 pb-4">
           <Button
             variant="outline"
@@ -601,7 +618,7 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
         </div>
       )}
 
-      {isPreInvoice && !pendingPayment && (
+      {isPreInvoice && !pendingPayment && canManagePreInvoices && (
         <div className="flex justify-end gap-3 pb-4">
           <Button
             variant="outline"
@@ -626,7 +643,36 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
         </div>
       )}
 
-      {invoice.status === "ready_for_delivery" && (
+      {invoice.status === "finance_approved" && canManagePreInvoices && (
+        <div className="flex justify-end gap-3 pb-4">
+          <Button
+            variant="default"
+            onClick={() =>
+              transition.mutate(
+                { status: "supply" },
+                {
+                  onSuccess: () => {
+                    toast.success("وضعیت سفارش به‌روزرسانی شد");
+                    queryClient.invalidateQueries({
+                      queryKey: FINANCE_PRE_INVOICE_QUERY_KEYS.detail(id),
+                    });
+                    queryClient.invalidateQueries({
+                      queryKey: FINANCE_PRE_INVOICE_QUERY_KEYS.all,
+                    });
+                  },
+                  onError: (error) =>
+                    toast.error(apiErrorMessage(error, "خطا در تغییر وضعیت")),
+                }
+              )
+            }
+            disabled={transition.isPending}
+          >
+            {transition.isPending ? "در حال ثبت..." : "شروع تامین"}
+          </Button>
+        </div>
+      )}
+
+      {invoice.status === "ready_for_delivery" && canManageSales && (
         <div className="flex justify-end gap-3 pb-4">
           <Button
             variant="default"

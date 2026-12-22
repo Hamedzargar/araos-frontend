@@ -6,6 +6,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
+import {
+  canCreateBundle,
+  canManageBundleRecord,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { BUNDLE_QUERY_KEYS, useBundle, useBundleMutations, useBundleProductOptions } from "../hooks/use-bundles";
 import type { BundleFormValues } from "../schemas/bundle.schema";
 import type { BomItem, BomProduct } from "../types/bundle.types";
@@ -27,7 +33,10 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
   const queryClient = useQueryClient();
   const { createBundle: createMutation, updateBundle: updateMutation } =
     useBundleMutations();
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
   const isEditMode = typeof bundleId === "number";
+  const canCreate = canCreateBundle(permissions);
 
   const { data: bundle, isLoading: isLoadingBundle } = useBundle(bundleId ?? 0);
   const { data: productOptionsData, isLoading: isLoadingProductOptions } =
@@ -35,18 +44,55 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
   const { data: categoriesData } = useBundleCategories({ tree: true });
   const { data: tagsData } = useBundleTags();
 
-  const categoryOptions = useMemo(
-    () => treeToOptions(categoriesData?.data ?? []),
-    [categoriesData]
-  );
-  const tagOptions = useMemo(
-    () => (tagsData?.data ?? []).map((t) => ({ value: t.id, label: t.name })),
-    [tagsData]
-  );
+  const embeddedProducts = useMemo(() => {
+    if (!bundle) return [] as BomProduct[];
+    const map = new Map<number, BomProduct>();
+    const add = (product?: BomProduct | null) => {
+      if (product && !map.has(product.id)) map.set(product.id, product);
+    };
+    const walk = (items: BomItem[]) => {
+      items.forEach((item) => {
+        add(item.product);
+        item.alternatives?.forEach((alt) => add(alt.product));
+        if (item.children) walk(item.children);
+      });
+    };
+    if (bundle.bom) walk(bundle.bom);
+    bundle.brandings?.forEach((branding) => add(branding.product));
+    return Array.from(map.values());
+  }, [bundle]);
 
-  const productOptions: ProductOption[] = useMemo(
-    () =>
-      (productOptionsData?.data ?? []).map((p) => ({
+  const categoryOptions = useMemo(() => {
+    const options = treeToOptions(categoriesData?.data ?? []);
+    if (
+      bundle?.bundle_category &&
+      !options.some((option) => option.value === bundle.bundle_category!.id)
+    ) {
+      options.push({
+        value: bundle.bundle_category.id,
+        label: bundle.bundle_category.name,
+        depth: 0,
+      });
+    }
+    return options;
+  }, [categoriesData, bundle]);
+  const tagOptions = useMemo(() => {
+    const options = (tagsData?.data ?? []).map((t) => ({
+      value: t.id,
+      label: t.name,
+    }));
+    const embedded = bundle?.bundle_tags ?? bundle?.tags ?? [];
+    embedded.forEach((tag) => {
+      if (!options.some((option) => option.value === tag.id)) {
+        options.push({ value: tag.id, label: tag.name });
+      }
+    });
+    return options;
+  }, [tagsData, bundle]);
+
+  const productOptions: ProductOption[] = useMemo(() => {
+    const options: ProductOption[] = (productOptionsData?.data ?? []).map(
+      (p) => ({
         value: p.id,
         label: p.name,
         product: {
@@ -59,9 +105,28 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
           featured_image: p.featured_image ?? null,
           featured_image_id: p.featured_image_id ?? null,
         },
-      })),
-    [productOptionsData]
-  );
+      })
+    );
+    embeddedProducts.forEach((p) => {
+      if (!options.some((option) => option.value === p.id)) {
+        options.push({
+          value: p.id,
+          label: p.name,
+          product: {
+            id: p.id,
+            name: p.name,
+            product_type: p.product_type ?? "general",
+            unit_of_measure: p.unit_of_measure ?? null,
+            is_brandable: !!p.is_brandable,
+            has_files: p.has_files,
+            featured_image: p.featured_image ?? null,
+            featured_image_id: p.featured_image_id ?? null,
+          },
+        });
+      }
+    });
+    return options;
+  }, [productOptionsData, embeddedProducts]);
 
   // BOM products must be non-brandable (flows/10-bundles.md).
   const bomProductOptions = useMemo(
@@ -75,7 +140,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
   const enrichedBundle = useMemo(() => {
     if (!bundle) return bundle;
     const nameById = new Map(
-      (productOptionsData?.data ?? []).map((p) => [p.id, p.name])
+      productOptions.map((option) => [option.value, option.label])
     );
     const withName = (product?: BomProduct | null) =>
       product
@@ -99,7 +164,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
         product: withName(b.product),
       })),
     };
-  }, [bundle, productOptionsData]);
+  }, [bundle, productOptions]);
 
   const afterSaved = () => {
     queryClient.invalidateQueries({ queryKey: BUNDLE_QUERY_KEYS.all });
@@ -137,20 +202,46 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
     );
   }
 
+  if (!isEditMode && !canCreate) {
+    return (
+      <div className="w-full space-y-6">
+        <PageHeader title="افزودن باندل جدید" />
+        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          شما مجاز به ایجاد باندل نیستید.
+        </p>
+      </div>
+    );
+  }
+
+  const canManage = isEditMode
+    ? canManageBundleRecord(permissions, bundle, admin?.id ?? null)
+    : canCreate;
+  const readOnly = isEditMode && !canManage;
+
   return (
     <div className="w-full space-y-6">
       <PageHeader
         title={
           isEditMode
-            ? `مدیریت باندل: ${bundle?.name ?? ""}`
+            ? readOnly
+              ? `مشاهده باندل: ${bundle?.name ?? ""}`
+              : `مدیریت باندل: ${bundle?.name ?? ""}`
             : "افزودن باندل جدید"
         }
         description={
           isEditMode
-            ? "اطلاعات، ساختار BOM، بریف، برندینگ و اطلاعات تکمیلی باندل"
+            ? readOnly
+              ? "مشاهده اطلاعات باندل (فقط خواندنی)"
+              : "اطلاعات، ساختار BOM، بریف، برندینگ و اطلاعات تکمیلی باندل"
             : "مراحل را به‌ترتیب طی کنید و در پایان باندل را منتشر کنید"
         }
-      />
+      >
+        {readOnly && (
+          <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
+            فقط خواندنی
+          </span>
+        )}
+      </PageHeader>
 
       <BundleForm
         initialData={isEditMode ? (enrichedBundle ?? null) : null}
@@ -159,6 +250,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
         productOptions={bomProductOptions}
         onSubmit={handleSubmit}
         isLoading={createMutation.isPending || updateMutation.isPending}
+        readOnly={readOnly}
       />
     </div>
   );

@@ -8,6 +8,10 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { PriceInput } from "@/components/ui/price-input";
+import {
+  canManageSalePricing,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useSalePricePreview, useSaveSalePrice } from "../hooks/use-sale-pricing";
 import { salePriceSchema } from "../schemas/sale-price.schema";
 import type { SalePricingProductRow } from "../types";
@@ -94,6 +98,8 @@ interface SalePriceModalProps {
  * value on save.
  */
 export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
+  const { data: permissions } = usePermissions();
+  const canManage = canManageSalePricing(permissions);
   const [price, setPrice] = useState("");
   const [previewPrice, setPreviewPrice] = useState<number | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
@@ -143,7 +149,7 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
   const saveSalePrice = useSaveSalePrice();
 
   const handleSave = () => {
-    if (!row || !parsed.success) return;
+    if (!canManage || !row || !parsed.success) return;
     saveSalePrice.mutate(
       { inquiryId: row.inquiry_id, priceRial: Number(price) },
       {
@@ -267,7 +273,7 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
             type="button"
             variant="primary"
             onClick={handleSave}
-            disabled={!parsed.success || saveSalePrice.isPending}
+            disabled={!canManage || !parsed.success || saveSalePrice.isPending}
           >
             {saveSalePrice.isPending ? "در حال ثبت..." : "ثبت قیمت فروش"}
           </Button>

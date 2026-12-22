@@ -88,6 +88,75 @@ export function useUpdateDesignFinalBrief() {
   });
 }
 
+/** Take an unassigned component row (`POST .../items/{item}/take`). */
+export function useTakeDesignItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      projectId,
+      itemId,
+    }: {
+      projectId: number;
+      itemId: number;
+    }) => designProjectService.takeItem(projectId, itemId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: DESIGN_PROJECT_QUERY_KEYS.all,
+      }),
+  });
+}
+
+/** Take an unassigned final brief (`POST .../final-brief/take`). */
+export function useTakeDesignFinalBrief() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (projectId: number) =>
+      designProjectService.takeFinalBrief(projectId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: DESIGN_PROJECT_QUERY_KEYS.all,
+      }),
+  });
+}
+
+/** Change / clear a component row assignee (`PUT .../items/{item}/assignee`). */
+export function useAssignDesignItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      projectId,
+      itemId,
+      assignedAdminId,
+    }: {
+      projectId: number;
+      itemId: number;
+      assignedAdminId: number | null;
+    }) => designProjectService.assignItem(projectId, itemId, assignedAdminId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: DESIGN_PROJECT_QUERY_KEYS.all,
+      }),
+  });
+}
+
+/** Change / clear the final brief assignee (`PUT .../final-brief/assignee`). */
+export function useAssignDesignFinalBrief() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      projectId,
+      assignedAdminId,
+    }: {
+      projectId: number;
+      assignedAdminId: number | null;
+    }) => designProjectService.assignFinalBrief(projectId, assignedAdminId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: DESIGN_PROJECT_QUERY_KEYS.all,
+      }),
+  });
+}
+
 /**
  * Maps a component row's `rejection_reason_id` to its title. Design rejections
  * use the `supply_order_design` / `supply_order` contexts (design-operation.md §8).

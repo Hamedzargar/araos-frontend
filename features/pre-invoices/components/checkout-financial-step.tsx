@@ -9,6 +9,10 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  canManageShop,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { enumLabel } from "@/lib/enums";
 import { cn, formatPrice } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
@@ -31,6 +35,8 @@ function apiErrorMessage(error: unknown, fallback: string): string {
 
 export function CheckoutFinancialStep() {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageShop(permissions);
   const { items, updateItem } = useCart();
   const { draft, updateDraft, resolved } = useCheckout();
   const [couponInput, setCouponInput] = useState("");
@@ -305,6 +311,7 @@ export function CheckoutFinancialStep() {
             variant="default"
             onClick={() => router.push("/shop/checkout/review")}
             disabled={
+              !canManage ||
               hasBlockedLine ||
               !totals?.complete ||
               preview.isPending ||

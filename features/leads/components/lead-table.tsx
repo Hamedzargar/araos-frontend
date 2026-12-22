@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { sanitizeEmail } from "@/lib/utils";
 import type { Lead } from "../types";
+import { LeadAssignmentControl } from "./lead-assignment-control";
 import { LeadStageBadge } from "./lead-status-badge";
 
 const columnHelper = createServerColumnHelper<Lead>();
@@ -106,17 +107,18 @@ export function LeadTable({
           id: "actions",
           header: "عملیات",
           cell: ({ row }) => (
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <ActionIcon
                 icon={Eye}
-                label="جزئیات"
+                label="مشاهده"
                 tone="blue"
                 href={`/dashboard/marketing/leads/${row.original.id}`}
               />
-              {onRevive && (
+              <LeadAssignmentControl lead={row.original} compact />
+              {onRevive && row.original.can_manage !== false && (
                 <ActionIcon
                   icon={RotateCcw}
-                  label="بازگردانی لید"
+                  label="بازگرداندن به قیف"
                   tone="green"
                   onClick={() => onRevive(row.original)}
                 />

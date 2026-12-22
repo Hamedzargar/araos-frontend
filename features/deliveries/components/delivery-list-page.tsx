@@ -18,6 +18,10 @@ import { ActionIcon } from "@/components/ui/action-icon";
 import { Badge } from "@/components/ui/badge";
 import { FilterPills } from "@/components/ui/filter-pills";
 import { formatPrice } from "@/lib/utils";
+import {
+  canManageDeliveries,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useDeliveries } from "../hooks/use-deliveries";
 import type { DeliveryOrder, DeliveryStatus } from "../types";
 
@@ -36,6 +40,8 @@ function statusTone(status: DeliveryStatus) {
 export function DeliveryListPage() {
   const router = useRouter();
   const [status, setStatus] = useState("all");
+  const { data: permissions } = usePermissions();
+  const canManage = canManageDeliveries(permissions);
 
   const {
     page,
@@ -151,20 +157,22 @@ export function DeliveryListPage() {
                   router.push(`/dashboard/deliveries/${row.original.id}`)
                 }
               />
-              <ActionIcon
-                icon={PackageCheck}
-                label="ثبت تحویل"
-                tone="green"
-                disabled={!row.original.can_deliver}
-                onClick={() =>
-                  router.push(`/dashboard/deliveries/${row.original.id}`)
-                }
-              />
+              {canManage && (
+                <ActionIcon
+                  icon={PackageCheck}
+                  label="ثبت تحویل"
+                  tone="green"
+                  disabled={!row.original.can_deliver}
+                  onClick={() =>
+                    router.push(`/dashboard/deliveries/${row.original.id}`)
+                  }
+                />
+              )}
             </div>
           ),
         }),
       ]),
-    [router]
+    [router, canManage]
   );
 
   const table = useServerTable({

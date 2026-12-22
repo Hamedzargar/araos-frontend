@@ -118,6 +118,8 @@ export interface Product {
   files?: ProductFile[];
   // Suppliers (exactly one primary).
   suppliers?: ProductSupplier[];
+  /** Creator admin id; used for `products.manage.own` ownership. */
+  created_by?: number | null;
   created_at?: string;
   updated_at?: string;
   deleted_at?: string | null;

@@ -3,11 +3,17 @@
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Toggle } from "@/components/ui/toggle";
+import {
+  hasPermission,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useCrmSettingsMutations, useDataRules } from "../hooks/use-crm-settings";
 
 export function DataRulesTab() {
   const { data, isLoading } = useDataRules();
   const { updateDataRule } = useCrmSettingsMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = hasPermission(permissions, "crm.settings.manage");
 
   if (isLoading) {
     return (
@@ -36,6 +42,7 @@ export function DataRulesTab() {
           <span className="text-sm font-medium text-gray-900">{rule.name}</span>
           <Toggle
             checked={rule.is_active}
+            disabled={!canManage}
             onChange={(checked) =>
               updateDataRule.mutate(
                 { id: rule.id, isActive: checked },

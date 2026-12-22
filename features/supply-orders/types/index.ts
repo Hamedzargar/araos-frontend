@@ -523,6 +523,9 @@ export interface SupplyOrder {
   /** Invoice cancellation flagged this order for admin cancellation (flow 27). */
   can_be_cancelled?: boolean;
   cancellation_requested_at?: string | null;
+  /** Parent invoice is frozen (cancelled or pending cancellation). */
+  invoice_frozen?: boolean;
+  cancellation_pending?: boolean;
   /** normal | delayed | complementary — operation-delay label (flow 26). */
   label?: "normal" | "delayed" | "complementary";
   label_label?: string;

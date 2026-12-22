@@ -8,6 +8,11 @@ import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { BundleIdentityHeader } from "@/components/layout/bundle-identity-header";
 import { Badge } from "@/components/ui/badge";
+import {
+  canManageBundleRecord,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { BUNDLE_QUERY_KEYS, useBundle, useBundleMutations } from "../hooks/use-bundles";
 import { BomItem } from "../types/bundle.types";
 
@@ -62,9 +67,17 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { deleteBundle, recalculateBundle } = useBundleMutations();
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
   const { data: bundle, isLoading } = useBundle(bundleId);
+  const canManage = canManageBundleRecord(
+    permissions,
+    bundle,
+    admin?.id ?? null
+  );
 
   const handleRecalculate = () => {
+    if (!canManage) return;
     recalculateBundle.mutate(bundleId, {
       onSuccess: () => toast.success("باندل دوباره محاسبه شد"),
       onError: (e) => toast.error(getErrorMessage(e)),
@@ -72,6 +85,7 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
   };
 
   const handleDelete = () => {
+    if (!canManage) return;
     if (confirm("آیا از حذف این باندل اطمینان دارید؟")) {
       deleteBundle.mutate(bundleId, {
         onSuccess: () => {
@@ -99,29 +113,33 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
   return (
     <div className="w-full space-y-6">
       <PageHeader title="جزییات باندل" description="مشاهده جزییات باندل و قیمت‌گذاری">
-        <Link
-          href={`/dashboard/bundles/${bundleId}/edit`}
-          className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
-        >
-          <Pencil className="h-4 w-4" />
-          ویرایش
-        </Link>
-        <button
-          type="button"
-          onClick={handleRecalculate}
-          disabled={recalculateBundle.isPending}
-          className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
-        >
-          <RefreshCw className={`h-4 w-4 ${recalculateBundle.isPending ? "animate-spin" : ""}`} />
-          محاسبه مجدد
-        </button>
-        <button
-          type="button"
-          onClick={handleDelete}
-          className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
-        >
-          حذف
-        </button>
+        {canManage && (
+          <>
+            <Link
+              href={`/dashboard/bundles/${bundleId}/edit`}
+              className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+            >
+              <Pencil className="h-4 w-4" />
+              ویرایش
+            </Link>
+            <button
+              type="button"
+              onClick={handleRecalculate}
+              disabled={recalculateBundle.isPending}
+              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${recalculateBundle.isPending ? "animate-spin" : ""}`} />
+              محاسبه مجدد
+            </button>
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+            >
+              حذف
+            </button>
+          </>
+        )}
       </PageHeader>
 
       <BundleIdentityHeader

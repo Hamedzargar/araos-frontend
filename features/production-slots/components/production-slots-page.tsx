@@ -5,6 +5,10 @@ import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import {
+  canManageProductionSlots,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useCapacityPeriod } from "../hooks/use-capacity-period";
 import {
   useProductionConfig,
@@ -37,6 +41,8 @@ export function ProductionSlotsPage() {
     per_page: 100,
   });
   const { openShift, updateShift } = useProductionSlotMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageProductionSlots(permissions);
   const [selectedDate, setSelectedDate] = useState<string>();
 
   const slots = useMemo(() => slotsData?.data ?? [], [slotsData]);
@@ -142,7 +148,7 @@ export function ProductionSlotsPage() {
                     slot={daySlots.find((slot) => slot.shift === shift.value)}
                     criticalRate={criticalRate}
                     isPending={isPending}
-                    readOnly={isPastDay}
+                    readOnly={isPastDay || !canManage}
                     onOpen={handleOpen}
                     onUpdate={handleUpdate}
                   />

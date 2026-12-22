@@ -45,7 +45,13 @@ function stageLabel(stage?: string | null) {
 }
 
 /** Append-only lead notes timeline with a composer (used on lead detail + customer info). */
-export function LeadNotesTimeline({ leadId }: { leadId: number }) {
+export function LeadNotesTimeline({
+  leadId,
+  readOnly = false,
+}: {
+  leadId: number;
+  readOnly?: boolean;
+}) {
   const { data, isLoading } = useLeadNotes(leadId);
   const { createNote, updateNote, deleteNote } = useLeadNoteMutations(leadId);
 
@@ -102,25 +108,27 @@ export function LeadNotesTimeline({ leadId }: { leadId: number }) {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <Textarea
-          rows={3}
-          placeholder="یادداشت جدید..."
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-        />
-        <div className="flex justify-end">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={submit}
-            disabled={!body.trim() || createNote.isPending}
-          >
-            <Send className="h-4 w-4" />
-            {createNote.isPending ? "در حال ثبت..." : "افزودن یادداشت"}
-          </Button>
+      {!readOnly && (
+        <div className="space-y-2">
+          <Textarea
+            rows={3}
+            placeholder="یادداشت جدید..."
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+          <div className="flex justify-end">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={submit}
+              disabled={!body.trim() || createNote.isPending}
+            >
+              <Send className="h-4 w-4" />
+              {createNote.isPending ? "در حال ثبت..." : "افزودن یادداشت"}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {isLoading ? (
         <div className="flex h-24 items-center justify-center">
@@ -163,20 +171,22 @@ export function LeadNotesTimeline({ leadId }: { leadId: number }) {
                 <>
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm text-gray-800">{note.body}</p>
-                    <div className="flex items-center gap-1">
-                      <ActionIcon
-                        icon={Pencil}
-                        label="ویرایش"
-                        tone="blue"
-                        onClick={() => startEdit(note)}
-                      />
-                      <ActionIcon
-                        icon={Trash2}
-                        label="حذف"
-                        tone="red"
-                        onClick={() => handleDelete(note.id)}
-                      />
-                    </div>
+                    {!readOnly && (
+                      <div className="flex items-center gap-1">
+                        <ActionIcon
+                          icon={Pencil}
+                          label="ویرایش"
+                          tone="blue"
+                          onClick={() => startEdit(note)}
+                        />
+                        <ActionIcon
+                          icon={Trash2}
+                          label="حذف"
+                          tone="red"
+                          onClick={() => handleDelete(note.id)}
+                        />
+                      </div>
+                    )}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                     {note.side && (

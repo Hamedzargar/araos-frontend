@@ -1,4 +1,5 @@
 import { SettingsTabs } from "@/components/settings-tabs";
+import { PermissionGuard } from "@/features/admin-auth/components/permission-guard";
 
 const tabs = [
   { label: "دسته‌بندی‌ها", href: "/dashboard/bundles/settings/categories" },
@@ -11,5 +12,9 @@ export default function BundleSettingsLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <SettingsTabs tabs={tabs}>{children}</SettingsTabs>;
+  return (
+    <PermissionGuard permission="bundles.settings.view">
+      <SettingsTabs tabs={tabs}>{children}</SettingsTabs>
+    </PermissionGuard>
+  );
 }

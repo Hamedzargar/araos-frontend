@@ -12,6 +12,10 @@ import { useFinancePreInvoice } from "@/features/finance/hooks/use-finance-pre-i
 import { resolveMediaUrl } from "@/features/media/services/media.service";
 import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
+import {
+  canManageFinancePayments,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { SALE_METHODS } from "@/features/pre-invoices/types";
 import { useCredit } from "../hooks/use-credits";
 import {
@@ -31,6 +35,8 @@ export function FinanceDuePaymentSidebar({
 }: FinanceDuePaymentSidebarProps) {
   const router = useRouter();
   const [payOpen, setPayOpen] = useState(false);
+  const { data: permissions } = usePermissions();
+  const canManage = canManageFinancePayments(permissions);
   const invoiceId = payment.invoice?.id ?? 0;
   const { data: invoice, isLoading } = useFinancePreInvoice(invoiceId);
   const { data: credit } = useCredit(payment.credit_id ?? 0);
@@ -55,13 +61,15 @@ export function FinanceDuePaymentSidebar({
         size="lg"
         footer={
           <div className="flex justify-end">
-            <Button
-              variant="default"
-              onClick={() => setPayOpen(true)}
-              disabled={payment.status === "paid"}
-            >
-              ثبت پرداخت
-            </Button>
+            {canManage && (
+              <Button
+                variant="default"
+                onClick={() => setPayOpen(true)}
+                disabled={payment.status === "paid"}
+              >
+                ثبت پرداخت
+              </Button>
+            )}
           </div>
         }
       >

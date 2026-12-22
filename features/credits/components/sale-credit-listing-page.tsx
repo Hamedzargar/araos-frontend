@@ -11,6 +11,10 @@ import { FilterPills } from "@/components/ui/filter-pills";
 import { DataTableSearch, useDataTableParams } from "@/features/data-table";
 import { usePreInvoiceList } from "@/features/pre-invoices/hooks/use-pre-invoices";
 import type { PreInvoiceCard } from "@/features/pre-invoices/types";
+import {
+  canManageSalesCredits,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { formatPrice } from "@/lib/utils";
 import { CreditGeneratedCodeModal } from "./credit-generated-code-modal";
 import { CreditStatusBadge } from "./credit-status-badge";
@@ -82,6 +86,8 @@ function exportCardsCsv(cards: PreInvoiceCard[]) {
 
 export function SaleCreditListingPage() {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageSalesCredits(permissions);
   const [showFilter, setShowFilter] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
@@ -214,6 +220,7 @@ export function SaleCreditListingPage() {
                   const showCredit = hasCredit(card);
                   const isCancelled = card.status === "cancelled";
                   const canRequest =
+                    canManage &&
                     !isCancelled &&
                     (!credit ||
                       credit.action === "request" ||

@@ -35,6 +35,7 @@ interface BundleWizardProps {
   onBriefGalleryAdd: (items: MediaItem[]) => void;
   onBriefGalleryRemove: (id: number) => void;
   onPublish: () => void;
+  readOnly?: boolean;
 }
 
 export function BundleWizard({
@@ -56,6 +57,7 @@ export function BundleWizard({
   onBriefGalleryAdd,
   onBriefGalleryRemove,
   onPublish,
+  readOnly = false,
 }: BundleWizardProps) {
   const [current, setCurrent] = useState(0);
   const last = BUNDLE_STEPS.length - 1;
@@ -76,6 +78,10 @@ export function BundleWizard({
   };
 
   const next = async () => {
+    if (readOnly) {
+      setCurrent((c) => Math.min(c + 1, last));
+      return;
+    }
     const ok = await validateStep();
     if (ok) {
       setCurrent((c) => Math.min(c + 1, last));
@@ -125,7 +131,12 @@ export function BundleWizard({
         })}
       </ol>
 
-      <div className="rounded-xl border border-gray-200 p-6">
+      <div
+        className={cn(
+          "rounded-xl border border-gray-200 p-6",
+          readOnly && "pointer-events-none opacity-80"
+        )}
+      >
         {current === 0 && (
           <BasicStep
             formMethods={formMethods}
@@ -174,10 +185,12 @@ export function BundleWizard({
           </Button>
         )}
         {current === last ? (
-          <Button variant="primary" disabled={isLoading} onClick={onPublish}>
-            {isLoading ? "در حال ذخیره‌سازی..." : "ثبت نهایی باندل"}
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
+          readOnly ? null : (
+            <Button variant="primary" disabled={isLoading} onClick={onPublish}>
+              {isLoading ? "در حال ذخیره‌سازی..." : "ثبت نهایی باندل"}
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+          )
         ) : (
           <Button variant="primary" onClick={next}>
             بعدی

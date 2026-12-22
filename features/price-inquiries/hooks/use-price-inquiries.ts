@@ -36,11 +36,15 @@ export const PRICE_INQUIRY_QUERY_KEYS = {
     ["price-inquiries", "sale-bundles", params ?? {}] as const,
 };
 
-export function useSalePriceProducts(params?: SaleProductsQueryParams) {
+export function useSalePriceProducts(
+  params?: SaleProductsQueryParams,
+  enabled = true
+) {
   return useQuery({
     queryKey: PRICE_INQUIRY_QUERY_KEYS.saleProducts(params),
     queryFn: () => priceInquiryService.getSaleProducts(params),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

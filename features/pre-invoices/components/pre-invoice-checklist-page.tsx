@@ -12,6 +12,12 @@ import { Button } from "@/components/ui/button";
 import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
+import {
+  canManageInvoiceRecord,
+  canManagePreInvoiceRecord,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import {
   CREDIT_QUERY_KEYS,
   FINANCE_CREDIT_QUERY_KEYS,
@@ -32,6 +38,8 @@ import { PreInvoiceConversionProgress } from "./pre-invoice-conversion-progress"
 export function PreInvoiceChecklistPage({ id }: { id: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
   const { data: invoice, isLoading } = usePreInvoice(id);
   const cancel = useCancelPreInvoice(id);
   const transition = useTransitionPreInvoiceStatus(id);
@@ -47,6 +55,10 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
   }
 
   if (!invoice) return null;
+
+  const canManage = invoice.is_invoice
+    ? canManageInvoiceRecord(permissions, invoice.created_by, admin?.id)
+    : canManagePreInvoiceRecord(permissions, invoice.created_by, admin?.id);
 
   const tracking = invoice.tracking;
   const paidPercent = tracking?.paid_percent ?? 0;
@@ -153,8 +165,8 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
     const isCancelled = stage.state === "cancelled";
     // A step can only be acted on when the previous step is done.
     const previousDone = index === 0 || stages[index - 1]?.state === "done";
-    const disabled = !stage.can_act || !previousDone;
-    const isCurrent = stage.can_act === true && previousDone;
+    const disabled = !canManage || !stage.can_act || !previousDone;
+    const isCurrent = canManage && stage.can_act === true && previousDone;
     const status: ChecklistStep["status"] = isDone
       ? "done"
       : isRejected
@@ -276,7 +288,11 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
           <Button
             variant="outline"
             size="sm"
-            disabled={!invoice.can_request_cancellation || cancel.isPending}
+            disabled={
+              !canManage ||
+              !invoice.can_request_cancellation ||
+              cancel.isPending
+            }
             onClick={() => setCancelOpen(true)}
           >
             درخواست لغو سفارش

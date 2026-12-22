@@ -7,6 +7,10 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
 import { usePreInvoice } from "@/features/pre-invoices/hooks/use-pre-invoices";
+import {
+  canManageSalesCredits,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useCredit } from "../hooks/use-credits";
 import type { CreditStatus } from "../types";
 import { CreditDetailsModal } from "./credit-details-modal";
@@ -35,6 +39,8 @@ function stepStatus(
 
 export function SaleCreditChecklistPage({ invoiceId }: { invoiceId: number }) {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageSalesCredits(permissions);
   const { data: invoice, isLoading: invoiceLoading } = usePreInvoice(invoiceId);
   const creditId = invoice?.credit?.id ?? invoice?.credits?.[0]?.id ?? 0;
   const { data: credit, isLoading: creditLoading } = useCredit(creditId);
@@ -70,7 +76,7 @@ export function SaleCreditChecklistPage({ invoiceId }: { invoiceId: number }) {
       variant={opts.primary ? "default" : "outline"}
       size="sm"
       onClick={onClick}
-      disabled={opts.disabled}
+      disabled={!canManage || opts.disabled}
     >
       {label}
     </Button>
@@ -169,14 +175,16 @@ export function SaleCreditChecklistPage({ invoiceId }: { invoiceId: number }) {
           <p className="text-sm text-gray-500">
             هنوز درخواست اعتباری برای این سفارش ثبت نشده است.
           </p>
-          <Button
-            variant="default"
-            onClick={() =>
-              router.push(`/dashboard/sales/credits/request?invoice=${invoiceId}`)
-            }
-          >
-            ثبت درخواست اعتبار
-          </Button>
+          {canManage && (
+            <Button
+              variant="default"
+              onClick={() =>
+                router.push(`/dashboard/sales/credits/request?invoice=${invoiceId}`)
+              }
+            >
+              ثبت درخواست اعتبار
+            </Button>
+          )}
         </div>
       ) : (
         <Checklist

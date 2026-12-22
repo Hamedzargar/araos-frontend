@@ -581,6 +581,7 @@ export interface PreInvoice {
   items: InvoiceItem[];
   payments: InvoicePayment[];
   coupons?: PreviewCoupon[];
+  created_by?: number | null;
   created_at?: string;
   updated_at?: string;
   /** Boolean flag — customer approval (set by the sales SLA upload). Not a status. */
@@ -711,6 +712,7 @@ export interface PreInvoiceCard {
   rejection_reason_id?: number | null;
   rejection_reason_title?: string | null;
   rejection_notes?: string | null;
+  created_by?: number | null;
 }
 
 export interface PreInvoiceCardQueryParams extends DataTableQueryParams {

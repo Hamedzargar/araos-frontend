@@ -167,6 +167,7 @@ export interface SupplierBankEntry {
   id: number;
   name: string;
   rating?: number | null;
+  is_printed_only?: boolean;
   assigned_admin?: { id: number; full_name: string } | null;
   /** Legacy field kept as a fallback for older payloads. */
   specialist?: { id: number; full_name: string } | null;

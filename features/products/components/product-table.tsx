@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
-import { Pencil, Archive, Trash2 } from "lucide-react";
+import { Pencil, Archive, Trash2, Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
@@ -23,6 +23,8 @@ interface ProductTableProps {
   onEdit?: (product: Product) => void;
   onArchive?: (id: number) => void;
   onDelete?: (id: number) => void;
+  /** Whether the current admin may manage (edit/archive/delete) this product. */
+  canManageProduct?: (product: Product) => boolean;
   isArchivedView?: boolean;
   isLoading?: boolean;
 }
@@ -37,6 +39,7 @@ export function ProductTable({
   onEdit,
   onArchive,
   onDelete,
+  canManageProduct,
   isArchivedView = false,
   isLoading = false,
 }: ProductTableProps) {
@@ -89,24 +92,34 @@ export function ProductTable({
           header: "عملیات",
           cell: ({ row }) => {
             const product = row.original;
+            const canManage = canManageProduct?.(product) ?? true;
             return (
               <div className="flex items-center gap-1">
-                <ActionIcon
-                  icon={Pencil}
-                  label="ویرایش"
-                  tone="blue"
-                  onClick={onEdit ? () => onEdit(product) : undefined}
-                  href={onEdit ? undefined : `/dashboard/products/${product.id}`}
-                />
-                {!isArchivedView && onArchive && (
+                {canManage ? (
+                  <ActionIcon
+                    icon={Pencil}
+                    label="ویرایش"
+                    tone="blue"
+                    onClick={onEdit ? () => onEdit(product) : undefined}
+                    href={onEdit ? undefined : `/dashboard/products/${product.id}`}
+                  />
+                ) : (
+                  <ActionIcon
+                    icon={Eye}
+                    label="مشاهده"
+                    tone="gray"
+                    href={`/dashboard/products/${product.id}`}
+                  />
+                )}
+                {canManage && !isArchivedView && onArchive && (
                   <ActionIcon
                     icon={Archive}
-                    label="بایگانی"
+                    label="آرشیو"
                     tone="amber"
                     onClick={() => onArchive(product.id)}
                   />
                 )}
-                {onDelete && (
+                {canManage && onDelete && (
                   <ActionIcon
                     icon={Trash2}
                     label="حذف"
@@ -119,7 +132,7 @@ export function ProductTable({
           },
         }),
       ]),
-    [isArchivedView, onEdit, onArchive, onDelete]
+    [isArchivedView, onEdit, onArchive, onDelete, canManageProduct]
   );
 
   const table = useServerTable({

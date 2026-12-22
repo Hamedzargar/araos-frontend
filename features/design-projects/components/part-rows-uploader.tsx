@@ -33,6 +33,7 @@ export function PartRowsUploader({
   dropzoneTitle = "فایل جدید را بارگذاری کنید.",
   hint,
   renderRowContent,
+  renderRowHeaderExtra,
 }: {
   rows: DesignProjectItem[];
   /** Keyed by `${rowId}:${snapshotFileId}` (`0` for a row without files). */
@@ -47,10 +48,61 @@ export function PartRowsUploader({
   hint?: string;
   /** Extra per-row content (specs, mockup, notes, …). */
   renderRowContent?: (row: DesignProjectItem) => React.ReactNode;
+  /** Extra per-row header content (assignment controls, …). */
+  renderRowHeaderExtra?: (row: DesignProjectItem) => React.ReactNode;
 }) {
   if (rows.length === 0) {
     return <p className="text-xs text-gray-400">موردی برای این بخش وجود ندارد.</p>;
   }
+
+  const renderReadOnlyFiles = (row: DesignProjectItem) => {
+    const designFiles = row.files ?? [];
+    const snapshotFiles = row.snapshots?.files ?? [];
+    if (designFiles.length === 0 && snapshotFiles.length === 0) return null;
+
+    return (
+      <div className="flex flex-col gap-2">
+        {designFiles.map((file) => (
+          <div
+            key={`design-${file.id}`}
+            className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 p-2"
+          >
+            <span className="text-[11px] font-bold text-gray-700">
+              {file.title ?? file.file_name ?? "فایل طراحی"}
+            </span>
+            {onPreview && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onPreview(file)}
+              >
+                مشاهده
+              </Button>
+            )}
+          </div>
+        ))}
+        {snapshotFiles.map((file) => (
+          <div
+            key={`snapshot-${file.id}`}
+            className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 p-2"
+          >
+            <span className="text-[11px] text-gray-600">
+              {file.title ?? file.file_name ?? "فایل محصول"}
+            </span>
+            {onPreview && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onPreview(file)}
+              >
+                مشاهده
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -61,6 +113,8 @@ export function PartRowsUploader({
           !row.design_review_needed &&
           (Boolean(row.approved_at) || row.supplier_design_approved === true);
         const disabled = isDesignRowDisabled(row);
+        const canEdit = row.can_edit !== false;
+        const canAct = row.can_act !== false;
         const files = row.snapshots?.files ?? [];
         const slots: Array<DesignComponentFile | null> =
           files.length > 0 ? files : [null];
@@ -73,11 +127,12 @@ export function PartRowsUploader({
               disabled && "opacity-60"
             )}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-bold text-gray-900">
                 {row.product?.name ?? `#${row.product_id}`}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {renderRowHeaderExtra?.(row)}
                 {row.part_status === "supplier_rejected" ? (
                   <Badge tone="red">رد شده</Badge>
                 ) : designRowNeedsAction(row) ? (
@@ -110,13 +165,37 @@ export function PartRowsUploader({
             )}
 
             {done ? (
-              <p className="text-xs text-green-600">
-                نیازی به اقدام دیزاین نیست
-              </p>
+              <>
+                <p className="text-xs text-green-600">
+                  نیازی به اقدام دیزاین نیست
+                </p>
+                {!canEdit && renderReadOnlyFiles(row)}
+              </>
             ) : waitingForSupply ? (
-              <p className="text-xs text-gray-500">
-                در انتظار بررسی فایل توسط تامین‌کننده.
-              </p>
+              <>
+                <p className="text-xs text-gray-500">
+                  در انتظار بررسی فایل توسط تامین‌کننده.
+                </p>
+                {!canEdit && renderReadOnlyFiles(row)}
+              </>
+            ) : !canAct ? (
+              <>
+                <p className="text-xs text-gray-500">
+                  امکان اقدام روی این ردیف وجود ندارد.
+                </p>
+                {renderReadOnlyFiles(row)}
+              </>
+            ) : !canEdit ? (
+              <>
+                <p className="text-xs text-gray-500">
+                  {row.can_take_task
+                    ? "برای ویرایش، ابتدا وظیفه را بردارید."
+                    : row.assigned_admin
+                      ? `این وظیفه به ${row.assigned_admin.full_name} اختصاص یافته است.`
+                      : "شما مجاز به ویرایش این ردیف نیستید."}
+                </p>
+                {renderReadOnlyFiles(row)}
+              </>
             ) : (
               <div className="flex flex-col gap-3">
                 {slots.map((file) => {

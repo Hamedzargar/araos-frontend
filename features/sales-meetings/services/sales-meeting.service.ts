@@ -48,6 +48,21 @@ export const salesMeetingService = {
     await adminApiClient.post(`${ADMIN_API_PREFIX}/sales/request`);
   },
 
+  /** POST /admin/sales-meetings/{id}/take — supernegotiator claims the meeting. */
+  async take(id: number): Promise<void> {
+    await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/sales-meetings/${id}/take`
+    );
+  },
+
+  /** PUT /admin/sales-meetings/{id}/assignee — supernegotiator reassigns the meeting. */
+  async assign(id: number, assignedAdminId: number): Promise<void> {
+    await adminApiClient.put(
+      `${ADMIN_API_PREFIX}/sales-meetings/${id}/assignee`,
+      { assigned_admin_id: assignedAdminId }
+    );
+  },
+
   /** POST /admin/sales-meetings/{id}/no-show — meeting did not happen. */
   async noShow(
     id: number,

@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { InfoTile } from "@/components/ui/info-tile";
 import { useCouponBudgetSummary } from "@/features/finance-coupon-budgets/hooks/use-coupon-budgets";
 import { formatRial } from "@/features/finance-coupon-budgets/types";
+import {
+  canManageSalesCoupons,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { getApiErrorMessage } from "@/lib/utils";
 import {
   useSalesCouponMutations,
@@ -31,6 +35,8 @@ const BREADCRUMBS = [
 ];
 
 export function SalesCouponsPage() {
+  const { data: permissions } = usePermissions();
+  const canManage = canManageSalesCoupons(permissions);
   const [status, setStatus] = useState<SalesCouponStatus | undefined>();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -96,13 +102,15 @@ export function SalesCouponsPage() {
               ایجاد، رهگیری، حذف و بازگشت خودکار کدهای تخفیف
             </p>
           </div>
-          <Button
-            variant="default"
-            className="shrink-0 bg-black px-6 py-2.5 text-sm hover:bg-gray-800"
-            onClick={() => setCreateOpen(true)}
-          >
-            + ساخت کد تخفیف
-          </Button>
+          {canManage && (
+            <Button
+              variant="default"
+              className="shrink-0 bg-black px-6 py-2.5 text-sm hover:bg-gray-800"
+              onClick={() => setCreateOpen(true)}
+            >
+              + ساخت کد تخفیف
+            </Button>
+          )}
         </div>
       </div>
 
@@ -140,6 +148,7 @@ export function SalesCouponsPage() {
         onPageChange={setPage}
         onReturn={setReturnTarget}
         onDetails={setDetailsTarget}
+        canManage={canManage}
       />
 
       <CreateCouponModal

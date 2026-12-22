@@ -139,6 +139,8 @@ export interface Bundle {
   featured_image?: string | null;
   gallery?: MediaReference[];
   price_history?: PriceHistoryEntry[];
+  /** Creator admin id; used for `bundles.manage.own` ownership. */
+  created_by?: number | null;
   created_at?: string;
   updated_at?: string;
   deleted_at?: string | null;

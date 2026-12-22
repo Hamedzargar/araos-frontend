@@ -9,8 +9,12 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { SectionCard } from "@/components/ui/section-card";
 import { Select } from "@/components/ui/select";
+import { getApiFieldErrors } from "@/lib/api-error";
 import {
-  useLead,
+  canManageSecondLeads,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useSecondLeadBrief,
   useSecondLeadMutations,
 } from "../hooks/use-leads";
@@ -46,13 +50,15 @@ function hasNegotiatorHistory(admin: SecondLeadBriefAdmin) {
 
 export function SecondLeadEvaluationPage({ leadId }: { leadId: number }) {
   const router = useRouter();
-  const { data: lead, isLoading } = useLead(leadId);
-  const { data: briefData, isLoading: briefLoading } =
-    useSecondLeadBrief(leadId);
+  const { data: briefData, isLoading } = useSecondLeadBrief(leadId);
+  const lead = briefData?.lead;
   const { evaluateSecondLead } = useSecondLeadMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageSecondLeads(permissions);
 
   const [prospectorId, setProspectorId] = useState<number | null>(null);
   const [negotiatorId, setNegotiatorId] = useState<number | null>(null);
+  const [prospectorError, setProspectorError] = useState<string | null>(null);
 
   const prospectors = briefData?.brief.prospectors ?? [];
   const negotiators = briefData?.brief.negotiators ?? [];
@@ -83,10 +89,18 @@ export function SecondLeadEvaluationPage({ leadId }: { leadId: number }) {
       },
       {
         onSuccess: () => {
-          toast.success("لید دوم ارزیابی شد");
+          toast.success("لید به کارشناسان ارجاع شد");
           router.push("/dashboard/crm/leads");
         },
-        onError: () => toast.error("خطا در ارزیابی لید"),
+        onError: (error) => {
+          const fieldErrors = getApiFieldErrors(error);
+          if (fieldErrors.prospector_id) {
+            setProspectorError(fieldErrors.prospector_id);
+            toast.error(fieldErrors.prospector_id);
+            return;
+          }
+          toast.error("خطا در ارزیابی لید");
+        },
       }
     );
   };
@@ -110,13 +124,7 @@ export function SecondLeadEvaluationPage({ leadId }: { leadId: number }) {
 
       <LeadInfoSection lead={lead} />
 
-      {briefLoading ? (
-        <div className="flex h-32 items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-main-500" />
-        </div>
-      ) : (
-        <>
-          <SectionCard title="سابقه این مشتری">
+      <SectionCard title="سابقه این مشتری">
             {!hasCustomerHistory ? (
               <p className="text-sm text-gray-500">
                 سابقه‌ای برای این مشتری ثبت نشده است.
@@ -162,42 +170,46 @@ export function SecondLeadEvaluationPage({ leadId }: { leadId: number }) {
             )}
           </SectionCard>
 
-          <SectionCard title="تخصیص لید *">
-            <div className="space-y-4">
-              <FormField
-                label="پراسپکتور *"
-                hint="آمار کلی: تعداد لیدهای تکمیل‌شده"
-              >
-                <Select
-                  instanceId="second-lead-prospector"
-                  placeholder="انتخاب پراسپکتور..."
-                  options={prospectorOptions}
-                  value={
-                    prospectorOptions.find((o) => o.value === prospectorId) ??
-                    null
-                  }
-                  onChange={(opt) => setProspectorId(opt?.value ?? null)}
-                />
-              </FormField>
-              <FormField
-                label="نگوشیتور *"
-                hint="آمار کلی: جلسه / پیش‌فاکتور / فروش"
-              >
-                <Select
-                  instanceId="second-lead-negotiator"
-                  placeholder="انتخاب نگوشیتور..."
-                  options={negotiatorOptions}
-                  value={
-                    negotiatorOptions.find((o) => o.value === negotiatorId) ??
-                    null
-                  }
-                  onChange={(opt) => setNegotiatorId(opt?.value ?? null)}
-                />
-              </FormField>
-            </div>
-          </SectionCard>
-        </>
-      )}
+          {canManage && (
+            <SectionCard title="تخصیص لید *">
+              <div className="space-y-4">
+                <FormField
+                  label="پیش‌برنده *"
+                  hint="فقط نقش: پیش‌برنده / سرپیش‌برنده"
+                  error={prospectorError ?? undefined}
+                >
+                  <Select
+                    instanceId="second-lead-prospector"
+                    placeholder="انتخاب پیش‌برنده..."
+                    options={prospectorOptions}
+                    value={
+                      prospectorOptions.find((o) => o.value === prospectorId) ??
+                      null
+                    }
+                    onChange={(opt) => {
+                      setProspectorId(opt?.value ?? null);
+                      setProspectorError(null);
+                    }}
+                  />
+                </FormField>
+                <FormField
+                  label="نگوشیتور *"
+                  hint="آمار کلی: جلسه / پیش‌فاکتور / فروش"
+                >
+                  <Select
+                    instanceId="second-lead-negotiator"
+                    placeholder="انتخاب نگوشیتور..."
+                    options={negotiatorOptions}
+                    value={
+                      negotiatorOptions.find((o) => o.value === negotiatorId) ??
+                      null
+                    }
+                    onChange={(opt) => setNegotiatorId(opt?.value ?? null)}
+                  />
+                </FormField>
+              </div>
+            </SectionCard>
+          )}
 
       <div className="flex justify-end gap-2">
         <Button
@@ -207,14 +219,16 @@ export function SecondLeadEvaluationPage({ leadId }: { leadId: number }) {
         >
           انصراف
         </Button>
-        <Button
-          type="button"
-          variant="primary"
-          onClick={submit}
-          disabled={evaluateSecondLead.isPending}
-        >
-          {evaluateSecondLead.isPending ? "در حال ارزیابی..." : "تایید و ارزیابی"}
-        </Button>
+        {canManage && (
+          <Button
+            type="button"
+            variant="primary"
+            onClick={submit}
+            disabled={evaluateSecondLead.isPending}
+          >
+            {evaluateSecondLead.isPending ? "در حال ارزیابی..." : "تایید و ارزیابی"}
+          </Button>
+        )}
       </div>
     </div>
   );

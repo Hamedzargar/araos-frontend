@@ -14,6 +14,10 @@ import { MediaImage } from "@/components/ui/media-image";
 import { Modal } from "@/components/ui/modal";
 import { SectionCard } from "@/components/ui/section-card";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  canManageSalesPriceInquiries,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
   usePriceHistory,
@@ -46,6 +50,8 @@ export function SalePriceInquiryDetailPage({
   productId: number;
 }) {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageSalesPriceInquiries(permissions);
   const { data: product, isLoading } = useSalePriceProduct(productId);
   const { createRequest } = usePriceInquiryMutations();
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -81,7 +87,7 @@ export function SalePriceInquiryDetailPage({
   if (!product) return null;
 
   const submitRequest = () => {
-    if (!selected) return;
+    if (!canManage || !selected) return;
     if (Number(quantity) < 1) {
       toast.error("تعداد درخواستی را وارد کنید");
       return;
@@ -290,7 +296,7 @@ export function SalePriceInquiryDetailPage({
               </div>
             )}
 
-            {selected?.can_request_price && (
+            {canManage && selected?.can_request_price && (
               <Button
                 variant="outline"
                 className="mt-2 w-full"

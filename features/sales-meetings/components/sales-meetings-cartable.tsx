@@ -19,12 +19,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import { LeadStageBadge } from "@/features/leads/components/lead-status-badge";
 import {
+  canAccessSalesMeetingsList,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useMySalesMeetings,
   useSalesMeetingMutations,
   useSalesMeetingStats,
 } from "../hooks/use-sales-meetings";
 import type { SalesMeeting } from "../types";
 import { MeetingPriceInquiryButton } from "./meeting-price-inquiry-button";
+import { NegotiatorSelect } from "./negotiator-select";
 
 const NOTE_SIDE_LABELS: Record<string, string> = {
   marketing: "مارکتینگ",
@@ -72,6 +77,8 @@ const ROUTE_ACTION_LABELS: Record<string, string> = {
 
 export function SalesMeetingsCartable() {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canViewStats = canAccessSalesMeetingsList(permissions);
   const { page, perPage, searchQuery, searchTerm, setSearchTerm } =
     useDataTableParams({ defaultSortBy: "id" });
 
@@ -80,8 +87,9 @@ export function SalesMeetingsCartable() {
     per_page: perPage,
     search: searchQuery,
   });
-  const { data: stats } = useSalesMeetingStats();
-  const { requestMeeting, noShowMeeting } = useSalesMeetingMutations();
+  const { data: stats } = useSalesMeetingStats(canViewStats);
+  const { requestMeeting, takeMeeting, assignMeeting, noShowMeeting } =
+    useSalesMeetingMutations();
 
   const [noShowTarget, setNoShowTarget] = useState<SalesMeeting | null>(null);
   const [who, setWho] = useState<"customer" | "expert">("customer");
@@ -95,6 +103,24 @@ export function SalesMeetingsCartable() {
       onSuccess: () => toast.success("لید جدید به شما تخصیص یافت"),
       onError: () => toast.error("لیدی در استخر موجود نیست"),
     });
+  };
+
+  const handleTake = (meeting: SalesMeeting) => {
+    takeMeeting.mutate(meeting.id, {
+      onSuccess: () => toast.success("جلسه به شما تخصیص یافت"),
+      onError: () => toast.error("خطا در پذیرش جلسه"),
+    });
+  };
+
+  const handleAssign = (meeting: SalesMeeting, adminId: number | null) => {
+    if (adminId == null) return;
+    assignMeeting.mutate(
+      { id: meeting.id, assignedAdminId: adminId },
+      {
+        onSuccess: () => toast.success("مذاکره‌کننده جلسه تغییر کرد"),
+        onError: () => toast.error("خطا در تغییر مذاکره‌کننده"),
+      }
+    );
   };
 
   const openNoShow = (meeting: SalesMeeting) => {
@@ -187,8 +213,13 @@ export function SalesMeetingsCartable() {
             const stageIndex = LEAD_STAGE_ORDER.indexOf(stage);
             const beforeFunnel4 =
               stageIndex >= 0 && stageIndex < FUNNEL_4_INDEX;
+            const isSecondLead = meeting.lead?.is_second_lead === true;
+            const canTake = !isSecondLead && meeting.can_take === true;
+            const canAssign = !isSecondLead && meeting.can_assign === true;
             const canAct =
-              meeting.status === "scheduled" && beforeFunnel4;
+              meeting.can_manage !== false &&
+              meeting.status === "scheduled" &&
+              beforeFunnel4;
             return (
               <div
                 key={meeting.id}
@@ -273,6 +304,26 @@ export function SalesMeetingsCartable() {
                   )}
                   <div className="flex flex-wrap items-center gap-2">
                     <MeetingPriceInquiryButton leadId={meeting.lead_id} />
+                    {canTake && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleTake(meeting)}
+                        disabled={takeMeeting.isPending}
+                      >
+                        پذیرش جلسه
+                      </Button>
+                    )}
+                    {canAssign && (
+                      <div className="w-44">
+                        <NegotiatorSelect
+                          instanceId={`meeting-assignee-${meeting.id}`}
+                          value={meeting.expert?.id ?? null}
+                          onChange={(adminId) => handleAssign(meeting, adminId)}
+                          disabled={assignMeeting.isPending}
+                        />
+                      </div>
+                    )}
                     {canAct ? (
                       <>
                         <Button

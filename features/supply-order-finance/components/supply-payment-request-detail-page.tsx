@@ -12,8 +12,12 @@ import { InfoTile } from "@/components/ui/info-tile";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
-import { useInvoiceFreeze } from "@/features/supply-orders/hooks/use-supply-order-freeze";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
+import {
+  canManageSupplyPaymentOrders,
+  canManageSupplyPaymentRequests,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import {
   useSupplyPaymentRequest,
   useSupplyPaymentRequestMutations,
@@ -27,11 +31,13 @@ import { SupplyPaymentRequestStatusBadge } from "./supply-payment-request-status
 export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
   const router = useRouter();
   const { data: request, isLoading } = useSupplyPaymentRequest(id);
-  const invoiceId = request?.supply_order?.invoice_number
-    ? Number(request.supply_order.invoice_number)
-    : 0;
-  const { isFrozen } = useInvoiceFreeze(invoiceId);
+  const isFrozen =
+    request?.supply_order?.invoice_frozen === true ||
+    request?.supply_order?.cancellation_pending === true;
   const { rejectRequest } = useSupplyPaymentRequestMutations();
+  const { data: permissions } = usePermissions();
+  const canManageRequest = canManageSupplyPaymentRequests(permissions);
+  const canManageOrders = canManageSupplyPaymentOrders(permissions);
   const { data: reasons = [] } = useRejectionReasons("supply_order");
   const [rejectOpen, setRejectOpen] = useState(false);
 
@@ -532,7 +538,7 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
       {/* Footer actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4">
         <div>
-          {request.can_reject && (
+          {request.can_reject && canManageRequest && (
             <Button
               variant="danger"
               onClick={() => setRejectOpen(true)}
@@ -553,7 +559,7 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
           >
             انصراف
           </Button>
-          {request.can_create_payment_orders && (
+          {request.can_create_payment_orders && canManageOrders && (
             <Button
               variant="default"
               disabled={isFrozen}

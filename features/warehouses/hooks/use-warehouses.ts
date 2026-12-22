@@ -21,11 +21,12 @@ import type {
 export const WAREHOUSE_QUERY_KEYS =
   createResourceKeys<WarehouseQueryParams>("warehouses");
 
-export function useWarehouses(params?: WarehouseQueryParams) {
+export function useWarehouses(params?: WarehouseQueryParams, enabled = true) {
   return useQuery({
     queryKey: WAREHOUSE_QUERY_KEYS.list(params),
     queryFn: () => warehouseService.getList(params),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 
@@ -73,13 +74,14 @@ export function useWarehouseMutations() {
 
 export function useWarehouseUsers(
   id: number,
-  params?: WarehouseUserQueryParams
+  params?: WarehouseUserQueryParams,
+  enabled = true
 ) {
   return useQuery({
     queryKey: [...WAREHOUSE_QUERY_KEYS.detail(id), "users", params ?? {}],
     queryFn: () => warehouseService.getUsers(id, params),
     placeholderData: keepPreviousData,
-    enabled: !!id,
+    enabled: !!id && enabled,
   });
 }
 

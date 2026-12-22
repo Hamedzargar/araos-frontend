@@ -11,6 +11,10 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  can,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { formatPrice } from "@/lib/utils";
 import {
   useOperationBundle,
@@ -63,7 +67,13 @@ function ReadOnlyBox({
   );
 }
 
-function OperationBundleForm({ bundle }: { bundle: OperationBundle }) {
+function OperationBundleForm({
+  bundle,
+  readOnly = false,
+}: {
+  bundle: OperationBundle;
+  readOnly?: boolean;
+}) {
   const { updateOperationBundle } = useOperationBundleMutations();
 
   const form = useForm<OperationBundleFormValues>({
@@ -78,6 +88,7 @@ function OperationBundleForm({ bundle }: { bundle: OperationBundle }) {
   const { watch, setValue, handleSubmit, formState } = form;
 
   const onSubmit = handleSubmit((values) => {
+    if (readOnly) return;
     updateOperationBundle.mutate(
       {
         id: bundle.id,
@@ -100,6 +111,11 @@ function OperationBundleForm({ bundle }: { bundle: OperationBundle }) {
         title="جزییات محصول"
         description="مشاهده جزییات مرتبط با محصول و عملیات"
       >
+        {readOnly && (
+          <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
+            فقط خواندنی
+          </span>
+        )}
         <Link
           href="/dashboard/operations/bundles"
           className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
@@ -174,6 +190,7 @@ function OperationBundleForm({ bundle }: { bundle: OperationBundle }) {
               inputMode="numeric"
               placeholder="۲۵"
               className="text-left"
+              disabled={readOnly}
               value={watch("assemble_time")}
               onChange={(e) =>
                 setValue("assemble_time", e.target.value, { shouldDirty: true })
@@ -196,6 +213,7 @@ function OperationBundleForm({ bundle }: { bundle: OperationBundle }) {
               inputMode="numeric"
               placeholder="۷"
               className="text-left"
+              disabled={readOnly}
               value={watch("extra_fees")}
               onChange={(e) =>
                 setValue("extra_fees", e.target.value, { shouldDirty: true })
@@ -213,6 +231,7 @@ function OperationBundleForm({ bundle }: { bundle: OperationBundle }) {
           <Textarea
             rows={5}
             placeholder="توضیحات تکمیلی"
+            disabled={readOnly}
             value={watch("operation_description")}
             onChange={(e) =>
               setValue("operation_description", e.target.value, {
@@ -222,15 +241,17 @@ function OperationBundleForm({ bundle }: { bundle: OperationBundle }) {
           />
         </section>
 
-        <div className="flex justify-end">
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={updateOperationBundle.isPending}
-          >
-            {updateOperationBundle.isPending ? "در حال ذخیره..." : "ذخیره"}
-          </Button>
-        </div>
+        {!readOnly && (
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={updateOperationBundle.isPending}
+            >
+              {updateOperationBundle.isPending ? "در حال ذخیره..." : "ذخیره"}
+            </Button>
+          </div>
+        )}
       </form>
     </div>
   );
@@ -239,6 +260,8 @@ function OperationBundleForm({ bundle }: { bundle: OperationBundle }) {
 /** Operation bundle detail/edit page. */
 export function OperationBundlePage({ bundleId }: { bundleId: number }) {
   const { data: bundle, isLoading } = useOperationBundle(bundleId);
+  const { data: permissions } = usePermissions();
+  const canManage = can(permissions, "operation-bundles.manage");
 
   if (isLoading) {
     return (
@@ -250,5 +273,5 @@ export function OperationBundlePage({ bundleId }: { bundleId: number }) {
 
   if (!bundle) return null;
 
-  return <OperationBundleForm bundle={bundle} />;
+  return <OperationBundleForm bundle={bundle} readOnly={!canManage} />;
 }

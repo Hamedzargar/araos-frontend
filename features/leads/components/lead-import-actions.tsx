@@ -4,6 +4,10 @@ import { useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
+import {
+  canImportLeads,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { formatApiError } from "@/lib/api-error";
 import { useLeadTemplateDownload } from "../hooks/use-leads";
 import { LeadImportModal } from "./lead-import-modal";
@@ -12,6 +16,10 @@ import { LeadImportModal } from "./lead-import-modal";
 export function LeadImportActions() {
   const [open, setOpen] = useState(false);
   const download = useLeadTemplateDownload();
+  const { data: permissions } = usePermissions();
+  const canImport = canImportLeads(permissions);
+
+  if (!canImport) return null;
 
   const handleDownload = () => {
     download.mutate(undefined, {

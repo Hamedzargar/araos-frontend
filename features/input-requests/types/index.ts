@@ -1,5 +1,6 @@
 // features/input-requests/types/index.ts
 import type { DataTableQueryParams } from "@/features/data-table/types";
+import type { Lead, LeadNote } from "@/features/leads/types";
 
 export interface EvaluationCustomerRef {
   id: number;
@@ -47,6 +48,10 @@ export interface EvaluationBriefLead {
 
 export interface EvaluationBrief {
   lead: EvaluationBriefLead;
+  /** Full lead resource (GET /admin/input-requests/{lead}). */
+  lead_detail?: Lead | null;
+  /** Lead notes (GET /admin/input-requests/{lead}). */
+  notes?: LeadNote[];
   new_customer: EvaluationCustomerRef | null;
   similar_customers: SimilarCustomer[];
   messages: EvaluationMessage[];

@@ -19,6 +19,10 @@ import { Select } from "@/components/ui/select";
 import { YesNoChoice } from "@/components/ui/yes-no";
 import { useBundle } from "@/features/bundles/hooks/use-bundles";
 import type { BomItem } from "@/features/bundles/types/bundle.types";
+import {
+  canManageShop,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { cn, formatPrice } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 import { useCartPreview } from "../hooks/use-pre-invoices";
@@ -56,6 +60,8 @@ function productName(node: BomItem) {
 export function BundleConfigurator({ bundleId }: { bundleId: number }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageShop(permissions);
   const { addItem } = useCart();
   const { data: bundle, isLoading } = useBundle(bundleId);
 
@@ -228,6 +234,10 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
       : "بدون شخصی‌سازی";
 
   const handleAdd = () => {
+    if (!canManage) {
+      toast.error("شما دسترسی افزودن به سبد خرید را ندارید.");
+      return;
+    }
     addItem({
       bundleId: bundle.id,
       bundleName: bundle.name,
@@ -398,7 +408,7 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
           <Button
             variant="default"
             onClick={handleAdd}
-            disabled={blocked}
+            disabled={blocked || !canManage}
             className="w-full py-3.5"
           >
             افزودن به سبد خرید

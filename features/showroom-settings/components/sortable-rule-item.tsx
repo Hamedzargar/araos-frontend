@@ -10,13 +10,15 @@ import { PERSIAN_WEEKDAYS, type ShowroomRule } from "../types";
 
 interface SortableRuleItemProps {
   rule: ShowroomRule;
+  canManage?: boolean;
   onEdit: (rule: ShowroomRule) => void;
   onDelete: (id: number) => void;
 }
 
-/** Draggable rule row — order maps to `priority` (top = highest). */
+/** Draggable rule row - order maps to `priority` (top = highest). */
 export function SortableRuleItem({
   rule,
+  canManage = true,
   onEdit,
   onDelete,
 }: SortableRuleItemProps) {
@@ -40,9 +42,10 @@ export function SortableRuleItem({
     >
       <button
         type="button"
-        className="mt-0.5 cursor-grab touch-none rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 active:cursor-grabbing"
-        aria-label="جابه‌جایی"
-        title="جابه‌جایی"
+        disabled={!canManage}
+        className="mt-0.5 cursor-grab touch-none rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+        aria-label="جابجایی"
+        title="جابجایی"
         {...attributes}
         {...listeners}
       >
@@ -66,20 +69,22 @@ export function SortableRuleItem({
         </p>
       </div>
 
-      <div className="flex items-center gap-1">
-        <ActionIcon
-          icon={Pencil}
-          label="ویرایش"
-          tone="blue"
-          onClick={() => onEdit(rule)}
-        />
-        <ActionIcon
-          icon={Trash2}
-          label="حذف"
-          tone="red"
-          onClick={() => onDelete(rule.id)}
-        />
-      </div>
+      {canManage && (
+        <div className="flex items-center gap-1">
+          <ActionIcon
+            icon={Pencil}
+            label="ویرایش"
+            tone="blue"
+            onClick={() => onEdit(rule)}
+          />
+          <ActionIcon
+            icon={Trash2}
+            label="حذف"
+            tone="red"
+            onClick={() => onDelete(rule.id)}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -25,6 +25,7 @@ interface SalePricingProductsTableProps {
   sorting: SortingState;
   onSortingChange: (sorting: SortingState) => void;
   onEdit: (row: SalePricingProductRow) => void;
+  canEdit?: boolean;
   isLoading?: boolean;
 }
 
@@ -36,6 +37,7 @@ export function SalePricingProductsTable({
   sorting,
   onSortingChange,
   onEdit,
+  canEdit = true,
   isLoading = false,
 }: SalePricingProductsTableProps) {
   const columns = useMemo(
@@ -119,14 +121,14 @@ export function SalePricingProductsTable({
                 icon={Pencil}
                 label="ثبت قیمت فروش"
                 tone="blue"
-                disabled={!hasSupplyPrice}
+                disabled={!hasSupplyPrice || !canEdit}
                 onClick={() => onEdit(row.original)}
               />
             );
           },
         }),
       ]),
-    [onEdit]
+    [onEdit, canEdit]
   );
 
   const table = useServerTable({

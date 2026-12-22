@@ -8,6 +8,7 @@ import { SidebarToggle } from './components/SidebarToggle';
 import { SidebarNavGroup } from './components/SidebarNavGroup';
 import {
   can,
+  canAny,
   canModule,
   getSupplyAccess,
   usePermissions,
@@ -18,6 +19,7 @@ import type { MenuItem } from './types';
 const SUPPLY_ROLE_ROUTES = new Set([
   '/dashboard/suppliers',
   '/dashboard/inquiries',
+  '/dashboard/price-inquiries',
   '/dashboard/supply-orders',
   '/dashboard/supplier-accounting',
 ]);
@@ -43,7 +45,12 @@ export function Sidebar() {
       const moduleKey = ROUTE_MODULES[href];
       if (moduleKey && !canModule(permissions, moduleKey)) return false;
       const permission = ROUTE_PERMISSIONS[href];
-      if (permission && !can(permissions, permission)) return false;
+      if (permission) {
+        const allowedByPermission = Array.isArray(permission)
+          ? canAny(permissions, permission)
+          : can(permissions, permission);
+        if (!allowedByPermission) return false;
+      }
       return true;
     };
 

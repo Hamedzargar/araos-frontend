@@ -9,6 +9,12 @@ import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import type { MediaItem } from "@/features/media/types";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
+import {
+  canManageInvoiceRecord,
+  canManagePreInvoiceRecord,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import {
   useCommitmentForm,
   usePreInvoice,
@@ -27,6 +33,8 @@ function apiErrorMessage(error: unknown, fallback: string): string {
 
 export function PreInvoiceSlaPage({ id }: { id: number }) {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
   const { data: invoice, isLoading } = usePreInvoice(id);
   const uploadSla = useUploadSla(id);
   const commitmentForm = useCommitmentForm(id);
@@ -43,6 +51,20 @@ export function PreInvoiceSlaPage({ id }: { id: number }) {
   }
 
   if (!invoice) return null;
+
+  const canManage = invoice.is_invoice
+    ? canManageInvoiceRecord(permissions, invoice.created_by, admin?.id)
+    : canManagePreInvoiceRecord(permissions, invoice.created_by, admin?.id);
+
+  if (!canManage) {
+    return (
+      <div className="w-full space-y-6">
+        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          شما دسترسی مدیریت این سفارش را ندارید.
+        </p>
+      </div>
+    );
+  }
 
   const handleSubmit = () => {
     if (!media) {

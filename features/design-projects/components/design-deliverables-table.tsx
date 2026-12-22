@@ -12,6 +12,7 @@ import {
   PART_STATUS_TONE,
 } from "../lib/part-status";
 import { DESIGN_KIND_LABELS } from "./design-row-status";
+import { DesignAssignmentControl } from "./design-assignment-control";
 import { ProductPreviewDrawer } from "./product-preview-drawer";
 import type {
   DesignPartAction,
@@ -19,7 +20,7 @@ import type {
   DesignProjectItem,
 } from "../types";
 
-const COLUMN_COUNT = 7;
+const COLUMN_COUNT = 8;
 
 function actionLabel(action?: DesignPartAction | null): string {
   const key = action?.key;
@@ -124,6 +125,7 @@ export function DesignDeliverablesTable({
               <th className="p-4 text-center font-bold text-gray-900">نقش</th>
               <th className="p-4 text-center font-bold text-gray-900">تعداد</th>
               <th className="p-4 text-center font-bold text-gray-900">وضعیت</th>
+              <th className="p-4 text-center font-bold text-gray-900">مسئول</th>
               <th className="p-4 text-center font-bold text-gray-900">
                 جزئیات
               </th>
@@ -183,6 +185,19 @@ export function DesignDeliverablesTable({
                       </span>
                     ) : null}
                   </td>
+                  <td className="p-4">
+                    <DesignAssignmentControl
+                      projectId={project.id}
+                      target="item"
+                      itemId={item.id}
+                      assignedAdminId={item.assigned_admin_id}
+                      assignedAdmin={item.assigned_admin}
+                      isAssignedToMe={item.is_assigned_to_me}
+                      canTakeTask={item.can_take_task}
+                      canChangeAdmin={item.can_change_admin}
+                      compact
+                    />
+                  </td>
                   <td className="p-4 text-center">
                     <button
                       type="button"
@@ -198,7 +213,6 @@ export function DesignDeliverablesTable({
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={item.can_act === false}
                         onClick={() => onOpenPart(item.part_key!, item.id)}
                       >
                         {actionLabel(item.part_action)}
@@ -222,7 +236,7 @@ export function DesignDeliverablesTable({
             <tr className="border-t-2 border-gray-200 bg-gray-50/60">
               <td colSpan={COLUMN_COUNT} className="p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-gray-900">
                       بریف اجرایی
                     </span>
@@ -231,6 +245,15 @@ export function DesignDeliverablesTable({
                     >
                       {briefPart?.status_label ?? "در انتظار"}
                     </Badge>
+                    <DesignAssignmentControl
+                      projectId={project.id}
+                      target="final_brief"
+                      assignedAdminId={project.final_brief?.assigned_admin_id}
+                      assignedAdmin={project.final_brief?.assigned_admin}
+                      isAssignedToMe={project.final_brief?.is_assigned_to_me}
+                      canTakeTask={project.final_brief?.can_take_task}
+                      canChangeAdmin={project.final_brief?.can_change_admin}
+                    />
                   </div>
                   <Button
                     variant="outline"

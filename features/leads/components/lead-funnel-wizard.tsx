@@ -229,6 +229,26 @@ export function LeadFunnelWizard({
 
   if (!lead) return null;
 
+  if (lead.can_manage === false) {
+    return (
+      <div className="w-full space-y-6">
+        <PageHeader
+          title={lead.full_name ?? `لید #${lead.id}`}
+          description={lead.organization_name ?? "جزئیات لید"}
+        />
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          شما مجاز به ویرایش این لید نیستید.
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => router.push(`/dashboard/marketing/leads/${leadId}`)}
+        >
+          بازگشت به جزئیات
+        </Button>
+      </div>
+    );
+  }
+
   const stage = lead.stage ?? "";
   const currentIndex = FLOW.indexOf(stage as (typeof FLOW)[number]);
   const isTerminal = TERMINAL.includes(stage);

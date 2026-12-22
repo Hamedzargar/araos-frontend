@@ -16,6 +16,10 @@ import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useProductCategories } from "@/features/product-categories/hooks/use-product-categories";
+import {
+  canManageSalesPriceInquiries,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
   usePriceInquiryMutations,
@@ -53,6 +57,8 @@ function statusLabel(variation: SaleProductVariation) {
 
 export function SalePriceInquiriesPage() {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageSalesPriceInquiries(permissions);
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState<number>();
   const [priceStatus, setPriceStatus] = useState<PriceStatus>();
@@ -89,13 +95,14 @@ export function SalePriceInquiriesPage() {
   const variations = data?.data ?? [];
 
   const openRequest = (variation: SaleProductVariation) => {
+    if (!canManage) return;
     setRequestTarget(variation);
     setQuantity("");
     setDescription("");
   };
 
   const submitRequest = () => {
-    if (!requestTarget) return;
+    if (!canManage || !requestTarget) return;
     if (Number(quantity) < 1) {
       toast.error("تعداد درخواستی را وارد کنید");
       return;
@@ -280,7 +287,7 @@ export function SalePriceInquiriesPage() {
                 >
                   مشاهده
                 </Button>
-                {variation.can_request_price && (
+                {canManage && variation.can_request_price && (
                   <Button
                     variant="outline"
                     size="sm"

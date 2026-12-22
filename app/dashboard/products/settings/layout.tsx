@@ -1,4 +1,5 @@
 import { SettingsTabs } from "@/components/settings-tabs";
+import { PermissionGuard } from "@/features/admin-auth/components/permission-guard";
 
 const tabs = [
   { label: "دسته‌بندی‌ها", href: "/dashboard/products/settings/categories" },
@@ -12,5 +13,9 @@ export default function ProductSettingsLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <SettingsTabs tabs={tabs}>{children}</SettingsTabs>;
+  return (
+    <PermissionGuard permission="products.settings.view">
+      <SettingsTabs tabs={tabs}>{children}</SettingsTabs>
+    </PermissionGuard>
+  );
 }

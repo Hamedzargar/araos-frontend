@@ -6,6 +6,10 @@ import { ProductFormValues } from "../schemas/product.schema";
 import { MediaItem } from "../types/product.types";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import { mediaService } from "@/features/media/services/media.service";
+import {
+  canDeleteMedia,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 
 export interface ExistingProductFile {
   media_id: number;
@@ -39,10 +43,14 @@ export function ProductFilesEditor({
     name: "files",
   });
   const enabled = watch("has_files");
+  const { data: permissions } = usePermissions();
+  const canDeleteMediaFiles = canDeleteMedia(permissions);
 
   const deleteIfUnused = (id: number) => {
     if (uploadedMediaMap[id]) {
-      mediaService.delete(id).catch(() => undefined);
+      if (canDeleteMediaFiles) {
+        mediaService.delete(id).catch(() => undefined);
+      }
       setUploadedMediaMap((prev) => {
         const next = { ...prev };
         delete next[id];

@@ -9,6 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import {
+  canManageCustomers,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useCustomerNoteMutations,
   useCustomerNotes,
 } from "../hooks/use-customers";
@@ -45,6 +49,8 @@ export function CustomerNotesHistoryTab({
   const [page, setPage] = useState(1);
   const [body, setBody] = useState("");
   const [editingNote, setEditingNote] = useState<CustomerNote | null>(null);
+  const { data: permissions } = usePermissions();
+  const canManage = canManageCustomers(permissions);
 
   const { data, isLoading } = useCustomerNotes(customerId, {
     page,
@@ -106,26 +112,28 @@ export function CustomerNotesHistoryTab({
           بخش نمایش داده می‌شوند.
         </p>
 
-        <form onSubmit={submit} className="mt-2 flex items-center gap-3">
-          <div className="flex-1">
-            <Input
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              placeholder="یادداشت جدید"
-              className="py-3 focus:border-gray-300 focus:ring-0"
-            />
-          </div>
-          <Button
-            type="submit"
-            variant="default"
-            size="sm"
-            className="h-10 w-10 shrink-0 p-0"
-            disabled={!body.trim() || createNote.isPending}
-            aria-label="ثبت یادداشت"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-        </form>
+        {canManage && (
+          <form onSubmit={submit} className="mt-2 flex items-center gap-3">
+            <div className="flex-1">
+              <Input
+                value={body}
+                onChange={(event) => setBody(event.target.value)}
+                placeholder="یادداشت جدید"
+                className="py-3 focus:border-gray-300 focus:ring-0"
+              />
+            </div>
+            <Button
+              type="submit"
+              variant="default"
+              size="sm"
+              className="h-10 w-10 shrink-0 p-0"
+              disabled={!body.trim() || createNote.isPending}
+              aria-label="ثبت یادداشت"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+          </form>
+        )}
       </div>
 
       <h2 className="text-sm font-bold text-gray-900">تاریخچه یادداشت‌ها</h2>
@@ -168,7 +176,7 @@ export function CustomerNotesHistoryTab({
                   <span className="font-mono text-[10px] text-gray-500">
                     {note.created_at}
                   </span>
-                  {note.editable && (
+                  {canManage && note.editable && (
                     <div className="flex items-center gap-1">
                       <ActionIcon
                         icon={Pencil}

@@ -269,6 +269,23 @@ export const leadService = {
     return unwrap<Lead>(data);
   },
 
+  /** POST /admin/leads/{lead}/take — prospector head takes a marketing lead. */
+  async takeLead(id: number): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${id}/take`
+    );
+    return unwrap<Lead>(data);
+  },
+
+  /** PUT /admin/leads/{lead}/assignee — head/manager assigns a lead. */
+  async assignLead(id: number, assignedAdminId: number): Promise<Lead> {
+    const { data } = await adminApiClient.put(
+      `${ADMIN_API_PREFIX}/leads/${id}/assignee`,
+      { assigned_admin_id: assignedAdminId }
+    );
+    return unwrap<Lead>(data);
+  },
+
   /** POST /admin/leads/{id}/return-to-pool — send an assigned lead back to the pool. */
   async returnToPool(id: number): Promise<Lead> {
     const { data } = await adminApiClient.post(

@@ -11,6 +11,7 @@ export interface SalesMeeting {
     lead_code?: string | null;
     stage?: string | null;
     stage_label?: string | null;
+    is_second_lead?: boolean;
   } | null;
   expert?: { id: number; full_name?: string | null } | null;
   /** showroom | fast_track | customer_site */
@@ -25,6 +26,9 @@ export interface SalesMeeting {
   completion_percent?: number | null;
   result?: string | null;
   no_show_reason?: string | null;
+  can_take?: boolean;
+  can_assign?: boolean;
+  can_manage?: boolean;
   notes?: SalesMeetingNote[];
 }
 

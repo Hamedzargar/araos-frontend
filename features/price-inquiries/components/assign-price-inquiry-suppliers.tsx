@@ -6,9 +6,13 @@ import { Info, Plus, Trash2, UserRound } from "lucide-react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
+import {
+  canManageSupply,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { SupplierSelectModal } from "@/features/inquiries/components/supplier-select-modal";
 import type { SupplierBankEntry } from "@/features/inquiries/types";
-import { isApiNotFound } from "@/lib/api-error";
+import { getApiFieldErrors, isApiNotFound } from "@/lib/api-error";
 import { getApiErrorMessage } from "@/lib/utils";
 import { usePriceInquiryMutations } from "../hooks/use-price-inquiries";
 import type { PriceInquiryRequest } from "../types";
@@ -37,17 +41,22 @@ export function AssignPriceInquirySuppliers({
   onSaved?: () => void;
 }) {
   const { attachSupplier, detachSupplier } = usePriceInquiryMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageSupply(permissions);
+  const isPrintedProduct = request.product?.product_type === "printed";
   const [selectOpen, setSelectOpen] = useState(false);
   const [localSuppliers, setLocalSuppliers] = useState<LocalSupplier[]>(() =>
     (request.quotes ?? []).map((quote) => ({
       id: quote.supplier_id,
       name: quote.supplier?.name ?? `تامین‌کننده #${quote.supplier_id}`,
+      assignedAdmin: quote.supplier?.assigned_admin?.full_name,
     }))
   );
 
   const originalIds = (request.quotes ?? []).map((quote) => quote.supplier_id);
 
   const handleSaveSelection = (entries: SupplierBankEntry[]) => {
+    if (!canManage) return;
     const existingIds = localSuppliers.map((supplier) => supplier.id);
     const newOnes = entries.filter((entry) => !existingIds.includes(entry.id));
     if (newOnes.length > 0) {
@@ -67,10 +76,15 @@ export function AssignPriceInquirySuppliers({
   };
 
   const handleRemove = (id: number) => {
+    if (!canManage) return;
     setLocalSuppliers((prev) => prev.filter((supplier) => supplier.id !== id));
   };
 
   const handleConfirm = async () => {
+    if (!canManage) {
+      toast.error("شما مجاز به تغییر تامین‌کنندگان نیستید");
+      return;
+    }
     if (!Number.isFinite(requestId) || requestId <= 0) {
       toast.error("درخواست استعلام یافت نشد");
       return;
@@ -100,10 +114,12 @@ export function AssignPriceInquirySuppliers({
       toast.success("تامین‌کنندگان ذخیره شدند");
       onSaved?.();
     } catch (error) {
+      const fieldErrors = getApiFieldErrors(error);
       toast.error(
-        isApiNotFound(error)
-          ? "درخواست استعلام یافت نشد"
-          : getApiErrorMessage(error, "ذخیره تامین‌کنندگان ناموفق بود")
+        fieldErrors.supplier_id ??
+          (isApiNotFound(error)
+            ? "درخواست استعلام یافت نشد"
+            : getApiErrorMessage(error, "ذخیره تامین‌کنندگان ناموفق بود"))
       );
     }
   };
@@ -112,6 +128,12 @@ export function AssignPriceInquirySuppliers({
 
   return (
     <div className="space-y-4">
+      {!canManage && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          شما مجاز به تغییر تامین‌کنندگان این استعلام نیستید.
+        </div>
+      )}
+
       {localSuppliers.length === 0 && (
         <div className="flex w-full items-center gap-2 rounded-xl bg-main-50 px-4 py-3">
           <Info className="h-4 w-4 shrink-0 text-main-400" />
@@ -126,14 +148,16 @@ export function AssignPriceInquirySuppliers({
           <p className="text-sm font-semibold text-gray-900">
             انتخاب تامین‌کننده‌ها
           </p>
-          <LinkButton
-            href="/dashboard/suppliers/create"
-            variant="primary"
-            size="sm"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            افزودن تامین‌کننده جدید
-          </LinkButton>
+          {canManage && (
+            <LinkButton
+              href="/dashboard/suppliers/create"
+              variant="primary"
+              size="sm"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              افزودن تامین‌کننده جدید
+            </LinkButton>
+          )}
         </div>
 
         <div className="px-4 py-4">
@@ -168,7 +192,8 @@ export function AssignPriceInquirySuppliers({
                     <button
                       type="button"
                       onClick={() => handleRemove(row.id)}
-                      className="text-gray-400 transition-colors hover:text-red-500"
+                      disabled={!canManage}
+                      className="text-gray-400 transition-colors hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40"
                       aria-label={`حذف ${row.name}`}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -182,7 +207,8 @@ export function AssignPriceInquirySuppliers({
           <button
             type="button"
             onClick={() => setSelectOpen(true)}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+            disabled={!canManage}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
             انتخاب تامین‌کننده
@@ -195,7 +221,7 @@ export function AssignPriceInquirySuppliers({
           type="button"
           variant="primary"
           onClick={handleConfirm}
-          disabled={isSaving}
+          disabled={!canManage || isSaving}
         >
           {isSaving ? "در حال ثبت..." : "تایید"}
         </Button>
@@ -206,6 +232,11 @@ export function AssignPriceInquirySuppliers({
         onClose={() => setSelectOpen(false)}
         selectedIds={localSuppliers.map((supplier) => supplier.id)}
         onSave={handleSaveSelection}
+        filterEntry={
+          isPrintedProduct
+            ? (entry) => entry.is_printed_only !== false
+            : undefined
+        }
       />
     </div>
   );

@@ -1,17 +1,22 @@
 import { LeadPoolSection } from "@/features/leads/components/lead-pool-section";
+import { PermissionGuard } from "@/features/admin-auth/components/permission-guard";
 
 export default function PoolLeadPage() {
   return (
-    <LeadPoolSection
-      title="Pool Lead"
-      description="لیدهای متوقف‌شده در استخر — قابل بازگردانی به قیف فروش"
-      stage="funnel_1_1"
-      statsKey="pool"
-      stats={[
-        { key: "total", label: "کل لیدهای استخر" },
-        { key: "negotiation", label: "در مذاکره", tone: "blue" },
-        { key: "revivable", label: "قابل بازگردانی", tone: "green" },
-      ]}
-    />
+    <PermissionGuard
+      permission={["marketing.leads.pools.view", "marketing.leads.view"]}
+    >
+      <LeadPoolSection
+        title="Pool Lead"
+        description="?????? ????????? ?? ????? - ???? ????????? ?? ??? ????"
+        stage="funnel_1_1"
+        statsKey="pool"
+        stats={[
+          { key: "total", label: "?? ?????? ?????" },
+          { key: "negotiation", label: "?? ??????", tone: "blue" },
+          { key: "revivable", label: "???? ?????????", tone: "green" },
+        ]}
+      />
+    </PermissionGuard>
   );
 }

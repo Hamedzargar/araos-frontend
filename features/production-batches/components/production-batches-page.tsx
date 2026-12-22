@@ -11,6 +11,10 @@ import { Button } from "@/components/ui/button";
 import { FilterPills } from "@/components/ui/filter-pills";
 import { MediaImage } from "@/components/ui/media-image";
 import { Select } from "@/components/ui/select";
+import {
+  canManageProductionBatches,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useDataTableParams } from "@/features/data-table";
 import {
   useBatchBarcodes,
@@ -91,6 +95,7 @@ function BatchActions({
   onOpenMonitor,
   onOpenOperations,
   barcodesPending,
+  canManage,
 }: {
   batch: ProductionBatch;
   onOpen: () => void;
@@ -100,6 +105,7 @@ function BatchActions({
   onOpenMonitor: () => void;
   onOpenOperations: () => void;
   barcodesPending: boolean;
+  canManage: boolean;
 }) {
   const printLabel = (
     <Button
@@ -125,7 +131,7 @@ function BatchActions({
           >
             جزییات
           </Button>
-          {batch.warehouse_receipt_ready && (
+          {canManage && batch.warehouse_receipt_ready && (
             <Button
               variant="default"
               size="sm"
@@ -148,14 +154,16 @@ function BatchActions({
           >
             جزییات
           </Button>
-          <Button
-            variant="default"
-            size="sm"
-            className="flex-1 md:flex-none"
-            onClick={onAssignLine}
-          >
-            تخصیص خط تولید
-          </Button>
+          {canManage && (
+            <Button
+              variant="default"
+              size="sm"
+              className="flex-1 md:flex-none"
+              onClick={onAssignLine}
+            >
+              تخصیص خط تولید
+            </Button>
+          )}
         </>
       );
     case "waiting_for_start":
@@ -169,14 +177,16 @@ function BatchActions({
           >
             جزییات محصول
           </Button>
-          <Button
-            variant="default"
-            size="sm"
-            className="flex-1 md:flex-none"
-            onClick={onStart}
-          >
-            شروع کار
-          </Button>
+          {canManage && (
+            <Button
+              variant="default"
+              size="sm"
+              className="flex-1 md:flex-none"
+              onClick={onStart}
+            >
+              شروع کار
+            </Button>
+          )}
           {printLabel}
         </>
       );
@@ -191,14 +201,16 @@ function BatchActions({
           >
             باز کردن مانیتور
           </Button>
-          <Button
-            variant="default"
-            size="sm"
-            className="flex-1 md:flex-none"
-            onClick={onOpenOperations}
-          >
-            مرکز عملیات تولید
-          </Button>
+          {canManage && (
+            <Button
+              variant="default"
+              size="sm"
+              className="flex-1 md:flex-none"
+              onClick={onOpenOperations}
+            >
+              مرکز عملیات تولید
+            </Button>
+          )}
           {printLabel}
         </>
       );
@@ -239,6 +251,7 @@ function BatchCard({
   onOpenMonitor,
   onOpenOperations,
   barcodesPending,
+  canManage,
 }: {
   batch: ProductionBatch;
   onOpen: () => void;
@@ -248,6 +261,7 @@ function BatchCard({
   onOpenMonitor: () => void;
   onOpenOperations: () => void;
   barcodesPending: boolean;
+  canManage: boolean;
 }) {
   const projectDay = batch.slot
     ? [batch.slot.weekday_label, batch.slot.date].filter(Boolean).join(" - ")
@@ -354,6 +368,7 @@ function BatchCard({
             onOpenMonitor={onOpenMonitor}
             onOpenOperations={onOpenOperations}
             barcodesPending={barcodesPending}
+            canManage={canManage}
           />
         </div>
       </div>
@@ -376,6 +391,8 @@ export function ProductionBatchesPage() {
   });
   const barcodes = useBatchBarcodes();
   const startBatch = useStartBatch();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageProductionBatches(permissions);
 
   const batches = data?.data ?? [];
 
@@ -472,6 +489,7 @@ export function ProductionBatchesPage() {
               barcodesPending={
                 barcodes.isPending && barcodes.variables === batch.id
               }
+              canManage={canManage}
             />
           ))}
         </div>

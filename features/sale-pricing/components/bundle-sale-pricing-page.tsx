@@ -8,6 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { BundleIdentityHeader } from "@/components/layout/bundle-identity-header";
+import {
+  canManageSalePricing,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useSalePricingBundle } from "../hooks/use-sale-pricing";
 import {
   MIN_PROFIT_MARGIN,
@@ -58,6 +62,8 @@ function StatBox({
 
 /** Bundle sale-pricing page — identity, cost breakdown and per-product pricing. */
 export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
+  const { data: permissions } = usePermissions();
+  const canManage = canManageSalePricing(permissions);
   const { data: bundle, isLoading } = useSalePricingBundle(bundleId);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalRow, setModalRow] = useState<SalePricingProductRow | null>(null);
@@ -106,7 +112,7 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
     1;
 
   const openPriceModal = (node: SalePricingNode) => {
-    if (node.inquiry_id == null) return;
+    if (!canManage || node.inquiry_id == null) return;
     setModalRow({
       inquiry_id: node.inquiry_id,
       product_id: node.product_id,
@@ -233,8 +239,9 @@ export function BundleSalePricingPage({ bundleId }: { bundleId: number }) {
                         size="sm"
                         className="border border-gray-300"
                         disabled={
-                          node.supply_price.rial == null &&
-                          node.supply_price.dollar == null
+                          !canManage ||
+                          (node.supply_price.rial == null &&
+                            node.supply_price.dollar == null)
                         }
                         onClick={() => openPriceModal(node)}
                       >

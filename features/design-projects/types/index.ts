@@ -183,6 +183,13 @@ export interface DesignProjectItem {
   part_action?: DesignPartAction | null;
   /** True when the row belongs to a part and is not yet supplier-approved. */
   can_act?: boolean;
+  /** Assignment fields (design-operation.md §4). */
+  assigned_admin_id?: number | null;
+  assigned_admin?: { id: number; full_name: string } | null;
+  is_assigned_to_me?: boolean;
+  can_take_task?: boolean;
+  can_change_admin?: boolean;
+  can_edit?: boolean;
   design_sync_needed: boolean;
   design_review_needed: boolean;
   /** Supplier step 1 (design files); null until the supplier acts. */
@@ -227,6 +234,14 @@ export interface DesignFinalBrief {
   snapshots?: DesignFinalBriefSnapshots | null;
   notes?: string | null;
   approved_at?: string | null;
+  /** Assignment fields (design-operation.md §4). */
+  assigned_admin_id?: number | null;
+  assigned_admin?: { id: number; full_name: string } | null;
+  is_assigned_to_me?: boolean;
+  can_take_task?: boolean;
+  can_change_admin?: boolean;
+  can_edit?: boolean;
+  can_act?: boolean;
 }
 
 /** Main project view (`GET /admin/design-projects/{project}`). */

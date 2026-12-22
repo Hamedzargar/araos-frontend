@@ -14,12 +14,18 @@ import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
 import { Textarea } from "@/components/ui/textarea";
 import { getApiErrorMessage, formatPrice } from "@/lib/utils";
+import {
+  canManageDeliveries,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useDelivery, useDeliveryMutations } from "../hooks/use-deliveries";
 
 export function DeliveryDetailPage({ invoiceId }: { invoiceId: number }) {
   const router = useRouter();
   const { data: order, isLoading } = useDelivery(invoiceId);
   const { deliver } = useDeliveryMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageDeliveries(permissions);
   const [receiverName, setReceiverName] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -203,7 +209,7 @@ export function DeliveryDetailPage({ invoiceId }: { invoiceId: number }) {
             </div>
           </SectionCard>
         </>
-      ) : order.can_deliver ? (
+      ) : order.can_deliver && canManage ? (
         <SectionCard title="ثبت تحویل" headerStyle="bar">
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <FormField label="نام تحویل‌گیرنده *">
@@ -234,6 +240,10 @@ export function DeliveryDetailPage({ invoiceId }: { invoiceId: number }) {
             </div>
           </form>
         </SectionCard>
+      ) : order.can_deliver ? (
+        <Alert tone="info" title="دسترسی ثبت تحویل">
+          شما مجوز ثبت تحویل ندارید.
+        </Alert>
       ) : (
         <Alert tone="warning" title="تحویل امکان‌پذیر نیست">
           {order.blocked_reason ?? "شرایط تحویل کامل نشده است."}

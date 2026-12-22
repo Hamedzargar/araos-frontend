@@ -160,11 +160,6 @@ export const navigationData: MenuGroup[] = [
             href: '/dashboard/warehouses/operations',
             icon: Boxes,
           },
-          {
-            title: 'محصولات مرجوع شده',
-            href: '/dashboard/warehouses/rejects',
-            icon: PackageX,
-          },
         ],
       },
       {
@@ -515,7 +510,6 @@ export const ROUTE_MODULES: Record<string, string> = {
   '/dashboard/warehouses': 'production',
   '/dashboard/warehouses/incoming': 'production',
   '/dashboard/warehouses/operations': 'production',
-  '/dashboard/warehouses/rejects': 'production',
   '/dashboard/design': 'design',
   '/dashboard/production/slots': 'production',
   '/dashboard/production/operations': 'production',
@@ -563,6 +557,127 @@ export const ROUTE_MODULES: Record<string, string> = {
 };
 
 /** Permission required per route (special cases where a module gate is not enough). */
-export const ROUTE_PERMISSIONS: Record<string, string> = {
-  '/shop': 'sales.shop.view',
+export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
+  '/shop': ['sales.shop.view', 'sales.shop.manage'],
+  '/dashboard/pre-invoices': ['sales.pre-invoices.view', 'sales.pre-invoices.manage'],
+  '/dashboard/invoices': ['sales.invoices.view', 'sales.invoices.manage'],
+  '/dashboard/sales/meetings': [
+    'sales.meetings.view',
+    'sales.meetings.manage',
+    'sales.leads.negotiate',
+    'sales.leads.super-negotiator',
+  ],
+  '/dashboard/sale-pricing': ['sale-pricing.view', 'sale-pricing.manage'],
+  '/dashboard/sale-pricing/price-inquiries': [
+    'sales.price-inquiries.view',
+    'sales.price-inquiries.manage',
+  ],
+  '/dashboard/sales/coupons': ['sales.coupons.view', 'sales.coupons.manage'],
+  '/dashboard/sales/credits': ['sales.credits.view', 'sales.credits.manage'],
+  '/dashboard/products': ['products.view', 'products.manage'],
+  '/dashboard/products/data-entry': 'data-entry-requests.view',
+  '/dashboard/products/settings': 'products.settings.view',
+  '/dashboard/bundles': ['bundles.view', 'bundles.manage'],
+  '/dashboard/bundles/settings': 'bundles.settings.view',
+  '/dashboard/suppliers/settings': 'supply.settings.view',
+  '/dashboard/warehouses': ['warehouses.view', 'warehouses.manage'],
+  '/dashboard/warehouses/incoming': ['warehouses.view', 'warehouses.manage'],
+  '/dashboard/warehouses/operations': ['warehouses.view', 'warehouses.manage'],
+  '/dashboard/design': ['design-projects.view', 'design-projects.manage'],
+  '/dashboard/operations/bundles': 'operation-bundles.view',
+  '/dashboard/operations/decisions': 'operation-decisions.view',
+  '/dashboard/marketing/leads': [
+    'marketing.leads.view',
+    'marketing.leads.pools.view',
+    'marketing.leads.prospector',
+    'marketing.leads.prospector-head',
+    'marketing.leads.prospector-manager',
+    'sales.leads.super-negotiator',
+  ],
+  '/dashboard/marketing/cartable': [
+    'marketing.leads.view',
+    'marketing.leads.prospector',
+    'marketing.leads.prospector-head',
+    'marketing.leads.prospector-manager',
+  ],
+  '/dashboard/marketing/pool': ['marketing.leads.pools.view', 'marketing.leads.view'],
+  '/dashboard/marketing/cold-pool': [
+    'marketing.leads.pools.view',
+    'marketing.leads.view',
+    'sales.leads.super-negotiator',
+  ],
+  '/dashboard/marketing/death-pool': ['marketing.leads.pools.view', 'marketing.leads.view'],
+  '/dashboard/marketing/input-sources': 'marketing.settings.view',
+  '/dashboard/marketing/lead-categories': 'marketing.settings.view',
+  '/dashboard/marketing/showroom-settings': 'marketing.showroom.view',
+  '/dashboard/marketing/showroom-slots': 'marketing.showroom-slots.view',
+  '/dashboard/crm/leads': [
+    'crm.leads.cartable.view',
+    'crm.leads.cartable.manage',
+    'crm.leads.cartable.manage.own',
+  ],
+  '/dashboard/crm/customers': ['crm.customers.view', 'crm.customers.manage'],
+  '/dashboard/crm/second-leads': ['crm.leads.view', 'crm.leads.manage'],
+  '/dashboard/crm/settings': ['crm.settings.view', 'crm.settings.manage'],
+  '/dashboard/admins/roles': ['admins.roles.view', 'admins.roles.assign'],
+  '/dashboard/marketing/input-requests': [
+    'marketing.input-requests.view',
+    'marketing.input-requests.manage',
+  ],
+  '/dashboard/production/batches': [
+    'production.batches.view',
+    'production.batches.manage',
+  ],
+  '/dashboard/production/monitoring': 'production.monitoring.view',
+  '/dashboard/production/finalized': [
+    'production.finalized-batches.view',
+    'production.finalized-batches.manage',
+  ],
+  '/dashboard/production/operations': 'production.batches.manage',
+  '/dashboard/production/slots': [
+    'production.slots.view',
+    'production.slots.manage',
+  ],
+  '/dashboard/supply-orders': [
+    'supply.officer',
+    'supply.printed-officer',
+    'supply.manager',
+    'supply.printed-manager',
+  ],
+  '/dashboard/deliveries': [
+    'production.deliveries.view',
+    'production.deliveries.manage',
+  ],
+  '/dashboard/deliveries/qualifications': [
+    'production.deliveries.view',
+    'production.deliveries.manage',
+  ],
+  '/dashboard/finance/pre-invoices': [
+    'finance.pre-invoices.view',
+    'finance.pre-invoices.manage',
+  ],
+  '/dashboard/finance/cancellation-requests': [
+    'finance.cancellation-requests.view',
+    'finance.cancellation-requests.manage',
+  ],
+  '/dashboard/finance/credits': [
+    'finance.credits.view',
+    'finance.credits.manage',
+  ],
+  '/dashboard/finance/payments': [
+    'finance.customer-debts.view',
+    'finance.customer-debts.manage',
+  ],
+  '/dashboard/finance/coupon-budgets': [
+    'finance.coupon-budgets.view',
+    'finance.coupon-budgets.manage',
+  ],
+  '/dashboard/finance/supply-order-payment-requests': [
+    'finance.supply-order-payment-requests.view',
+    'finance.supply-order-payment-requests.manage',
+  ],
+  '/dashboard/finance/supply-order-payment-orders': [
+    'finance.supply-order-payment-orders.view',
+    'finance.supply-order-payment-orders.manage',
+  ],
 };

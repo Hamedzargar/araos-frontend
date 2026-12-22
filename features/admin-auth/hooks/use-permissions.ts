@@ -40,6 +40,429 @@ export function can(
   );
 }
 
+/** True when the admin has any of the given permissions (or is super-admin). */
+export function canAny(
+  payload: AdminPermissionsPayload | undefined,
+  permissions: string[]
+): boolean {
+  return permissions.some((permission) => can(payload, permission));
+}
+
+/** Exact permission check (does not treat `manage` as implying `manage.own`). */
+export function hasPermission(
+  payload: AdminPermissionsPayload | undefined,
+  permission: string
+): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  return (payload.permissions ?? []).includes(permission);
+}
+
+/** Product create permission (`products.manage` or `products.manage.own`). */
+export function canCreateProduct(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return (
+    hasPermission(payload, "products.manage") ||
+    hasPermission(payload, "products.manage.own")
+  );
+}
+
+/** Product record management: manage all, or manage own (`created_by`). */
+export function canManageProductRecord(
+  payload: AdminPermissionsPayload | undefined,
+  product: { created_by?: number | null } | null | undefined,
+  currentAdminId: number | null | undefined
+): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  if (hasPermission(payload, "products.manage")) return true;
+  if (hasPermission(payload, "products.manage.own")) {
+    return (
+      product?.created_by != null && product.created_by === currentAdminId
+    );
+  }
+  return false;
+}
+
+/**
+ * Supplier inquiry preference toggle: supply managers only.
+ * Printed managers may toggle printed products only.
+ */
+export function canManageSupplierInquiryPreference(
+  payload: AdminPermissionsPayload | undefined,
+  product: { product_type?: string | null } | null | undefined
+): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  if (hasPermission(payload, "supply.manager")) return true;
+  if (hasPermission(payload, "supply.printed-manager")) {
+    return product?.product_type === "printed";
+  }
+  return false;
+}
+
+/** Bundle create permission (`bundles.manage` or `bundles.manage.own`). */
+export function canCreateBundle(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return (
+    hasPermission(payload, "bundles.manage") ||
+    hasPermission(payload, "bundles.manage.own")
+  );
+}
+
+/** Bundle record management: manage all, or manage own (`created_by`). */
+export function canManageBundleRecord(
+  payload: AdminPermissionsPayload | undefined,
+  bundle: { created_by?: number | null } | null | undefined,
+  currentAdminId: number | null | undefined
+): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  if (hasPermission(payload, "bundles.manage")) return true;
+  if (hasPermission(payload, "bundles.manage.own")) {
+    return bundle?.created_by != null && bundle.created_by === currentAdminId;
+  }
+  return false;
+}
+
+/** Warehouse viewing: view all, manage all, or manage own. */
+export function canViewWarehouses(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  return (
+    hasPermission(payload, "warehouses.view") ||
+    hasPermission(payload, "warehouses.manage") ||
+    hasPermission(payload, "warehouses.manage.own")
+  );
+}
+
+/** Warehouse create permission (`warehouses.manage` or `warehouses.manage.own`). */
+export function canCreateWarehouse(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  return (
+    hasPermission(payload, "warehouses.manage") ||
+    hasPermission(payload, "warehouses.manage.own")
+  );
+}
+
+/** Warehouse management: manage all, or manage own when assigned. */
+export function canManageWarehouse(
+  payload: AdminPermissionsPayload | undefined,
+  isAssigned: boolean
+): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  if (hasPermission(payload, "warehouses.manage")) return true;
+  return hasPermission(payload, "warehouses.manage.own") && isAssigned;
+}
+
+/** Manual stock adjustment is separate from warehouse management. */
+export function canAdjustWarehouseStock(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return hasPermission(payload, "warehouses.stock.adjust");
+}
+
+/** Any marketing prospecting role (prospector / head / manager). */
+export function isProspectingRole(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return (
+    hasPermission(payload, "marketing.leads.prospector") ||
+    hasPermission(payload, "marketing.leads.prospector-head") ||
+    hasPermission(payload, "marketing.leads.prospector-manager")
+  );
+}
+
+/** Marketing leads list/detail access. */
+export function canAccessMarketingLeads(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return (
+    hasPermission(payload, "marketing.leads.view") ||
+    hasPermission(payload, "marketing.leads.pools.view") ||
+    isProspectingRole(payload) ||
+    isSuperNegotiator(payload)
+  );
+}
+
+/** Marketing cartable (`GET /admin/leads/my`) access. */
+export function canAccessMarketingCartable(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return (
+    hasPermission(payload, "marketing.leads.view") ||
+    isProspectingRole(payload)
+  );
+}
+
+/** Lead pools list access. */
+export function canAccessLeadPools(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return (
+    hasPermission(payload, "marketing.leads.pools.view") ||
+    hasPermission(payload, "marketing.leads.view") ||
+    isSuperNegotiator(payload)
+  );
+}
+
+/** Negotiator role (`sales.leads.negotiate`). */
+export function isNegotiator(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return hasPermission(payload, "sales.leads.negotiate");
+}
+
+/** Supernegotiator role (`sales.leads.super-negotiator`). */
+export function isSuperNegotiator(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return hasPermission(payload, "sales.leads.super-negotiator");
+}
+
+/** Pre-invoice listing/detail access. */
+export function canViewPreInvoices(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "sales.pre-invoices.view",
+    "sales.pre-invoices.manage",
+  ]);
+}
+
+/** Pre-invoice management (all or own records; backend enforces ownership). */
+export function canManagePreInvoices(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "sales.pre-invoices.manage");
+}
+
+/** Pre-invoice record management: manage all, or manage own (`created_by`). */
+export function canManagePreInvoiceRecord(
+  payload: AdminPermissionsPayload | undefined,
+  createdBy: number | null | undefined,
+  currentAdminId: number | null | undefined
+): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  if (hasPermission(payload, "sales.pre-invoices.manage")) return true;
+  if (hasPermission(payload, "sales.pre-invoices.manage.own")) {
+    if (createdBy == null) return true;
+    return createdBy === currentAdminId;
+  }
+  return false;
+}
+
+/** Invoice listing/detail access. */
+export function canViewInvoices(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, ["sales.invoices.view", "sales.invoices.manage"]);
+}
+
+/** Invoice management (all or own records; backend enforces ownership). */
+export function canManageInvoices(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "sales.invoices.manage");
+}
+
+/** Invoice record management: manage all, or manage own (`created_by`). */
+export function canManageInvoiceRecord(
+  payload: AdminPermissionsPayload | undefined,
+  createdBy: number | null | undefined,
+  currentAdminId: number | null | undefined
+): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  if (hasPermission(payload, "sales.invoices.manage")) return true;
+  if (hasPermission(payload, "sales.invoices.manage.own")) {
+    if (createdBy == null) return true;
+    return createdBy === currentAdminId;
+  }
+  return false;
+}
+
+/** Shop browsing access. */
+export function canViewShop(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, ["sales.shop.view", "sales.shop.manage"]);
+}
+
+/** Shop checkout access (add to cart / submit order). */
+export function canManageShop(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "sales.shop.manage");
+}
+
+/** Sale pricing pages access. */
+export function canViewSalePricing(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, ["sale-pricing.view", "sale-pricing.manage"]);
+}
+
+/** Sale pricing write access (saving sale prices). */
+export function canManageSalePricing(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "sale-pricing.manage");
+}
+
+/** Sale-side price inquiry pages access. */
+export function canViewSalesPriceInquiries(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "sales.price-inquiries.view",
+    "sales.price-inquiries.manage",
+  ]);
+}
+
+/** Sale-side price inquiry request access. */
+export function canManageSalesPriceInquiries(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "sales.price-inquiries.manage");
+}
+
+/** Sales coupons access. */
+export function canViewSalesCoupons(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, ["sales.coupons.view", "sales.coupons.manage"]);
+}
+
+/** Sales coupons write access. */
+export function canManageSalesCoupons(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "sales.coupons.manage");
+}
+
+/** Sales credits access. */
+export function canViewSalesCredits(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, ["sales.credits.view", "sales.credits.manage"]);
+}
+
+/** Sales credits write access. */
+export function canManageSalesCredits(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "sales.credits.manage");
+}
+
+/** Sales meetings list/stats access. */
+export function canViewSalesMeetings(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, ["sales.meetings.view", "sales.meetings.manage"]);
+}
+
+/** Sales meetings management (no-show, status actions). */
+export function canManageSalesMeetings(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "sales.meetings.manage");
+}
+
+/** Sales meetings cartable (`GET /admin/sales-meetings/my`) access. */
+export function canAccessSalesMeetingsMy(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "sales.leads.negotiate",
+    "sales.leads.super-negotiator",
+    "sales.meetings.view",
+    "sales.meetings.manage",
+  ]);
+}
+
+/** Sales meetings list/stats access including supernegotiator. */
+export function canAccessSalesMeetingsList(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "sales.meetings.view",
+    "sales.meetings.manage",
+    "sales.leads.super-negotiator",
+  ]);
+}
+
+/** Sales lead detail access for negotiators and supernegotiators. */
+export function canAccessSalesLeads(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "sales.leads.negotiate",
+    "sales.leads.super-negotiator",
+    "sales.meetings.view",
+    "sales.meetings.manage",
+  ]);
+}
+
+/** Lead create access (`marketing.leads.create` or any prospecting role). */
+export function canCreateLead(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return (
+    hasPermission(payload, "marketing.leads.create") ||
+    isProspectingRole(payload)
+  );
+}
+
+/**
+ * Lead import access: head/manager, or non-prospector `marketing.leads.create`.
+ * A regular prospector cannot upload even with `marketing.leads.create`.
+ */
+export function canImportLeads(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  if (
+    hasPermission(payload, "marketing.leads.prospector-head") ||
+    hasPermission(payload, "marketing.leads.prospector-manager")
+  ) {
+    return true;
+  }
+  return (
+    hasPermission(payload, "marketing.leads.create") &&
+    !hasPermission(payload, "marketing.leads.prospector")
+  );
+}
+
+/** Marketing settings (input sources, lead categories) write access. */
+export function canManageMarketingSettings(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return hasPermission(payload, "marketing.settings.manage");
+}
+
+/** Showroom weekly hours / rules write access. */
+export function canManageShowroom(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return hasPermission(payload, "marketing.showroom.manage");
+}
+
+/** Showroom slots write access. */
+export function canManageShowroomSlots(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return hasPermission(payload, "marketing.showroom-slots.manage");
+}
+
 /** Menu/section gate: the module must be in the admin's `modules`. */
 export function canModule(
   payload: AdminPermissionsPayload | undefined,
@@ -110,15 +533,40 @@ export function getSupplyAccess(
 }
 
 /**
- * Supply-side actions on supply orders: legacy admins keep access, supply
- * managers are read-only, assigned officers can act.
+ * Supply orders are supply-role only (legacy `production.supply-orders.*` is
+ * removed). Managers and officers can read; printed roles are scoped by the
+ * backend.
+ */
+export function canViewSupplyOrders(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  const access = getSupplyAccess(payload);
+  return access.isSuperAdmin || access.hasAny;
+}
+
+/**
+ * Supply-side actions on supply orders: supply managers are read-only,
+ * assigned officers can act. Legacy admins without a supply role have no
+ * access to supply orders.
  */
 export function canActSupplyOrders(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
   const access = getSupplyAccess(payload);
-  if (access.isSuperAdmin || !access.hasAny) return true;
+  if (access.isSuperAdmin) return true;
   return access.isOfficer;
+}
+
+/** Warehouse management (all or own) — used for warehouse-approve actions. */
+export function canManageAnyWarehouse(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  return (
+    hasPermission(payload, "warehouses.manage") ||
+    hasPermission(payload, "warehouses.manage.own")
+  );
 }
 
 /**
@@ -159,6 +607,297 @@ export function canViewApprovalRequests(
   const access = getSupplyAccess(payload);
   if (access.isSuperAdmin || !access.hasAny) return true;
   return access.isManager;
+}
+
+/** CRM customers list/detail access. */
+export function canViewCustomers(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, ["crm.customers.view", "crm.customers.manage"]);
+}
+
+/** CRM customers write access (create, update, delete, activate/deactivate, notes). */
+export function canManageCustomers(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "crm.customers.manage");
+}
+
+/** CRM second-lead queue / brief access. */
+export function canViewSecondLeads(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, ["crm.leads.view", "crm.leads.manage"]);
+}
+
+/** CRM second-lead write access (add lead, evaluate). */
+export function canManageSecondLeads(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "crm.leads.manage");
+}
+
+/** CRM lead cartable access. */
+export function canAccessCrmLeadCartable(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "crm.leads.cartable.view",
+    "crm.leads.cartable.manage",
+    "crm.leads.cartable.manage.own",
+  ]);
+}
+
+/** CRM lead cartable write access (manage or manage.own; backend enforces own). */
+export function canManageCrmLeadCartable(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "crm.leads.cartable.manage");
+}
+
+/** Marketing input-requests (evaluation queue) access. */
+export function canViewInputRequests(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "marketing.input-requests.view",
+    "marketing.input-requests.manage",
+  ]);
+}
+
+/** Marketing input-requests approve/reject access. */
+export function canManageInputRequests(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "marketing.input-requests.manage");
+}
+
+/** Production batches list/detail access. */
+export function canViewProductionBatches(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "production.batches.view",
+    "production.batches.manage",
+  ]);
+}
+
+/** Production batches write access (lifecycle actions). */
+export function canManageProductionBatches(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "production.batches.manage");
+}
+
+/** Production monitoring (view only). */
+export function canViewProductionMonitoring(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "production.monitoring.view");
+}
+
+/** Finalized batches report access. */
+export function canViewFinalizedBatches(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "production.finalized-batches.view",
+    "production.finalized-batches.manage",
+  ]);
+}
+
+/** Finalized batches management. */
+export function canManageFinalizedBatches(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "production.finalized-batches.manage");
+}
+
+/** Deliveries and order qualification access. */
+export function canViewDeliveries(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "production.deliveries.view",
+    "production.deliveries.manage",
+  ]);
+}
+
+/** Deliveries and order qualification write access. */
+export function canManageDeliveries(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "production.deliveries.manage");
+}
+
+/** Production slots access. */
+export function canViewProductionSlots(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "production.slots.view",
+    "production.slots.manage",
+  ]);
+}
+
+/** Production slots write access. */
+export function canManageProductionSlots(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "production.slots.manage");
+}
+
+/** Finance approval (pre-invoices) access. */
+export function canViewFinancePreInvoices(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "finance.pre-invoices.view",
+    "finance.pre-invoices.manage",
+  ]);
+}
+
+/** Finance approval (pre-invoices) write access. */
+export function canManageFinancePreInvoices(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "finance.pre-invoices.manage");
+}
+
+/** Finance cancellation requests access. */
+export function canViewFinanceCancellationRequests(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "finance.cancellation-requests.view",
+    "finance.cancellation-requests.manage",
+  ]);
+}
+
+/** Finance cancellation requests write access. */
+export function canManageFinanceCancellationRequests(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "finance.cancellation-requests.manage");
+}
+
+/** Finance order credits access. */
+export function canViewFinanceCredits(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "finance.credits.view",
+    "finance.credits.manage",
+  ]);
+}
+
+/** Finance order credits write access. */
+export function canManageFinanceCredits(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "finance.credits.manage");
+}
+
+/** Finance customer debts access. */
+export function canViewFinanceCustomerDebts(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "finance.customer-debts.view",
+    "finance.customer-debts.manage",
+  ]);
+}
+
+/** Finance customer debts write access. */
+export function canManageFinanceCustomerDebts(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "finance.customer-debts.manage");
+}
+
+/** Finance due payments access. */
+export function canViewFinancePayments(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "finance.payments.view",
+    "finance.payments.manage",
+  ]);
+}
+
+/** Finance due payments write access (pay, mark-paid/bounced/overdue, extend). */
+export function canManageFinancePayments(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "finance.payments.manage");
+}
+
+/** Finance coupon budgets access. */
+export function canViewFinanceCouponBudgets(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "finance.coupon-budgets.view",
+    "finance.coupon-budgets.manage",
+  ]);
+}
+
+/** Finance coupon budgets write access. */
+export function canManageFinanceCouponBudgets(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "finance.coupon-budgets.manage");
+}
+
+/** Supplier payment requests access. */
+export function canViewSupplyPaymentRequests(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "finance.supply-order-payment-requests.view",
+    "finance.supply-order-payment-requests.manage",
+  ]);
+}
+
+/** Supplier payment requests write access. */
+export function canManageSupplyPaymentRequests(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "finance.supply-order-payment-requests.manage");
+}
+
+/** Supplier payment orders access. */
+export function canViewSupplyPaymentOrders(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "finance.supply-order-payment-orders.view",
+    "finance.supply-order-payment-orders.manage",
+  ]);
+}
+
+/** Supplier payment orders write access. */
+export function canManageSupplyPaymentOrders(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "finance.supply-order-payment-orders.manage");
+}
+
+/** Supplier payments group access. */
+export function canViewSupplyPaymentGroup(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "finance.supply-orders.view",
+    "finance.supply-orders.manage",
+  ]);
+}
+
+/** Media delete access (`media.delete`; super-admin by default). */
+export function canDeleteMedia(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return hasPermission(payload, "media.delete");
 }
 
 /** Convenience hook returning bound `can` / `canModule` / `canOwn`. */

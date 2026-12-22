@@ -52,11 +52,11 @@ export function useLead(id: number) {
 
 // ---- Second lead (existing customer + org unit) ----
 
-export function useUnitsWithNegotiator(customerId: number) {
+export function useUnitsWithNegotiator(customerId: number, enabled = true) {
   return useQuery({
     queryKey: ["customers", customerId, "units-with-negotiator"],
     queryFn: () => leadService.getUnitsWithNegotiator(customerId),
-    enabled: !!customerId,
+    enabled: !!customerId && enabled,
   });
 }
 
@@ -212,6 +212,32 @@ export function useLeadMutations() {
     onSuccess: invalidate,
   });
 
+  const take = useMutation({
+    mutationFn: (id: number) => leadService.takeLead(id),
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(id),
+      });
+      invalidate();
+    },
+  });
+
+  const assign = useMutation({
+    mutationFn: ({
+      id,
+      assignedAdminId,
+    }: {
+      id: number;
+      assignedAdminId: number;
+    }) => leadService.assignLead(id, assignedAdminId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
   const returnToPool = useMutation({
     mutationFn: (id: number) => leadService.returnToPool(id),
     onSuccess: invalidate,
@@ -243,6 +269,8 @@ export function useLeadMutations() {
   return {
     ...base,
     requestLead: request,
+    takeLead: take,
+    assignLead: assign,
     returnLeadToPool: returnToPool,
     advanceLead: advance,
     rejectLead: reject,

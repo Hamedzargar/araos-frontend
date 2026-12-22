@@ -11,6 +11,10 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Modal } from "@/components/ui/modal";
 import {
+  can,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   COLOR_QUERY_KEYS,
   useColors,
   useColorMutations,
@@ -31,6 +35,8 @@ const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
 
 export function ColorSection() {
   const { createColor, updateColor, deleteColor } = useColorMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = can(permissions, "products.settings.manage");
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingColor, setEditingColor] = useState<Color | null>(null);
@@ -73,6 +79,7 @@ export function ColorSection() {
   };
 
   const handleDelete = (id: number) => {
+    if (!canManage) return;
     if (confirm("آیا از حذف این رنگ اطمینان دارید؟")) {
       deleteColor.mutate(id, {
         onSuccess: () => toast.success("رنگ با موفقیت حذف شد"),
@@ -82,6 +89,7 @@ export function ColorSection() {
   };
 
   const handleSubmit = (values: ColorFormValues) => {
+    if (!canManage) return;
     if (editingColor) {
       updateColor.mutate(
         { id: editingColor.id, payload: values },
@@ -110,14 +118,16 @@ export function ColorSection() {
         title="مدیریت رنگ‌ها"
         description="رنگ‌های قابل تخصیص به مدل‌های محصول"
       >
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
-        >
-          <Plus className="h-4 w-4" />
-          افزودن رنگ
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+          >
+            <Plus className="h-4 w-4" />
+            افزودن رنگ
+          </button>
+        )}
       </PageHeader>
 
       <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -146,26 +156,32 @@ export function ColorSection() {
         onPaginationChange={handlePaginationChange}
         sorting={sorting}
         onSortingChange={handleSortingChange}
-        onEdit={(color) => {
-          setEditingColor(color);
-          setModalOpen(true);
-        }}
-        onDelete={handleDelete}
+        onEdit={
+          canManage
+            ? (color) => {
+                setEditingColor(color);
+                setModalOpen(true);
+              }
+            : undefined
+        }
+        onDelete={canManage ? handleDelete : undefined}
         isLoading={isLoading}
       />
 
-      <Modal
-        open={modalOpen}
-        onClose={closeModal}
-        title={editingColor ? "ویرایش رنگ" : "افزودن رنگ"}
-        description={editingColor?.name}
-      >
-        <ColorForm
-          initialData={editingColor}
-          onSubmit={handleSubmit}
-          isLoading={createColor.isPending || updateColor.isPending}
-        />
-      </Modal>
+      {canManage && (
+        <Modal
+          open={modalOpen}
+          onClose={closeModal}
+          title={editingColor ? "ویرایش رنگ" : "افزودن رنگ"}
+          description={editingColor?.name}
+        >
+          <ColorForm
+            initialData={editingColor}
+            onSubmit={handleSubmit}
+            isLoading={createColor.isPending || updateColor.isPending}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

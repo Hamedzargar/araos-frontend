@@ -13,6 +13,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { useLeadMutations, useMyLeads } from "../hooks/use-leads";
 import type { LeadQueryParams } from "../types";
 import { CartableLeadDetailDrawer } from "./cartable-lead-detail-drawer";
+import { LeadAssignmentControl } from "./lead-assignment-control";
 import { LeadStageBadge } from "./lead-status-badge";
 
 export function MarketingCartable() {
@@ -116,6 +117,11 @@ export function MarketingCartable() {
                 <Progress value={lead.completion_percent ?? 0} />
               </div>
 
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+                <span>مسئول: {lead.admin?.full_name ?? "بدون مسئول"}</span>
+                <LeadAssignmentControl lead={lead} />
+              </div>
+
               <div className="flex justify-end gap-2">
                 <Button
                   variant="ghost"
@@ -125,13 +131,15 @@ export function MarketingCartable() {
                 >
                   جزئیات
                 </Button>
-                <LinkButton
-                  href={`/dashboard/marketing/leads/${lead.id}/funnel`}
-                  variant="primary"
-                  size="sm"
-                >
-                  {lead.next_action?.label ?? "تکمیل اطلاعات"}
-                </LinkButton>
+                {lead.can_manage !== false && (
+                  <LinkButton
+                    href={`/dashboard/marketing/leads/${lead.id}/funnel`}
+                    variant="primary"
+                    size="sm"
+                  >
+                    {lead.next_action?.label ?? "تکمیل اطلاعات"}
+                  </LinkButton>
+                )}
               </div>
             </div>
           ))}

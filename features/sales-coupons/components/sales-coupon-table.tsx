@@ -27,6 +27,7 @@ interface SalesCouponTableProps {
   onPageChange: (page: number) => void;
   onReturn: (coupon: SalesCoupon) => void;
   onDetails: (coupon: SalesCoupon) => void;
+  canManage?: boolean;
 }
 
 function exportCouponsCsv(rows: SalesCoupon[]) {
@@ -83,6 +84,7 @@ export function SalesCouponTable({
   onPageChange,
   onReturn,
   onDetails,
+  canManage = true,
 }: SalesCouponTableProps) {
   const [showFilter, setShowFilter] = useState(false);
   const rows = data?.data ?? [];
@@ -231,7 +233,7 @@ export function SalesCouponTable({
                     </Badge>
                   </td>
                   <td className="p-4 text-center">
-                    {coupon.status === "unused" ? (
+                    {canManage && coupon.status === "unused" ? (
                       <button
                         type="button"
                         onClick={(event) => {

@@ -117,6 +117,9 @@ export interface SupplyPaymentRequestOrder {
     url: string;
     file_name?: string | null;
   } | null;
+  /** Parent invoice is frozen (cancelled or pending cancellation). */
+  invoice_frozen?: boolean;
+  cancellation_pending?: boolean;
 }
 
 export interface SupplyPaymentOrder {
@@ -154,6 +157,9 @@ export interface SupplyPaymentOrder {
     invoice_number?: string | null;
     product?: { id: number; name: string; sku?: string | null } | null;
     supplier?: { id: number; name: string } | null;
+    /** Parent invoice is frozen (cancelled or pending cancellation). */
+    invoice_frozen?: boolean;
+    cancellation_pending?: boolean;
   } | null;
   supplier?: { id: number; name: string } | null;
 }

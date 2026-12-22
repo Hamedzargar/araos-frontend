@@ -2,8 +2,31 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
-import { Admin, AdminPermissions, AdminQueryParams, Department, DepartmentDetail, Permission } from "../types/user.types";
+import { Admin, AdminPermissions, AdminPickerItem, AdminQueryParams, Department, DepartmentDetail, Permission } from "../types/user.types";
 import { AdminFormValues } from "../schemas/user.schema";
+
+export interface AdminPickerQueryParams {
+  search?: string;
+  per_page?: number;
+  same_department?: 1;
+  supply_permission?: "officer" | "printed_officer";
+  design_permission?: "manage";
+  lead_permission?: "prospector";
+  negotiator_permission?: "negotiator";
+}
+
+/** Minimal admin picker (`GET /admin/admins/picker`, any authenticated admin). */
+export function useAdminPicker(params?: AdminPickerQueryParams) {
+  return useQuery({
+    queryKey: ["admin-picker", params ?? {}],
+    queryFn: async () => {
+      const { data } = await adminApiClient.get<
+        { data: AdminPickerItem[] } | AdminPickerItem[]
+      >(`${ADMIN_API_PREFIX}/admins/picker`, { params });
+      return Array.isArray(data) ? { data } : data;
+    },
+  });
+}
 
 export function useAdmins(params: AdminQueryParams) {
   return useQuery({
@@ -26,18 +49,17 @@ export function useAdmins(params: AdminQueryParams) {
 export async function searchAdmins(
   search: string,
   options?: { sameDepartment?: boolean }
-): Promise<Admin[]> {
-  const { data } = await adminApiClient.get<{ data: Admin[] }>(
-    `${ADMIN_API_PREFIX}/admins`,
-    {
-      params: {
-        search: search || undefined,
-        per_page: 20,
-        ...(options?.sameDepartment ? { same_department: 1 } : {}),
-      },
-    }
-  );
-  return data.data;
+): Promise<AdminPickerItem[]> {
+  const { data } = await adminApiClient.get<
+    { data: AdminPickerItem[] } | AdminPickerItem[]
+  >(`${ADMIN_API_PREFIX}/admins/picker`, {
+    params: {
+      search: search || undefined,
+      per_page: 20,
+      ...(options?.sameDepartment ? { same_department: 1 } : {}),
+    },
+  });
+  return Array.isArray(data) ? data : data.data ?? [];
 }
 
 export function useAdmin(id: number) {

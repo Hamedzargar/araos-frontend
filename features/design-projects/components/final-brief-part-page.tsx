@@ -15,6 +15,7 @@ import {
   useUpdateDesignFinalBrief,
 } from "../hooks/use-design-projects";
 import { DesignPartLayout } from "./design-part-layout";
+import { DesignAssignmentControl } from "./design-assignment-control";
 import { FilePreviewModal, type PreviewFile } from "./file-preview-modal";
 
 const MAX_FILES = 5;
@@ -44,6 +45,7 @@ export function FinalBriefPartPage({ id }: { id: number }) {
     Boolean(briefPart?.done) ||
     briefPart?.status === "design_approved" ||
     briefPart?.status === "supplier_approved";
+  const canEditBrief = brief?.can_edit !== false;
   const gallery = brief?.snapshots?.brief_gallery ?? [];
   const briefDescription = brief?.snapshots?.brief_description;
 
@@ -67,9 +69,20 @@ export function FinalBriefPartPage({ id }: { id: number }) {
   return (
     <DesignPartLayout project={project} partKey="final_brief">
       <div className="space-y-6 rounded-xl border border-gray-200 bg-white p-6">
-        <h3 className="text-right text-sm font-bold text-gray-900">
-          بریف محصول
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-right text-sm font-bold text-gray-900">
+            بریف محصول
+          </h3>
+          <DesignAssignmentControl
+            projectId={id}
+            target="final_brief"
+            assignedAdminId={brief?.assigned_admin_id}
+            assignedAdmin={brief?.assigned_admin}
+            isAssignedToMe={brief?.is_assigned_to_me}
+            canTakeTask={brief?.can_take_task}
+            canChangeAdmin={brief?.can_change_admin}
+          />
+        </div>
 
         <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-5">
           <h4 className="text-right text-xs font-bold text-gray-800">
@@ -117,50 +130,66 @@ export function FinalBriefPartPage({ id }: { id: number }) {
           </div>
         </div>
 
-        <FormField
-          label="فایل‌های بریف اجرای جدید"
-          htmlFor="design-brief-gallery"
-        >
-          <div className="grid grid-cols-4 gap-2">
-            <MediaUploader
-              mode="multiple"
-              accept="image/*"
-              maxItems={MAX_FILES}
-              value={files}
-              onSuccess={(data) =>
-                setFiles((prev) =>
-                  [...prev, ...(Array.isArray(data) ? data : [data])].slice(
-                    0,
-                    MAX_FILES
-                  )
-                )
-              }
-              onRemove={(mediaId) =>
-                setFiles((prev) => prev.filter((item) => item.id !== mediaId))
-              }
-            />
-          </div>
-        </FormField>
+        {!canEditBrief ? (
+          <p className="text-xs text-gray-500">
+            {brief?.can_take_task
+              ? "برای ویرایش، ابتدا وظیفه را بردارید."
+              : brief?.assigned_admin
+                ? `این وظیفه به ${brief.assigned_admin.full_name} اختصاص یافته است.`
+                : "شما مجاز به ویرایش این بخش نیستید."}
+          </p>
+        ) : (
+          <>
+            <FormField
+              label="فایل‌های بریف اجرای جدید"
+              htmlFor="design-brief-gallery"
+            >
+              <div className="grid grid-cols-4 gap-2">
+                <MediaUploader
+                  mode="multiple"
+                  accept="image/*"
+                  maxItems={MAX_FILES}
+                  value={files}
+                  onSuccess={(data) =>
+                    setFiles((prev) =>
+                      [...prev, ...(Array.isArray(data) ? data : [data])].slice(
+                        0,
+                        MAX_FILES
+                      )
+                    )
+                  }
+                  onRemove={(mediaId) =>
+                    setFiles((prev) =>
+                      prev.filter((item) => item.id !== mediaId)
+                    )
+                  }
+                />
+              </div>
+            </FormField>
 
-        <FormField label="توضیحات تکمیلی بریف" htmlFor="design-brief-notes">
-          <Textarea
-            id="design-brief-notes"
-            rows={6}
-            placeholder="جزئیات بریف، نیازمندی‌ها و توضیحات تکمیلی..."
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </FormField>
+            <FormField label="توضیحات تکمیلی بریف" htmlFor="design-brief-notes">
+              <Textarea
+                id="design-brief-notes"
+                rows={6}
+                placeholder="جزئیات بریف، نیازمندی‌ها و توضیحات تکمیلی..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            </FormField>
 
-        <div>
-          <Button
-            variant="default"
-            onClick={handleApprove}
-            disabled={updateFinalBrief.isPending || briefLocked}
-          >
-            {updateFinalBrief.isPending ? "در حال ارسال..." : "تایید بریف و ارسال"}
-          </Button>
-        </div>
+            <div>
+              <Button
+                variant="default"
+                onClick={handleApprove}
+                disabled={updateFinalBrief.isPending || briefLocked}
+              >
+                {updateFinalBrief.isPending
+                  ? "در حال ارسال..."
+                  : "تایید بریف و ارسال"}
+              </Button>
+            </div>
+          </>
+        )}
       </div>
 
       <FilePreviewModal file={preview} onClose={() => setPreview(null)} />

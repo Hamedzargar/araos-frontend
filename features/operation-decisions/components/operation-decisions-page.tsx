@@ -15,6 +15,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FilterPills } from "@/components/ui/filter-pills";
+import {
+  can,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useOperationDecisions } from "../hooks/use-operation-decisions";
 import {
   DELAY_CAUSE_LABELS,
@@ -48,6 +52,8 @@ function sourceLabel(sourceType: string) {
 }
 
 export function OperationDecisionsPage() {
+  const { data: permissions } = usePermissions();
+  const canManage = can(permissions, "operation-decisions.manage");
   const [delayCause, setDelayCause] = useState("all");
   const [status, setStatus] = useState("pending");
   const [selectedDecision, setSelectedDecision] =
@@ -185,14 +191,14 @@ export function OperationDecisionsPage() {
                 size="sm"
                 onClick={() => setSelectedDecision(row.original)}
               >
-                ثبت تصمیم
+                {canManage ? "ثبت تصمیم" : "مشاهده"}
               </Button>
             ) : (
               <span className="text-[10px] text-gray-400">—</span>
             ),
         }),
       ]),
-    []
+    [canManage]
   );
 
   const table = useServerTable({

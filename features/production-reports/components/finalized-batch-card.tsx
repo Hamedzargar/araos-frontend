@@ -18,12 +18,14 @@ interface FinalizedBatchCardProps {
   batch: FinalizedBatch;
   onSendToDelivery: () => void;
   isSending: boolean;
+  canSend: boolean;
 }
 
 export function FinalizedBatchCard({
   batch,
   onSendToDelivery,
   isSending,
+  canSend,
 }: FinalizedBatchCardProps) {
   const target = batch.target_quantity ?? batch.quantity;
   const healthy = batch.healthy_quantity ?? 0;
@@ -42,9 +44,9 @@ export function FinalizedBatchCard({
 
         {batch.delivery_status === "delivered" ? (
           <Badge tone="gray" className="shrink-0 px-3 py-1.5 text-[11px]">
-            به واحد تحویل ارسال شده است
+            به واحد ارسال تحویل شده است
           </Badge>
-        ) : (
+        ) : canSend ? (
           <Button
             variant="default"
             className="shrink-0 bg-black px-6 py-2 text-xs hover:bg-gray-800"
@@ -53,7 +55,7 @@ export function FinalizedBatchCard({
           >
             {isSending ? "در حال ارسال..." : "ارسال به واحد تحویل"}
           </Button>
-        )}
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

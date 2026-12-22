@@ -8,6 +8,10 @@ import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { InfoRow } from "@/components/ui/info-row";
 import { SectionCard } from "@/components/ui/section-card";
+import {
+  canManageShop,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
@@ -40,6 +44,8 @@ function apiErrorMessage(error: unknown, fallback: string): string {
 
 export function CheckoutReviewStep() {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageShop(permissions);
   const { items, clear } = useCart();
   const { draft, resolved, reset } = useCheckout();
   const create = useCreatePreInvoice();
@@ -92,6 +98,7 @@ export function CheckoutReviewStep() {
   );
 
   const canCreate =
+    canManage &&
     !!resolved &&
     !resolved.already_invoiced &&
     items.length > 0 &&
@@ -101,6 +108,10 @@ export function CheckoutReviewStep() {
     items.every((item) => !!draft.deliveryDates[item.lineId]);
 
   const handleCreate = () => {
+    if (!canManage) {
+      toast.error("شما دسترسی ثبت سفارش را ندارید.");
+      return;
+    }
     if (!resolved) return;
 
     const payload = {

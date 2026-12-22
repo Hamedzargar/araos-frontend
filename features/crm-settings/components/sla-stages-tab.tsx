@@ -7,12 +7,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import {
+  hasPermission,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useCrmSettingsMutations, useSlaStages } from "../hooks/use-crm-settings";
 import type { SlaStage } from "../types";
 
 const METRIC_OPTIONS = [{ value: "hours", label: "ساعت" }];
 
-function SlaStageRow({ stage }: { stage: SlaStage }) {
+function SlaStageRow({
+  stage,
+  canManage,
+}: {
+  stage: SlaStage;
+  canManage: boolean;
+}) {
   const { updateSlaStage } = useCrmSettingsMutations();
   const [hours, setHours] = useState(String(stage.deadline_hours));
 
@@ -41,6 +51,7 @@ function SlaStageRow({ stage }: { stage: SlaStage }) {
           type="number"
           dir="ltr"
           value={hours}
+          disabled={!canManage}
           onChange={(e) => setHours(e.target.value)}
         />
       </div>
@@ -56,25 +67,29 @@ function SlaStageRow({ stage }: { stage: SlaStage }) {
       <Badge tone="amber">
         هشدار در {stage.warning_percent ?? 75}٪ زمان باقی‌مانده
       </Badge>
-      <Button
-        variant="primary"
-        size="sm"
-        onClick={handleSave}
-        disabled={updateSlaStage.isPending}
-      >
-        {updateSlaStage.isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <Save className="h-4 w-4" />
-        )}
-        ذخیره
-      </Button>
+      {canManage && (
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={handleSave}
+          disabled={updateSlaStage.isPending}
+        >
+          {updateSlaStage.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="h-4 w-4" />
+          )}
+          ذخیره
+        </Button>
+      )}
     </div>
   );
 }
 
 export function SlaStagesTab() {
   const { data, isLoading } = useSlaStages();
+  const { data: permissions } = usePermissions();
+  const canManage = hasPermission(permissions, "crm.settings.manage");
 
   if (isLoading) {
     return (
@@ -96,7 +111,7 @@ export function SlaStagesTab() {
   return (
     <div className="space-y-3">
       {stages.map((stage) => (
-        <SlaStageRow key={stage.id} stage={stage} />
+        <SlaStageRow key={stage.id} stage={stage} canManage={canManage} />
       ))}
     </div>
   );

@@ -16,6 +16,7 @@ import {
   enumLabel,
 } from "@/lib/enums";
 import { useLead, useLeadMutations, useCustomerAssignments } from "../hooks/use-leads";
+import { LeadAssignmentControl } from "./lead-assignment-control";
 import { LeadInfoSection } from "./lead-info-section";
 import { LeadPoolBadge, LeadStageBadge } from "./lead-status-badge";
 import { LeadNotesTimeline } from "./lead-notes-timeline";
@@ -54,7 +55,9 @@ export function LeadDetail({ leadId }: { leadId: number }) {
   const stage = lead.stage ?? "";
   const nextAction = lead.next_action;
   const canReturnToPool =
-    MARKETING_STAGES.includes(stage) && lead.admin_id != null;
+    MARKETING_STAGES.includes(stage) &&
+    lead.admin_id != null &&
+    lead.can_manage !== false;
   const assignments = (assignmentsData?.data ?? []).filter(
     (a) => a.lead_id === leadId
   );
@@ -67,7 +70,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
   };
 
   const renderPrimaryAction = () => {
-    if (!nextAction) return null;
+    if (!nextAction || lead.can_manage === false) return null;
     if (nextAction.key === "evaluate") {
       const href = lead.is_second_lead
         ? "/dashboard/crm/second-leads"
@@ -142,6 +145,13 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         )}
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-gray-500">
+          مسئول: {lead.admin?.full_name ?? "بدون مسئول"}
+        </span>
+        <LeadAssignmentControl lead={lead} />
+      </div>
+
       <LeadInfoSection lead={lead} />
 
       {lead.information_discrepancy && (
@@ -196,12 +206,14 @@ export function LeadDetail({ leadId }: { leadId: number }) {
           <p className="text-sm text-gray-600">
             مدیریت محصولات/باندل‌های درخواستی در مرحله قیف ۳-۱.
           </p>
-          <Link
-            href={`/dashboard/marketing/leads/${leadId}/funnel`}
-            className="text-sm font-medium text-main-600 hover:underline"
-          >
-            مشاهده کالا/محصولات
-          </Link>
+          {lead.can_manage !== false && (
+            <Link
+              href={`/dashboard/marketing/leads/${leadId}/funnel`}
+              className="text-sm font-medium text-main-600 hover:underline"
+            >
+              مشاهده کالا/محصولات
+            </Link>
+          )}
         </div>
       </SectionCard>
 
@@ -243,7 +255,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
       </SectionCard>
 
       <SectionCard title="یادداشت‌ها">
-        <LeadNotesTimeline leadId={leadId} />
+        <LeadNotesTimeline leadId={leadId} readOnly={lead.can_manage === false} />
       </SectionCard>
     </div>
   );

@@ -8,6 +8,10 @@ import { useBundleProductOptions } from "../../hooks/use-bundles";
 import { MediaItem } from "@/features/media/types";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import { mediaService } from "@/features/media/services/media.service";
+import {
+  canDeleteMedia,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +26,8 @@ interface BrandingStepProps {
 export function BrandingStep({ formMethods, uploadedMediaMap, setUploadedMediaMap }: BrandingStepProps) {
   const { control, register, setValue, watch } = formMethods;
   const { fields, append, remove } = useFieldArray({ control, name: "brandings" });
+  const { data: permissions } = usePermissions();
+  const canDeleteMediaFiles = canDeleteMedia(permissions);
 
   const { data: brandableData, isLoading: isLoadingBrandable } = useBundleProductOptions({
     is_brandable: true,
@@ -141,7 +147,7 @@ export function BrandingStep({ formMethods, uploadedMediaMap, setUploadedMediaMa
                   }
                 }}
                 onRemove={() => {
-                  if (mockupId && uploadedMediaMap[mockupId]) {
+                  if (mockupId && uploadedMediaMap[mockupId] && canDeleteMediaFiles) {
                     mediaService.delete(mockupId).catch(() => undefined);
                   }
                   setValue(`brandings.${index}.mockup_media_id`, 0, { shouldDirty: true });

@@ -10,6 +10,11 @@ import { Button } from "@/components/ui/button";
 import { InfoTile } from "@/components/ui/info-tile";
 import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { Tabs } from "@/components/ui/tabs";
+import {
+  getSupplyAccess,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { StepBanner } from "@/features/inquiries/components/step-banner";
 import { isApiNotFound } from "@/lib/api-error";
 import { usePriceInquiryRequest } from "../hooks/use-price-inquiries";
@@ -55,6 +60,8 @@ export function SupplyPriceInquiryDetailPage({
 }) {
   const router = useRouter();
   const { data: request, isLoading, error } = usePriceInquiryRequest(requestId);
+  const { data: permissions, isLoading: permissionsLoading } = usePermissions();
+  const { admin, isLoading: adminLoading } = useAdminAuth();
   const [tab, setTab] = useState<TabKey>("suppliers");
 
   const notFound = (
@@ -78,7 +85,7 @@ export function SupplyPriceInquiryDetailPage({
     </div>
   );
 
-  if (isLoading) {
+  if (isLoading || permissionsLoading || adminLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-main-500" />
@@ -91,6 +98,26 @@ export function SupplyPriceInquiryDetailPage({
 
   const resolvedRequestId = resolvePriceInquiryId(request);
   if (resolvedRequestId == null) return notFound;
+
+  const access = getSupplyAccess(permissions);
+  const shouldFilterQuotes = access.isOfficer && !access.isManager;
+  const visibleQuotes = shouldFilterQuotes
+    ? (request.quotes ?? []).filter(
+        (quote) => quote.supplier?.assigned_admin?.id === admin?.id
+      )
+    : (request.quotes ?? []);
+  const canAct =
+    request.can_act ??
+    (access.isManager
+      ? false
+      : access.isOfficer
+        ? visibleQuotes.length > 0 && request.status !== "expired"
+        : true);
+  const visibleRequest = {
+    ...request,
+    quotes: visibleQuotes,
+    can_act: canAct,
+  };
 
   const copy = TAB_COPY[tab];
 
@@ -111,9 +138,13 @@ export function SupplyPriceInquiryDetailPage({
 
       <ProductSpecsCard product={request.product ?? null} />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <InfoTile label="تعداد درخواستی" value={`${request.quantity} عدد`} />
         <InfoTile label="درخواست‌کننده" value={request.requester?.name} />
+        <InfoTile
+          label="نوع محصول"
+          value={request.product?.product_type_label}
+        />
         <InfoTile
           label="وضعیت"
           value={
@@ -126,6 +157,12 @@ export function SupplyPriceInquiryDetailPage({
         <InfoTile label="انقضا" value={request.expires_at} />
       </div>
 
+      {visibleRequest.can_act === false && (
+        <Alert tone="warning" title="ثبت قیمت غیرفعال">
+          امکان ثبت قیمت برای شما وجود ندارد.
+        </Alert>
+      )}
+
       {request.description && (
         <p className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
           {request.description}
@@ -136,14 +173,17 @@ export function SupplyPriceInquiryDetailPage({
 
       <div className={tab === "suppliers" ? "block" : "hidden"}>
         <AssignPriceInquirySuppliers
-          request={request}
+          request={visibleRequest}
           requestId={resolvedRequestId}
           onSaved={() => setTab("pricing")}
         />
       </div>
 
       <div className={tab === "pricing" ? "block" : "hidden"}>
-        <PriceInquiryPricing request={request} requestId={resolvedRequestId} />
+        <PriceInquiryPricing
+          request={visibleRequest}
+          requestId={resolvedRequestId}
+        />
       </div>
     </div>
   );

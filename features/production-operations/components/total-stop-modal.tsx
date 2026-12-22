@@ -9,7 +9,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useAdmins } from "@/features/users/hooks/use-users";
+import { useAdminPicker } from "@/features/users/hooks/use-users";
 import { useProductionStopReasons } from "../hooks/use-production-operations";
 import {
   totalStopSchema,
@@ -30,7 +30,7 @@ export function TotalStopModal({
   isPending,
 }: TotalStopModalProps) {
   const { data: reasons = [] } = useProductionStopReasons();
-  const { data: adminsData } = useAdmins({ per_page: 100 });
+  const { data: adminsData } = useAdminPicker();
   const {
     handleSubmit,
     reset,

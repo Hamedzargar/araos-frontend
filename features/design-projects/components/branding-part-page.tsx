@@ -20,6 +20,7 @@ import { buildFilePayload } from "../lib/file-payload";
 import { isDesignRowDisabled } from "../lib/part-status";
 import type { DesignProjectItemValues } from "../schemas/design-project.schema";
 import { DesignPartLayout } from "./design-part-layout";
+import { DesignAssignmentControl } from "./design-assignment-control";
 import { PartRowsUploader } from "./part-rows-uploader";
 import { FilePreviewModal, type PreviewFile } from "./file-preview-modal";
 
@@ -51,7 +52,9 @@ export function BrandingPartPage({ id }: { id: number }) {
     itemId != null ? allRows.filter((row) => row.id === itemId) : allRows;
   const pending = approvePart.isPending || updateItem.isPending;
   const rowsDisabled =
-    rows.length === 0 || rows.every(isDesignRowDisabled);
+    rows.length === 0 ||
+    rows.every(isDesignRowDisabled) ||
+    rows.some((row) => row.can_edit === false);
 
   const handleApprove = async () => {
     try {
@@ -114,6 +117,18 @@ export function BrandingPartPage({ id }: { id: number }) {
           rejectionReasonMap={rejectionReasonMap}
           accept="image/*"
           dropzoneTitle="فایل نهایی را بارگذاری کنید."
+          renderRowHeaderExtra={(row) => (
+            <DesignAssignmentControl
+              projectId={id}
+              target="item"
+              itemId={row.id}
+              assignedAdminId={row.assigned_admin_id}
+              assignedAdmin={row.assigned_admin}
+              isAssignedToMe={row.is_assigned_to_me}
+              canTakeTask={row.can_take_task}
+              canChangeAdmin={row.can_change_admin}
+            />
+          )}
           renderRowContent={(row) => {
             const branding = row.snapshots?.branding;
             return (
@@ -169,6 +184,7 @@ export function BrandingPartPage({ id }: { id: number }) {
                     rows={3}
                     placeholder="توضیحات تکمیلی"
                     value={notes[row.id] ?? ""}
+                    disabled={row.can_edit === false || row.can_act === false}
                     onChange={(e) =>
                       setNotes((prev) => ({
                         ...prev,

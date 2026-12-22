@@ -15,6 +15,8 @@ interface SupplierSelectModalProps {
   /** Supplier ids already attached to the inquiry (pre-checked). */
   selectedIds: number[];
   onSave: (entries: SupplierBankEntry[]) => void;
+  /** Optional client-side filter (e.g. printed-only suppliers for printed products). */
+  filterEntry?: (entry: SupplierBankEntry) => boolean;
 }
 
 /**
@@ -26,6 +28,7 @@ export function SupplierSelectModal({
   onClose,
   selectedIds,
   onSave,
+  filterEntry,
 }: SupplierSelectModalProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const searchQuery = useDebouncedValue(searchTerm, 400);
@@ -33,7 +36,8 @@ export function SupplierSelectModal({
     { search: searchQuery || undefined, per_page: 100 },
     open
   );
-  const bank = data?.data ?? [];
+  const allBank = data?.data ?? [];
+  const bank = filterEntry ? allBank.filter(filterEntry) : allBank;
 
   const [checked, setChecked] = useState<number[]>([]);
   const [prevOpen, setPrevOpen] = useState(open);

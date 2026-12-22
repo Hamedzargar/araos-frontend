@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "react-toastify";
 import {
   createServerColumnHelper,
@@ -10,12 +10,16 @@ import {
 } from "@/features/data-table/lib/server-table";
 import { DataTable, useDataTableParams } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
-import { ActionIcon } from "@/components/ui/action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  canCreateWarehouse,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { getApiErrorMessage } from "@/lib/utils";
 import { useWarehouses, useWarehouseMutations } from "../hooks/use-warehouses";
 import type { Warehouse } from "../types";
+import { WarehouseRowActions } from "./warehouse-row-actions";
 
 const columnHelper = createServerColumnHelper<Warehouse>();
 
@@ -32,6 +36,8 @@ export function WarehouseSection() {
 
   const { data, isLoading } = useWarehouses({ page, per_page: perPage });
   const { remove } = useWarehouseMutations();
+  const { data: permissions } = usePermissions();
+  const canCreate = canCreateWarehouse(permissions);
 
   const handleDelete = (warehouse: Warehouse) => {
     if (confirm(`آیا از حذف «${warehouse.name}» اطمینان دارید؟`)) {
@@ -78,22 +84,13 @@ export function WarehouseSection() {
           id: "actions",
           header: "عملیات",
           cell: ({ row }) => (
-            <div className="flex items-center gap-1">
-              <ActionIcon
-                icon={Pencil}
-                label="ویرایش"
-                tone="blue"
-                onClick={() =>
-                  router.push(`/dashboard/warehouses/${row.original.id}/edit`)
-                }
-              />
-              <ActionIcon
-                icon={Trash2}
-                label="حذف"
-                tone="red"
-                onClick={() => handleDelete(row.original)}
-              />
-            </div>
+            <WarehouseRowActions
+              warehouse={row.original}
+              onEdit={() =>
+                router.push(`/dashboard/warehouses/${row.original.id}/edit`)
+              }
+              onDelete={() => handleDelete(row.original)}
+            />
           ),
         }),
       ]),
@@ -117,14 +114,16 @@ export function WarehouseSection() {
         title="انبارها"
         description="مدیریت انبارها، اقلام موجود و کاربران هر انبار"
       >
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => router.push("/dashboard/warehouses/create")}
-        >
-          <Plus className="h-4 w-4" />
-          انبار جدید
-        </Button>
+        {canCreate && (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => router.push("/dashboard/warehouses/create")}
+          >
+            <Plus className="h-4 w-4" />
+            انبار جدید
+          </Button>
+        )}
       </PageHeader>
 
       <DataTable

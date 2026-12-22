@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useCustomer } from "@/features/customers/hooks/use-customers";
 import { CustomerLeadFormPage } from "@/features/leads/components/customer-lead-form-page";
+import { PermissionGuard } from "@/features/admin-auth/components/permission-guard";
 
 export default function CrmCustomerLeadCreateRoute() {
   const params = useParams<{ id: string }>();
@@ -26,11 +27,13 @@ export default function CrmCustomerLeadCreateRoute() {
   const contact = contacts.find((c) => c.organizational_unit === unit) ?? null;
 
   return (
-    <CustomerLeadFormPage
-      customerId={customerId}
-      customerName={customer.trade_name ?? customer.legal_name ?? ""}
-      unit={unit}
-      contact={contact}
-    />
+    <PermissionGuard permission="crm.leads.manage">
+      <CustomerLeadFormPage
+        customerId={customerId}
+        customerName={customer.trade_name ?? customer.legal_name ?? ""}
+        unit={unit}
+        contact={contact}
+      />
+    </PermissionGuard>
   );
 }

@@ -178,6 +178,10 @@ export interface Lead {
   next_action?: LeadNextAction | null;
   shop_data_complete?: boolean;
   can_create_pre_invoice?: boolean;
+  /** Card/action flags from LeadResource. */
+  can_take?: boolean;
+  can_assign?: boolean;
+  can_manage?: boolean;
 
   // Rejection
   rejection_reason_id?: number | null;
@@ -310,6 +314,7 @@ export interface SecondLeadBrief {
 export interface SecondLeadBriefResponse {
   lead: Lead;
   brief: SecondLeadBrief;
+  notes?: LeadNote[];
 }
 
 export interface SecondLeadEvaluatePayload {

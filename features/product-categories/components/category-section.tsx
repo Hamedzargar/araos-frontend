@@ -11,6 +11,10 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Modal } from "@/components/ui/modal";
 import {
+  can,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   PRODUCT_CATEGORY_QUERY_KEYS,
   useProductCategories,
   useProductCategoryMutations,
@@ -24,6 +28,8 @@ import { formatApiError } from "@/lib/api-error";
 export function CategorySection() {
   const { createCategory, updateCategory, deleteCategory: deleteMutation } =
     useProductCategoryMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = can(permissions, "products.settings.manage");
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<ProductCategory | null>(null);
@@ -72,6 +78,7 @@ export function CategorySection() {
   };
 
   const handleDelete = (id: number) => {
+    if (!canManage) return;
     if (confirm("آیا از حذف این دسته‌بندی اطمینان دارید؟")) {
       deleteMutation.mutate(id, {
         onError: (e) => toast.error(formatApiError(e)),
@@ -80,6 +87,7 @@ export function CategorySection() {
   };
 
   const handleSubmit = (values: ProductCategoryFormValues) => {
+    if (!canManage) return;
     if (editingCategory) {
       updateCategory.mutate(
         { id: editingCategory.id, payload: values },
@@ -108,14 +116,16 @@ export function CategorySection() {
         title="مدیریت دسته‌بندی محصولات"
         description="سازماندهی دسته‌بندی‌های فروشگاه"
       >
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
-        >
-          <Plus className="h-4 w-4" />
-          افزودن دسته‌بندی
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+          >
+            <Plus className="h-4 w-4" />
+            افزودن دسته‌بندی
+          </button>
+        )}
       </PageHeader>
 
       <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -133,27 +143,33 @@ export function CategorySection() {
         onPaginationChange={handlePaginationChange}
         sorting={sorting}
         onSortingChange={handleSortingChange}
-        onEdit={(category) => {
-          setEditingCategory(category);
-          setModalOpen(true);
-        }}
-        onDelete={handleDelete}
+        onEdit={
+          canManage
+            ? (category) => {
+                setEditingCategory(category);
+                setModalOpen(true);
+              }
+            : undefined
+        }
+        onDelete={canManage ? handleDelete : undefined}
         isLoading={isLoading}
       />
 
-      <Modal
-        open={modalOpen}
-        onClose={closeModal}
-        title={editingCategory ? "ویرایش دسته‌بندی" : "افزودن دسته‌بندی"}
-        description={editingCategory?.name}
-      >
-        <CategoryForm
-          initialData={editingCategory}
-          parentOptions={parentOptions}
-          onSubmit={handleSubmit}
-          isLoading={createCategory.isPending || updateCategory.isPending}
-        />
-      </Modal>
+      {canManage && (
+        <Modal
+          open={modalOpen}
+          onClose={closeModal}
+          title={editingCategory ? "ویرایش دسته‌بندی" : "افزودن دسته‌بندی"}
+          description={editingCategory?.name}
+        >
+          <CategoryForm
+            initialData={editingCategory}
+            parentOptions={parentOptions}
+            onSubmit={handleSubmit}
+            isLoading={createCategory.isPending || updateCategory.isPending}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

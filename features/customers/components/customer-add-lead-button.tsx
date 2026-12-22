@@ -4,13 +4,20 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useUnitsWithNegotiator } from "@/features/leads/hooks/use-leads";
+import {
+  canManageSecondLeads,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { ORGANIZATIONAL_UNITS, enumLabel } from "@/lib/enums";
 
 /** CRM customer-row action: add a second lead for a unit that has a negotiator. */
 export function CustomerAddLeadButton({ customerId }: { customerId: number }) {
   const router = useRouter();
-  const { data: units } = useUnitsWithNegotiator(customerId);
+  const { data: permissions } = usePermissions();
+  const canManage = canManageSecondLeads(permissions);
+  const { data: units } = useUnitsWithNegotiator(customerId, canManage);
 
+  if (!canManage) return null;
   if (!units || units.length === 0) return null;
 
   return (

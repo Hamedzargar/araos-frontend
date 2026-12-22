@@ -1,5 +1,5 @@
 // features/users/lib/admin-label.ts
-import type { Admin } from "../types/user.types";
+import type { Admin, AdminPickerItem } from "../types/user.types";
 
 /** Department names an admin belongs to (for picker labels). */
 export function adminDepartmentNames(admin: Admin): string[] {
@@ -13,8 +13,12 @@ export function adminDepartmentNames(admin: Admin): string[] {
 }
 
 /** `full_name (Dept A، Dept B)` for admin pickers. */
-export function adminPickerLabel(admin: Admin): string {
-  const name = admin.full_name || admin.email;
-  const departments = adminDepartmentNames(admin);
+export function adminPickerLabel(admin: Admin | AdminPickerItem): string {
+  const name =
+    admin.full_name || ("email" in admin ? admin.email : "");
+  const departments =
+    "department_roles" in admin || "departments" in admin
+      ? adminDepartmentNames(admin as Admin)
+      : [];
   return departments.length ? `${name} (${departments.join("، ")})` : name;
 }

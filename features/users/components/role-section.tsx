@@ -8,6 +8,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/utils";
+import {
+  hasPermission,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useRoleMutations, useRoles } from "../hooks/use-roles";
 import type { Role } from "../types/user.types";
 import { RoleFormModal } from "./role-form-modal";
@@ -18,6 +22,8 @@ export function RoleSection() {
 
   const { data, isLoading } = useRoles({ per_page: 100 });
   const { remove } = useRoleMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = hasPermission(permissions, "admins.roles.assign");
 
   const roles = data?.data ?? [];
 
@@ -48,10 +54,12 @@ export function RoleSection() {
       />
 
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <Button variant="primary" size="sm" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          نقش جدید
-        </Button>
+        {canManage && (
+          <Button variant="primary" size="sm" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            نقش جدید
+          </Button>
+        )}
       </div>
 
       <div className="overflow-hidden rounded-xl border border-gray-200">
@@ -112,25 +120,31 @@ export function RoleSection() {
                       {role.admins_count ?? 0}
                     </td>
                     <td className="p-4">
-                      <div className="flex items-center justify-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openEdit(role)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                          ویرایش
-                        </Button>
-                        <Button
-                          variant="danger"
-                          size="sm"
-                          onClick={() => handleDelete(role)}
-                          disabled={remove.isPending}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          حذف
-                        </Button>
-                      </div>
+                      {canManage ? (
+                        <div className="flex items-center justify-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openEdit(role)}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            ویرایش
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            onClick={() => handleDelete(role)}
+                            disabled={remove.isPending}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            حذف
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="block text-center text-xs text-gray-400">
+                          —
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -140,11 +154,13 @@ export function RoleSection() {
         )}
       </div>
 
-      <RoleFormModal
-        open={formOpen}
-        onClose={() => setFormOpen(false)}
-        role={editing}
-      />
+      {canManage && (
+        <RoleFormModal
+          open={formOpen}
+          onClose={() => setFormOpen(false)}
+          role={editing}
+        />
+      )}
     </div>
   );
 }

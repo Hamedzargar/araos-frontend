@@ -7,6 +7,10 @@ import {
   DataTableViewToggle,
   useDataTableParams,
 } from "@/features/data-table";
+import {
+  canManageSalePricing,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useSalePricingProducts } from "../hooks/use-sale-pricing";
 import type { SalePricingProductRow } from "../types";
 import { SalePricingProductsTable } from "./sale-pricing-products-table";
@@ -14,6 +18,8 @@ import { SalePriceModal } from "./sale-price-modal";
 
 /** Products tab — one row per product inquiry with supply/sale prices. */
 export function ProductsTab() {
+  const { data: permissions } = usePermissions();
+  const canManage = canManageSalePricing(permissions);
   const [pricedOnly, setPricedOnly] = useState(false);
   const [selectedRow, setSelectedRow] = useState<SalePricingProductRow | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -49,6 +55,7 @@ export function ProductsTab() {
   };
 
   const handleEdit = (row: SalePricingProductRow) => {
+    if (!canManage) return;
     setSelectedRow(row);
     setModalOpen(true);
   };
@@ -81,6 +88,7 @@ export function ProductsTab() {
         sorting={sorting}
         onSortingChange={handleSortingChange}
         onEdit={handleEdit}
+        canEdit={canManage}
         isLoading={isLoading}
       />
 

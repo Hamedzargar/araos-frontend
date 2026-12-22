@@ -11,6 +11,10 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useProductionBatch } from "@/features/production-batches/hooks/use-production-batches";
 import { useSupplyOrder } from "@/features/supply-orders/hooks/use-supply-orders";
+import {
+  can,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { getApiFieldErrors } from "@/lib/api-error";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
@@ -61,6 +65,7 @@ function SystematicSupplierSelect({
   value,
   onChange,
   instanceId,
+  disabled = false,
 }: {
   productId: number | null | undefined;
   requiredQuantity: number;
@@ -68,6 +73,7 @@ function SystematicSupplierSelect({
   value: number | null;
   onChange: (supplierId: number | null) => void;
   instanceId: string;
+  disabled?: boolean;
 }) {
   const { data = [] } = useSystematicSuppliers(productId, excludeSupplierId);
   const options = useMemo(
@@ -94,7 +100,7 @@ function SystematicSupplierSelect({
     <Select
       instanceId={instanceId}
       placeholder={productId ? "انتخاب تامین‌کننده..." : "محصول مشخص نیست"}
-      isDisabled={!productId}
+      isDisabled={disabled || !productId}
       options={options}
       value={options.find((option) => option.value === value) ?? null}
       onChange={(option) => onChange(option ? Number(option.value) : null)}
@@ -113,6 +119,9 @@ export function OperationDecisionModal({
   sameSupplierName,
   decision = null,
 }: OperationDecisionModalProps) {
+  const { data: permissions } = usePermissions();
+  const canManage = can(permissions, "operation-decisions.manage");
+  const readOnly = !canManage;
   const { createForSupplyOrder, createForBatch } =
     useOperationDecisionMutations();
   const { data: supplyOrder } = useSupplyOrder(
@@ -261,6 +270,7 @@ export function OperationDecisionModal({
   const pending = createForSupplyOrder.isPending || createForBatch.isPending;
 
   const handleSubmit = () => {
+    if (readOnly) return;
     if (supplyDecision === "new") {
       if (source === "supply_order" && supplierId == null) {
         toast.error("تامین‌کننده جدید را انتخاب کنید.");
@@ -332,7 +342,12 @@ export function OperationDecisionModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="ثبت تصمیم عملیات" size="lg">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={readOnly ? "جزئیات تصمیم عملیات" : "ثبت تصمیم عملیات"}
+      size="lg"
+    >
       <div className="flex flex-col gap-4">
         <div className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
           علت تاخیر:{" "}
@@ -349,6 +364,7 @@ export function OperationDecisionModal({
           <SegmentedControl
             options={SUPPLY_DECISION_OPTIONS}
             value={supplyDecision}
+            disabled={readOnly}
             onChange={(value) => setSupplyDecision(value as SupplyDecision)}
           />
           {supplyDecision === "same" && sameSupplierName && (
@@ -367,6 +383,7 @@ export function OperationDecisionModal({
               excludeSupplierId={supplyOrder?.supplier_id}
               value={supplierId}
               onChange={setSupplierId}
+              disabled={readOnly}
             />
           </FormField>
         )}
@@ -398,6 +415,7 @@ export function OperationDecisionModal({
                           [group.product_id]: value,
                         }))
                       }
+                      disabled={readOnly}
                     />
                   </div>
                 </div>
@@ -430,6 +448,7 @@ export function OperationDecisionModal({
           <Select
             instanceId="decision-shift-date"
             isClearable
+            isDisabled={readOnly}
             placeholder="انتخاب تاریخ..."
             options={dateOptions}
             value={
@@ -447,7 +466,7 @@ export function OperationDecisionModal({
         <FormField label="شیفت تولید" error={slotError ?? undefined}>
           <Select
             instanceId="decision-slot"
-            isDisabled={!effectiveDate}
+            isDisabled={readOnly || !effectiveDate}
             placeholder={
               effectiveDate ? "انتخاب شیفت..." : "ابتدا تاریخ را انتخاب کنید"
             }
@@ -465,6 +484,7 @@ export function OperationDecisionModal({
         <FormField label="توضیحات">
           <Textarea
             rows={3}
+            disabled={readOnly}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             placeholder="توضیحات تصمیم..."
@@ -473,11 +493,13 @@ export function OperationDecisionModal({
 
         <div className="flex justify-end gap-2 border-t border-gray-100 pt-4">
           <Button variant="ghost" onClick={onClose}>
-            انصراف
+            {readOnly ? "بستن" : "انصراف"}
           </Button>
-          <Button variant="primary" onClick={handleSubmit} disabled={pending}>
-            {pending ? "در حال ثبت..." : "ثبت تصمیم"}
-          </Button>
+          {!readOnly && (
+            <Button variant="primary" onClick={handleSubmit} disabled={pending}>
+              {pending ? "در حال ثبت..." : "ثبت تصمیم"}
+            </Button>
+          )}
         </div>
       </div>
     </Modal>

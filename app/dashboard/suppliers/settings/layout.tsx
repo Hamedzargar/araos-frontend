@@ -1,4 +1,5 @@
 import { SettingsTabs } from "@/components/settings-tabs";
+import { PermissionGuard } from "@/features/admin-auth/components/permission-guard";
 
 const tabs = [
   { label: "حوزه‌های کاری", href: "/dashboard/suppliers/settings/work-areas" },
@@ -10,5 +11,9 @@ export default function SupplierSettingsLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <SettingsTabs tabs={tabs}>{children}</SettingsTabs>;
+  return (
+    <PermissionGuard permission="supply.settings.view">
+      <SettingsTabs tabs={tabs}>{children}</SettingsTabs>
+    </PermissionGuard>
+  );
 }

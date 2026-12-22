@@ -41,6 +41,8 @@ export interface ReferenceSectionConfig {
   /** Legacy header "add" button linking to a create page (page-based resources only). */
   createHref?: string;
   createLabel?: string;
+  /** When false, hides the create action (e.g. view-only settings permission). */
+  canCreate?: boolean;
   /** Extra header actions rendered before the create button (e.g. import). */
   headerActions?: ReactNode;
   /** Query-key prefix used to invalidate lists after create/update. */
@@ -87,6 +89,7 @@ export function ReferenceSection({
   emptyMessage,
   createHref,
   createLabel,
+  canCreate = true,
   headerActions,
   resourceKey,
   filterBar,
@@ -229,24 +232,25 @@ export function ReferenceSection({
     <div className="w-full space-y-6">
       <PageHeader title={title} description={description}>
         {headerActions}
-        {mutations.create ? (
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
-          >
-            <Plus className="h-4 w-4" />
-            افزودن جدید
-          </button>
-        ) : createHref && createLabel ? (
-          <Link
-            href={createHref}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
-          >
-            <Plus className="h-4 w-4" />
-            {createLabel}
-          </Link>
-        ) : null}
+        {canCreate &&
+          (mutations.create ? (
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+            >
+              <Plus className="h-4 w-4" />
+              افزودن جدید
+            </button>
+          ) : createHref && createLabel ? (
+            <Link
+              href={createHref}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+            >
+              <Plus className="h-4 w-4" />
+              {createLabel}
+            </Link>
+          ) : null)}
       </PageHeader>
 
       <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">

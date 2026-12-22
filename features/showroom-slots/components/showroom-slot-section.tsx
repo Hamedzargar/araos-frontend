@@ -13,6 +13,10 @@ import { ActionIcon } from "@/components/ui/action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import {
+  canManageShowroomSlots,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { SHOWROOM_SLOT_STATUSES, enumLabel } from "@/lib/enums";
 import {
   useShowroomSlotMutations,
@@ -42,6 +46,8 @@ export function ShowroomSlotSection() {
 
   const { data, isLoading } = useShowroomSlots({ page, per_page: perPage });
   const { remove } = useShowroomSlotMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageShowroomSlots(permissions);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ShowroomSlot | null>(null);
 
@@ -77,32 +83,36 @@ export function ShowroomSlotSection() {
             </Badge>
           ),
         }),
-        columnHelper.display({
-          id: "actions",
-          header: "عملیات",
-          cell: ({ row }) => (
-            <div className="flex items-center gap-1">
-              <ActionIcon
-                icon={Pencil}
-                label="ویرایش"
-                tone="blue"
-                onClick={() => {
-                  setEditing(row.original);
-                  setModalOpen(true);
-                }}
-              />
-              <ActionIcon
-                icon={Trash2}
-                label="حذف"
-                tone="red"
-                onClick={() => handleDelete(row.original.id)}
-              />
-            </div>
-          ),
-        }),
+        ...(canManage
+          ? [
+              columnHelper.display({
+                id: "actions",
+                header: "عملیات",
+                cell: ({ row }) => (
+                  <div className="flex items-center gap-1">
+                    <ActionIcon
+                      icon={Pencil}
+                      label="ویرایش"
+                      tone="blue"
+                      onClick={() => {
+                        setEditing(row.original);
+                        setModalOpen(true);
+                      }}
+                    />
+                    <ActionIcon
+                      icon={Trash2}
+                      label="حذف"
+                      tone="red"
+                      onClick={() => handleDelete(row.original.id)}
+                    />
+                  </div>
+                ),
+              }),
+            ]
+          : []),
       ]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [canManage]
   );
 
   const table = useServerTable({
@@ -118,20 +128,22 @@ export function ShowroomSlotSection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="اسلات‌های شوروم"
-        description="مدیریت زمان‌های قابل رزرو شوروم"
+        title="اسلات‌های نمایشگاه"
+        description="مدیریت زمان‌های قابل رزرو بازدید نمایشگاه"
       >
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => {
-            setEditing(null);
-            setModalOpen(true);
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          اسلات جدید
-        </Button>
+        {canManage && (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              setEditing(null);
+              setModalOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" />
+            اسلات جدید
+          </Button>
+        )}
       </PageHeader>
 
       <DataTable
@@ -141,16 +153,18 @@ export function ShowroomSlotSection() {
         emptyMessage="اسلاتی یافت نشد."
       />
 
-      <Modal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editing ? "ویرایش اسلات" : "اسلات جدید"}
-      >
-        <ShowroomSlotForm
-          initialData={editing}
-          onDone={() => setModalOpen(false)}
-        />
-      </Modal>
+      {canManage && (
+        <Modal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          title={editing ? "ویرایش اسلات" : "اسلات جدید"}
+        >
+          <ShowroomSlotForm
+            initialData={editing}
+            onDone={() => setModalOpen(false)}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

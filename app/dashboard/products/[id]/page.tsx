@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { ProductFormPage } from "@/features/products/components/product-form-page";
+import { PermissionGuard } from "@/features/admin-auth/components/permission-guard";
 
 export default function EditProductPage() {
   const params = useParams<{ id: string }>();
@@ -11,5 +12,9 @@ export default function EditProductPage() {
     return null;
   }
 
-  return <ProductFormPage productId={productId} />;
+  return (
+    <PermissionGuard permission={["products.view", "products.manage"]}>
+      <ProductFormPage productId={productId} />
+    </PermissionGuard>
+  );
 }

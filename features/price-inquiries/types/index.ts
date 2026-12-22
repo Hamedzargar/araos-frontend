@@ -102,7 +102,11 @@ export interface PriceHistoryEntry {
 export interface PriceInquiryQuote {
   id?: number;
   supplier_id: number;
-  supplier?: { id: number; name: string } | null;
+  supplier?: {
+    id: number;
+    name: string;
+    assigned_admin?: { id: number; full_name: string } | null;
+  } | null;
   price?: number | null;
   lead_time_days?: number | null;
   description?: string | null;
@@ -117,6 +121,8 @@ export interface PriceInquiryRequest {
     name: string;
     display_name?: string | null;
     sku?: string | null;
+    product_type?: string | null;
+    product_type_label?: string | null;
     category?: { id: number; name: string } | null;
     category_path?: string | null;
     featured_image?: string | null;
@@ -128,6 +134,8 @@ export interface PriceInquiryRequest {
   requester?: { id: number; name: string } | null;
   expires_at?: string | null;
   quotes?: PriceInquiryQuote[];
+  /** True when the current admin can save a quote (officer with assigned supplier, not expired). */
+  can_act?: boolean;
   /** Present on supply-queue rows; carries the real request id when `id` is the row id. */
   active_price_inquiry?: PriceInquiryActiveRequest | null;
   created_at?: string;

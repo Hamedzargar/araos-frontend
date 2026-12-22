@@ -12,7 +12,7 @@ import {
   useWeeklyHours,
 } from "../hooks/use-showroom-settings";
 
-export function WeeklyHoursTab() {
+export function WeeklyHoursTab({ canManage = true }: { canManage?: boolean }) {
   const { data, isLoading } = useWeeklyHours();
   const { saveWeeklyHours } = useShowroomSettingsMutations();
   const [days, setDays] = useState<WeeklyHour[]>([]);
@@ -29,6 +29,7 @@ export function WeeklyHoursTab() {
     );
 
   const handleSave = () => {
+    if (!canManage) return;
     saveWeeklyHours.mutate(days, {
       onSuccess: () => toast.success("ساعات کاری ذخیره شد"),
       onError: () => toast.error("خطا در ذخیره ساعات کاری"),
@@ -55,6 +56,7 @@ export function WeeklyHoursTab() {
           </span>
           <Toggle
             checked={day.is_open}
+            disabled={!canManage}
             onChange={(v) => update(day.weekday, { is_open: v })}
             label={day.is_open ? "باز" : "بسته"}
           />
@@ -63,6 +65,7 @@ export function WeeklyHoursTab() {
               <Input
                 dir="ltr"
                 placeholder="09:00"
+                disabled={!canManage}
                 value={day.start_time ?? ""}
                 onChange={(e) =>
                   update(day.weekday, { start_time: e.target.value })
@@ -72,6 +75,7 @@ export function WeeklyHoursTab() {
               <Input
                 dir="ltr"
                 placeholder="17:00"
+                disabled={!canManage}
                 value={day.end_time ?? ""}
                 onChange={(e) =>
                   update(day.weekday, { end_time: e.target.value })
@@ -83,15 +87,17 @@ export function WeeklyHoursTab() {
         </div>
       ))}
 
-      <div className="flex justify-end">
-        <Button
-          variant="primary"
-          onClick={handleSave}
-          disabled={saveWeeklyHours.isPending}
-        >
-          {saveWeeklyHours.isPending ? "در حال ذخیره..." : "ذخیره"}
-        </Button>
-      </div>
+      {canManage && (
+        <div className="flex justify-end">
+          <Button
+            variant="primary"
+            onClick={handleSave}
+            disabled={saveWeeklyHours.isPending}
+          >
+            {saveWeeklyHours.isPending ? "در حال ذخیره..." : "ذخیره"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -17,6 +17,10 @@ import { RejectionModal } from "@/features/approval-requests/components/rejectio
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { formatPrice, getApiErrorMessage, sanitizeEmail } from "@/lib/utils";
 import {
+  canManageFinanceCancellationRequests,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useCancellationRequestDetail,
   useCancellationRequestMutations,
   useCancellationRequests,
@@ -39,6 +43,8 @@ export function FinanceCancellationRequestsPage() {
     per_page: 100,
   });
   const { approve, reject } = useCancellationRequestMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageFinanceCancellationRequests(permissions);
   const { data: reasons = [] } = useRejectionReasons("pre_invoice");
   const [detailTargetId, setDetailTargetId] = useState<number | null>(null);
   const [rejectTarget, setRejectTarget] =
@@ -180,24 +186,28 @@ export function FinanceCancellationRequestsPage() {
                       </Badge>
                     </td>
                     <td className="p-4">
-                      <div className="flex items-center justify-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={reject.isPending}
-                          onClick={() => setRejectTarget(request)}
-                        >
-                          رد
-                        </Button>
-                        <Button
-                          variant="default"
-                          size="sm"
-                          disabled={approve.isPending}
-                          onClick={() => openDetail(request)}
-                        >
-                          تایید لغو
-                        </Button>
-                      </div>
+                      {canManage ? (
+                        <div className="flex items-center justify-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={reject.isPending}
+                            onClick={() => setRejectTarget(request)}
+                          >
+                            رد
+                          </Button>
+                          <Button
+                            variant="default"
+                            size="sm"
+                            disabled={approve.isPending}
+                            onClick={() => openDetail(request)}
+                          >
+                            تایید لغو
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-[10px] text-gray-400">—</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -222,13 +232,15 @@ export function FinanceCancellationRequestsPage() {
             >
               انصراف
             </Button>
-            <Button
-              variant="default"
-              onClick={handleApprove}
-              disabled={approve.isPending || !detail}
-            >
-              {approve.isPending ? "در حال ثبت..." : "تایید و لغو سفارش"}
-            </Button>
+            {canManage && (
+              <Button
+                variant="default"
+                onClick={handleApprove}
+                disabled={approve.isPending || !detail}
+              >
+                {approve.isPending ? "در حال ثبت..." : "تایید و لغو سفارش"}
+              </Button>
+            )}
           </div>
         }
       >

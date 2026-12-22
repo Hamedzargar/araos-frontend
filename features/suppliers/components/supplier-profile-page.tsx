@@ -15,6 +15,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { useDebouncedValue } from "@/features/data-table";
 import {
   canEditSupplierRecord,
+  canManageSupplierInquiryPreference,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
@@ -226,6 +227,7 @@ interface ProductsTabProps {
   supplierName?: string;
   onAdd: () => void;
   onToggle: (target: { productId: number; name: string; enabled: boolean }) => void;
+  canToggleInquiry: (product: Product) => boolean;
 }
 
 function ProductsTab({
@@ -235,6 +237,7 @@ function ProductsTab({
   supplierName,
   onAdd,
   onToggle,
+  canToggleInquiry,
 }: ProductsTabProps) {
   const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
 
@@ -284,22 +287,24 @@ function ProductsTab({
                   >
                     تاریخچه قیمت
                   </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className={cn(
-                      "border",
-                      enabled
-                        ? "border-red-200 text-red-600"
-                        : "border-green-200 text-green-700"
-                    )}
-                    onClick={() =>
-                      onToggle({ productId: product.id, name: product.name, enabled })
-                    }
-                  >
-                    {enabled ? "غیرفعال‌سازی استعلام" : "فعال‌سازی استعلام"}
-                  </Button>
+                  {canToggleInquiry(product) && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className={cn(
+                        "border",
+                        enabled
+                          ? "border-red-200 text-red-600"
+                          : "border-green-200 text-green-700"
+                      )}
+                      onClick={() =>
+                        onToggle({ productId: product.id, name: product.name, enabled })
+                      }
+                    >
+                      {enabled ? "غیرفعال‌سازی استعلام" : "فعال‌سازی استعلام"}
+                    </Button>
+                  )}
                 </div>
               );
             })}
@@ -447,6 +452,9 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
           supplierName={supplierDisplayName(supplier)}
           onAdd={openAdd}
           onToggle={setToggleTarget}
+          canToggleInquiry={(product) =>
+            canManageSupplierInquiryPreference(permissions, product)
+          }
         />
       )}
       {tab === "evaluation" && <EvaluationTab />}

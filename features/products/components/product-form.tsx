@@ -6,6 +6,10 @@ import { Product, ProductCategorySelectOption, MediaItem } from "../types/produc
 import type { ColorSelectOption } from "@/features/colors/types";
 import { useProductFormState } from "../hooks/use-product-form-state";
 import { mediaService } from "@/features/media/services/media.service";
+import {
+  canDeleteMedia,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { ProductWizard } from "./product-wizard";
 
 interface ProductFormProps {
@@ -17,6 +21,7 @@ interface ProductFormProps {
   colors: ColorSelectOption[];
   onSubmit: (values: ProductFormValues) => void;
   isLoading?: boolean;
+  readOnly?: boolean;
 }
 
 export function ProductForm({
@@ -28,6 +33,7 @@ export function ProductForm({
   colors,
   onSubmit,
   isLoading,
+  readOnly = false,
 }: ProductFormProps) {
   const {
     formMethods,
@@ -42,10 +48,14 @@ export function ProductForm({
     "printed";
 
   const setValue = formMethods.setValue;
+  const { data: permissions } = usePermissions();
+  const canDeleteMediaFiles = canDeleteMedia(permissions);
 
   const deleteIfUnused = (id: number) => {
     if (uploadedMediaMap[id]) {
-      mediaService.delete(id).catch(() => undefined);
+      if (canDeleteMediaFiles) {
+        mediaService.delete(id).catch(() => undefined);
+      }
       setUploadedMediaMap((prev) => {
         const next = { ...prev };
         delete next[id];
@@ -126,6 +136,7 @@ export function ProductForm({
         onGalleryAdd={onGalleryAdd}
         onGalleryRemove={onGalleryRemove}
         onPublish={handlePublish}
+        readOnly={readOnly}
       />
     </div>
   );

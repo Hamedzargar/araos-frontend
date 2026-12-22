@@ -26,6 +26,8 @@ interface BundleTableProps {
   onSortingChange: (sorting: SortingState) => void;
   onArchive?: (id: number, archive: boolean) => void;
   onDelete?: (id: number) => void;
+  /** Whether the current admin may manage (edit/archive/delete) this bundle. */
+  canManageBundle?: (bundle: Bundle) => boolean;
   isLoading?: boolean;
 }
 
@@ -38,6 +40,7 @@ export function BundleTable({
   onSortingChange,
   onArchive,
   onDelete,
+  canManageBundle,
   isLoading = false,
 }: BundleTableProps) {
   const [pending, setPending] = useState<{
@@ -75,9 +78,11 @@ export function BundleTable({
           cell: ({ row }) => {
             const bundle = row.original;
             const isActive = !bundle.is_archived;
+            const canManage = canManageBundle?.(bundle) ?? true;
             return (
               <Toggle
                 checked={isActive}
+                disabled={!canManage}
                 onChange={(checked) =>
                   setPending({ id: bundle.id, name: bundle.name, archive: !checked })
                 }
@@ -89,33 +94,39 @@ export function BundleTable({
         columnHelper.display({
           id: "actions",
           header: "عملیات",
-          cell: ({ row }) => (
-            <div className="flex items-center gap-1">
-              <ActionIcon
-                icon={Eye}
-                label="مشاهده"
-                tone="blue"
-                href={`/dashboard/bundles/${row.original.id}`}
-              />
-              <ActionIcon
-                icon={Pencil}
-                label="ویرایش"
-                tone="blue"
-                href={`/dashboard/bundles/${row.original.id}/edit`}
-              />
-              {onDelete && (
+          cell: ({ row }) => {
+            const bundle = row.original;
+            const canManage = canManageBundle?.(bundle) ?? true;
+            return (
+              <div className="flex items-center gap-1">
                 <ActionIcon
-                  icon={Trash2}
-                  label="حذف"
-                  tone="red"
-                  onClick={() => onDelete(row.original.id)}
+                  icon={Eye}
+                  label="مشاهده"
+                  tone="blue"
+                  href={`/dashboard/bundles/${bundle.id}`}
                 />
-              )}
-            </div>
-          ),
+                {canManage && (
+                  <ActionIcon
+                    icon={Pencil}
+                    label="ویرایش"
+                    tone="blue"
+                    href={`/dashboard/bundles/${bundle.id}/edit`}
+                  />
+                )}
+                {canManage && onDelete && (
+                  <ActionIcon
+                    icon={Trash2}
+                    label="حذف"
+                    tone="red"
+                    onClick={() => onDelete(bundle.id)}
+                  />
+                )}
+              </div>
+            );
+          },
         }),
       ]),
-    [onDelete]
+    [onDelete, canManageBundle]
   );
 
   const table = useServerTable({

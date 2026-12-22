@@ -18,6 +18,10 @@ import { SectionCard } from "@/components/ui/section-card";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, getApiErrorMessage } from "@/lib/utils";
 import {
+  canManageDeliveries,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useDelivery,
   useOrderQualification,
   useSaveOrderQualification,
@@ -101,6 +105,8 @@ export function OrderQualificationPage({ invoiceId }: { invoiceId: number }) {
   const { data: qualification, isLoading: qualificationLoading } =
     useOrderQualification(invoiceId);
   const save = useSaveOrderQualification();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageDeliveries(permissions);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, AnswerState>>({});
 
@@ -249,10 +255,12 @@ export function OrderQualificationPage({ invoiceId }: { invoiceId: number }) {
   const isLast = currentIndex === questions.length - 1;
 
   const handleNext = () => {
-    const error = validateAnswer(current);
-    if (error) {
-      toast.error(error);
-      return;
+    if (canManage) {
+      const error = validateAnswer(current);
+      if (error) {
+        toast.error(error);
+        return;
+      }
     }
     setCurrentIndex((index) =>
       Math.min(questions.length - 1, index + 1)
@@ -301,6 +309,12 @@ export function OrderQualificationPage({ invoiceId }: { invoiceId: number }) {
 
       <OrderInfoCard order={order} />
 
+      {!canManage && (
+        <Alert tone="info" title="دسترسی ثبت پاسخ">
+          شما مجوز ثبت پاسخ پرسشنامه را ندارید.
+        </Alert>
+      )}
+
       <SectionCard contentClassName="flex flex-col gap-6 p-6">
         <div className="flex items-center justify-between gap-4">
           <div className="flex flex-1 gap-1">
@@ -339,6 +353,7 @@ export function OrderQualificationPage({ invoiceId }: { invoiceId: number }) {
                   <button
                     key={score}
                     type="button"
+                    disabled={!canManage}
                     onClick={() =>
                       updateAnswer(current, { score: String(score) })
                     }
@@ -364,6 +379,7 @@ export function OrderQualificationPage({ invoiceId }: { invoiceId: number }) {
         <FormField label="توضیحات پاسخ *">
           <Textarea
             rows={4}
+            disabled={!canManage}
             value={currentAnswer.answer_text}
             onChange={(event) =>
               updateAnswer(current, { answer_text: event.target.value })
@@ -390,15 +406,17 @@ export function OrderQualificationPage({ invoiceId }: { invoiceId: number }) {
           )}
 
           {isLast ? (
-            <Button
-              variant="default"
-              onClick={handleSubmit}
-              disabled={save.isPending}
-            >
-              {save.isPending
-                ? "در حال ثبت..."
-                : "ثبت نهایی و محاسبه امتیاز"}
-            </Button>
+            canManage && (
+              <Button
+                variant="default"
+                onClick={handleSubmit}
+                disabled={save.isPending}
+              >
+                {save.isPending
+                  ? "در حال ثبت..."
+                  : "ثبت نهایی و محاسبه امتیاز"}
+              </Button>
+            )
           ) : (
             <Button variant="default" onClick={handleNext}>
               ثبت و سوال بعدی

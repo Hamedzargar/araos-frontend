@@ -29,7 +29,7 @@ import { SortableRuleItem } from "./sortable-rule-item";
 /** Priority gap between adjacent rules (top = highest). */
 const PRIORITY_STEP = 10;
 
-export function RulesTab() {
+export function RulesTab({ canManage = true }: { canManage?: boolean }) {
   const { data, isLoading } = useShowroomRules();
   const { deleteRule, reorderRules } = useShowroomSettingsMutations();
   const [modalOpen, setModalOpen] = useState(false);
@@ -63,6 +63,7 @@ export function RulesTab() {
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
+    if (!canManage) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
@@ -90,12 +91,14 @@ export function RulesTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button variant="primary" size="sm" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          قاعده جدید
-        </Button>
-      </div>
+      {canManage && (
+        <div className="flex justify-end">
+          <Button variant="primary" size="sm" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            قانون جدید
+          </Button>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="flex h-40 items-center justify-center">
@@ -120,6 +123,7 @@ export function RulesTab() {
                 <SortableRuleItem
                   key={rule.id}
                   rule={rule}
+                  canManage={canManage}
                   onEdit={openEdit}
                   onDelete={handleDelete}
                 />
@@ -129,13 +133,15 @@ export function RulesTab() {
         </DndContext>
       )}
 
-      <Modal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editing ? "ویرایش قاعده" : "قاعده جدید"}
-      >
-        <RuleForm initialData={editing} onDone={() => setModalOpen(false)} />
-      </Modal>
+      {canManage && (
+        <Modal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          title={editing ? "ویرایش قانون" : "قانون جدید"}
+        >
+          <RuleForm initialData={editing} onDone={() => setModalOpen(false)} />
+        </Modal>
+      )}
     </div>
   );
 }

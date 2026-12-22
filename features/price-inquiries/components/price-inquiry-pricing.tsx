@@ -25,8 +25,13 @@ export function PriceInquiryPricing({
   const [isSavingAll, setIsSavingAll] = useState(false);
   const cardRefs = useRef<Map<number, PriceInquiryQuoteCardHandle>>(new Map());
   const quotes = request.quotes ?? [];
+  const canAct = request.can_act !== false;
 
   const handleSaveAll = async () => {
+    if (!canAct) {
+      toast.error("امکان ثبت قیمت برای شما وجود ندارد");
+      return;
+    }
     setIsSavingAll(true);
     try {
       const results = await Promise.all(
@@ -56,6 +61,12 @@ export function PriceInquiryPricing({
 
   return (
     <div className="space-y-4">
+      {!canAct && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          امکان ثبت قیمت برای شما وجود ندارد (فقط خواندنی).
+        </div>
+      )}
+
       <div className="space-y-4 rounded-xl bg-gray-100 px-4 py-4">
         {quotes.map((quote) => (
           <PriceInquiryQuoteCard
@@ -66,6 +77,7 @@ export function PriceInquiryPricing({
             }}
             requestId={requestId}
             quote={quote}
+            disabled={!canAct}
           />
         ))}
       </div>
@@ -75,7 +87,7 @@ export function PriceInquiryPricing({
           type="button"
           variant="primary"
           onClick={handleSaveAll}
-          disabled={isSavingAll}
+          disabled={!canAct || isSavingAll}
         >
           {isSavingAll ? "در حال ذخیره..." : "ذخیره تغییرات"}
         </Button>

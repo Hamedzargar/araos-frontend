@@ -1,3 +1,4 @@
+import { PermissionGuard } from "@/features/admin-auth/components/permission-guard";
 import { SaleCreditRequestPage } from "@/features/credits/components/sale-credit-request-page";
 
 export default async function SaleCreditRequestRoute({
@@ -8,5 +9,11 @@ export default async function SaleCreditRequestRoute({
   const { invoice } = await searchParams;
   const invoiceId = invoice ? Number(invoice) : NaN;
   if (Number.isNaN(invoiceId)) return null;
-  return <SaleCreditRequestPage invoiceId={invoiceId} />;
+  return (
+    <PermissionGuard
+      permission={["sales.credits.manage", "sales.pre-invoices.manage"]}
+    >
+      <SaleCreditRequestPage invoiceId={invoiceId} />
+    </PermissionGuard>
+  );
 }

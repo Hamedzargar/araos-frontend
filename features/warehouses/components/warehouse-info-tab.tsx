@@ -21,11 +21,13 @@ import type { Warehouse } from "../types";
 interface WarehouseInfoTabProps {
   warehouse?: Warehouse;
   isLoading?: boolean;
+  readOnly?: boolean;
 }
 
 export function WarehouseInfoTab({
   warehouse,
   isLoading = false,
+  readOnly = false,
 }: WarehouseInfoTabProps) {
   const router = useRouter();
   const { create, update } = useWarehouseMutations();
@@ -55,6 +57,7 @@ export function WarehouseInfoTab({
   const isPending = create.isPending || update.isPending;
 
   const onSubmit = form.handleSubmit((values) => {
+    if (readOnly) return;
     if (warehouse) {
       update.mutate(
         {
@@ -92,6 +95,7 @@ export function WarehouseInfoTab({
           <Input
             id="warehouse-name"
             placeholder="انبار اضافات"
+            disabled={readOnly}
             {...form.register("name")}
           />
         </FormField>
@@ -106,6 +110,7 @@ export function WarehouseInfoTab({
             rows={5}
             placeholder="پاسداران، بوستان سوم"
             className="resize-none"
+            disabled={readOnly}
             {...form.register("address")}
           />
         </FormField>
@@ -122,7 +127,7 @@ export function WarehouseInfoTab({
                 <Toggle
                   checked={field.value}
                   onChange={field.onChange}
-                  disabled={isEdit}
+                  disabled={isEdit || readOnly}
                 />
               )}
             />
@@ -140,20 +145,26 @@ export function WarehouseInfoTab({
             control={form.control}
             name="is_active"
             render={({ field }) => (
-              <Toggle checked={field.value} onChange={field.onChange} />
+              <Toggle
+                checked={field.value}
+                onChange={field.onChange}
+                disabled={readOnly}
+              />
             )}
           />
         </div>
 
-        <div className="mt-2">
-          <Button
-            type="submit"
-            variant="default"
-            disabled={isPending || isLoading}
-          >
-            {isPending ? "در حال ذخیره..." : "ذخیره تغییرات"}
-          </Button>
-        </div>
+        {!readOnly && (
+          <div className="mt-2">
+            <Button
+              type="submit"
+              variant="default"
+              disabled={isPending || isLoading}
+            >
+              {isPending ? "در حال ذخیره..." : "ذخیره تغییرات"}
+            </Button>
+          </div>
+        )}
       </form>
     </div>
   );

@@ -17,6 +17,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { SUPPLY_ORDER_STATUSES } from "@/lib/enums";
 import {
   canActSupplyOrders,
+  canViewWarehouses,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useSuppliers } from "@/features/reference-data/hooks/use-reference-data";
@@ -41,6 +42,7 @@ export function SupplyOrderSection() {
   const router = useRouter();
   const { data: permissions } = usePermissions();
   const canAct = canActSupplyOrders(permissions);
+  const canViewWarehouseList = canViewWarehouses(permissions);
   const [status, setStatus] = useState<string>();
   const [supplierId, setSupplierId] = useState<number>();
   const [warehouseId, setWarehouseId] = useState<number>();
@@ -68,7 +70,10 @@ export function SupplyOrderSection() {
       | undefined,
   });
   const { data: suppliersData } = useSuppliers({ per_page: 100 });
-  const { data: warehousesData } = useWarehouses({ per_page: 100 });
+  const { data: warehousesData } = useWarehouses(
+    { per_page: 100 },
+    canViewWarehouseList
+  );
 
   const supplierOptions = useMemo(
     () =>

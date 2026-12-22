@@ -13,6 +13,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { INDUSTRIES, enumLabel } from "@/lib/enums";
+import {
+  canManageCustomers,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useCustomerMutations } from "../hooks/use-customers";
 import type { Customer } from "../types";
 import { CustomerAddLeadButton } from "./customer-add-lead-button";
@@ -39,6 +43,8 @@ export function CustomerTable({
   isLoading = false,
 }: CustomerTableProps) {
   const { activateCustomer, deactivateCustomer } = useCustomerMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageCustomers(permissions);
 
   const columns = useMemo(
     () =>
@@ -88,43 +94,44 @@ export function CustomerTable({
                   پروفایل
                 </LinkButton>
                 <CustomerAddLeadButton customerId={customer.id} />
-                {customer.is_active ? (
-                  <>
+                {canManage &&
+                  (customer.is_active ? (
+                    <>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() =>
+                          deactivateCustomer.mutate(customer.id, {
+                            onSuccess: () => toast.success("????? ??????? ??"),
+                            onError: () => toast.error("??? ?? ????????????"),
+                          })
+                        }
+                        disabled={deactivateCustomer.isPending}
+                      >
+                        ???????
+                      </Button>
+                    </>
+                  ) : (
                     <Button
-                      variant="danger"
+                      variant="primary"
                       size="sm"
                       onClick={() =>
-                        deactivateCustomer.mutate(customer.id, {
-                          onSuccess: () => toast.success("مشتری غیرفعال شد"),
-                          onError: () => toast.error("خطا در غیرفعال‌سازی"),
+                        activateCustomer.mutate(customer.id, {
+                          onSuccess: () => toast.success("????? ???? ??"),
+                          onError: () => toast.error("??? ?? ?????????"),
                         })
                       }
-                      disabled={deactivateCustomer.isPending}
+                      disabled={activateCustomer.isPending}
                     >
-                      غیرفعال
+                      ?????????
                     </Button>
-                  </>
-                ) : (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() =>
-                      activateCustomer.mutate(customer.id, {
-                        onSuccess: () => toast.success("مشتری فعال شد"),
-                        onError: () => toast.error("خطا در فعال‌سازی"),
-                      })
-                    }
-                    disabled={activateCustomer.isPending}
-                  >
-                    فعال‌سازی
-                  </Button>
-                )}
+                  ))}
               </div>
             );
           },
         }),
       ]),
-    [activateCustomer, deactivateCustomer]
+    [activateCustomer, deactivateCustomer, canManage]
   );
 
   const table = useServerTable({

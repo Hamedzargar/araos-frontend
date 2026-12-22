@@ -1,7 +1,7 @@
 "use client";
 
 import { Select } from "@/components/ui/select";
-import { useAdmins } from "@/features/users/hooks/use-users";
+import { useAdminPicker } from "@/features/users/hooks/use-users";
 import { adminPickerLabel } from "@/features/users/lib/admin-label";
 
 interface AssignedAdminSelectProps {
@@ -25,8 +25,7 @@ export function AssignedAdminSelect({
   placeholder = "انتخاب کنید...",
   isClearable = true,
 }: AssignedAdminSelectProps) {
-  const { data: adminsData, isLoading } = useAdmins({
-    per_page: 1000,
+  const { data: adminsData, isLoading } = useAdminPicker({
     supply_permission: isPrintedOnly ? "printed_officer" : "officer",
   });
 

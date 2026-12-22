@@ -35,7 +35,9 @@ export function SalesLeadDetail({ leadId }: { leadId: number }) {
 
   const nextAction = lead.next_action;
   const showAction =
-    nextAction != null && nextAction.key !== "complete_shop_data";
+    lead.can_manage !== false &&
+    nextAction != null &&
+    nextAction.key !== "complete_shop_data";
 
   return (
     <div className="w-full space-y-6">

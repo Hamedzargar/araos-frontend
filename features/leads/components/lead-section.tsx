@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useDataTableParams, DataTableSearch } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/ui/stat-card";
+import {
+  canCreateLead,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useLeads, useLeadStats } from "../hooks/use-leads";
 import { LeadTable } from "./lead-table";
 import { LeadImportActions } from "./lead-import-actions";
@@ -33,6 +37,8 @@ export function LeadSection() {
     search: searchQuery,
   });
   const { data: stats } = useLeadStats();
+  const { data: permissions } = usePermissions();
+  const canCreate = canCreateLead(permissions);
 
   return (
     <div className="w-full space-y-6">
@@ -41,13 +47,15 @@ export function LeadSection() {
         description="مدیریت و پیگیری لیدهای ورودی در مراحل مختلف"
       >
         <LeadImportActions />
-        <Link
-          href="/dashboard/marketing/leads/create"
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
-        >
-          <Plus className="h-4 w-4" />
-          ثبت لید
-        </Link>
+        {canCreate && (
+          <Link
+            href="/dashboard/marketing/leads/create"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+          >
+            <Plus className="h-4 w-4" />
+            لید جدید
+          </Link>
+        )}
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

@@ -10,6 +10,7 @@ import { SupplierStatusBadge } from "@/features/suppliers/components/supplier-st
 import { SupplierImportActions } from "@/features/suppliers/components/supplier-import-actions";
 import type { SupplierStatus } from "@/features/suppliers/types/supplier.types";
 import {
+  can,
   canEditSupplierRecord,
   canManageSupply,
   usePermissions,
@@ -125,6 +126,8 @@ function useSupplierCategorySectionMutations() {
 }
 
 export function BrandSection() {
+  const { data: permissions } = usePermissions();
+  const canManage = can(permissions, "products.settings.manage");
   return (
     <ReferenceSection
       title="برندها"
@@ -135,6 +138,9 @@ export function BrandSection() {
       isNested
       tree
       emptyMessage="برندی یافت نشد."
+      canCreate={canManage}
+      canEditRow={() => canManage}
+      canDeleteRow={() => canManage}
       useList={useBrands}
       useMutations={useBrandSectionMutations}
     />
@@ -142,6 +148,8 @@ export function BrandSection() {
 }
 
 export function BundleTagSection() {
+  const { data: permissions } = usePermissions();
+  const canManage = can(permissions, "bundles.settings.manage");
   return (
     <ReferenceSection
       title="برچسب باندل"
@@ -150,6 +158,9 @@ export function BundleTagSection() {
       editBasePath="/dashboard/bundles/settings/tags"
       resourceKey="bundle-tags"
       emptyMessage="برچسب باندلی یافت نشد."
+      canCreate={canManage}
+      canEditRow={() => canManage}
+      canDeleteRow={() => canManage}
       useList={useBundleTags}
       useMutations={useBundleTagSectionMutations}
     />
@@ -157,6 +168,8 @@ export function BundleTagSection() {
 }
 
 export function BundleBadgeSection() {
+  const { data: permissions } = usePermissions();
+  const canManage = can(permissions, "bundles.settings.manage");
   return (
     <ReferenceSection
       title="نشان باندل"
@@ -165,6 +178,9 @@ export function BundleBadgeSection() {
       editBasePath="/dashboard/bundles/settings/badges"
       resourceKey="bundle-badges"
       emptyMessage="نشان باندلی یافت نشد."
+      canCreate={canManage}
+      canEditRow={() => canManage}
+      canDeleteRow={() => canManage}
       useList={useBundleBadges}
       useMutations={useBundleBadgeSectionMutations}
     />
@@ -172,6 +188,8 @@ export function BundleBadgeSection() {
 }
 
 export function WorkAreaSection() {
+  const { data: permissions } = usePermissions();
+  const canManage = can(permissions, "supply.settings.manage");
   return (
     <ReferenceSection
       title="حوزه‌های کاری"
@@ -180,6 +198,9 @@ export function WorkAreaSection() {
       editBasePath="/dashboard/suppliers/settings/work-areas"
       resourceKey="work-areas"
       emptyMessage="حوزه کاری‌ای یافت نشد."
+      canCreate={canManage}
+      canEditRow={() => canManage}
+      canDeleteRow={() => canManage}
       useList={useWorkAreas}
       useMutations={useWorkAreaSectionMutations}
     />
@@ -187,6 +208,8 @@ export function WorkAreaSection() {
 }
 
 export function SupplierCategorySection() {
+  const { data: permissions } = usePermissions();
+  const canManage = can(permissions, "supply.settings.manage");
   return (
     <ReferenceSection
       title="دسته‌بندی تأمین‌کنندگان"
@@ -195,6 +218,9 @@ export function SupplierCategorySection() {
       editBasePath="/dashboard/suppliers/settings/categories"
       resourceKey="supplier-categories"
       emptyMessage="دسته‌بندی‌ای یافت نشد."
+      canCreate={canManage}
+      canEditRow={() => canManage}
+      canDeleteRow={() => canManage}
       useList={useSupplierCategories}
       useMutations={useSupplierCategorySectionMutations}
     />
@@ -281,6 +307,8 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
 }
 
 export function UnitOfMeasureSection() {
+  const { data: permissions } = usePermissions();
+  const canManage = can(permissions, "products.settings.manage");
   return (
     <ReferenceSection
       title="واحدهای اندازه‌گیری"
@@ -289,6 +317,9 @@ export function UnitOfMeasureSection() {
       editBasePath="/dashboard/products/settings/uom"
       resourceKey="unit-of-measures"
       emptyMessage="واحدی یافت نشد."
+      canCreate={canManage}
+      canEditRow={() => canManage}
+      canDeleteRow={() => canManage}
       useList={useUnitOfMeasures}
       useMutations={useUnitOfMeasureSectionMutations}
     />

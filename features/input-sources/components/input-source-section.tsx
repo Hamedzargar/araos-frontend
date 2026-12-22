@@ -9,6 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Toggle } from "@/components/ui/toggle";
 import {
+  canManageMarketingSettings,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useInputSourceMutations,
   useInputSources,
 } from "../hooks/use-input-sources";
@@ -18,6 +22,8 @@ import { InputSourceForm } from "./input-source-form";
 export function InputSourceSection() {
   const { data, isLoading } = useInputSources({ per_page: 100 });
   const { update } = useInputSourceMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageMarketingSettings(permissions);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<InputSource | null>(null);
 
@@ -35,13 +41,15 @@ export function InputSourceSection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="کانال‌های ورودی"
-        description="مدیریت کانال‌های ورودی لید و وضعیت فعال بودن آن‌ها"
+        title="منابع ورودی"
+        description="مدیریت منابع ورودی لید و کانال‌های آشنایی مشتریان"
       >
-        <Button variant="primary" size="sm" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          کانال جدید
-        </Button>
+        {canManage && (
+          <Button variant="primary" size="sm" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            منبع جدید
+          </Button>
+        )}
       </PageHeader>
 
       {isLoading ? (
@@ -70,18 +78,21 @@ export function InputSourceSection() {
                     </p>
                   )}
                 </div>
-                <ActionIcon
-                  icon={Pencil}
-                  label="ویرایش"
-                  tone="blue"
-                  onClick={() => openEdit(source)}
-                />
+                {canManage && (
+                  <ActionIcon
+                    icon={Pencil}
+                    label="ویرایش"
+                    tone="blue"
+                    onClick={() => openEdit(source)}
+                  />
+                )}
               </div>
 
               <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3">
                 <span className="text-xs text-gray-500">وضعیت</span>
                 <Toggle
                   checked={source.is_active}
+                  disabled={!canManage}
                   onChange={(checked) =>
                     update.mutate(
                       {
@@ -106,16 +117,18 @@ export function InputSourceSection() {
         </div>
       )}
 
-      <Modal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editing ? "ویرایش کانال" : "کانال جدید"}
-      >
-        <InputSourceForm
-          initialData={editing}
-          onDone={() => setModalOpen(false)}
-        />
-      </Modal>
+      {canManage && (
+        <Modal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          title={editing ? "ویرایش منبع" : "منبع جدید"}
+        >
+          <InputSourceForm
+            initialData={editing}
+            onDone={() => setModalOpen(false)}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

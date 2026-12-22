@@ -24,7 +24,13 @@ import { AssignUserModal } from "./assign-user-modal";
 
 const columnHelper = createServerColumnHelper<WarehouseUser>();
 
-export function WarehouseUsersTab({ warehouseId }: { warehouseId: number }) {
+export function WarehouseUsersTab({
+  warehouseId,
+  canManage = true,
+}: {
+  warehouseId: number;
+  canManage?: boolean;
+}) {
   const {
     page,
     perPage,
@@ -46,6 +52,7 @@ export function WarehouseUsersTab({ warehouseId }: { warehouseId: number }) {
   const [modalOpen, setModalOpen] = useState(false);
 
   const handleUnassign = (user: WarehouseUser) => {
+    if (!canManage) return;
     if (confirm(`آیا از حذف «${user.name}» از این انبار اطمینان دارید؟`)) {
       unassign.mutate(user.id, {
         onSuccess: () => toast.success("کاربر حذف شد"),
@@ -71,21 +78,25 @@ export function WarehouseUsersTab({ warehouseId }: { warehouseId: number }) {
             <span dir="ltr">{info.getValue() || "—"}</span>
           ),
         }),
-        columnHelper.display({
-          id: "actions",
-          header: "عملیات",
-          cell: ({ row }) => (
-            <ActionIcon
-              icon={Trash2}
-              label="حذف"
-              tone="red"
-              onClick={() => handleUnassign(row.original)}
-            />
-          ),
-        }),
+        ...(canManage
+          ? [
+              columnHelper.display({
+                id: "actions",
+                header: "عملیات",
+                cell: ({ row }) => (
+                  <ActionIcon
+                    icon={Trash2}
+                    label="حذف"
+                    tone="red"
+                    onClick={() => handleUnassign(row.original)}
+                  />
+                ),
+              }),
+            ]
+          : []),
       ]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [canManage]
   );
 
   const table = useServerTable({
@@ -106,14 +117,16 @@ export function WarehouseUsersTab({ warehouseId }: { warehouseId: number }) {
           onChange={setSearchTerm}
           placeholder="جست‌وجوی کاربر..."
         />
-        <Button
-          variant="default"
-          size="sm"
-          onClick={() => setModalOpen(true)}
-        >
-          <Plus className="h-4 w-4" />
-          افزودن کاربر
-        </Button>
+        {canManage && (
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => setModalOpen(true)}
+          >
+            <Plus className="h-4 w-4" />
+            افزودن کاربر
+          </Button>
+        )}
       </div>
 
       <div className="overflow-hidden rounded-xl border border-gray-200">
@@ -125,11 +138,13 @@ export function WarehouseUsersTab({ warehouseId }: { warehouseId: number }) {
         />
       </div>
 
-      <AssignUserModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        warehouseId={warehouseId}
-      />
+      {canManage && (
+        <AssignUserModal
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          warehouseId={warehouseId}
+        />
+      )}
     </div>
   );
 }

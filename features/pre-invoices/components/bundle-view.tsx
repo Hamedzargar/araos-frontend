@@ -11,6 +11,10 @@ import { MediaImage } from "@/components/ui/media-image";
 import { SectionCard } from "@/components/ui/section-card";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { useBundle } from "@/features/bundles/hooks/use-bundles";
+import {
+  canManageShop,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { cn, formatPrice } from "@/lib/utils";
 import { BomTable } from "./bom-table";
 
@@ -32,6 +36,8 @@ function toNumber(value: number | string | null | undefined): number | null {
 /** Full-bleed bundle page (PDP) — product card + gallery + intro/BOM tabs. */
 export function BundleView({ bundleId }: { bundleId: number }) {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageShop(permissions);
   const { data: bundle, isLoading } = useBundle(bundleId);
   const [tab, setTab] = useState<ViewTab>("intro");
   const [expanded, setExpanded] = useState(false);
@@ -148,7 +154,7 @@ export function BundleView({ bundleId }: { bundleId: number }) {
 
           <Button
             variant="default"
-            disabled={!isSellable}
+            disabled={!isSellable || !canManage}
             onClick={() =>
               router.push(`/shop/${bundleId}/configure?quantity=${quantity}`)
             }

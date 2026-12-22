@@ -6,6 +6,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
+import {
+  canCreateProduct,
+  canManageProductRecord,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { PRODUCT_QUERY_KEYS, useProduct, useProductMutations } from "../hooks/use-products";
 import type { ProductFormValues } from "../schemas/product.schema";
 import { ProductForm } from "./product-form";
@@ -31,7 +37,10 @@ export function ProductFormPage({ productId }: { productId?: number }) {
   const queryClient = useQueryClient();
   const { createProduct: createMutation, updateProduct: updateMutation } =
     useProductMutations();
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
   const isEditMode = typeof productId === "number";
+  const canCreate = canCreateProduct(permissions);
 
   const [selectedType, setSelectedType] = useState<"general" | "printed" | null>(null);
   const [typeModalOpen, setTypeModalOpen] = useState(!isEditMode);
@@ -47,24 +56,66 @@ export function ProductFormPage({ productId }: { productId?: number }) {
   const toOptions = (rows: Array<{ id: number | string; name: string }>) =>
     rows.map((row) => ({ value: Number(row.id), label: row.name }));
 
-  const categoryOptions = useMemo(
-    () => treeToOptions(categoriesData?.data ?? []),
-    [categoriesData]
-  );
-  const brandOptions = useMemo(
-    () => treeToOptions(brandsData?.data ?? []),
-    [brandsData]
-  );
-  const uomOptions = useMemo(() => toOptions(uomsData?.data ?? []), [uomsData]);
-  const colorOptions: ColorSelectOption[] = useMemo(
-    () =>
-      (colorsData?.data ?? []).map((color) => ({
-        value: color.id,
-        label: color.name,
-        hex: color.hex,
-      })),
-    [colorsData]
-  );
+  const categoryOptions = useMemo(() => {
+    const options = treeToOptions(categoriesData?.data ?? []);
+    if (
+      product?.category &&
+      !options.some((option) => option.value === product.category!.id)
+    ) {
+      options.push({
+        value: product.category.id,
+        label: product.category.name,
+        depth: 0,
+      });
+    }
+    return options;
+  }, [categoriesData, product]);
+  const brandOptions = useMemo(() => {
+    const options = treeToOptions(brandsData?.data ?? []);
+    if (
+      product?.brand &&
+      !options.some((option) => option.value === product.brand!.id)
+    ) {
+      options.push({ value: product.brand.id, label: product.brand.name, depth: 0 });
+    }
+    return options;
+  }, [brandsData, product]);
+  const uomOptions = useMemo(() => {
+    const options = toOptions(uomsData?.data ?? []);
+    if (
+      product?.unit_of_measure &&
+      !options.some((option) => option.value === product.unit_of_measure!.id)
+    ) {
+      options.push({
+        value: product.unit_of_measure.id,
+        label: product.unit_of_measure.name,
+      });
+    }
+    return options;
+  }, [uomsData, product]);
+  const colorOptions: ColorSelectOption[] = useMemo(() => {
+    const options = (colorsData?.data ?? []).map((color) => ({
+      value: color.id,
+      label: color.name,
+      hex: color.hex,
+    }));
+    const embedded = [
+      ...(product?.color ? [product.color] : []),
+      ...(product?.variations ?? [])
+        .map((variation) => variation.color)
+        .filter((color): color is NonNullable<typeof color> => Boolean(color)),
+    ];
+    embedded.forEach((color) => {
+      if (!options.some((option) => option.value === color.id)) {
+        options.push({
+          value: color.id,
+          label: color.name,
+          hex: color.hex,
+        });
+      }
+    });
+    return options;
+  }, [colorsData, product]);
 
   const afterSaved = () => {
     queryClient.invalidateQueries({ queryKey: PRODUCT_QUERY_KEYS.all });
@@ -103,6 +154,22 @@ export function ProductFormPage({ productId }: { productId?: number }) {
     );
   }
 
+  if (!isEditMode && !canCreate) {
+    return (
+      <div className="w-full space-y-6">
+        <PageHeader title="افزودن محصول" />
+        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          شما مجاز به ایجاد محصول نیستید.
+        </p>
+      </div>
+    );
+  }
+
+  const canManage = isEditMode
+    ? canManageProductRecord(permissions, product, admin?.id ?? null)
+    : canCreate;
+  const readOnly = isEditMode && !canManage;
+
   const effectiveType =
     initialTypeForCreate(selectedType, isEditMode, product?.product_type) ?? "general";
 
@@ -111,15 +178,25 @@ export function ProductFormPage({ productId }: { productId?: number }) {
       <PageHeader
         title={
           isEditMode
-            ? `ویرایش محصول: ${product?.name ?? ""}`
+            ? readOnly
+              ? `مشاهده محصول: ${product?.name ?? ""}`
+              : `ویرایش محصول: ${product?.name ?? ""}`
             : `افزودن محصول ${effectiveType === "printed" ? "چاپی" : "غیر چاپی"}`
         }
         description={
           isEditMode
-            ? "فرایند افزودن همانند ایجاد است — مراحل را طی کنید"
+            ? readOnly
+              ? "مشاهده اطلاعات محصول (فقط خواندنی)"
+              : "فرایند افزودن همانند ایجاد است — مراحل را طی کنید"
             : "مراحل را به‌ترتیب طی کنید و در پایان محصول را منتشر کنید"
         }
-      />
+      >
+        {readOnly && (
+          <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
+            فقط خواندنی
+          </span>
+        )}
+      </PageHeader>
 
       {!isEditMode && (
         <ProductTypeModal
@@ -145,6 +222,7 @@ export function ProductFormPage({ productId }: { productId?: number }) {
           colors={colorOptions}
           onSubmit={handleSubmit}
           isLoading={createMutation.isPending || updateMutation.isPending}
+          readOnly={readOnly}
         />
       )}
     </div>

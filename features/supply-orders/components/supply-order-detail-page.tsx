@@ -17,6 +17,7 @@ import { RejectionModal } from "@/features/approval-requests/components/rejectio
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import {
   canActSupplyOrders,
+  canManageAnyWarehouse,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { ProductDetailsDrawer } from "@/features/inquiries/components/product-details-drawer";
@@ -154,6 +155,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const { isFrozen } = useSupplyOrderFreeze(order);
   const { data: permissions } = usePermissions();
   const canAct = canActSupplyOrders(permissions);
+  const canWarehouseApprove = canManageAnyWarehouse(permissions);
   const { updateStage, approvePaymentOrder, rejectPaymentOrder, cancelSupplyOrder } =
     useSupplyOrderMutations();
   const { data: paymentReasons } = useRejectionReasons("payment");
@@ -239,6 +241,10 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
   const openStage = (stage: SupplyOrderStage) => {
     if (!canAct && SUPPLY_SIDE_STAGES.has(stage.key)) {
       toast.error("شما مجاز به انجام این عملیات نیستید");
+      return;
+    }
+    if (stage.key === "warehouse_approval" && !canWarehouseApprove) {
+      toast.error("شما مجاز به تایید انبار نیستید");
       return;
     }
     if (stage.next_action === "upload_invoice") {
@@ -340,6 +346,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         const hideAction =
           (stage.can_act === false && !isBuyingAwaitingDesign) ||
           (!canAct && SUPPLY_SIDE_STAGES.has(stage.key)) ||
+          (stage.key === "warehouse_approval" && !canWarehouseApprove) ||
           isAwaitingFinanceApproval ||
           stage.next_action === "approve_payment" ||
           (stage.key === "buying" && isDone) ||

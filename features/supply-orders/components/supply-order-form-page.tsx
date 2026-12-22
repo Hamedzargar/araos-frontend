@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { getApiErrorMessage } from "@/lib/utils";
 import {
   canActSupplyOrders,
+  canViewWarehouses,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useSuppliers } from "@/features/reference-data/hooks/use-reference-data";
@@ -19,9 +20,13 @@ export function SupplyOrderFormPage() {
   const router = useRouter();
   const { data: permissions } = usePermissions();
   const canAct = canActSupplyOrders(permissions);
+  const canViewWarehouseList = canViewWarehouses(permissions);
   const { create } = useSupplyOrderMutations();
   const { data: suppliersData } = useSuppliers({ per_page: 100 });
-  const { data: warehousesData } = useWarehouses({ per_page: 100 });
+  const { data: warehousesData } = useWarehouses(
+    { per_page: 100 },
+    canViewWarehouseList
+  );
 
   const supplierOptions = useMemo(
     () =>

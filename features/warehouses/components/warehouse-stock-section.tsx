@@ -14,6 +14,10 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { ActionIcon } from "@/components/ui/action-icon";
 import { Select } from "@/components/ui/select";
+import {
+  canAdjustWarehouseStock,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useWarehouses, useWarehouseStock } from "../hooks/use-warehouses";
 import type { WarehouseStockItem } from "../types";
 import { AdjustStockModal } from "./adjust-stock-modal";
@@ -23,6 +27,8 @@ const columnHelper = createServerColumnHelper<WarehouseStockItem>();
 export function WarehouseStockSection() {
   const [warehouseId, setWarehouseId] = useState<number>();
   const [adjusting, setAdjusting] = useState<WarehouseStockItem | null>(null);
+  const { data: permissions } = usePermissions();
+  const canAdjust = canAdjustWarehouseStock(permissions);
 
   const {
     page,
@@ -93,20 +99,24 @@ export function WarehouseStockSection() {
           header: "قابل استفاده",
           cell: (info) => info.getValue(),
         }),
-        columnHelper.display({
-          id: "actions",
-          header: "عملیات",
-          cell: ({ row }) => (
-            <ActionIcon
-              icon={SlidersHorizontal}
-              label="تعدیل موجودی"
-              tone="blue"
-              onClick={() => setAdjusting(row.original)}
-            />
-          ),
-        }),
+        ...(canAdjust
+          ? [
+              columnHelper.display({
+                id: "actions",
+                header: "عملیات",
+                cell: ({ row }) => (
+                  <ActionIcon
+                    icon={SlidersHorizontal}
+                    label="تعدیل موجودی"
+                    tone="blue"
+                    onClick={() => setAdjusting(row.original)}
+                  />
+                ),
+              }),
+            ]
+          : []),
       ]),
-    [warehouseNameById]
+    [warehouseNameById, canAdjust]
   );
 
   const table = useServerTable({
@@ -156,7 +166,12 @@ export function WarehouseStockSection() {
         emptyMessage="موجودی یافت نشد."
       />
 
-      <AdjustStockModal item={adjusting} onClose={() => setAdjusting(null)} />
+      {canAdjust && (
+        <AdjustStockModal
+          item={adjusting}
+          onClose={() => setAdjusting(null)}
+        />
+      )}
     </div>
   );
 }

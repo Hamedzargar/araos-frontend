@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
+import { Alert } from "@/components/ui/alert";
 import { ApprovalQuantities } from "@/components/ui/approval-quantities";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,13 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
+import {
+  canManageWarehouse,
+  hasPermission,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import { useWarehouseUsers } from "@/features/warehouses/hooks/use-warehouses";
 import {
   createApprovalState,
   type ApprovalState,
@@ -72,6 +80,25 @@ function WarehouseApprovalForm({
   const { warehouseApprove } = useSupplyOrderMutations();
   const { isFrozen } = useSupplyOrderFreeze(order);
   const { data: reasons } = useRejectionReasons("supply_order");
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
+  const canManageAll = hasPermission(permissions, "warehouses.manage");
+  const canManageOwn = hasPermission(permissions, "warehouses.manage.own");
+  const needsAssignmentCheck = canManageOwn && !canManageAll;
+  const { data: usersData, isLoading: usersLoading } = useWarehouseUsers(
+    order.warehouse_id ?? 0,
+    { per_page: 100 },
+    needsAssignmentCheck && !!order.warehouse_id
+  );
+  const isAssigned =
+    !needsAssignmentCheck ||
+    (usersData?.data ?? []).some((user) => user.id === admin?.id);
+  const canApprove = canManageWarehouse(permissions, isAssigned);
+  const approveDisabled =
+    warehouseApprove.isPending ||
+    isFrozen ||
+    !canApprove ||
+    (needsAssignmentCheck && usersLoading);
 
   const orderedQty =
     order.component?.ordered_quantity ?? order.component?.quantity ?? null;
@@ -92,6 +119,7 @@ function WarehouseApprovalForm({
   }));
 
   const handleApprove = () => {
+    if (!canApprove) return;
     const hasIssues =
       Number(approval.missing) > 0 || Number(approval.damaged) > 0;
     const payloadStatus: WarehouseStatus =
@@ -152,7 +180,13 @@ function WarehouseApprovalForm({
         </Badge>
       </div>
 
-      {!approved && (
+      {!approved && !canApprove && (
+        <Alert tone="warning" title="دسترسی فقط خواندنی">
+          شما مجاز به تایید انبار این سفارش نیستید.
+        </Alert>
+      )}
+
+      {!approved && canApprove && (
         <SectionCard contentClassName="flex flex-col gap-5 p-6">
           <SegmentedControl
             options={STATUS_OPTIONS}
@@ -197,7 +231,7 @@ function WarehouseApprovalForm({
             <Button
               variant="default"
               onClick={handleApprove}
-              disabled={warehouseApprove.isPending || isFrozen}
+              disabled={approveDisabled}
             >
               {warehouseApprove.isPending ? "در حال ثبت..." : "ثبت تایید انبار"}
             </Button>

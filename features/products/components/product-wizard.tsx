@@ -33,6 +33,7 @@ interface ProductWizardProps {
   onGalleryAdd: (items: MediaItem[]) => void;
   onGalleryRemove: (id: number) => void;
   onPublish: () => void;
+  readOnly?: boolean;
 }
 
 export function ProductWizard({
@@ -53,6 +54,7 @@ export function ProductWizard({
   onGalleryAdd,
   onGalleryRemove,
   onPublish,
+  readOnly = false,
 }: ProductWizardProps) {
   const steps = getSteps(isPrinted ? "printed" : "general");
   const [current, setCurrent] = useState(0);
@@ -75,6 +77,10 @@ export function ProductWizard({
   };
 
   const next = async () => {
+    if (readOnly) {
+      setCurrent((c) => Math.min(c + 1, steps.length - 1));
+      return;
+    }
     const ok = await validateStep();
     if (ok) {
       setCurrent((c) => Math.min(c + 1, steps.length - 1));
@@ -197,7 +203,12 @@ export function ProductWizard({
       </ol>
 
       {/* Step content */}
-      <div className="rounded-xl border border-gray-200 p-6">
+      <div
+        className={cn(
+          "rounded-xl border border-gray-200 p-6",
+          readOnly && "pointer-events-none opacity-80"
+        )}
+      >
         {current === 0 && <BasicInfoStep {...stepProps} />}
         {current === 1 && <SpecsStep {...stepProps} />}
         {current === 2 && <AdditionalInfoStep {...stepProps} />}
@@ -220,11 +231,13 @@ export function ProductWizard({
             قبلی
           </Button>
         )}
-{current === steps.length - 1 ? (
-          <Button variant="primary" disabled={isLoading} onClick={handleFinalPublish}>
-            {isLoading ? "در حال ذخیره‌سازی..." : "ثبت نهایی محصول"}
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
+        {current === steps.length - 1 ? (
+          readOnly ? null : (
+            <Button variant="primary" disabled={isLoading} onClick={handleFinalPublish}>
+              {isLoading ? "در حال انتشار..." : "ثبت نهایی محصول"}
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+          )
         ) : (
           <Button variant="primary" onClick={next}>
             بعدی

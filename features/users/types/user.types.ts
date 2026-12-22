@@ -27,6 +27,13 @@ export interface Admin {
   updated_at?: string;
 }
 
+/** Minimal admin row returned by GET /admin/admins/picker. */
+export interface AdminPickerItem {
+  id: number;
+  full_name: string;
+  is_active?: boolean;
+}
+
 export interface Department {
   id: number;
   name: string;
@@ -146,4 +153,10 @@ export interface AdminQueryParams extends DataTableQueryParams {
   same_department?: 1;
   /** Filter admins by supply permission (excludes super-admins). */
   supply_permission?: "officer" | "printed_officer";
+  /** Filter admins by design permission (manage or manage.own, plus super-admins). */
+  design_permission?: "manage";
+  /** Filter admins to active prospectors / prospector heads (excludes managers). */
+  lead_permission?: "prospector";
+  /** Filter admins to active negotiators / supernegotiators. */
+  negotiator_permission?: "negotiator";
 }

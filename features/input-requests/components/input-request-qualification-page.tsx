@@ -14,12 +14,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { customerService } from "@/features/customers/services/customer.service";
 import { LeadInfoSection } from "@/features/leads/components/lead-info-section";
-import {
-  useLead,
-  useLeadNotes,
-  useLeadRejectionReasons,
-} from "@/features/leads/hooks/use-leads";
+import { useLeadRejectionReasons } from "@/features/leads/hooks/use-leads";
 import { leadService } from "@/features/leads/services/lead.service";
+import {
+  canManageInputRequests,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import {
   INDUSTRIES,
   LEAD_POOLS,
@@ -49,11 +49,13 @@ const MATCH_LABELS: Record<string, string> = {
 /** Qualification page for a lead in the evaluation queue (input-requests). */
 export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
   const router = useRouter();
-  const { data: lead, isLoading } = useLead(leadId);
-  const { data: brief, isLoading: briefLoading } = useInputRequestBrief(leadId);
+  const { data: brief, isLoading } = useInputRequestBrief(leadId);
+  const lead = brief?.lead_detail ?? null;
+  const notes = brief?.notes ?? [];
   const { approveInputRequest, rejectInputRequest } = useInputRequestMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageInputRequests(permissions);
   const { data: reasons } = useLeadRejectionReasons();
-  const { data: notes } = useLeadNotes(leadId);
   const [pool, setPool] = useState("");
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(
     null
@@ -62,7 +64,7 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
   const [assessmentNotes, setAssessmentNotes] = useState("");
   const [rejectOpen, setRejectOpen] = useState(false);
 
-  const initialNote = notes?.find((note) => note.context === "lead");
+  const initialNote = notes.find((note) => note.context === "lead");
 
   const excludedCustomerId =
     lead?.customer_id ?? brief?.new_customer?.id ?? null;
@@ -185,13 +187,7 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
 
       <LeadInfoSection lead={lead} />
 
-      {briefLoading ? (
-        <div className="flex h-32 items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-main-500" />
-        </div>
-      ) : (
-        <>
-          {messages.length > 0 && (
+      {messages.length > 0 && (
             <SectionCard title="هشدارهای ارزیابی">
               <ul className="space-y-2">
                 {messages.map((message, index) => (
@@ -396,55 +392,57 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
               )}
             </div>
           </SectionCard>
+
+      {canManage && (
+        <>
+          <SectionCard title="تخصیص لید *">
+            <Select
+              instanceId="lead-pool"
+              placeholder="انتخاب گروه..."
+              options={[...LEAD_POOLS]}
+              value={LEAD_POOLS.find((o) => o.value === pool) ?? null}
+              onChange={(opt) => setPool(opt?.value ?? "")}
+            />
+          </SectionCard>
+
+          <SectionCard title="توضیحات ارزیابی">
+            <Textarea
+              rows={4}
+              placeholder="توضیحات تکمیلی ارزیابی لید"
+              value={assessmentNotes}
+              onChange={(e) => setAssessmentNotes(e.target.value)}
+            />
+          </SectionCard>
+
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              className="border border-gray-300"
+              onClick={() => setRejectOpen(true)}
+            >
+              رد لید
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={onApprove}
+              disabled={!pool || approveInputRequest.isPending}
+            >
+              {approveInputRequest.isPending ? "در حال تایید..." : "تایید لید"}
+            </Button>
+          </div>
+
+          <RejectionModal
+            open={rejectOpen}
+            onClose={() => setRejectOpen(false)}
+            title="رد لید"
+            reasons={reasons ?? []}
+            onSubmit={onReject}
+            isLoading={rejectInputRequest.isPending}
+          />
         </>
       )}
-
-      <SectionCard title="تخصیص لید *">
-        <Select
-          instanceId="lead-pool"
-          placeholder="انتخاب گروه..."
-          options={[...LEAD_POOLS]}
-          value={LEAD_POOLS.find((o) => o.value === pool) ?? null}
-          onChange={(opt) => setPool(opt?.value ?? "")}
-        />
-      </SectionCard>
-
-      <SectionCard title="توضیحات ارزیابی">
-        <Textarea
-          rows={4}
-          placeholder="توضیحات تکمیلی ارزیابی لید"
-          value={assessmentNotes}
-          onChange={(e) => setAssessmentNotes(e.target.value)}
-        />
-      </SectionCard>
-
-      <div className="flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          className="border border-gray-300"
-          onClick={() => setRejectOpen(true)}
-        >
-          رد لید
-        </Button>
-        <Button
-          type="button"
-          variant="primary"
-          onClick={onApprove}
-          disabled={!pool || approveInputRequest.isPending}
-        >
-          {approveInputRequest.isPending ? "در حال تایید..." : "تایید لید"}
-        </Button>
-      </div>
-
-      <RejectionModal
-        open={rejectOpen}
-        onClose={() => setRejectOpen(false)}
-        title="رد لید"
-        reasons={reasons ?? []}
-        onSubmit={onReject}
-        isLoading={rejectInputRequest.isPending}
-      />
     </div>
   );
 }

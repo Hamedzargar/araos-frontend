@@ -18,6 +18,7 @@ import {
 import { buildFilePayload } from "../lib/file-payload";
 import { isDesignRowDisabled } from "../lib/part-status";
 import { DesignPartLayout } from "./design-part-layout";
+import { DesignAssignmentControl } from "./design-assignment-control";
 import { PartRowsUploader } from "./part-rows-uploader";
 import { FilePreviewModal, type PreviewFile } from "./file-preview-modal";
 
@@ -59,7 +60,9 @@ export function MandatoryPartPage({ id }: { id: number }) {
   );
   const pending = approvePart.isPending || updateItem.isPending;
   const rowsDisabled =
-    rows.length === 0 || rows.every(isDesignRowDisabled);
+    rows.length === 0 ||
+    rows.every(isDesignRowDisabled) ||
+    rows.some((row) => row.can_edit === false);
 
   const handleApprove = async () => {
     try {
@@ -133,6 +136,18 @@ export function MandatoryPartPage({ id }: { id: number }) {
           accept="application/pdf"
           maxSizeMb={50}
           hint="فقط PDF؛ حداکثر ۵۰ مگابایت"
+          renderRowHeaderExtra={(row) => (
+            <DesignAssignmentControl
+              projectId={id}
+              target="item"
+              itemId={row.id}
+              assignedAdminId={row.assigned_admin_id}
+              assignedAdmin={row.assigned_admin}
+              isAssignedToMe={row.is_assigned_to_me}
+              canTakeTask={row.can_take_task}
+              canChangeAdmin={row.can_change_admin}
+            />
+          )}
         />
 
         <div className="mt-4 flex justify-end">

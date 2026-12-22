@@ -11,6 +11,12 @@ import { SectionCard } from "@/components/ui/section-card";
 import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
+import {
+  canManageInvoiceRecord,
+  canManagePreInvoiceRecord,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import {
   useDownloadInvoicePdf,
   usePreInvoice,
@@ -56,6 +62,8 @@ function money(value: number | null | undefined) {
 
 export function PreInvoiceDocument({ id }: { id: number }) {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
   const { data: invoice, isLoading } = usePreInvoice(id);
   const downloadPdf = useDownloadInvoicePdf(id);
 
@@ -69,12 +77,18 @@ export function PreInvoiceDocument({ id }: { id: number }) {
 
   if (!invoice) return null;
 
+  const canManage = invoice.is_invoice
+    ? canManageInvoiceRecord(permissions, invoice.created_by, admin?.id)
+    : canManagePreInvoiceRecord(permissions, invoice.created_by, admin?.id);
+
   const financeStage = invoice.stages?.find((stage) => stage.key === "finance");
   const awaitingFinanceApproval =
     invoice.cancellation_pending === true ||
     financeStage?.state === "awaiting_finance_approval";
   const showAddPayment =
-    invoice.status !== "cancelled" && !awaitingFinanceApproval;
+    canManage &&
+    invoice.status !== "cancelled" &&
+    !awaitingFinanceApproval;
 
   return (
     <div className="w-full space-y-6">

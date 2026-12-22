@@ -17,6 +17,10 @@ import { resolveMediaUrl } from "@/features/media/services/media.service";
 import { getApiFieldErrors } from "@/lib/api-error";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
+  canManageFinanceCredits,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useCreditRejectionReasons,
   useFinanceCredit,
   useFinanceCreditMutations,
@@ -98,6 +102,8 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
   const { data: invoiceDetail } = usePreInvoice(credit?.invoice?.id ?? 0);
   const { data: reasons = [] } = useCreditRejectionReasons();
   const { approve, reject } = useFinanceCreditMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageFinanceCredits(permissions);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
   const [approveError, setApproveError] = useState<string | null>(null);
@@ -323,7 +329,7 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
           />
         </div>
 
-        {credit.status === "signed_document_uploaded" ? (
+        {credit.status === "signed_document_uploaded" && canManage ? (
           <ApprovalForm
             key={credit.id}
             credit={credit}

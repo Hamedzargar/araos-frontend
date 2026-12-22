@@ -13,6 +13,10 @@ import {
   enumLabel,
 } from "@/lib/enums";
 import { formatPrice, sanitizeEmail } from "@/lib/utils";
+import {
+  canManageCustomers,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import type { Customer, CustomerAddress, CustomerRelation } from "../types";
 import { CustomerAddressModal } from "./modals/customer-address-modal";
 import { CustomerContactModal } from "./modals/customer-contact-modal";
@@ -24,6 +28,8 @@ function employeeLabel(value?: number | null) {
 }
 
 export function CustomerOrganizationTab({ customer }: { customer: Customer }) {
+  const { data: permissions } = usePermissions();
+  const canManage = canManageCustomers(permissions);
   const relations = customer.customer_users ?? customer.relations ?? [];
   const [addressModal, setAddressModal] = useState<{
     open: boolean;
@@ -117,14 +123,16 @@ export function CustomerOrganizationTab({ customer }: { customer: Customer }) {
         title="آدرس‌ها"
         headerStyle="bordered"
         action={
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-gray-300 px-4 py-1.5 text-xs font-bold"
-            onClick={() => setAddressModal({ open: true })}
-          >
-            آدرس جدید
-          </Button>
+          canManage ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-gray-300 px-4 py-1.5 text-xs font-bold"
+              onClick={() => setAddressModal({ open: true })}
+            >
+              آدرس جدید
+            </Button>
+          ) : undefined
         }
       >
         {!customer.addresses?.length ? (
@@ -140,14 +148,16 @@ export function CustomerOrganizationTab({ customer }: { customer: Customer }) {
                   <h3 className="text-sm font-bold text-gray-800">
                     {address.address_name}
                   </h3>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-auto p-0 text-xs font-bold text-blue-600 hover:bg-transparent hover:underline"
-                    onClick={() => setAddressModal({ open: true, address })}
-                  >
-                    ویرایش
-                  </Button>
+                  {canManage && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-auto p-0 text-xs font-bold text-blue-600 hover:bg-transparent hover:underline"
+                      onClick={() => setAddressModal({ open: true, address })}
+                    >
+                      ویرایش
+                    </Button>
+                  )}
                 </div>
                 <p className="mb-2 text-xs leading-relaxed text-gray-600">
                   {address.address_detail}
@@ -184,14 +194,16 @@ export function CustomerOrganizationTab({ customer }: { customer: Customer }) {
         title="رابط‌های مشتری در سازمان"
         headerStyle="bordered"
         action={
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-gray-300 px-4 py-1.5 text-xs font-bold"
-            onClick={() => setContactModal({ open: true })}
-          >
-            رابط جدید
-          </Button>
+          canManage ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-gray-300 px-4 py-1.5 text-xs font-bold"
+              onClick={() => setContactModal({ open: true })}
+            >
+              رابط جدید
+            </Button>
+          ) : undefined
         }
       >
         {!relations.length ? (
@@ -212,14 +224,16 @@ export function CustomerOrganizationTab({ customer }: { customer: Customer }) {
                         relation.organizational_position
                       )}`}
                   </h3>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-auto shrink-0 p-0 text-xs font-bold text-blue-600 hover:bg-transparent hover:underline"
-                    onClick={() => setContactModal({ open: true, relation })}
-                  >
-                    ویرایش
-                  </Button>
+                  {canManage && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-auto shrink-0 p-0 text-xs font-bold text-blue-600 hover:bg-transparent hover:underline"
+                      onClick={() => setContactModal({ open: true, relation })}
+                    >
+                      ویرایش
+                    </Button>
+                  )}
                 </div>
                 <p className="mb-2 text-xs text-gray-600">
                   دپارتمان:{" "}

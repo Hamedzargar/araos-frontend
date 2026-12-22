@@ -10,7 +10,13 @@ import {
   DataTableViewToggle,
 } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
-import type { ProductQueryParams } from "../types/product.types";
+import {
+  canCreateProduct,
+  canManageProductRecord,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
+import type { Product, ProductQueryParams } from "../types/product.types";
 import { formatApiError } from "@/lib/api-error";
 import { toast } from "react-toastify";
 
@@ -19,6 +25,11 @@ export function ProductSection() {
     deleteProduct: deleteMutation,
     archiveProduct: archiveMutation,
   } = useProductMutations();
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
+  const canCreate = canCreateProduct(permissions);
+  const canManageProduct = (product: Product) =>
+    canManageProductRecord(permissions, product, admin?.id ?? null);
 
   const {
     page,
@@ -70,7 +81,7 @@ export function ProductSection() {
         title={isArchivedView ? "محصولات بایگانی‌شده" : "مدیریت محصولات"}
         description="مشاهده، ویرایش و مدیریت کالاها — محصولات فقط داخل باندل فروخته می‌شوند"
       >
-        {!isArchivedView && (
+        {!isArchivedView && canCreate && (
           <Link
             href="/dashboard/products/create"
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
@@ -108,6 +119,7 @@ export function ProductSection() {
           sorting={sorting}
           onSortingChange={handleSortingChange}
           isArchivedView={isArchivedView}
+          canManageProduct={canManageProduct}
           onArchive={handleArchive}
           onDelete={handleDelete}
           isLoading={isLoading}

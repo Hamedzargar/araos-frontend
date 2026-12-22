@@ -23,6 +23,10 @@ import { MediaImage } from "@/components/ui/media-image";
 import { Select } from "@/components/ui/select";
 import { useCustomer } from "@/features/customers/hooks/use-customers";
 import {
+  canManageShop,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   enumLabel,
   ORGANIZATIONAL_UNITS,
   SENIORITY_LEVELS,
@@ -77,6 +81,8 @@ const DELIVERY_METHOD_CARDS: Array<{
 
 export function CheckoutDeliveryStep() {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageShop(permissions);
   const { items, updateItem } = useCart();
   const { draft, updateDraft, resolved, setResolved } = useCheckout();
   const resolve = useResolveLead();
@@ -118,6 +124,10 @@ export function CheckoutDeliveryStep() {
   const totals = preview.data?.totals;
 
   const handleResolve = () => {
+    if (!canManage) {
+      toast.error("شما دسترسی ثبت سفارش را ندارید.");
+      return;
+    }
     const trimmed = draft.code.trim();
     if (!trimmed) {
       toast.error("کد پیش‌فاکتور الزامی است");
@@ -166,6 +176,7 @@ export function CheckoutDeliveryStep() {
   );
 
   const canProceed =
+    canManage &&
     !!resolved &&
     !resolved.already_invoiced &&
     shopDataComplete &&
@@ -227,7 +238,7 @@ export function CheckoutDeliveryStep() {
               <Button
                 variant="default"
                 onClick={handleResolve}
-                disabled={resolve.isPending}
+                disabled={resolve.isPending || !canManage}
               >
                 {resolve.isPending ? "..." : "بررسی"}
               </Button>

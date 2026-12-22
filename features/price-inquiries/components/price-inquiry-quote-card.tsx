@@ -25,6 +25,8 @@ export interface PriceInquiryQuoteCardHandle {
 interface PriceInquiryQuoteCardProps {
   requestId: number;
   quote: PriceInquiryQuote;
+  /** Read-only when the current admin cannot save a quote (manager/expired/no assigned supplier). */
+  disabled?: boolean;
 }
 
 /**
@@ -35,7 +37,7 @@ interface PriceInquiryQuoteCardProps {
 export const PriceInquiryQuoteCard = forwardRef<
   PriceInquiryQuoteCardHandle,
   PriceInquiryQuoteCardProps
->(function PriceInquiryQuoteCard({ requestId, quote }, ref) {
+>(function PriceInquiryQuoteCard({ requestId, quote, disabled = false }, ref) {
   const { saveQuote } = usePriceInquiryMutations();
   const [expanded, setExpanded] = useState(false);
 
@@ -78,6 +80,7 @@ export const PriceInquiryQuoteCard = forwardRef<
   const hasRequestId = Number.isFinite(requestId) && requestId > 0;
 
   const handleSave = handleSubmit(async (values) => {
+    if (disabled) return;
     if (!hasRequestId) {
       toast.error("درخواست استعلام یافت نشد");
       return;
@@ -96,6 +99,7 @@ export const PriceInquiryQuoteCard = forwardRef<
 
   useImperativeHandle(ref, () => ({
     saveIfDirty: async () => {
+      if (disabled) return { ok: true, saved: false };
       if (!hasRequestId) {
         toast.error("درخواست استعلام یافت نشد");
         return { ok: false, saved: false };
@@ -127,6 +131,7 @@ export const PriceInquiryQuoteCard = forwardRef<
     quote.price != null ? `${formatPrice(quote.price)} ریال` : "—";
   const leadTimeLabel =
     quote.lead_time_days != null ? `${quote.lead_time_days} روز` : "—";
+  const assignedAdminName = quote.supplier?.assigned_admin?.full_name;
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
@@ -144,6 +149,9 @@ export const PriceInquiryQuoteCard = forwardRef<
           </p>
           <p className="text-xs text-gray-500">
             {quote.expires_at ? `اعتبار: ${quote.expires_at}` : "—"}
+          </p>
+          <p className="text-xs text-gray-500">
+            کارشناس تامین: {assignedAdminName ?? "—"}
           </p>
         </div>
 
@@ -165,10 +173,11 @@ export const PriceInquiryQuoteCard = forwardRef<
 
       {expanded && (
         <div className="space-y-4 border-t border-gray-100 px-4 py-4">
-          <FormField
-            label="قیمت تقریبی خرید"
-            error={formState.errors.price?.message}
-          >
+          <fieldset disabled={disabled} className="space-y-4">
+            <FormField
+              label="قیمت تقریبی خرید"
+              error={formState.errors.price?.message}
+            >
             <PriceInput
               value={watch("price")}
               onValueChange={(value) =>
@@ -217,11 +226,12 @@ export const PriceInquiryQuoteCard = forwardRef<
               variant="ghost"
               className="border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
               onClick={handleSave}
-              disabled={saveQuote.isPending}
+              disabled={disabled || saveQuote.isPending}
             >
               {saveQuote.isPending ? "در حال ذخیره..." : "ذخیره قیمت"}
             </Button>
           </div>
+          </fieldset>
         </div>
       )}
     </div>

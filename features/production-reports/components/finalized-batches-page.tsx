@@ -7,6 +7,11 @@ import { toast } from "react-toastify";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
+import {
+  canManageFinalizedBatches,
+  canManageProductionBatches,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import type { FinalizedBatch } from "@/features/production-batches/types";
 import {
   useFinalizedBatches,
@@ -59,6 +64,10 @@ export function FinalizedBatchesPage() {
     per_page: perPage,
   });
   const sendToDelivery = useSendToDelivery();
+  const { data: permissions } = usePermissions();
+  const canSend =
+    canManageProductionBatches(permissions) ||
+    canManageFinalizedBatches(permissions);
 
   const batches = data?.data ?? [];
   const meta = data?.meta;
@@ -120,6 +129,7 @@ export function FinalizedBatchesPage() {
                 sendToDelivery.isPending &&
                 sendToDelivery.variables === batch.id
               }
+              canSend={canSend}
             />
           ))}
         </div>
