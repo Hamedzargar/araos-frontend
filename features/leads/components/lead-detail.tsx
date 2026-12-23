@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardCheck, Loader2, PackageSearch } from "lucide-react";
+import { Loader2, PackageSearch } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -71,20 +71,6 @@ export function LeadDetail({ leadId }: { leadId: number }) {
 
   const renderPrimaryAction = () => {
     if (!nextAction || lead.can_manage === false) return null;
-    if (nextAction.key === "evaluate") {
-      const href = lead.is_second_lead
-        ? "/dashboard/crm/second-leads"
-        : `/dashboard/marketing/leads/${leadId}/assessment`;
-      return (
-        <Link
-          href={href}
-          className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
-        >
-          <ClipboardCheck className="h-4 w-4" />
-          {lead.is_second_lead ? "ارزیابی در CRM" : nextAction.label}
-        </Link>
-      );
-    }
     if (
       nextAction.key === "complete_shop_data" ||
       nextAction.key === "copy_lead_code"
