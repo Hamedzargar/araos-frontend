@@ -3,11 +3,13 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   supplierFormSchema,
-  supplierProfileFormSchema,
   SupplierFormValues,
-  SupplierProfileFormValues,
 } from "../schemas/supplier.schema";
-import type { Supplier, SupplierBankAccount } from "../types/supplier.types";
+import type {
+  Supplier,
+  SupplierBankAccount,
+  SupplierPhone,
+} from "../types/supplier.types";
 
 function str(value?: string | null): string {
   return value ?? "";
@@ -36,8 +38,31 @@ function toBankAccount(account: SupplierBankAccount): SupplierBankAccount {
   };
 }
 
-/** Creation + completion form (sections 1 & 2 only). */
+function toPhone(phone: SupplierPhone): SupplierPhone {
+  return {
+    id: phone.id,
+    type: phone.type,
+    number: str(phone.number),
+    extension: phone.extension ?? null,
+    label: phone.label ?? null,
+    is_default: Boolean(phone.is_default),
+  };
+}
+
+function normalizePhones(phones: SupplierPhone[]): SupplierPhone[] {
+  if (phones.length === 0) return phones;
+  if (phones.some((phone) => phone.is_default)) return phones;
+  return phones.map((phone, index) => ({ ...phone, is_default: index === 0 }));
+}
+
+/** Creation + completion + full edit form. */
 export function useSupplierFormState(initialData?: Supplier | null) {
+  const initialPhones = normalizePhones(
+    (initialData?.phones ?? []).map(toPhone)
+  );
+  const defaultPhone =
+    initialPhones.find((phone) => phone.is_default) ?? initialPhones[0];
+
   const formMethods = useForm<SupplierFormValues>({
     resolver: zodResolver(supplierFormSchema),
     defaultValues: initialData
@@ -52,8 +77,10 @@ export function useSupplierFormState(initialData?: Supplier | null) {
             str(initialData.supplier_name) ||
             (initialData.nature === "natural" ? str(initialData.name) : ""),
           national_code: str(initialData.national_code),
+          supplier_sepidar_code: str(initialData.supplier_sepidar_code),
           contact_name: str(initialData.contact_name),
-          contact_mobile: str(initialData.contact_mobile),
+          contact_mobile:
+            str(initialData.contact_mobile) || str(defaultPhone?.number),
           head_office_address: str(initialData.head_office_address),
           warehouse_address: str(initialData.warehouse_address),
           landline: str(initialData.landline),
@@ -68,6 +95,14 @@ export function useSupplierFormState(initialData?: Supplier | null) {
           is_printed_only: Boolean(initialData.is_printed_only),
           assigned_admin_id: num(initialData.assigned_admin_id),
           bank_accounts: (initialData.bank_accounts ?? []).map(toBankAccount),
+          email: str(initialData.email),
+          registration_number: str(initialData.registration_number),
+          documents: (initialData.documents ?? []).map((doc) => ({
+            ...doc,
+            media_id: num(doc.media_id) ?? undefined,
+          })),
+          is_active: initialData.is_active ?? true,
+          phones: initialPhones,
         }
       : {
           nature: "legal",
@@ -76,6 +111,7 @@ export function useSupplierFormState(initialData?: Supplier | null) {
           economic_code: "",
           supplier_name: "",
           national_code: "",
+          supplier_sepidar_code: "",
           contact_name: "",
           contact_mobile: "",
           head_office_address: "",
@@ -88,6 +124,11 @@ export function useSupplierFormState(initialData?: Supplier | null) {
           is_printed_only: false,
           assigned_admin_id: null,
           bank_accounts: [],
+          email: "",
+          registration_number: "",
+          documents: [],
+          is_active: true,
+          phones: [],
         },
   });
 
@@ -98,24 +139,4 @@ export function useSupplierFormState(initialData?: Supplier | null) {
     formMethods,
     isLegal,
   };
-}
-
-/** Optional profile fields (edited from the supplier profile). */
-export function useSupplierProfileFormState(initialData?: Supplier | null) {
-  const formMethods = useForm<SupplierProfileFormValues>({
-    resolver: zodResolver(supplierProfileFormSchema),
-    defaultValues: {
-      email: str(initialData?.email),
-      registration_number: str(initialData?.registration_number),
-      assigned_admin_id: num(initialData?.assigned_admin_id),
-      is_printed_only: Boolean(initialData?.is_printed_only),
-      documents: (initialData?.documents ?? []).map((doc) => ({
-        ...doc,
-        media_id: num(doc.media_id) ?? undefined,
-      })),
-      is_active: initialData?.is_active ?? true,
-    },
-  });
-
-  return { formMethods };
 }

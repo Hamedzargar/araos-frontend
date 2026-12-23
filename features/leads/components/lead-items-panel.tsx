@@ -56,11 +56,11 @@ function ItemStatusBadge({ status }: { status?: string | null }) {
 }
 
 function itemName(item: LeadItem) {
-  if (item.type === "bundle") return item.bundle?.name ?? `باندل #${item.id}`;
+  if (item.type === "bundle") return item.bundle?.name ?? `محصول #${item.id}`;
   if (item.type === "custom_product")
-    return item.custom_name ?? `محصول سفارشی #${item.id}`;
+    return item.custom_name ?? `کالای سفارشی #${item.id}`;
   if (item.type === "blueroom") return "بلو‌روم";
-  return item.product?.name ?? `محصول #${item.id}`;
+  return item.product?.name ?? `کالا #${item.id}`;
 }
 
 function itemImage(item: LeadItem) {
@@ -240,7 +240,7 @@ export function LeadItemsPanel({
     proceedItems.mutate(undefined, {
       onSuccess: (res) => {
         toast.success(
-          `ثبت شد: ${res.price_inquiries} استعلام قیمت و ${res.data_entry_requests} درخواست ورود اطلاعات`
+          `ثبت شد: ${res.price_inquiries} استعلام کالا و ${res.data_entry_requests} درخواست ورود اطلاعات`
         );
         onProceeded?.({
           information_discrepancy: infoCorrect === "no",
@@ -315,8 +315,8 @@ export function LeadItemsPanel({
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <StatCard label="محصولات" value={summary?.products ?? 0} />
-        <StatCard label="باندل‌ها" value={summary?.bundles ?? 0} tone="blue" />
+        <StatCard label="کالاها" value={summary?.products ?? 0} />
+        <StatCard label="محصولات" value={summary?.bundles ?? 0} tone="blue" />
         <StatCard
           label="سفارشی"
           value={summary?.custom_products ?? 0}
@@ -610,7 +610,7 @@ export function LeadItemsPanel({
               key={index}
               className="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 p-3 sm:grid-cols-[1fr_auto_auto]"
             >
-              <FormField label="نام محصول سفارشی *">
+              <FormField label="نام کالای سفارشی *">
                 <Input
                   value={row.name}
                   onChange={(e) =>
@@ -747,7 +747,7 @@ export function LeadItemsPanel({
                           className="object-cover"
                         />
                       ) : (
-                        "تصویر محصول"
+                        "تصویر کالا"
                       )}
                     </div>
                     <div>

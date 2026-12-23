@@ -82,7 +82,7 @@ export const PriceInquiryQuoteCard = forwardRef<
   const handleSave = handleSubmit(async (values) => {
     if (disabled) return;
     if (!hasRequestId) {
-      toast.error("درخواست استعلام یافت نشد");
+      toast.error("درخواست استعلام کالا یافت نشد");
       return;
     }
     try {
@@ -91,7 +91,7 @@ export const PriceInquiryQuoteCard = forwardRef<
     } catch (error) {
       toast.error(
         isApiNotFound(error)
-          ? "درخواست استعلام یافت نشد"
+          ? "درخواست استعلام کالا یافت نشد"
           : getApiErrorMessage(error, "ثبت قیمت ناموفق بود")
       );
     }
@@ -101,7 +101,7 @@ export const PriceInquiryQuoteCard = forwardRef<
     saveIfDirty: async () => {
       if (disabled) return { ok: true, saved: false };
       if (!hasRequestId) {
-        toast.error("درخواست استعلام یافت نشد");
+        toast.error("درخواست استعلام کالا یافت نشد");
         return { ok: false, saved: false };
       }
       const current = getValues();
@@ -119,7 +119,7 @@ export const PriceInquiryQuoteCard = forwardRef<
       } catch (error) {
         toast.error(
           isApiNotFound(error)
-            ? "درخواست استعلام یافت نشد"
+            ? "درخواست استعلام کالا یافت نشد"
             : getApiErrorMessage(error, "ثبت قیمت ناموفق بود")
         );
         return { ok: false, saved: false };

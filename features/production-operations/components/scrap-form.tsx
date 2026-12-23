@@ -27,7 +27,7 @@ function batchItem(batch: ProductionBatch, productId: number) {
 }
 
 function productName(batch: ProductionBatch, productId: number) {
-  return batchItem(batch, productId)?.product?.name ?? `محصول #${productId}`;
+  return batchItem(batch, productId)?.product?.name ?? `کالا #${productId}`;
 }
 
 function unitLabel(batch: ProductionBatch, productId: number) {
@@ -56,7 +56,7 @@ export function ScrapForm({
 
   const productOptions = items.map((item) => ({
     value: item.product_id,
-    label: item.product?.name ?? `محصول #${item.product_id}`,
+    label: item.product?.name ?? `کالا #${item.product_id}`,
   }));
 
   const handleAdd = () => {

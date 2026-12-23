@@ -26,7 +26,7 @@ const ITEM_STATUS_TONES: Record<
 
 const ITEM_STATUS_LABELS: Record<string, string> = {
   draft: "پیش‌نویس",
-  pending_price: "در انتظار استعلام قیمت",
+  pending_price: "در انتظار استعلام کالا",
   priced: "قیمت معتبر دارد",
   awaiting_data_entry: "در انتظار ورود اطلاعات",
   awaiting_supply_price: "در انتظار قیمت تامین",
@@ -45,11 +45,11 @@ const INQUIRY_STATUS_TONES: Record<
 };
 
 function itemName(item: LeadItem) {
-  if (item.type === "bundle") return item.bundle?.name ?? `باندل #${item.id}`;
+  if (item.type === "bundle") return item.bundle?.name ?? `محصول #${item.id}`;
   if (item.type === "custom_product")
-    return item.custom_name ?? `محصول سفارشی #${item.id}`;
+    return item.custom_name ?? `کالای سفارشی #${item.id}`;
   if (item.type === "blueroom") return "بلو‌روم";
-  return item.product?.name ?? `محصول #${item.id}`;
+  return item.product?.name ?? `کالا #${item.id}`;
 }
 
 function itemImage(item: LeadItem) {
@@ -71,8 +71,8 @@ export function LeadPriceInquiryResultsPage({ leadId }: { leadId: number }) {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="نتایج استعلام"
-        description="وضعیت کالا/محصولات انتخاب‌شده و نتایج استعلام قیمت"
+        title="نتایج استعلام کالا"
+        description="وضعیت کالاها/محصولات انتخاب‌شده و نتایج استعلام کالا"
       />
 
       {loading ? (
@@ -85,7 +85,7 @@ export function LeadPriceInquiryResultsPage({ leadId }: { leadId: number }) {
         </p>
       ) : (
         <>
-          <SectionCard title="کالا/محصولات انتخاب‌شده">
+          <SectionCard title="کالاها/محصولات انتخاب‌شده">
             {items.length === 0 ? (
               <p className="text-sm text-gray-500">کالا/محصولی ثبت نشده است.</p>
             ) : (
@@ -130,9 +130,9 @@ export function LeadPriceInquiryResultsPage({ leadId }: { leadId: number }) {
             )}
           </SectionCard>
 
-          <SectionCard title="نتایج استعلام قیمت">
+          <SectionCard title="نتایج استعلام کالا">
             {inquiries.length === 0 ? (
-              <p className="text-sm text-gray-500">استعلامی ثبت نشده است.</p>
+              <p className="text-sm text-gray-500">استعلام کالایی ثبت نشده است.</p>
             ) : (
               <div className="space-y-4">
                 {inquiries.map((inquiry) => (

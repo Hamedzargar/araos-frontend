@@ -56,26 +56,26 @@ export const navigationData: MenuGroup[] = [
     ],
   },
   {
-    groupLabel: 'واحد محصول',
+    groupLabel: 'واحد کالا',
     items: [
       {
-        title: 'کالای BOM',
+        title: 'کالاها',
         icon: PackageSearch,
         subItems: [
           {
-            title: 'لیست BOM',
+            title: 'لیست کالاها',
             href: '/dashboard/products',
             icon: ListTree,
           },
           {
-            title: 'تنظیمات BOM',
+            title: 'تنظیمات کالا',
             href: '/dashboard/products/settings',
             icon: Settings2,
           },
         ],
       },
       {
-        title: 'محصول آراهنر',
+        title: 'محصولات',
         icon: Package,
         subItems: [
           {
@@ -110,12 +110,12 @@ export const navigationData: MenuGroup[] = [
             icon: Building2,
           },
           {
-            title: 'استعلام قیمت',
+            title: 'قیمت‌گذاری خرید',
             href: '/dashboard/inquiries',
             icon: FileSearch,
           },
           {
-            title: 'صف استعلام قیمت',
+            title: 'استعلام کالا',
             href: '/dashboard/price-inquiries',
             icon: ListChecks,
           },
@@ -328,12 +328,12 @@ export const navigationData: MenuGroup[] = [
         icon: Tags,
         subItems: [
           {
-            title: 'قیمت‌گذاری',
+            title: 'قیمت‌گذاری فروش',
             href: '/dashboard/sale-pricing',
             icon: Tags,
           },
           {
-            title: 'استعلام قیمت دستی',
+            title: 'استعلام کالای فروش',
             href: '/dashboard/sale-pricing/price-inquiries',
             icon: FileSearch,
           },
@@ -562,8 +562,6 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   '/dashboard/pre-invoices': ['sales.pre-invoices.view', 'sales.pre-invoices.manage'],
   '/dashboard/invoices': ['sales.invoices.view', 'sales.invoices.manage'],
   '/dashboard/sales/meetings': [
-    'sales.meetings.view',
-    'sales.meetings.manage',
     'sales.leads.negotiate',
     'sales.leads.super-negotiator',
   ],
@@ -580,6 +578,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   '/dashboard/bundles': ['bundles.view', 'bundles.manage'],
   '/dashboard/bundles/settings': 'bundles.settings.view',
   '/dashboard/suppliers/settings': 'supply.settings.view',
+  '/dashboard/approval-requests': 'approvals.view',
   '/dashboard/warehouses': ['warehouses.view', 'warehouses.manage'],
   '/dashboard/warehouses/incoming': ['warehouses.view', 'warehouses.manage'],
   '/dashboard/warehouses/operations': ['warehouses.view', 'warehouses.manage'],

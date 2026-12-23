@@ -9,6 +9,7 @@ import { IdentityStep } from "./steps/identity-step";
 import { FinancialStep } from "./steps/financial-step";
 import { GoodsStep } from "./steps/goods-step";
 import { AssignmentStep } from "./steps/assignment-step";
+import { ProfileStep } from "./steps/profile-step";
 
 interface SupplierFormBodyProps {
   formMethods: UseFormReturn<SupplierFormValues>;
@@ -23,8 +24,9 @@ interface SupplierFormBodyProps {
 }
 
 /**
- * Creation + completion form. `create` renders section 1, `edit` renders
- * sections 1+2, and `complete` renders only the completion fields (section 2).
+ * Creation + completion + full edit form. `create` renders section 1, `complete`
+ * renders only the completion fields (section 2), and `edit` renders everything
+ * including the profile-only fields.
  */
 export function SupplierFormBody({
   formMethods,
@@ -50,7 +52,10 @@ export function SupplierFormBody({
       {mode !== "complete" && (
         <>
           <SectionCard title="اطلاعات هویتی و تماس">
-            <IdentityStep formMethods={formMethods} />
+            <IdentityStep
+              formMethods={formMethods}
+              showContactMobile={mode !== "edit"}
+            />
           </SectionCard>
 
           <SectionCard title="دسته‌بندی و حوزه کاری">
@@ -62,6 +67,12 @@ export function SupplierFormBody({
       {mode !== "create" && (
         <SectionCard title="تکمیل پروفایل">
           <FinancialStep formMethods={formMethods} />
+        </SectionCard>
+      )}
+
+      {mode === "edit" && (
+        <SectionCard title="اطلاعات تکمیلی پروفایل">
+          <ProfileStep formMethods={formMethods} disabled={locked} />
         </SectionCard>
       )}
 
@@ -87,7 +98,9 @@ export function SupplierFormBody({
               ? "قابل ویرایش نیست"
               : mode === "create"
                 ? "ثبت تأمین‌کننده"
-                : "تکمیل پروفایل"}
+                : mode === "edit"
+                  ? "ذخیره تغییرات"
+                  : "تکمیل پروفایل"}
         </Button>
       </div>
     </fieldset>

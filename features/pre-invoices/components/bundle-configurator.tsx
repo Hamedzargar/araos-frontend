@@ -53,7 +53,7 @@ function toNumber(value: number | string | null | undefined): number | null {
 }
 
 function productName(node: BomItem) {
-  return node.product?.name ?? `محصول #${node.product_id}`;
+  return node.product?.name ?? `کالا #${node.product_id}`;
 }
 
 /** Configure page — choose options, see live price/MOQ, then add the line to the cart. */
@@ -265,7 +265,7 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
 
       {!isSellable && (
         <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-700">
-          این باندل در حال حاضر قابل فروش نیست و امکان افزودن آن وجود ندارد.
+          این محصول در حال حاضر قابل فروش نیست و امکان افزودن آن وجود ندارد.
         </p>
       )}
 
@@ -605,7 +605,7 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
 
             {!hasCustomization && changeable.alternatives.length === 0 && (
               <p className="text-sm text-gray-500">
-                گزینه‌ای برای پیکربندی این باندل وجود ندارد.
+                گزینه‌ای برای پیکربندی این محصول وجود ندارد.
               </p>
             )}
 

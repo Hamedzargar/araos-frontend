@@ -126,8 +126,8 @@ export function SalePricingBundlesTable({
     <DataTable
       table={table}
       isLoading={isLoading}
-      loadingMessage="در حال دریافت لیست باندل‌ها..."
-      emptyMessage="باندلی یافت نشد."
+      loadingMessage="در حال دریافت لیست محصولات..."
+      emptyMessage="محصولی یافت نشد."
     />
   );
 }

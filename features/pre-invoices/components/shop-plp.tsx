@@ -40,7 +40,7 @@ export function ShopPlp() {
       <PageHeader
         title="فروشگاه"
         description={
-          search ? `نتایج جست‌وجو برای «${search}»` : "انتخاب باندل برای ساخت پیش‌فاکتور"
+          search ? `نتایج جست‌وجو برای «${search}»` : "انتخاب محصول برای ساخت پیش‌فاکتور"
         }
       />
 
@@ -50,7 +50,7 @@ export function ShopPlp() {
         </div>
       ) : bundles.length === 0 ? (
         <p className="rounded-lg bg-white px-4 py-10 text-center text-sm text-gray-500">
-          باندلی یافت نشد.
+          محصولی یافت نشد.
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

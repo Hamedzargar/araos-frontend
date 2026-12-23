@@ -121,7 +121,7 @@ export function PreInvoiceOrderCard({
                     </Badge>
                   )}
                   <div className="text-sm font-bold text-gray-900">
-                    {item.bundle?.name ?? `باندل #${item.bundle_id}`}
+                    {item.bundle?.name ?? `محصول #${item.bundle_id}`}
                   </div>
                   {item.bundle?.description && (
                     <div className="text-xs text-gray-500">

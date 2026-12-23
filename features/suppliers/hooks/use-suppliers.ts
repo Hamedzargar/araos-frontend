@@ -2,8 +2,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supplierWizardService } from "../services/supplier.service";
 import { productService } from "@/features/products/services/product.service";
-import { SupplierFormValues, SupplierProfileFormValues } from "../schemas/supplier.schema";
+import { SupplierFormValues } from "../schemas/supplier.schema";
 import type {
+  ApproveSupplierPayload,
+  RejectSupplierPayload,
   SupplierBankAccount,
   SupplierCategory,
   SupplierPhone,
@@ -109,23 +111,36 @@ export function useSupplierWizardMutations() {
   return { create, update };
 }
 
-/** PUT /admin/suppliers/{id} — optional profile fields only. */
-export function useSupplierProfileMutation() {
+/** Flat supplier approval: POST /admin/suppliers/{id}/approve|reject. */
+export function useSupplierApprovalMutations() {
   const queryClient = useQueryClient();
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: SUPPLIER_WIZARD_QUERY_KEYS });
 
-  return useMutation({
+  const approve = useMutation({
     mutationFn: ({
       id,
-      values,
+      payload,
     }: {
       id: number;
-      values: SupplierProfileFormValues;
-    }) => supplierWizardService.updateProfile(id, values),
+      payload?: ApproveSupplierPayload;
+    }) => supplierWizardService.approve(id, payload),
     onSuccess: invalidate,
   });
+
+  const reject = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: RejectSupplierPayload;
+    }) => supplierWizardService.reject(id, payload),
+    onSuccess: invalidate,
+  });
+
+  return { approve, reject };
 }
 
 // --- Categories -----------------------------------------------------------

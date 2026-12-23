@@ -3,8 +3,10 @@ import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
 import { downloadBlob } from "@/lib/download-blob";
 import type { Product } from "@/features/products/types/product.types";
-import { SupplierFormValues, SupplierProfileFormValues } from "../schemas/supplier.schema";
+import { SupplierFormValues } from "../schemas/supplier.schema";
 import type {
+  ApproveSupplierPayload,
+  RejectSupplierPayload,
   Supplier,
   SupplierBankAccount,
   SupplierCategory,
@@ -74,18 +76,36 @@ function unwrapImportResult(payload: unknown): SupplierImportResult {
 export function supplierPayload(values: SupplierFormValues) {
   const isLegal = values.nature === "legal";
 
-  const contactMobile = values.contact_mobile.trim();
-  const phones = contactMobile
-    ? [
-        {
-          type: "phone" as const,
-          number: contactMobile,
-          extension: null,
-          label: "رابط اصلی",
-          is_default: true,
-        },
-      ]
-    : [];
+  const phones = values.phones
+    .filter((phone) => phone.number.trim() !== "")
+    .map((phone) => ({
+      type: phone.type,
+      number: phone.number.trim(),
+      extension: phone.extension?.trim() || null,
+      label: phone.label?.trim() || null,
+      is_default: phone.is_default,
+    }));
+  const normalizedPhones =
+    phones.length > 0 && !phones.some((phone) => phone.is_default)
+      ? phones.map((phone, index) => ({ ...phone, is_default: index === 0 }))
+      : phones;
+  const defaultPhone =
+    normalizedPhones.find((phone) => phone.is_default) ?? normalizedPhones[0];
+  const contactMobile = (defaultPhone?.number ?? values.contact_mobile).trim();
+  const finalPhones =
+    normalizedPhones.length > 0
+      ? normalizedPhones
+      : contactMobile
+        ? [
+            {
+              type: "phone" as const,
+              number: contactMobile,
+              extension: null,
+              label: "رابط اصلی",
+              is_default: true,
+            },
+          ]
+        : [];
 
   const bankAccounts = values.bank_accounts
     .filter((account) => account.bank_name.trim() !== "")
@@ -106,6 +126,7 @@ export function supplierPayload(values: SupplierFormValues) {
     national_id: isLegal ? str(values.national_id) : null,
     national_code: isLegal ? null : str(values.national_code),
     economic_code: str(values.economic_code),
+    supplier_sepidar_code: str(values.supplier_sepidar_code),
 
     contact_name: str(values.contact_name),
     contact_mobile: contactMobile || null,
@@ -122,24 +143,17 @@ export function supplierPayload(values: SupplierFormValues) {
     is_printed_only: values.is_printed_only,
     assigned_admin_id: num(values.assigned_admin_id),
 
-    phones,
-    bank_accounts: bankAccounts,
-  };
-}
-
-/** Maps the optional profile fields (edited from the supplier profile). */
-export function supplierProfilePayload(values: SupplierProfileFormValues) {
-  return {
     email: str(values.email),
     registration_number: str(values.registration_number),
-    assigned_admin_id: num(values.assigned_admin_id),
-    is_printed_only: values.is_printed_only,
+    is_active: values.is_active,
     documents: values.documents.map((doc) => ({
       kind: doc.kind,
       media_id: num(doc.media_id),
       file_name: str(doc.file_name),
     })),
-    is_active: values.is_active,
+
+    phones: finalPhones,
+    bank_accounts: bankAccounts,
   };
 }
 
@@ -160,20 +174,32 @@ export const supplierWizardService = {
     return unwrapSupplier(data);
   },
 
-  /** PUT /admin/suppliers/{id} — optional profile fields only. */
-  async updateProfile(
+  async detail(id: number): Promise<Supplier> {
+    const { data } = await adminApiClient.get<unknown>(`${BASE}/${id}`);
+    return unwrapSupplier(data);
+  },
+
+  /** POST /admin/suppliers/{supplier}/approve — approve a pending supplier. */
+  async approve(
     id: number,
-    values: SupplierProfileFormValues
+    payload?: ApproveSupplierPayload
   ): Promise<Supplier> {
-    const { data } = await adminApiClient.put<unknown>(
-      `${BASE}/${id}`,
-      supplierProfilePayload(values)
+    const { data } = await adminApiClient.post<unknown>(
+      `${BASE}/${id}/approve`,
+      payload ?? {}
     );
     return unwrapSupplier(data);
   },
 
-  async detail(id: number): Promise<Supplier> {
-    const { data } = await adminApiClient.get<unknown>(`${BASE}/${id}`);
+  /** POST /admin/suppliers/{supplier}/reject — reject a pending supplier. */
+  async reject(
+    id: number,
+    payload: RejectSupplierPayload
+  ): Promise<Supplier> {
+    const { data } = await adminApiClient.post<unknown>(
+      `${BASE}/${id}/reject`,
+      payload
+    );
     return unwrapSupplier(data);
   },
 

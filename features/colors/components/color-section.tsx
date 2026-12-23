@@ -116,7 +116,7 @@ export function ColorSection() {
     <div className="w-full space-y-6">
       <PageHeader
         title="مدیریت رنگ‌ها"
-        description="رنگ‌های قابل تخصیص به مدل‌های محصول"
+        description="رنگ‌های قابل تخصیص به مدل‌های کالا"
       >
         {canManage && (
           <button

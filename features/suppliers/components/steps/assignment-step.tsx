@@ -43,7 +43,7 @@ export function AssignmentStep({
         <div>
           <p className="text-sm font-medium text-gray-900">فقط چاپی</p>
           <p className="text-xs text-gray-500">
-            تأمین‌کننده فقط به محصولات چاپی اختصاص می‌یابد.
+            تأمین‌کننده فقط به کالاهای چاپی اختصاص می‌یابد.
           </p>
         </div>
         <Toggle

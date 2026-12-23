@@ -69,11 +69,11 @@ export function BasicInfoStep({
     <div className="space-y-6">
       {/* Name */}
       <FormField
-        label="نام محصول *"
+        label="نام کالا *"
         htmlFor="product-name"
         error={formMethods.formState.errors.name?.message}
       >
-        <Input id="product-name" placeholder="نام کامل محصول" {...register("name")} />
+        <Input id="product-name" placeholder="نام کامل کالا" {...register("name")} />
       </FormField>
 
       {/* Variations (both types) */}
@@ -114,11 +114,11 @@ export function BasicInfoStep({
       )}
 
       {/* Description */}
-      <FormField label="توضیحات محصول" htmlFor="product-short-description">
+      <FormField label="توضیحات کالا" htmlFor="product-short-description">
         <Textarea
           id="product-short-description"
           rows={4}
-          placeholder="توضیح مختصر محصول"
+          placeholder="توضیح مختصر کالا"
           {...register("short_description")}
         />
       </FormField>

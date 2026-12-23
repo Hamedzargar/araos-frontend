@@ -23,7 +23,13 @@ function getErrorMessage(error: unknown) {
   );
 }
 
-export function SupplierFormPage({ editId }: { editId?: number }) {
+export function SupplierFormPage({
+  editId,
+  mode = editId ? "complete" : "create",
+}: {
+  editId?: number;
+  mode?: "create" | "complete" | "edit";
+}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { create, update } = useSupplierWizardMutations();
@@ -41,7 +47,11 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
 
   const afterSaved = () => {
     queryClient.invalidateQueries({ queryKey: SUPPLIER_WIZARD_QUERY_KEYS });
-    router.push("/dashboard/suppliers");
+    router.push(
+      mode === "edit" && editId
+        ? `/dashboard/suppliers/${editId}`
+        : "/dashboard/suppliers"
+    );
   };
 
   const handleSubmit = (values: SupplierFormValues) => {
@@ -54,7 +64,11 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
         { id: editId, values },
         {
           onSuccess: () => {
-            toast.success("پروفایل تأمین‌کننده با موفقیت بروزرسانی شد");
+            toast.success(
+              mode === "edit"
+                ? "پروفایل تأمین‌کننده با موفقیت بروزرسانی شد"
+                : "پروفایل تأمین‌کننده با موفقیت تکمیل شد"
+            );
             afterSaved();
           },
           onError: (error) => toast.error(getErrorMessage(error)),
@@ -82,7 +96,13 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
   if (isEdit && !canEditRecord) {
     return (
       <div className="w-full space-y-6">
-        <PageHeader title="تکمیل پروفایل تأمین‌کننده" />
+        <PageHeader
+          title={
+            mode === "edit"
+              ? "ویرایش پروفایل تأمین‌کننده"
+              : "تکمیل پروفایل تأمین‌کننده"
+          }
+        />
         <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           <Lock className="h-4 w-4 shrink-0" />
           شما مجاز به ویرایش این تأمین‌کننده نیستید.
@@ -91,16 +111,22 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
     );
   }
 
+  const title =
+    mode === "create"
+      ? "افزودن تأمین‌کننده"
+      : mode === "edit"
+        ? "ویرایش پروفایل تأمین‌کننده"
+        : "تکمیل پروفایل تأمین‌کننده";
+  const description =
+    mode === "create"
+      ? "اطلاعات پایه تأمین‌کننده را وارد کنید"
+      : mode === "edit"
+        ? "اطلاعات تأمین‌کننده را ویرایش کنید"
+        : "اطلاعات تکمیلی پروفایل را وارد کنید";
+
   return (
     <div className="w-full space-y-6">
-      <PageHeader
-        title={isEdit ? "تکمیل پروفایل تأمین‌کننده" : "افزودن تأمین‌کننده"}
-        description={
-          isEdit
-            ? "اطلاعات تکمیلی پروفایل را وارد کنید"
-            : "اطلاعات پایه تأمین‌کننده را وارد کنید"
-        }
-      />
+      <PageHeader title={title} description={description} />
 
       {locked && (
         <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -109,11 +135,13 @@ export function SupplierFormPage({ editId }: { editId?: number }) {
         </div>
       )}
 
-      {isEdit && detail && <SupplierCompletionSummary supplier={detail} />}
+      {mode === "complete" && detail && (
+        <SupplierCompletionSummary supplier={detail} />
+      )}
 
       <SupplierForm
         initialData={isEdit ? (detail ?? null) : null}
-        mode={isEdit ? "complete" : "create"}
+        mode={mode}
         onSubmit={handleSubmit}
         isLoading={create.isPending || update.isPending}
         locked={locked}

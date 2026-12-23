@@ -51,7 +51,7 @@ export function ProductTable({
           cell: (info) => info.getValue(),
         }),
         columnHelper.accessor("name", {
-          header: "نام محصول",
+          header: "نام کالا",
           cell: (info) => (
             <span className="font-medium text-gray-900">
               {info.getValue()}
@@ -149,8 +149,8 @@ export function ProductTable({
     <DataTable
       table={table}
       isLoading={isLoading}
-      loadingMessage="در حال دریافت لیست محصولات..."
-      emptyMessage="محصولی یافت نشد."
+      loadingMessage="در حال دریافت لیست کالاها..."
+      emptyMessage="کالایی یافت نشد."
     />
   );
 }

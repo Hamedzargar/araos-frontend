@@ -67,14 +67,14 @@ export function BundleSection() {
       { id, archive },
       {
         onSuccess: () =>
-          toast.success(archive ? "باندل غیرفعال شد" : "باندل فعال شد"),
+          toast.success(archive ? "محصول غیرفعال شد" : "محصول فعال شد"),
         onError: (e) => toast.error(formatApiError(e)),
       }
     );
   };
 
   const handleDelete = (id: number) => {
-    if (confirm("آیا از حذف این باندل اطمینان دارید؟")) {
+    if (confirm("آیا از حذف این محصول اطمینان دارید؟")) {
       deleteMutation.mutate(id, {
         onError: (e) => toast.error(formatApiError(e)),
       });
@@ -84,8 +84,8 @@ export function BundleSection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="مدیریت باندل‌ها"
-        description="باندل‌ها ترکیبی از محصولات با ساختار BOM هستند — ساختار درختی بسازید"
+        title="مدیریت محصولات"
+        description="محصولات ترکیبی از کالاها با ساختار BOM هستند — ساختار درختی بسازید"
       >
         {canCreate && (
           <Link
@@ -93,7 +93,7 @@ export function BundleSection() {
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
           >
             <Plus className="h-4 w-4" />
-            افزودن باندل
+            افزودن محصول
           </Link>
         )}
       </PageHeader>
@@ -102,7 +102,7 @@ export function BundleSection() {
         <DataTableSearch
           value={searchTerm}
           onChange={setSearchTerm}
-          placeholder="جست‌وجوی باندل‌ها..."
+          placeholder="جست‌وجوی محصولات..."
         />
         <FilterPills
           options={ARCHIVE_FILTER_OPTIONS}

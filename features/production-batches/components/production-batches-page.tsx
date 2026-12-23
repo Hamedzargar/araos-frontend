@@ -293,7 +293,7 @@ function BatchCard({
         <div className="flex items-start justify-between gap-3 border-b border-gray-100 pb-3">
           <div className="text-right">
             <h2 className="mb-1 text-base font-bold text-gray-900">
-              {batch.bundle?.name ?? `باندل #${batch.invoice_item_id}`}
+              {batch.bundle?.name ?? `محصول #${batch.invoice_item_id}`}
             </h2>
             <div className="flex items-center justify-end gap-2 text-xs text-gray-500">
               <span>

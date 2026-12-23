@@ -220,7 +220,7 @@ export type InquiryListResponse = PaginatedResponse<Inquiry>;
 
 export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
   supplier_assignment: "تخصیص تأمین‌کننده",
-  pricing: "قیمت‌گذاری",
+  pricing: "قیمت‌گذاری خرید",
   pending: "نیازمند اقدام",
   review: "بازبینی",
   approved: "تأییدشده",

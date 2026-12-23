@@ -45,7 +45,7 @@ export function BrandingStep({ formMethods, uploadedMediaMap, setUploadedMediaMa
         <div>
           <h3 className="text-sm font-semibold text-gray-900">برندینگ</h3>
           <p className="mt-0.5 text-xs text-gray-500">
-            محصولات دارای قابلیت برندینگ از سرور بارگذاری می‌شوند
+            کالاهای دارای قابلیت برندینگ از سرور بارگذاری می‌شوند
           </p>
         </div>
         <button
@@ -85,9 +85,9 @@ export function BrandingStep({ formMethods, uploadedMediaMap, setUploadedMediaMa
               >
                 <Select
                   instanceId={`branding-type-${index}`}
-                  placeholder="انتخاب محصول قابل برندینگ..."
+                  placeholder="انتخاب کالای قابل برندینگ..."
                   noOptionsMessage={
-                    isLoadingBrandable ? "در حال بارگذاری..." : "محصول قابل برندینگی یافت نشد"
+                    isLoadingBrandable ? "در حال بارگذاری..." : "کالای قابل برندینگی یافت نشد"
                   }
                   options={brandableProducts}
                   value={brandableProducts.find((o) => o.value === productId) ?? null}

@@ -226,7 +226,7 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
             </p>
           ) : !preview?.bundles?.length ? (
             <p className="px-4 py-6 text-center text-xs text-gray-400">
-              این محصول در هیچ باندلی استفاده نشده است.
+              این کالا در هیچ محصولی استفاده نشده است.
             </p>
           ) : (
             <div className="overflow-x-auto">

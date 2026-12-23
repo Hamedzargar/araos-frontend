@@ -60,7 +60,7 @@ export function ProductSection() {
   });
 
   const handleArchive = (id: number) => {
-    if (confirm("آیا از بایگانی این محصول اطمینان دارید؟")) {
+    if (confirm("آیا از بایگانی این کالا اطمینان دارید؟")) {
       archiveMutation.mutate(id, {
         onError: (e) => toast.error(formatApiError(e)),
       });
@@ -68,7 +68,7 @@ export function ProductSection() {
   };
 
   const handleDelete = (id: number) => {
-    if (confirm("آیا از حذف این محصول اطمینان دارید؟")) {
+    if (confirm("آیا از حذف این کالا اطمینان دارید؟")) {
       deleteMutation.mutate(id, {
         onError: (e) => toast.error(formatApiError(e)),
       });
@@ -78,8 +78,8 @@ export function ProductSection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title={isArchivedView ? "محصولات بایگانی‌شده" : "مدیریت محصولات"}
-        description="مشاهده، ویرایش و مدیریت کالاها — محصولات فقط داخل باندل فروخته می‌شوند"
+        title={isArchivedView ? "کالاهای بایگانی‌شده" : "مدیریت کالاها"}
+        description="مشاهده، ویرایش و مدیریت کالاها — کالاها فقط داخل محصول فروخته می‌شوند"
       >
         {!isArchivedView && canCreate && (
           <Link
@@ -87,7 +87,7 @@ export function ProductSection() {
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
           >
             <Plus className="h-4 w-4" />
-            افزودن محصول جدید
+            افزودن کالای جدید
           </Link>
         )}
       </PageHeader>
@@ -96,12 +96,12 @@ export function ProductSection() {
         <DataTableSearch
           value={searchTerm}
           onChange={setSearchTerm}
-          placeholder="جست‌وجوی محصولات..."
+          placeholder="جست‌وجوی کالاها..."
         />
         <DataTableViewToggle
           isTrash={isTrash}
           onToggle={toggleTrash}
-          activeLabel="نمایش محصولات فعال"
+          activeLabel="نمایش کالاهای فعال"
           inactiveLabel="نمایش بایگانی"
           activeIcon={ArchiveRestore}
           inactiveIcon={Archive}

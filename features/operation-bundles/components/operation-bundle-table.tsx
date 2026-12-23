@@ -38,7 +38,7 @@ export function OperationBundleTable({
     () =>
       columnHelper.columns([
         columnHelper.accessor("name", {
-          header: "نام باندل",
+          header: "نام محصول",
           cell: (info) => (
             <Link
               href={`/dashboard/operations/bundles/${info.row.original.id}`}
@@ -94,8 +94,8 @@ export function OperationBundleTable({
     <DataTable
       table={table}
       isLoading={isLoading}
-      loadingMessage="در حال دریافت لیست باندل‌ها..."
-      emptyMessage="باندلی یافت نشد."
+      loadingMessage="در حال دریافت لیست محصولات..."
+      emptyMessage="محصولی یافت نشد."
     />
   );
 }

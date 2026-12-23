@@ -1,5 +1,5 @@
-import { ApprovalRequestsPage } from "@/features/approval-requests/components/approval-requests-page";
+import { PendingSuppliersPage } from "@/features/suppliers/components/pending-suppliers-page";
 
 export default function ApprovalRequestsListPage() {
-  return <ApprovalRequestsPage />;
+  return <PendingSuppliersPage />;
 }

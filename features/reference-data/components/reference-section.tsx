@@ -49,6 +49,8 @@ export interface ReferenceSectionConfig {
   resourceKey?: string;
   /** Extra controls rendered next to the search input (e.g. a status filter). */
   filterBar?: ReactNode;
+  /** Full-width filter panel rendered between the search row and the table. */
+  filterPanel?: ReactNode;
   /** Client-side row filter applied before rendering (e.g. status filtering). */
   filterRows?: (rows: ReferenceRow[]) => ReferenceRow[];
   /** Renders an extra "وضعیت" column. */
@@ -93,6 +95,7 @@ export function ReferenceSection({
   headerActions,
   resourceKey,
   filterBar,
+  filterPanel,
   filterRows,
   renderStatus,
   isActionDisabled,
@@ -257,6 +260,12 @@ export function ReferenceSection({
         <DataTableSearch value={searchTerm} onChange={setSearchTerm} placeholder="جست‌وجو..." />
         {filterBar && <div className="flex shrink-0 items-center gap-2">{filterBar}</div>}
       </div>
+
+      {filterPanel && (
+        <div className="rounded-xl border border-gray-200 bg-white p-4">
+          {filterPanel}
+        </div>
+      )}
 
       {table}
 

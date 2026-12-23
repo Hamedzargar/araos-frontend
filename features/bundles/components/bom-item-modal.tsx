@@ -113,7 +113,7 @@ export function BomItemModal({
         <FormField label="انتخاب جزء از بانک BOM *" htmlFor="bom-product">
           <Select
             instanceId="bom-product"
-            placeholder="انتخاب محصول..."
+            placeholder="انتخاب کالا..."
             options={productOptions}
             value={productOptions.find((o) => o.value === productId) ?? null}
             onChange={(opt) => setProductId(opt?.value ?? null)}
@@ -141,7 +141,7 @@ export function BomItemModal({
             <input
               readOnly
               value={uom ?? "—"}
-              placeholder="از محصول خوانده می‌شود"
+              placeholder="از کالا خوانده می‌شود"
               className="block w-full cursor-not-allowed rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-500"
             />
           </div>
@@ -228,7 +228,7 @@ export function BomItemModal({
                         disabled={disabled}
                         title={
                           disabled
-                            ? "این محصول فایل طراحی ندارد."
+                            ? "این کالا فایل طراحی ندارد."
                             : undefined
                         }
                         onClick={() => {

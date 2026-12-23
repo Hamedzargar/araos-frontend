@@ -218,7 +218,7 @@ export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
 
           <fieldset disabled={disabled} className="space-y-4">
             <div className="flex flex-col items-start gap-1 mb-8">
-              <p className="text-xs text-gray-600 mb-3">آیا محصول قابل تامین است؟</p>
+              <p className="text-xs text-gray-600 mb-3">آیا کالا قابل تامین است؟</p>
               <div className="flex justify-end gap-3">
                 <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-gray-700">
                   <input
@@ -262,7 +262,7 @@ export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
                     label="واحد سنجش"
                     hint={
                       <span className="text-[10px] text-gray-400">
-                        از شناسنامه محصول
+                        از شناسنامه کالا
                       </span>
                     }
                   >

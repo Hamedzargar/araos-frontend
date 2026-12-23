@@ -131,8 +131,8 @@ export function InquiryTable({
     <DataTable
       table={table}
       isLoading={isLoading}
-      loadingMessage="در حال دریافت لیست استعلام‌ها..."
-      emptyMessage="استعلامی یافت نشد."
+      loadingMessage="در حال دریافت لیست قیمت‌گذاری‌های خرید..."
+      emptyMessage="قیمت‌گذاری خریدی یافت نشد."
     />
   );
 }

@@ -170,7 +170,7 @@ export function PreInvoiceDocument({ id }: { id: number }) {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-gray-900">
-                    {item.bundle?.name ?? `باندل #${item.bundle_id}`}
+                    {item.bundle?.name ?? `محصول #${item.bundle_id}`}
                   </p>
                   <p className="text-xs text-gray-500">
                     تعداد: {item.quantity} ·{" "}
@@ -194,7 +194,7 @@ export function PreInvoiceDocument({ id }: { id: number }) {
                   {item.components.map((component) => (
                     <Badge key={component.id} tone="gray">
                       {component.product?.name ??
-                        `محصول #${component.product_id}`}
+                        `کالا #${component.product_id}`}
                       {component.kinds?.length
                         ? ` · ${component.kinds
                             .map((kind) => COMPONENT_KIND_LABELS[kind] ?? kind)

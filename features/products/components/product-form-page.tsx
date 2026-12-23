@@ -129,7 +129,7 @@ export function ProductFormPage({ productId }: { productId?: number }) {
         { id: productId!, payload: mainPayload },
         {
           onSuccess: () => {
-            toast.success("محصول با موفقیت بروزرسانی شد");
+            toast.success("کالا با موفقیت بروزرسانی شد");
             afterSaved();
           },
           onError: (error) => toast.error(getErrorMessage(error)),
@@ -138,7 +138,7 @@ export function ProductFormPage({ productId }: { productId?: number }) {
     } else {
       createMutation.mutate(mainPayload, {
         onSuccess: () => {
-          toast.success("محصول با موفقیت ایجاد شد");
+          toast.success("کالا با موفقیت ایجاد شد");
           afterSaved();
         },
         onError: (error) => toast.error(getErrorMessage(error)),
@@ -157,9 +157,9 @@ export function ProductFormPage({ productId }: { productId?: number }) {
   if (!isEditMode && !canCreate) {
     return (
       <div className="w-full space-y-6">
-        <PageHeader title="افزودن محصول" />
+        <PageHeader title="افزودن کالا" />
         <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-          شما مجاز به ایجاد محصول نیستید.
+          شما مجاز به ایجاد کالا نیستید.
         </p>
       </div>
     );
@@ -179,16 +179,16 @@ export function ProductFormPage({ productId }: { productId?: number }) {
         title={
           isEditMode
             ? readOnly
-              ? `مشاهده محصول: ${product?.name ?? ""}`
-              : `ویرایش محصول: ${product?.name ?? ""}`
-            : `افزودن محصول ${effectiveType === "printed" ? "چاپی" : "غیر چاپی"}`
+              ? `مشاهده کالا: ${product?.name ?? ""}`
+              : `ویرایش کالا: ${product?.name ?? ""}`
+            : `افزودن کالای ${effectiveType === "printed" ? "چاپی" : "غیر چاپی"}`
         }
         description={
           isEditMode
             ? readOnly
-              ? "مشاهده اطلاعات محصول (فقط خواندنی)"
+              ? "مشاهده اطلاعات کالا (فقط خواندنی)"
               : "فرایند افزودن همانند ایجاد است — مراحل را طی کنید"
-            : "مراحل را به‌ترتیب طی کنید و در پایان محصول را منتشر کنید"
+            : "مراحل را به‌ترتیب طی کنید و در پایان کالا را منتشر کنید"
         }
       >
         {readOnly && (

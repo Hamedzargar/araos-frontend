@@ -11,7 +11,7 @@ import {
 } from "./price-inquiry-quote-card";
 
 /**
- * Step 2 — قیمت‌گذاری استعلام قیمت. Each attached supplier gets a quote card
+ * Step 2 — قیمت‌گذاری استعلام کالا. Each attached supplier gets a quote card
  * with the price-inquiry fields; the bottom action persists every dirty card.
  */
 export function PriceInquiryPricing({
@@ -53,7 +53,7 @@ export function PriceInquiryPricing({
   if (quotes.length === 0) {
     return (
       <p className="rounded-lg bg-gray-50 px-4 py-3 text-sm text-gray-600">
-        هنوز تامین‌کننده‌ای برای این استعلام انتخاب نشده است. ابتدا از تب
+        هنوز تامین‌کننده‌ای برای این استعلام کالا انتخاب نشده است. ابتدا از تب
         «تعیین تامین‌کننده» تامین‌کننده اضافه کنید.
       </p>
     );

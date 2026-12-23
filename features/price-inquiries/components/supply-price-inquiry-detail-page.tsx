@@ -67,8 +67,8 @@ export function SupplyPriceInquiryDetailPage({
   const notFound = (
     <div className="w-full space-y-6">
       <PageHeader
-        title="استعلام قیمت"
-        description="جزئیات درخواست استعلام قیمت"
+        title="استعلام کالا"
+        description="جزئیات درخواست استعلام کالا"
       >
         <Button
           type="button"
@@ -79,7 +79,7 @@ export function SupplyPriceInquiryDetailPage({
           بازگشت
         </Button>
       </PageHeader>
-      <Alert tone="danger" title="درخواست استعلام یافت نشد">
+      <Alert tone="danger" title="درخواست استعلام کالا یافت نشد">
         درخواست مورد نظر وجود ندارد یا حذف شده است.
       </Alert>
     </div>
@@ -142,7 +142,7 @@ export function SupplyPriceInquiryDetailPage({
         <InfoTile label="تعداد درخواستی" value={`${request.quantity} عدد`} />
         <InfoTile label="درخواست‌کننده" value={request.requester?.name} />
         <InfoTile
-          label="نوع محصول"
+          label="نوع کالا"
           value={request.product?.product_type_label}
         />
         <InfoTile

@@ -69,9 +69,9 @@ export const SENIORITY_LEVELS: readonly EnumOption[] = [
 ];
 
 export const ORDER_SIZES: readonly EnumOption[] = [
-  { value: "large", label: "بزرگ (بالای ۱۰۰۰ بسته)" },
-  { value: "medium", label: "متوسط (۱۰۱ تا ۱۰۰۰ بسته)" },
-  { value: "small", label: "کوچک (تا ۱۰۰ بسته)" },
+  { value: "large", label: "بزرگ (بالای ۱۰۰۰ محصول)" },
+  { value: "medium", label: "متوسط (۱۰۱ تا ۱۰۰۰ محصول)" },
+  { value: "small", label: "کوچک (تا ۱۰۰ محصول)" },
 ];
 
 /** Customer organization size (OrderSize enum, compact labels). */
@@ -188,9 +188,9 @@ export const LEAD_NEXT_ACTIONS: readonly EnumOption[] = [
 
 /** Funnel 3-1 lead item types. */
 export const LEAD_ITEM_TYPES: readonly EnumOption[] = [
-  { value: "product", label: "محصول" },
-  { value: "bundle", label: "باندل" },
-  { value: "custom_product", label: "محصول سفارشی" },
+  { value: "product", label: "کالا" },
+  { value: "bundle", label: "محصول" },
+  { value: "custom_product", label: "کالای سفارشی" },
   { value: "blueroom", label: "بلو‌روم" },
 ];
 

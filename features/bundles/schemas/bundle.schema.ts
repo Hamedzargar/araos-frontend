@@ -5,7 +5,7 @@ const requiredNumber = (message: string, min = 1) =>
   z.number({ message }).min(min, message);
 
 export const bomAlternativeSchema = z.object({
-  product_id: z.number().min(1, "محصول جایگزین را انتخاب کنید"),
+  product_id: z.number().min(1, "کالای جایگزین را انتخاب کنید"),
   product: z
     .object({
       id: z.number(),
@@ -27,7 +27,7 @@ export const bomAlternativeSchema = z.object({
 
 export const bomItemSchema = z.object({
   id: z.number().optional(),
-  product_id: z.number().min(1, "محصول را انتخاب کنید"),
+  product_id: z.number().min(1, "کالا را انتخاب کنید"),
   product: bomAlternativeSchema.shape.product,
   parent_id: z.number().nullable(),
   quantity: z.number().min(0.01, "تعداد الزامی است"),
@@ -58,7 +58,7 @@ export const bundleBrandingSchema = z.object({
 
 export const bundleFormSchema = z.object({
   // اطلاعات پایه
-  name: z.string().min(1, "نام باندل الزامی است"),
+  name: z.string().min(1, "نام محصول الزامی است"),
   slug: z.string().optional(),
   bundle_category_id: requiredNumber("دسته‌بندی الزامی است"),
   bundle_tag_ids: z.array(z.number()).min(1, "حداقل یک برچسب الزامی است"),
@@ -71,7 +71,7 @@ export const bundleFormSchema = z.object({
 
   // ساختار پیکربندی BOM
   moq: moqLevelsSchema,
-  bom: z.array(bomItemSchema).min(1, "حداقل یک محصول در BOM الزامی است"),
+  bom: z.array(bomItemSchema).min(1, "حداقل یک کالا در BOM الزامی است"),
 
   // بریف محصول
   brief_gallery_media_ids: z.array(z.number()).min(1, "حداقل یک تصویر بریف الزامی است"),
@@ -119,7 +119,7 @@ export const bundleFormSchema = z.object({
     ctx.addIssue({
       code: "custom",
       path: ["bom"],
-      message: "باندل ODM نمیتواند جایگزین یا طراحی اختصاصی داشته باشد",
+      message: "محصول ODM نمیتواند جایگزین یا طراحی اختصاصی داشته باشد",
     });
   }
 
@@ -134,7 +134,7 @@ export const bundleFormSchema = z.object({
     ctx.addIssue({
       code: "custom",
       path: ["brandings"],
-      message: "محصولات BOM و برندینگ نباید مشترک باشند",
+      message: "کالاهای BOM و برندینگ نباید مشترک باشند",
     });
   }
 });

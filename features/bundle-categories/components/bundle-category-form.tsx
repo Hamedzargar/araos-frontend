@@ -63,7 +63,7 @@ export function BundleCategoryForm({
       >
         <Input
           id="category-name"
-          placeholder="مثال: بسته‌های چاپی"
+          placeholder="مثال: محصولات چاپی"
           {...form.register("name")}
         />
       </FormField>

@@ -19,7 +19,7 @@ interface RoleFormModalProps {
 }
 
 export function RoleFormModal({ open, onClose, role }: RoleFormModalProps) {
-  const { data: modulesData } = useModules();
+  const { data: modulesData, isLoading: modulesLoading } = useModules();
   const { create, update } = useRoleMutations();
 
   const [name, setName] = useState(role?.name ?? "");
@@ -42,6 +42,11 @@ export function RoleFormModal({ open, onClose, role }: RoleFormModalProps) {
   }
 
   const moduleList = modulesData?.modules ?? [];
+  const validPermissionNames = new Set(
+    moduleList.flatMap((module) =>
+      module.permissions.map((permission) => permission.name)
+    )
+  );
 
   const toggleModule = (key: string) => {
     setModules((prev) =>
@@ -86,6 +91,15 @@ export function RoleFormModal({ open, onClose, role }: RoleFormModalProps) {
     const onError = (error: unknown) =>
       toast.error(getApiErrorMessage(error, "ذخیره نقش ناموفق بود."));
 
+    // Drop stale permissions that are no longer in the catalog (e.g. removed
+    // inquiries.* permissions) so re-saving a role does not 422.
+    const validPermissions =
+      moduleList.length > 0
+        ? permissions.filter((permission) =>
+            validPermissionNames.has(permission)
+          )
+        : permissions;
+
     if (role) {
       update.mutate(
         {
@@ -94,7 +108,7 @@ export function RoleFormModal({ open, onClose, role }: RoleFormModalProps) {
             label: label.trim(),
             description: description.trim() || null,
             modules,
-            permissions,
+            permissions: validPermissions,
           },
         },
         { onSuccess, onError }
@@ -106,7 +120,7 @@ export function RoleFormModal({ open, onClose, role }: RoleFormModalProps) {
           label: label.trim(),
           description: description.trim() || null,
           modules,
-          permissions,
+          permissions: validPermissions,
         },
         { onSuccess, onError }
       );
@@ -180,17 +194,19 @@ export function RoleFormModal({ open, onClose, role }: RoleFormModalProps) {
                         {module.key}
                       </span>
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => toggleModulePermissions(module)}
-                      className="mr-auto text-[10px] font-medium text-main-600 hover:underline"
-                    >
-                      {module.permissions.every((permission) =>
-                        permissions.includes(permission.name)
-                      )
-                        ? "حذف همه"
-                        : "انتخاب همه"}
-                    </button>
+                    {module.permissions.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleModulePermissions(module)}
+                        className="mr-auto text-[10px] font-medium text-main-600 hover:underline"
+                      >
+                        {module.permissions.every((permission) =>
+                          permissions.includes(permission.name)
+                        )
+                          ? "حذف همه"
+                          : "انتخاب همه"}
+                      </button>
+                    )}
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {module.permissions.map((permission) => {
@@ -231,7 +247,11 @@ export function RoleFormModal({ open, onClose, role }: RoleFormModalProps) {
           <Button type="button" variant="ghost" onClick={onClose}>
             انصراف
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={pending}>
+          <Button
+            type="button"
+            onClick={handleSubmit}
+            disabled={pending || modulesLoading}
+          >
             {pending ? "در حال ذخیره..." : "ذخیره نقش"}
           </Button>
         </div>

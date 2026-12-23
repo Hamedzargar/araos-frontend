@@ -24,7 +24,7 @@ export function VariationEditor({ formMethods, colors }: VariationEditorProps) {
       <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-6">
         {/* Section label */}
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-gray-900">مدل‌های محصول</h2>
+          <h2 className="text-sm font-semibold text-gray-900">مدل‌های کالا</h2>
           <p className="text-xs text-gray-500">حداقل یک مدل الزامی است</p>
         </div>
 

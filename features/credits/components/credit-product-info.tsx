@@ -45,7 +45,7 @@ export function CreditProductInfo({ invoice }: { invoice: PreInvoice }) {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Spec
-          label="نوع محصول"
+          label="نوع کالا"
           value={<span dir="ltr">{bundle?.bundle_type ?? "—"}</span>}
         />
         <Spec

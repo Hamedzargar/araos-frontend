@@ -37,7 +37,7 @@ export function ProductSpecsCard({
     <div className="flex w-full flex-col gap-4 rounded-xl bg-gray-50 p-4">
       <div className="flex w-full items-center justify-between gap-4">
         <h2 className="text-lg font-bold text-gray-800">
-          مشخصات کالا (خوانده‌شده از شناسنامه محصول)
+          مشخصات کالا (خوانده‌شده از شناسنامه کالا)
         </h2>
         {onDetailsClick && (
           <Button

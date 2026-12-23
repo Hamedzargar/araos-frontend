@@ -187,7 +187,7 @@ export function BundleWizard({
         {current === last ? (
           readOnly ? null : (
             <Button variant="primary" disabled={isLoading} onClick={onPublish}>
-              {isLoading ? "در حال ذخیره‌سازی..." : "ثبت نهایی باندل"}
+              {isLoading ? "در حال ذخیره‌سازی..." : "ثبت نهایی محصول"}
               <ChevronLeft className="h-4 w-4" />
             </Button>
           )

@@ -7,50 +7,17 @@ export type SupplierDocumentKind = "official_newspaper" | "vat_cert" | "contract
 
 export type SupplierStatus = "pending_approval" | "approved" | "rejected";
 
-export type ApprovalRequestStatus = "pending" | "approved" | "rejected";
-
 export type SupplierPhoneType = "phone" | "fixed";
 
-export interface ApprovalRequestDepartment {
-  id: number;
-  name: string;
-  slug?: string;
+/** Flat supplier approval payloads (docs/flows/11-suppliers.md §13). */
+export interface ApproveSupplierPayload {
+  /** Required when the supplier has no assigned admin yet. */
+  assigned_admin_id?: number | null;
 }
 
-export interface ApprovalStep {
-  id: number;
-  approval_request_id: number;
-  step_order: number;
-  step_title: string;
-  status: ApprovalRequestStatus;
-  rejection_reason_id: number | null;
-  rejection_reason_title: string | null;
-  rejection_notes: string | null;
-  decided_by: number | null;
-  decided_at: string | null;
-  created_at?: string;
-  updated_at?: string;
-  /** Supplier field keys this step reviews (from config/approvals.php). */
-  fields?: string[];
-}
-
-export interface ApprovalRequest {
-  id: number;
-  approvable_type?: string;
-  approvable_id?: number;
-  approvable?: Record<string, unknown> | null;
-  request_code: string;
-  context: string;
-  department_id?: number | null;
-  department?: ApprovalRequestDepartment | null;
-  request_type: string;
-  status: ApprovalRequestStatus;
-  registered_at?: string | null;
-  decided_at?: string | null;
-  created_by?: number | null;
-  steps?: ApprovalStep[];
-  created_at?: string;
-  updated_at?: string;
+export interface RejectSupplierPayload {
+  rejection_reason_id: number;
+  rejection_notes?: string | null;
 }
 
 /** Flat supplier taxonomy (categories & work areas). */
@@ -92,6 +59,7 @@ export interface SupplierConnectedGoods {
   id: number;
   name: string;
   code?: string | null;
+  sku?: string | null;
   category?: string | null;
   has_supplier?: boolean | null;
   detach_reason?: string | null;
@@ -117,6 +85,9 @@ export interface SupplierFormValues {
   supplier_name: string;
   national_code: string;
 
+  // Sepidar code (create/update)
+  supplier_sepidar_code: string;
+
   // Contact & location (both natures)
   contact_name: string;
   contact_mobile: string;
@@ -138,16 +109,13 @@ export interface SupplierFormValues {
 
   // Rows
   bank_accounts: SupplierBankAccount[];
-}
 
-/** Optional profile fields — edited from the supplier profile, not creation/completion. */
-export interface SupplierProfileFormValues {
+  // Profile optional fields (full edit)
   email: string;
   registration_number: string;
-  assigned_admin_id: number | null;
-  is_printed_only: boolean;
   documents: SupplierDocument[];
   is_active: boolean;
+  phones: SupplierPhone[];
 }
 
 export interface Supplier {
@@ -157,6 +125,7 @@ export interface Supplier {
   name?: string;
   legal_name?: string | null;
   supplier_name?: string | null;
+  supplier_sepidar_code?: string | null;
   email?: string | null;
   contact_name?: string | null;
   contact_mobile?: string | null;
@@ -172,11 +141,14 @@ export interface Supplier {
   is_profile_completed?: boolean;
   is_printed_only?: boolean;
   is_active?: boolean;
+  is_approved?: boolean;
   status?: SupplierStatus;
+  rejection_reason_id?: number | null;
+  rejection_reason_title?: string | null;
+  rejection_notes?: string | null;
   rating?: number | null;
   assigned_admin_id?: number | null;
   assigned_admin?: { id: number; full_name: string } | null;
-  approval_request?: ApprovalRequest | null;
   categories?: SupplierCategory[];
   work_areas?: SupplierWorkArea[];
   phones?: SupplierPhone[];
@@ -190,6 +162,7 @@ export interface Supplier {
 export interface SupplierQueryParams extends DataTableQueryParams {
   nature?: SupplierNature;
   is_active?: boolean;
+  status?: SupplierStatus;
   sort_by?: "id" | "name" | "created_at";
 }
 

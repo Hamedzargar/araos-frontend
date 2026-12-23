@@ -113,7 +113,7 @@ export function CategorySection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="مدیریت دسته‌بندی محصولات"
+        title="مدیریت دسته‌بندی کالاها"
         description="سازماندهی دسته‌بندی‌های فروشگاه"
       >
         {canManage && (

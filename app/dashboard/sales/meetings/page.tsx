@@ -6,8 +6,6 @@ export default function SalesMeetingsPage() {
   return (
     <PermissionGuard
       permission={[
-        "sales.meetings.view",
-        "sales.meetings.manage",
         "sales.leads.negotiate",
         "sales.leads.super-negotiator",
       ]}

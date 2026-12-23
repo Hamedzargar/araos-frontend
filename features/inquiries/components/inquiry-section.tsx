@@ -104,8 +104,8 @@ export function InquirySection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="استعلام‌ها"
-        description="مدیریت استعلام‌های قیمت از تأمین‌کنندگان"
+        title="قیمت‌گذاری خرید"
+        description="مدیریت قیمت‌گذاری خرید از تأمین‌کنندگان"
       />
 
       <div className="flex flex-col gap-3 border-b border-gray-200 pb-4 lg:flex-row lg:flex-wrap lg:items-center">
@@ -123,8 +123,8 @@ export function InquirySection() {
             classNames={selectClasses}
           />
         </div>
-        <div className="w-full lg:w-52">{filterSelect("inquiry-product", "محصول", productOptions, productId, setProductId)}</div>
-        <div className="w-full lg:w-52">{filterSelect("inquiry-bundle", "باندل", bundleOptions, bundleId, setBundleId)}</div>
+        <div className="w-full lg:w-52">{filterSelect("inquiry-product", "کالا", productOptions, productId, setProductId)}</div>
+        <div className="w-full lg:w-52">{filterSelect("inquiry-bundle", "محصول", bundleOptions, bundleId, setBundleId)}</div>
         <div className="w-full lg:w-52">{filterSelect("inquiry-supplier", "تأمین‌کننده", supplierOptions, supplierId, setSupplierId)}</div>
       </div>
 

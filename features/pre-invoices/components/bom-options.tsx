@@ -55,14 +55,14 @@ function BomNode({
   customDesignNeeded: Record<number, boolean>;
   onCustomDesignChange: (bomItemId: number, needed: boolean) => void;
 }) {
-  const productName = node.product?.name ?? `محصول #${node.product_id}`;
+  const productName = node.product?.name ?? `کالا #${node.product_id}`;
   const selectedProductId =
     node.id != null ? alternativeChoices[node.id] ?? node.product_id : null;
   const alternativeOptions = [
     { value: node.product_id, label: `${productName} (پیش‌فرض)` },
     ...(node.alternatives ?? []).map((alt) => ({
       value: alt.product_id,
-      label: alt.product?.name ?? `محصول #${alt.product_id}`,
+      label: alt.product?.name ?? `کالا #${alt.product_id}`,
     })),
   ];
 

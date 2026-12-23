@@ -71,11 +71,11 @@ export function BasicStep({
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
-          label="نام باندل *"
+          label="نام محصول *"
           htmlFor="bundle-name"
           error={formMethods.formState.errors.name?.message}
         >
-          <Input id="bundle-name" placeholder="مثلاً: پکیج چاپ بنر" {...register("name")} />
+          <Input id="bundle-name" placeholder="مثلاً: محصول چاپ بنر" {...register("name")} />
         </FormField>
         <FormField
           label="اسلاگ (نامک)"
@@ -89,7 +89,7 @@ export function BasicStep({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
-          label="دسته‌بندی باندل *"
+          label="دسته‌بندی محصول *"
           htmlFor="bundle-category"
           error={formMethods.formState.errors.bundle_category_id?.message}
         >
@@ -120,7 +120,7 @@ export function BasicStep({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="نوع باندل" htmlFor="bundle-type">
+        <FormField label="نوع محصول" htmlFor="bundle-type">
           <div className="flex gap-2">
             {(
               [
@@ -171,7 +171,7 @@ export function BasicStep({
       )}
 
       <FormField
-        label="توضیحات سایت باندل *"
+        label="توضیحات سایت محصول *"
         htmlFor="bundle-site-description"
         error={formMethods.formState.errors.site_description?.message}
       >

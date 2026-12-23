@@ -23,7 +23,7 @@ const columnHelper = createServerColumnHelper<PriceInquiryRequest>();
 
 const STATUS_OPTIONS = [
   { value: "all", label: "همه" },
-  { value: "pending", label: "در انتظار" },
+  { value: "pending", label: "در انتظار استعلام کالا" },
   { value: "quoted", label: "قیمت داده شده" },
   { value: "expired", label: "منقضی" },
   { value: "cancelled", label: "لغو شده" },
@@ -134,8 +134,8 @@ export function SupplyPriceInquiriesPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="صف استعلام قیمت"
-        description="درخواست‌های قیمت ۲۴ ساعته ارسال‌شده از فروش"
+        title="صف استعلام کالا"
+        description="درخواست‌های استعلام کالای ۲۴ ساعته ارسال‌شده از فروش"
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

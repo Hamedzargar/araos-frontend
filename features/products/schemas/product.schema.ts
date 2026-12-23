@@ -23,7 +23,7 @@ export const WEIGHT_UNITS = [
 
 export const productFormSchema = z.object({
   product_type: z.enum(["general", "printed"]),
-  name: z.string().min(1, "نام محصول الزامی است"),
+  name: z.string().min(1, "نام کالا الزامی است"),
   category_id: z.number().min(1, "دسته‌بندی الزامی است"),
   brand_id: z.number().nullable().optional(),
 

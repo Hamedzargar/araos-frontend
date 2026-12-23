@@ -26,7 +26,7 @@ const options = [
 
 export function ProductTypeModal({ open, onClose, onSelect }: ProductTypeModalProps) {
   return (
-    <Modal open={open} onClose={onClose} title="انتخاب نوع محصول" description="ابتدا نوع محصول را انتخاب کنید">
+    <Modal open={open} onClose={onClose} title="انتخاب نوع کالا" description="ابتدا نوع کالا را انتخاب کنید">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {options.map((opt) => {
           const Icon = opt.icon;

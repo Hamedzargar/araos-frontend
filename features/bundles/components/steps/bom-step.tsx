@@ -95,7 +95,7 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
           {typeLabel(node.product)}
         </span>
         <span className="text-sm font-medium text-gray-900">
-          {node.product?.name ?? `محصول #${node.product_id}`}
+          {node.product?.name ?? `کالا #${node.product_id}`}
         </span>
         <span className="text-[11px] text-gray-400">
           {node.quantity} {node.uom ?? ""}
@@ -212,7 +212,7 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
             <h3 className="text-sm font-semibold text-gray-900">
               {isOdm ? "تخصیص اجزا به سطوح" : "گام دوم: تخصیص اجزا به سطوح"}
             </h3>
-            <p className="mt-0.5 text-[11px] text-gray-400">محصول پایه + زیردرخت‌های فرزند (pivot بر اساس product_id)</p>
+            <p className="mt-0.5 text-[11px] text-gray-400">کالای پایه + زیردرخت‌های فرزند (pivot بر اساس product_id)</p>
           </div>
           <button
             type="button"
@@ -226,7 +226,7 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
 
         <div className="rounded-lg border border-gray-100 p-3">
           <h4 className="mb-3 text-xs font-semibold text-gray-600">
-            اجزای BOM — {bundleName || "باندل"}
+            اجزای BOM — {bundleName || "محصول"}
           </h4>
           {formMethods.formState.errors.bom && (
             <p className="mb-2 text-sm text-red-500">
@@ -258,7 +258,7 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
         initial={editing.item}
       />
 
-      {/* جزئیات محصول */}
+      {/* جزئیات کالا */}
       <Modal
         open={Boolean(detailsItem)}
         onClose={() => setDetailsItem(null)}
@@ -298,7 +298,7 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
                 <ul className="list-inside list-disc space-y-0.5 text-xs">
                   {detailsItem.alternatives!.map((a, i) => (
                     <li key={i}>
-                      {a.product?.name ?? `محصول #${a.product_id}`} — {a.quantity} {a.uom ?? ""}
+                      {a.product?.name ?? `کالا #${a.product_id}`} — {a.quantity} {a.uom ?? ""}
                     </li>
                   ))}
                 </ul>

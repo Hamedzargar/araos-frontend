@@ -99,7 +99,7 @@ function OperationBundleForm({
         },
       },
       {
-        onSuccess: () => toast.success("اطلاعات عملیات باندل ذخیره شد"),
+        onSuccess: () => toast.success("اطلاعات عملیات محصول ذخیره شد"),
         onError: (e) => toast.error(getErrorMessage(e)),
       }
     );
@@ -152,7 +152,7 @@ function OperationBundleForm({
           value={formatRial(bundle.sale_price.rial)}
         />
         <SummaryBox
-          title="قیمت باندل"
+          title="قیمت محصول"
           value={formatRial(bundle.bundle_price.rial)}
         />
         <SummaryBox

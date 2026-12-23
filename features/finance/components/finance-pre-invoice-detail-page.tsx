@@ -256,7 +256,7 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
               {invoice.items.map((item) => (
                 <tr key={item.id} className="border-b border-gray-100">
                   <td className="p-3 text-gray-800">
-                    {item.bundle?.name ?? `باندل #${item.bundle_id}`}
+                    {item.bundle?.name ?? `محصول #${item.bundle_id}`}
                   </td>
                   <td className="p-3 text-center text-gray-600">
                     {item.quantity}

@@ -201,17 +201,17 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         <InfoRow label="اسلات شوروم" value={lead.showroom_slot_id} />
       </SectionCard>
 
-      <SectionCard title="کالا/محصولات">
+      <SectionCard title="کالاها/محصولات">
         <div className="flex items-center justify-between">
           <p className="text-sm text-gray-600">
-            مدیریت محصولات/باندل‌های درخواستی در مرحله قیف ۳-۱.
+            مدیریت کالاها/محصولات درخواستی در مرحله قیف ۳-۱.
           </p>
           {lead.can_manage !== false && (
             <Link
               href={`/dashboard/marketing/leads/${leadId}/funnel`}
               className="text-sm font-medium text-main-600 hover:underline"
             >
-              مشاهده کالا/محصولات
+              مشاهده کالاها/محصولات
             </Link>
           )}
         </div>

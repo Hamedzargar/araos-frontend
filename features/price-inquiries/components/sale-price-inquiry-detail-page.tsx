@@ -37,8 +37,8 @@ function priceLabel(value?: number | null) {
  */
 function priceStateLabel(variation: SaleProductVariation | null) {
   if (!variation) return "—";
-  if (variation.request_label === "request_again") return "نیازمند استعلام مجدد";
-  if (variation.request_label === "request") return "نیازمند اولین استعلام";
+  if (variation.request_label === "request_again") return "نیازمند استعلام مجدد کالا";
+  if (variation.request_label === "request") return "نیازمند اولین استعلام کالا";
   if (variation.display_price_expired) return "قیمت منقضی";
   if (variation.display_price != null) return "قیمت معتبر";
   return "بدون قیمت";
@@ -100,7 +100,7 @@ export function SalePriceInquiryDetailPage({
       },
       {
         onSuccess: () => {
-          toast.success("درخواست قیمت ثبت شد");
+          toast.success("درخواست استعلام کالا ثبت شد");
           setRequestOpen(false);
         },
         onError: (error) =>
@@ -149,7 +149,7 @@ export function SalePriceInquiryDetailPage({
                 className="object-contain"
               />
             ) : (
-              "تصویر محصول"
+              "تصویر کالا"
             )}
           </div>
           {gallery.length > 1 && (
@@ -303,8 +303,8 @@ export function SalePriceInquiryDetailPage({
                 onClick={() => setRequestOpen(true)}
               >
                 {selected.request_label === "request_again"
-                  ? "استعلام مجدد قیمت"
-                  : "اولین استعلام قیمت"}
+                  ? "استعلام مجدد کالا"
+                  : "اولین استعلام کالا"}
               </Button>
             )}
           </SectionCard>
@@ -386,7 +386,9 @@ export function SalePriceInquiryDetailPage({
                         {priceLabel(entry.price)}
                       </td>
                       <td className="p-3 text-center text-gray-600">
-                        {entry.source === "systematic" ? "سیستمی" : "دستی"}
+                        {entry.source === "systematic"
+                          ? "قیمت‌گذاری خرید سیستمی"
+                          : "استعلام کالای دستی"}
                       </td>
                       <td className="p-3 text-center text-gray-600">
                         {entry.supplier?.name ?? "—"}
@@ -403,7 +405,7 @@ export function SalePriceInquiryDetailPage({
       <Modal
         open={requestOpen}
         onClose={() => setRequestOpen(false)}
-        title="ثبت استعلام"
+        title="ثبت استعلام کالا"
       >
         <div className="flex flex-col gap-4">
           <FormField label="تعداد تقریبی *">

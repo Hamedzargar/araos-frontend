@@ -17,7 +17,7 @@ export function MeetingPriceInquiryButton({ leadId }: { leadId: number }) {
       size="sm"
       href={`/dashboard/sales/leads/${leadId}/price-inquiries`}
     >
-      نتایج استعلام
+      نتایج استعلام کالا
     </LinkButton>
   );
 }

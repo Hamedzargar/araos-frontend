@@ -574,7 +574,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                   variant="outline"
                   size="sm"
                   onClick={() =>
-                    router.push(`/dashboard/suppliers/${supplierId}/edit`)
+                    router.push(`/dashboard/suppliers/${supplierId}/complete`)
                   }
                 >
                   تکمیل پروفایل

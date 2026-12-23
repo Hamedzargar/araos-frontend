@@ -99,7 +99,7 @@ function SystematicSupplierSelect({
   return (
     <Select
       instanceId={instanceId}
-      placeholder={productId ? "انتخاب تامین‌کننده..." : "محصول مشخص نیست"}
+      placeholder={productId ? "انتخاب تامین‌کننده..." : "کالا مشخص نیست"}
       isDisabled={disabled || !productId}
       options={options}
       value={options.find((option) => option.value === value) ?? null}
@@ -283,7 +283,7 @@ export function OperationDecisionModal({
           (group) => productSuppliers[group.product_id] == null
         )
       ) {
-        toast.error("برای همه محصولات کسری تامین‌کننده انتخاب کنید.");
+        toast.error("برای همه کالاهای کسری تامین‌کننده انتخاب کنید.");
         return;
       }
     }
@@ -393,7 +393,7 @@ export function OperationDecisionModal({
           productGroups.length > 0 && (
             <div className="space-y-2 rounded-lg border border-gray-200 p-3">
               <p className="text-xs font-semibold text-gray-700">
-                تامین‌کننده هر محصول کسری (سیستمی)
+                تامین‌کننده هر کالای کسری (سیستمی)
               </p>
               {productGroups.map((group) => (
                 <div

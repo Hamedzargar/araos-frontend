@@ -66,18 +66,18 @@ export function DataEntryRequestsPage() {
       return;
     }
     if (!assignTarget || !productId) {
-      toast.error("انتخاب محصول الزامی است");
+      toast.error("انتخاب کالا الزامی است");
       return;
     }
     assignDataEntryRequest.mutate(
       { id: assignTarget.id, productId },
       {
         onSuccess: () => {
-          toast.success("محصول به درخواست متصل شد");
+          toast.success("کالا به درخواست متصل شد");
           setAssignTarget(null);
           setProductId(null);
         },
-        onError: () => toast.error("خطا در اتصال محصول"),
+        onError: () => toast.error("خطا در اتصال کالا"),
       }
     );
   };
@@ -86,7 +86,7 @@ export function DataEntryRequestsPage() {
     <div className="w-full space-y-6">
       <PageHeader
         title="درخواست‌های ورود اطلاعات"
-        description="مدیریت درخواست‌های ورود اطلاعات محصولات سفارشی"
+        description="مدیریت درخواست‌های ورود اطلاعات کالاهای سفارشی"
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -148,7 +148,7 @@ export function DataEntryRequestsPage() {
                 <p className="text-xs text-gray-500">
                   تعداد: {request.quantity}
                   {request.product?.name
-                    ? ` · محصول: ${request.product.name}`
+                    ? ` · کالا: ${request.product.name}`
                     : ""}
                 </p>
               </div>
@@ -168,7 +168,7 @@ export function DataEntryRequestsPage() {
                           setProductId(request.product?.id ?? null);
                         }}
                       >
-                        اتصال محصول
+                        اتصال کالا
                       </Button>
                       <Button
                         variant="ghost"
@@ -204,15 +204,15 @@ export function DataEntryRequestsPage() {
         <Modal
           open={!!assignTarget}
           onClose={() => setAssignTarget(null)}
-          title="اتصال محصول به درخواست"
+          title="اتصال کالا به درخواست"
           description={assignTarget?.name}
         >
           <div className="space-y-4">
-            <FormField label="محصول *">
+            <FormField label="کالا *">
               <Select
                 instanceId="data-entry-product"
                 isClearable
-                placeholder="انتخاب محصول..."
+                placeholder="انتخاب کالا..."
                 options={productOptions}
                 value={productOptions.find((o) => o.value === productId) ?? null}
                 onChange={(opt) => setProductId(opt?.value ?? null)}

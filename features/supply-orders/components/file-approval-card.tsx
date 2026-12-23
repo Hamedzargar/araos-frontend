@@ -122,7 +122,7 @@ export function FileApprovalCard({
 
       {designFiles.length === 0 && (
         <FileSection
-          title="فایل‌های ثبت‌شده در پرونده محصول"
+          title="فایل‌های ثبت‌شده در پرونده کالا"
           files={productFiles}
         />
       )}

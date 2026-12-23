@@ -34,7 +34,7 @@ export function BundlesTab() {
         <DataTableSearch
           value={searchTerm}
           onChange={setSearchTerm}
-          placeholder="جست‌وجوی باندل..."
+          placeholder="جست‌وجوی محصول..."
         />
       </div>
 

@@ -116,8 +116,8 @@ export function BundleCategorySection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="مدیریت دسته‌بندی باندل‌ها"
-        description="سازماندهی دسته‌بندی‌های باندل"
+        title="مدیریت دسته‌بندی محصولات"
+        description="سازماندهی دسته‌بندی‌های محصول"
       >
         {canManage && (
           <button

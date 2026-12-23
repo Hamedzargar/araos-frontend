@@ -35,7 +35,7 @@ const PRICE_STATUS_OPTIONS = [
   { value: "priced", label: "قیمت فعال" },
   { value: "unpriced", label: "بدون قیمت" },
   { value: "expired", label: "منقضی" },
-  { value: "requested", label: "در حال استعلام" },
+  { value: "requested", label: "در حال استعلام کالا" },
 ];
 
 const SORT_OPTIONS = [
@@ -45,11 +45,11 @@ const SORT_OPTIONS = [
 ];
 
 function statusLabel(variation: SaleProductVariation) {
-  if (variation.active_price_inquiry) return "در حال استعلام";
+  if (variation.active_price_inquiry) return "در حال استعلام کالا";
   // `request_label` is backend-owned and already accounts for history even when
   // no display price / primary supplier exists — use it as-is.
-  if (variation.request_label === "request_again") return "نیازمند استعلام مجدد";
-  if (variation.request_label === "request") return "نیازمند اولین استعلام";
+  if (variation.request_label === "request_again") return "نیازمند استعلام مجدد کالا";
+  if (variation.request_label === "request") return "نیازمند اولین استعلام کالا";
   if (variation.display_price_expired) return "منقضی";
   if (variation.display_price != null) return "قیمت معتبر";
   return "بدون قیمت";
@@ -115,7 +115,7 @@ export function SalePriceInquiriesPage() {
       },
       {
         onSuccess: () => {
-          toast.success("درخواست قیمت ثبت شد");
+          toast.success("درخواست استعلام کالا ثبت شد");
           setRequestTarget(null);
         },
         onError: (error) =>
@@ -127,8 +127,8 @@ export function SalePriceInquiriesPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="استعلام قیمت دستی"
-        description="درخواست قیمت ۲۴ ساعته برای کالاهای بدون قیمت معتبر"
+        title="استعلام کالا"
+        description="درخواست استعلام کالای ۲۴ ساعته برای کالاهای بدون قیمت معتبر"
       />
 
       <DataTableSearch
@@ -216,7 +216,7 @@ export function SalePriceInquiriesPage() {
                     className="object-cover"
                   />
                 ) : (
-                  "تصویر محصول"
+                  "تصویر کالا"
                 )}
               </div>
 
@@ -252,7 +252,7 @@ export function SalePriceInquiriesPage() {
                 </span>
                 <span className="text-[10px] text-gray-400">
                   {variation.last_inquiry_at
-                    ? `آخرین استعلام: ${variation.last_inquiry_at}`
+                    ? `آخرین استعلام کالا: ${variation.last_inquiry_at}`
                     : variation.display_price_ttl
                       ? `تاریخ اعتبار: ${variation.display_price_ttl}`
                       : "—"}
@@ -295,8 +295,8 @@ export function SalePriceInquiriesPage() {
                     onClick={() => openRequest(variation)}
                   >
                     {variation.request_label === "request_again"
-                      ? "استعلام مجدد"
-                      : "اولین استعلام"}
+                      ? "استعلام مجدد کالا"
+                      : "اولین استعلام کالا"}
                   </Button>
                 )}
               </div>
@@ -308,7 +308,7 @@ export function SalePriceInquiriesPage() {
       <Modal
         open={requestTarget != null}
         onClose={() => setRequestTarget(null)}
-        title="ثبت استعلام"
+        title="ثبت استعلام کالا"
       >
         <div className="flex flex-col gap-4">
           <FormField label="تعداد تقریبی *">

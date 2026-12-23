@@ -13,8 +13,6 @@ export default function SalesLeadDetailRoute() {
       permission={[
         "sales.leads.negotiate",
         "sales.leads.super-negotiator",
-        "sales.meetings.view",
-        "sales.meetings.manage",
       ]}
     >
       <SalesLeadDetail leadId={leadId} />

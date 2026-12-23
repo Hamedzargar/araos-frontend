@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InfoRow } from "@/components/ui/info-row";
 import { Input } from "@/components/ui/input";
+import { LinkButton } from "@/components/ui/link-button";
 import { Modal } from "@/components/ui/modal";
 import { Progress } from "@/components/ui/progress";
 import { SectionCard } from "@/components/ui/section-card";
@@ -36,9 +37,6 @@ import {
   performanceTone,
   supplierDisplayName,
 } from "./supplier-overview-cards";
-import { SupplierPhonesPanel } from "./supplier-phones-panel";
-import { SupplierBankAccountsPanel } from "./supplier-bank-accounts-panel";
-import { SupplierProfileEditModal } from "./supplier-profile-edit-modal";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -51,7 +49,7 @@ const SUPPLIER_TABS = [
   { key: "identity", label: "اطلاعات هویتی" },
   { key: "contact", label: "اطلاعات تماس" },
   { key: "financial", label: "اطلاعات مالی" },
-  { key: "products", label: "محصولات متصل" },
+  { key: "products", label: "کالاهای متصل" },
   { key: "evaluation", label: "شاخص‌های ارزیابی" },
   { key: "documents", label: "مدارک" },
 ] as const;
@@ -69,6 +67,7 @@ function IdentityTab({ supplier }: { supplier: Supplier }) {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <SectionCard title="اطلاعات هویتی">
         <InfoRow label="ماهیت تأمین‌کننده" value={isLegal ? "حقوقی" : "حقیقی"} />
+        <InfoRow label="کد سپیدار" value={supplier.supplier_sepidar_code} />
         {isLegal ? (
           <>
             <InfoRow label="نام تامین‌کننده (حقوقی)" value={supplier.legal_name} />
@@ -141,7 +140,34 @@ function ContactTab({ supplier }: { supplier: Supplier }) {
         />
       </SectionCard>
 
-      <SupplierPhonesPanel supplierId={supplier.id} />
+      <SectionCard title="شماره‌های رابط">
+        {(supplier.phones ?? []).length === 0 ? (
+          <p className="py-6 text-center text-xs text-gray-400">
+            شماره‌ای ثبت نشده است.
+          </p>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {(supplier.phones ?? []).map((phone) => (
+              <div
+                key={phone.id ?? `${phone.type}-${phone.number}`}
+                className="flex flex-wrap items-center gap-3 py-3"
+              >
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-900" dir="ltr">
+                    {phone.number}
+                    {phone.extension ? ` - ${phone.extension}` : ""}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {phone.type === "phone" ? "همراه" : "ثابت"}
+                    {phone.label ? ` ● ${phone.label}` : ""}
+                  </p>
+                </div>
+                {phone.is_default && <Badge tone="green">پیش‌فرض</Badge>}
+              </div>
+            ))}
+          </div>
+        )}
+      </SectionCard>
     </div>
   );
 }
@@ -154,7 +180,35 @@ function FinancialTab({ supplier }: { supplier: Supplier }) {
         <InfoRow label="شماره مسئول حسابداری" value={supplier.financial_manager_mobile} />
       </SectionCard>
 
-      <SupplierBankAccountsPanel supplierId={supplier.id} />
+      <SectionCard title="حساب‌های بانکی">
+        {(supplier.bank_accounts ?? []).length === 0 ? (
+          <p className="py-6 text-center text-xs text-gray-400">
+            حسابی ثبت نشده است.
+          </p>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {(supplier.bank_accounts ?? []).map((account) => (
+              <div
+                key={account.id ?? account.account_number}
+                className="flex flex-wrap items-center gap-3 py-3"
+              >
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-900">
+                    {account.bank_name}
+                    {account.account_holder ? ` - ${account.account_holder}` : ""}
+                  </p>
+                  <p className="text-xs text-gray-500" dir="ltr">
+                    {account.account_number}
+                    {account.card_number ? ` ● ${account.card_number}` : ""}
+                    {account.sheba_number ? ` ● ${account.sheba_number}` : ""}
+                  </p>
+                </div>
+                {account.is_default && <Badge tone="green">پیش‌فرض</Badge>}
+              </div>
+            ))}
+          </div>
+        )}
+      </SectionCard>
     </div>
   );
 }
@@ -244,7 +298,7 @@ function ProductsTab({
   return (
     <div className="rounded-xl border border-gray-200">
       <div className="flex items-center justify-between px-4 py-3">
-        <h3 className="text-sm font-semibold text-gray-900">محصولات متصل</h3>
+        <h3 className="text-sm font-semibold text-gray-900">کالاهای متصل</h3>
         <Button type="button" variant="primary" size="sm" onClick={onAdd}>
           <Plus className="h-4 w-4" />
           افزودن کالا
@@ -277,7 +331,7 @@ function ProductsTab({
                     </p>
                   </div>
                   <Badge tone={enabled ? "green" : "gray"}>
-                    {enabled ? "استعلام فعال" : "استعلام غیرفعال"}
+                    {enabled ? "قیمت‌گذاری خرید فعال" : "قیمت‌گذاری خرید غیرفعال"}
                   </Badge>
                   <Button
                     type="button"
@@ -302,7 +356,7 @@ function ProductsTab({
                         onToggle({ productId: product.id, name: product.name, enabled })
                       }
                     >
-                      {enabled ? "غیرفعال‌سازی استعلام" : "فعال‌سازی استعلام"}
+                      {enabled ? "غیرفعال‌سازی قیمت‌گذاری خرید" : "فعال‌سازی قیمت‌گذاری خرید"}
                     </Button>
                   )}
                 </div>
@@ -334,7 +388,6 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
   const { admin } = useAdminAuth();
 
   const [tab, setTab] = useState<SupplierTabKey>("identity");
-  const [profileEditOpen, setProfileEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
@@ -389,8 +442,8 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
         onSuccess: () => {
           toast.success(
             toggleTarget.enabled
-              ? "استعلام برای این کالا غیرفعال شد"
-              : "استعلام برای این کالا فعال شد"
+              ? "قیمت‌گذاری خرید برای این کالا غیرفعال شد"
+              : "قیمت‌گذاری خرید برای این کالا فعال شد"
           );
           setToggleTarget(null);
         },
@@ -415,6 +468,7 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
     supplier,
     admin?.id ?? null
   );
+  const isPending = supplier.status === "pending_approval";
 
   return (
     <div className="w-full space-y-6">
@@ -422,22 +476,47 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
         title={supplierDisplayName(supplier)}
         description="مشاهده اطلاعات کامل تأمین‌کننده، کالاهای متصل و شاخص‌های عملکرد"
       >
-        {canEdit && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setProfileEditOpen(true)}
+        {canEdit && !isPending && !supplier.is_profile_completed && (
+          <LinkButton
+            href={`/dashboard/suppliers/${supplier.id}/complete`}
+            variant="primary"
           >
-            ویرایش پروفایل
-          </Button>
+            تکمیل پروفایل
+          </LinkButton>
+        )}
+        {canEdit && !isPending && (
+          <LinkButton
+            href={`/dashboard/suppliers/${supplier.id}/edit`}
+            variant="outline"
+          >
+            ویرایش
+          </LinkButton>
         )}
       </PageHeader>
 
       <SupplierOverviewCards
         supplier={supplier}
         connectedProductsCount={goodsLoading ? null : goodsList.length}
-        canEdit={canEdit}
       />
+
+      {supplier.status === "rejected" &&
+        (supplier.rejection_reason_title || supplier.rejection_notes) && (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+            <p className="text-sm font-semibold text-red-800">
+              دلیل رد تأمین‌کننده
+            </p>
+            {supplier.rejection_reason_title && (
+              <p className="mt-1 text-sm font-medium text-red-700">
+                {supplier.rejection_reason_title}
+              </p>
+            )}
+            {supplier.rejection_notes && (
+              <p className="mt-1 text-xs text-red-600">
+                {supplier.rejection_notes}
+              </p>
+            )}
+          </div>
+        )}
 
       <Tabs items={SUPPLIER_TABS} value={tab} onChange={setTab} />
 
@@ -525,13 +604,13 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
       <Modal
         open={Boolean(toggleTarget)}
         onClose={() => setToggleTarget(null)}
-        title={toggleTarget?.enabled ? "غیرفعال‌سازی استعلام" : "فعال‌سازی استعلام"}
+        title={toggleTarget?.enabled ? "غیرفعال‌سازی قیمت‌گذاری خرید" : "فعال‌سازی قیمت‌گذاری خرید"}
       >
         <div className="space-y-4">
           <p className="text-sm text-gray-700">
             {toggleTarget?.enabled
-              ? `آیا از غیرفعال‌سازی استعلام برای کالای «${toggleTarget?.name}» اطمینان دارید؟`
-              : `آیا از فعال‌سازی استعلام برای کالای «${toggleTarget?.name}» اطمینان دارید؟`}
+              ? `آیا از غیرفعال‌سازی قیمت‌گذاری خرید برای کالای «${toggleTarget?.name}» اطمینان دارید؟`
+              : `آیا از فعال‌سازی قیمت‌گذاری خرید برای کالای «${toggleTarget?.name}» اطمینان دارید؟`}
           </p>
           <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
             <Button type="button" variant="ghost" onClick={() => setToggleTarget(null)}>
@@ -548,14 +627,6 @@ export function SupplierProfilePage({ supplierId }: { supplierId: number }) {
           </div>
         </div>
       </Modal>
-
-      {profileEditOpen && (
-        <SupplierProfileEditModal
-          supplier={supplier}
-          open
-          onClose={() => setProfileEditOpen(false)}
-        />
-      )}
     </div>
   );
 }

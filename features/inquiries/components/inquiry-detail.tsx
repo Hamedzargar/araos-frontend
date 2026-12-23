@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Checklist } from "@/components/ui/checklist";
 import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import {
-  canManageSupply,
+  canManageSupplyRole,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useInquiry, useInquiryMutations } from "../hooks/use-inquiries";
@@ -53,14 +53,14 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
   const { cancelInquiry } = useInquiryMutations();
   const { data: inquiry, isLoading } = useInquiry(inquiryId);
   const { data: permissions } = usePermissions();
-  const canCancel = canManageSupply(permissions);
+  const canCancel = canManageSupplyRole(permissions);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const handleCancel = () => {
-    if (confirm("آیا از لغو این استعلام اطمینان دارید؟")) {
+    if (confirm("آیا از لغو این قیمت‌گذاری خرید اطمینان دارید؟")) {
       cancelInquiry.mutate(inquiryId, {
         onSuccess: () => {
-          toast.success("استعلام لغو شد");
+          toast.success("قیمت‌گذاری خرید لغو شد");
           router.push("/dashboard/inquiries");
         },
         onError: (e) => toast.error(getErrorMessage(e)),
@@ -87,8 +87,8 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title={`استعلام #${inquiry.id}`}
-        description="جزئیات استعلام خرید کالا و مراحل تامین"
+        title={`قیمت‌گذاری خرید #${inquiry.id}`}
+        description="جزئیات قیمت‌گذاری خرید کالا و مراحل تامین"
       >
         <InquiryStatusBadge status={inquiry.status} />
         {canCancel && CANCELLABLE_STATUSES.includes(inquiry.status) && (
@@ -100,7 +100,7 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
             disabled={cancelInquiry.isPending}
           >
             <Ban className="h-4 w-4" />
-            لغو استعلام
+            لغو قیمت‌گذاری خرید
           </Button>
         )}
       </PageHeader>
@@ -114,7 +114,7 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
 
       {inquiry.status === "rejected" && rejectedSuppliers.length > 0 && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-          <p className="text-sm font-semibold text-red-800">دلیل رد استعلام</p>
+          <p className="text-sm font-semibold text-red-800">دلیل رد قیمت‌گذاری خرید</p>
           {rejectedSuppliers.map((s) => (
             <div key={s.id} className="mt-2 space-y-1">
               <p className="text-xs font-medium text-red-700">
@@ -127,7 +127,7 @@ export function InquiryDetail({ inquiryId }: { inquiryId: number }) {
             </div>
           ))}
           <p className="mt-2 text-xs text-red-700">
-            برای ویرایش قیمت‌گذاری و ارسال مجدد، مرحله «تعیین قیمت کالا» را باز کنید.
+            برای ویرایش قیمت‌گذاری خرید و ارسال مجدد، مرحله «تعیین قیمت کالا» را باز کنید.
           </p>
         </div>
       )}

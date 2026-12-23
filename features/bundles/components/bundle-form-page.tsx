@@ -177,7 +177,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
         { id: bundleId!, payload: values },
         {
           onSuccess: () => {
-            toast.success("باندل با موفقیت بروزرسانی شد");
+            toast.success("محصول با موفقیت بروزرسانی شد");
             afterSaved();
           },
           onError: (error) => toast.error(getErrorMessage(error)),
@@ -186,7 +186,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
     } else {
       createMutation.mutate(values, {
         onSuccess: () => {
-          toast.success("باندل با موفقیت ایجاد شد");
+          toast.success("محصول با موفقیت ایجاد شد");
           afterSaved();
         },
         onError: (error) => toast.error(getErrorMessage(error)),
@@ -205,9 +205,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
   if (!isEditMode && !canCreate) {
     return (
       <div className="w-full space-y-6">
-        <PageHeader title="افزودن باندل جدید" />
+        <PageHeader title="افزودن محصول جدید" />
         <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-          شما مجاز به ایجاد باندل نیستید.
+          شما مجاز به ایجاد محصول نیستید.
         </p>
       </div>
     );
@@ -224,16 +224,16 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
         title={
           isEditMode
             ? readOnly
-              ? `مشاهده باندل: ${bundle?.name ?? ""}`
-              : `مدیریت باندل: ${bundle?.name ?? ""}`
-            : "افزودن باندل جدید"
+              ? `مشاهده محصول: ${bundle?.name ?? ""}`
+              : `مدیریت محصول: ${bundle?.name ?? ""}`
+            : "افزودن محصول جدید"
         }
         description={
           isEditMode
             ? readOnly
-              ? "مشاهده اطلاعات باندل (فقط خواندنی)"
-              : "اطلاعات، ساختار BOM، بریف، برندینگ و اطلاعات تکمیلی باندل"
-            : "مراحل را به‌ترتیب طی کنید و در پایان باندل را منتشر کنید"
+              ? "مشاهده اطلاعات محصول (فقط خواندنی)"
+              : "اطلاعات، ساختار BOM، بریف، برندینگ و اطلاعات تکمیلی محصول"
+            : "مراحل را به‌ترتیب طی کنید و در پایان محصول را منتشر کنید"
         }
       >
         {readOnly && (

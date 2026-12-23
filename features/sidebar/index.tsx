@@ -38,6 +38,7 @@ export function Sidebar() {
       // still enforces access on every route.
       if (!permissions) return true;
       if (href === '/dashboard/approval-requests') {
+        if (can(permissions, 'approvals.view')) return true;
         if (supplyAccess.hasAny) return supplyAccess.isManager;
       } else if (SUPPLY_ROLE_ROUTES.has(href)) {
         if (supplyAccess.hasAny) return true;

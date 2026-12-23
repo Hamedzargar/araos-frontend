@@ -379,7 +379,7 @@ export function SupplyDeliveryPage({ orderId }: { orderId: number }) {
 
           <div className="flex flex-col gap-4">
             <span className="text-sm font-medium text-gray-800">
-              آیا محصول قابل تامین است؟
+              آیا کالا قابل تامین است؟
             </span>
             <div className="flex gap-6">
               <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">

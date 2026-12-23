@@ -129,7 +129,7 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
 
       {inquiry.status === "rejected" && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-          <p className="text-sm font-semibold text-red-800">این استعلام رد شده است</p>
+          <p className="text-sm font-semibold text-red-800">این قیمت‌گذاری خرید رد شده است</p>
           {suppliers
             .filter((s) => s.rejection_reason_title || s.rejection_notes)
             .map((s) => (
@@ -144,7 +144,7 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
               </div>
             ))}
           <p className="mt-2 text-xs text-red-700">
-            برای ویرایش قیمت‌گذاری و ارسال مجدد، به مرحله قیمت‌گذاری مراجعه کنید.
+            برای ویرایش قیمت‌گذاری خرید و ارسال مجدد، به مرحله قیمت‌گذاری خرید مراجعه کنید.
           </p>
         </div>
       )}
@@ -178,7 +178,7 @@ export function ReviewPricingPage({ inquiryId }: { inquiryId: number }) {
       <div className="flex items-center justify-end gap-3">
         {!canApprove && (
           <p className="text-xs text-gray-500">
-            تایید فقط در مراحل «قیمت‌گذاری»، «بازبینی»، «نیازمند اقدام» یا «تأییدشده»
+            تایید فقط در مراحل «قیمت‌گذاری خرید»، «بازبینی»، «نیازمند اقدام» یا «تأییدشده»
             ممکن است.
           </p>
         )}

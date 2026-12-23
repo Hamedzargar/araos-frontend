@@ -53,7 +53,7 @@ export function SpecsStep({
     return (
       <div className="space-y-6">
         <FormField
-          label="واحد اندازه‌گیری محصول *"
+          label="واحد اندازه‌گیری کالا *"
           htmlFor="product-uom"
           error={formMethods.formState.errors.unit_of_measure_id?.message}
         >
@@ -129,7 +129,7 @@ export function SpecsStep({
       {/* Files (general) */}
       <ProductFilesEditor
         formMethods={formMethods}
-        title="فایل های محصول"
+        title="فایل های کالا"
         question="آیا این آیتم نیاز به فایل دارد؟"
         uploadedMediaMap={uploadedMediaMap}
         setUploadedMediaMap={setUploadedMediaMap}
@@ -178,7 +178,7 @@ export function SpecsStep({
           />
         </FormField>
         <FormField
-          label="واحد اندازه‌گیری محصول"
+          label="واحد اندازه‌گیری کالا"
           htmlFor="product-uom"
           error={formMethods.formState.errors.unit_of_measure_id?.message}
         >

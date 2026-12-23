@@ -38,7 +38,7 @@ function ReadOnlyBom({ item, depth }: { item: BomItem; depth: number }) {
           {typeLabel(item.product)}
         </span>
         <span className="text-sm font-medium text-gray-900">
-          {item.product?.name ?? `محصول #${item.product_id}`}
+          {item.product?.name ?? `کالا #${item.product_id}`}
         </span>
         <span className="text-[11px] text-gray-400">
           {item.quantity} {item.uom ?? ""}
@@ -79,17 +79,17 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
   const handleRecalculate = () => {
     if (!canManage) return;
     recalculateBundle.mutate(bundleId, {
-      onSuccess: () => toast.success("باندل دوباره محاسبه شد"),
+      onSuccess: () => toast.success("محصول دوباره محاسبه شد"),
       onError: (e) => toast.error(getErrorMessage(e)),
     });
   };
 
   const handleDelete = () => {
     if (!canManage) return;
-    if (confirm("آیا از حذف این باندل اطمینان دارید؟")) {
+    if (confirm("آیا از حذف این محصول اطمینان دارید؟")) {
       deleteBundle.mutate(bundleId, {
         onSuccess: () => {
-          toast.success("باندل حذف شد");
+          toast.success("محصول حذف شد");
           queryClient.invalidateQueries({ queryKey: BUNDLE_QUERY_KEYS.all });
           router.push("/dashboard/bundles");
         },
@@ -112,7 +112,7 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
 
   return (
     <div className="w-full space-y-6">
-      <PageHeader title="جزییات باندل" description="مشاهده جزییات باندل و قیمت‌گذاری">
+      <PageHeader title="جزییات محصول" description="مشاهده جزییات محصول و قیمت‌گذاری">
         {canManage && (
           <>
             <Link
@@ -157,7 +157,7 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-lg border border-gray-200 p-4">
-          <p className="text-xs text-gray-500">قیمت باندل</p>
+          <p className="text-xs text-gray-500">قیمت محصول</p>
           <p className="mt-1 text-xl font-bold text-gray-900">
             {bundle.price != null ? Number(bundle.price).toLocaleString() : "—"}
           </p>
@@ -173,7 +173,7 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
           </p>
         </div>
         <div className="rounded-lg border border-gray-200 p-4">
-          <p className="text-xs text-gray-500">نوع باندل</p>
+          <p className="text-xs text-gray-500">نوع محصول</p>
           <p className="mt-1 text-sm font-medium text-gray-900">
             {bundle.bundle_type === "oem" ? "OEM" : bundle.bundle_type === "odm" ? "ODM" : "—"}
           </p>
@@ -204,7 +204,7 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
             {bundle.brandings.map((b) => (
               <li key={b.id ?? b.product_id} className="flex items-center gap-2 text-sm">
                 <span className="font-medium text-gray-900">
-                  {b.product?.name ?? `محصول #${b.product_id}`}
+                  {b.product?.name ?? `کالا #${b.product_id}`}
                 </span>
                 {b.width != null && (
                   <span className="text-gray-500">

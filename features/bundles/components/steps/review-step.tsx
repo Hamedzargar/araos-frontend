@@ -36,7 +36,7 @@ export function ReviewStep({ formMethods, categories }: ReviewStepProps) {
         {(
           [
             { key: "data", label: "داده‌ها" },
-            { key: "products", label: "محصولات" },
+            { key: "products", label: "کالاها" },
           ] as const
         ).map((t) => (
           <button
@@ -57,10 +57,10 @@ export function ReviewStep({ formMethods, categories }: ReviewStepProps) {
 
       {tab === "data" ? (
         <div className="rounded-xl border border-gray-200 p-5">
-          <Row label="نام باندل" value={v.name} />
+          <Row label="نام محصول" value={v.name} />
           <Row label="اسلاگ" value={v.slug} />
           <Row label="دسته‌بندی" value={categoryLabel} />
-          <Row label="نوع باندل" value={v.bundle_type === "odm" ? "ODM" : "OEM"} />
+          <Row label="نوع محصول" value={v.bundle_type === "odm" ? "ODM" : "OEM"} />
           <Row label="MOQ" value={v.minimum_order_quantity} />
           <Row label="سطح‌های MOQ" value={`۱:${v.moq?.level_one} · ۲:${v.moq?.level_two} · ۳:${v.moq?.level_three}`} />
           <Row label="توضیحات سایت" value={v.site_description?.slice(0, 60)} />
@@ -72,7 +72,7 @@ export function ReviewStep({ formMethods, categories }: ReviewStepProps) {
               v.brandings?.length
                 ? v.brandings.map((b) => (
                     <span key={b.id ?? b.product_id} className="block">
-                      {b.product?.name ?? `محصول #${b.product_id}`}
+                      {b.product?.name ?? `کالا #${b.product_id}`}
                     </span>
                   ))
                 : undefined
@@ -82,13 +82,13 @@ export function ReviewStep({ formMethods, categories }: ReviewStepProps) {
       ) : (
         <div className="rounded-xl border border-gray-200 p-5">
           {products.length === 0 ? (
-            <p className="py-6 text-center text-xs text-gray-400">هیچ محصولی در BOM نیست.</p>
+            <p className="py-6 text-center text-xs text-gray-400">هیچ کالایی در BOM نیست.</p>
           ) : (
             <ul className="space-y-2">
               {products.map((p, i) => (
                 <li key={p.id ?? i} className="flex items-center justify-between text-sm">
                   <span className="font-medium text-gray-900">
-                    {p.product?.name ?? `محصول #${p.product_id}`}
+                    {p.product?.name ?? `کالا #${p.product_id}`}
                   </span>
                   <span className="text-gray-500">
                     {p.quantity} {p.uom ?? ""}

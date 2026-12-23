@@ -34,7 +34,7 @@ function flatten(nodes: BomItem[], depth = 0, acc: FlatRow[] = []): FlatRow[] {
 }
 
 function productName(node: BomItem) {
-  return node.product?.name ?? `محصول #${node.product_id}`;
+  return node.product?.name ?? `کالا #${node.product_id}`;
 }
 
 function categoryName(node: BomItem) {
@@ -157,7 +157,7 @@ function BomNodeDetailsModal({
                       className="flex items-center justify-between rounded-lg border border-gray-100 px-3 py-2 text-sm"
                     >
                       <span className="text-gray-900">
-                        {alt.product?.name ?? `محصول #${alt.product_id}`}
+                        {alt.product?.name ?? `کالا #${alt.product_id}`}
                       </span>
                       <span className="text-gray-500">×{alt.quantity}</span>
                     </li>

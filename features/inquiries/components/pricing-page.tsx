@@ -92,7 +92,7 @@ export function PricingPage({ inquiryId }: { inquiryId: number }) {
 
       {inquiry.status === "rejected" && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          این استعلام رد شده است — قیمت‌گذاری را ویرایش کنید؛ انتقال به مرحله بازبینی
+          این قیمت‌گذاری خرید رد شده است — قیمت‌گذاری خرید را ویرایش کنید؛ انتقال به مرحله بازبینی
           خودکار انجام می‌شود.
         </div>
       )}

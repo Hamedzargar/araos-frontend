@@ -57,7 +57,7 @@ export function BundleTable({
           cell: (info) => info.getValue(),
         }),
         columnHelper.accessor("name", {
-          header: "نام باندل",
+          header: "نام محصول",
           cell: (info) => (
             <Link
               href={`/dashboard/bundles/${info.row.original.id}`}
@@ -144,21 +144,21 @@ export function BundleTable({
       <DataTable
         table={table}
         isLoading={isLoading}
-        loadingMessage="در حال دریافت لیست باندل‌ها..."
-        emptyMessage="باندلی یافت نشد."
+        loadingMessage="در حال دریافت لیست محصولات..."
+        emptyMessage="محصولی یافت نشد."
       />
 
       <Modal
         open={!!pending}
         onClose={() => setPending(null)}
-        title={pending?.archive ? "غیرفعال کردن باندل" : "فعال کردن باندل"}
+        title={pending?.archive ? "غیرفعال کردن محصول" : "فعال کردن محصول"}
         description={pending?.name}
       >
         <div className="space-y-4">
           <p className="text-sm text-gray-600">
             {pending?.archive
-              ? "با غیرفعال کردن، این باندل از دسترس خارج می‌شود. ادامه می‌دهید؟"
-              : "با فعال کردن، این باندل دوباره در دسترس قرار می‌گیرد. ادامه می‌دهید؟"}
+              ? "با غیرفعال کردن، این محصول از دسترس خارج می‌شود. ادامه می‌دهید؟"
+              : "با فعال کردن، این محصول دوباره در دسترس قرار می‌گیرد. ادامه می‌دهید؟"}
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setPending(null)}>

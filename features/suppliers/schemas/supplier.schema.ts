@@ -54,6 +54,7 @@ export const supplierFormSchema = z
     economic_code: z.string(),
     supplier_name: z.string(),
     national_code: z.string(),
+    supplier_sepidar_code: z.string().max(255, "حداکثر ۲۵۵ کاراکتر"),
 
     contact_name: z.string(),
     contact_mobile: z.string(),
@@ -71,6 +72,13 @@ export const supplierFormSchema = z
     assigned_admin_id: z.number().nullable(),
 
     bank_accounts: z.array(supplierBankAccountSchema),
+
+    // Profile optional fields (full edit)
+    email: z.string(),
+    registration_number: z.string(),
+    documents: z.array(supplierDocumentSchema),
+    is_active: z.boolean(),
+    phones: z.array(supplierPhoneSchema),
   })
   .superRefine((val, ctx) => {
     const require = (field: keyof SupplierFormValues, message: string) => {
@@ -86,8 +94,41 @@ export const supplierFormSchema = z
     }
 
     require("contact_name", "نام و نام خانوادگی رابط الزامی است");
-    require("contact_mobile", "شماره همراه رابط الزامی است");
     require("head_office_address", "آدرس مرکزی شرکت الزامی است");
+
+    const hasPhone = val.phones.some((phone) => phone.number.trim() !== "");
+    if (!hasPhone && !val.contact_mobile.trim()) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["contact_mobile"],
+        message: "شماره همراه رابط الزامی است",
+      });
+    }
+
+    if (val.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.email.trim())) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["email"],
+        message: "فرمت ایمیل نامعتبر است",
+      });
+    }
+
+    val.phones.forEach((phone, index) => {
+      if (!phone.number.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["phones", index, "number"],
+          message: "شماره تماس الزامی است",
+        });
+      }
+    });
+    if (val.phones.length > 0 && !val.phones.some((phone) => phone.is_default)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["phones"],
+        message: "یک شماره باید پیش‌فرض باشد",
+      });
+    }
 
     val.bank_accounts.forEach((account, index) => {
       const touched = BANK_FIELDS.some((field) => account[field].trim() !== "");
@@ -104,27 +145,7 @@ export const supplierFormSchema = z
     });
   });
 
-export const supplierProfileFormSchema = z
-  .object({
-    email: z.string(),
-    registration_number: z.string(),
-    assigned_admin_id: z.number().nullable(),
-    is_printed_only: z.boolean(),
-    documents: z.array(supplierDocumentSchema),
-    is_active: z.boolean(),
-  })
-  .superRefine((val, ctx) => {
-    if (val.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.email.trim())) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["email"],
-        message: "فرمت ایمیل نامعتبر است",
-      });
-    }
-  });
-
 export type SupplierFormValues = z.infer<typeof supplierFormSchema>;
-export type SupplierProfileFormValues = z.infer<typeof supplierProfileFormSchema>;
 
 export const SUPPLIER_NATURE_OPTIONS = [
   { value: "legal", label: "حقوقی (شرکت ثبت‌شده)" },
@@ -156,6 +177,7 @@ export const SUPPLIER_FIELD_LABELS: Record<string, string> = {
   name: "نام",
   legal_name: "نام تامین‌کننده (حقوقی)",
   supplier_name: "نام تامین‌کننده (حقیقی)",
+  supplier_sepidar_code: "کد سپیدار",
   registration_number: "شماره ثبت",
   national_id: "شناسه ملی",
   national_code: "کد ملی",

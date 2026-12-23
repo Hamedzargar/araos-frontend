@@ -54,7 +54,7 @@ export function AdditionalInfoStep({ formMethods }: AdditionalInfoStepProps) {
         {toggleRow(
           "can_be_branded",
           "قابل برندینگ؟",
-          "افزودن سفارشی‌سازی (customization) برای این محصول فقط هنگام ساخت باندل انجام می‌شود"
+          "افزودن سفارشی‌سازی (customization) برای این کالا فقط هنگام ساخت محصول انجام می‌شود"
         )}
       </div>
     </div>

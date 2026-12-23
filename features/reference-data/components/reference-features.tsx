@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { ReferenceSection } from "./reference-section";
 import { ReferencePageShell } from "./reference-page-shell";
 import type { ReferenceField } from "./reference-form";
@@ -9,6 +11,8 @@ import { Supplier as ReferenceSupplier } from "../types";
 import { SupplierStatusBadge } from "@/features/suppliers/components/supplier-status-badge";
 import { SupplierImportActions } from "@/features/suppliers/components/supplier-import-actions";
 import type { SupplierStatus } from "@/features/suppliers/types/supplier.types";
+import { useAdminPicker } from "@/features/users/hooks/use-users";
+import { adminPickerLabel } from "@/features/users/lib/admin-label";
 import {
   can,
   canEditSupplierRecord,
@@ -60,6 +64,7 @@ const supplierCategoryFields: ReferenceField[] = [
 const supplierFields: ReferenceField[] = [
   { name: "name", label: "نام تأمین‌کننده", placeholder: "نام شرکت یا فرد" },
   { name: "legal_name", label: "نام حقوقی", optional: true },
+  { name: "supplier_sepidar_code", label: "کد سپیدار", dir: "ltr", optional: true },
   { name: "contact_mobile", label: "تلفن همراه", dir: "ltr", placeholder: "۰۹۱۲...", optional: true },
 ];
 
@@ -131,7 +136,7 @@ export function BrandSection() {
   return (
     <ReferenceSection
       title="برندها"
-      description="مدیریت برندهای محصولات"
+      description="مدیریت برندهای کالاها"
       fields={brandFields}
       editBasePath="/dashboard/products/settings/product-brands"
       resourceKey="product-brands"
@@ -152,12 +157,12 @@ export function BundleTagSection() {
   const canManage = can(permissions, "bundles.settings.manage");
   return (
     <ReferenceSection
-      title="برچسب باندل"
-      description="مدیریت برچسب‌های باندل"
+      title="برچسب محصول"
+      description="مدیریت برچسب‌های محصول"
       fields={tagFields}
       editBasePath="/dashboard/bundles/settings/tags"
       resourceKey="bundle-tags"
-      emptyMessage="برچسب باندلی یافت نشد."
+      emptyMessage="برچسب محصولی یافت نشد."
       canCreate={canManage}
       canEditRow={() => canManage}
       canDeleteRow={() => canManage}
@@ -172,12 +177,12 @@ export function BundleBadgeSection() {
   const canManage = can(permissions, "bundles.settings.manage");
   return (
     <ReferenceSection
-      title="نشان باندل"
-      description="مدیریت نشان‌های باندل"
+      title="نشان محصول"
+      description="مدیریت نشان‌های محصول"
       fields={badgeFields}
       editBasePath="/dashboard/bundles/settings/badges"
       resourceKey="bundle-badges"
-      emptyMessage="نشان باندلی یافت نشد."
+      emptyMessage="نشان محصولی یافت نشد."
       canCreate={canManage}
       canEditRow={() => canManage}
       canDeleteRow={() => canManage}
@@ -236,14 +241,173 @@ const STATUS_FILTER_OPTIONS: { value: SupplierStatus | "all"; label: string }[] 
 
 export function SupplierSection() {
   const [statusFilter, setStatusFilter] = useState<SupplierStatus | "all">("all");
+  const [typeFilter, setTypeFilter] = useState<"" | "internal" | "commercial">("");
+  const [isActiveFilter, setIsActiveFilter] = useState<"all" | "active" | "inactive">("all");
+  const [categoryId, setCategoryId] = useState<number | undefined>();
+  const [workAreaId, setWorkAreaId] = useState<number | undefined>();
+  const [assignedAdminId, setAssignedAdminId] = useState<number | null>(null);
+  const [sepidarCode, setSepidarCode] = useState("");
+  const [nameFilter, setNameFilter] = useState("");
+  const [mobileFilter, setMobileFilter] = useState("");
+  const [ratingMin, setRatingMin] = useState("");
+  const [ratingMax, setRatingMax] = useState("");
   const { data: permissions } = usePermissions();
   const { admin } = useAdminAuth();
   const canDelete = canManageSupply(permissions);
 
+  const { data: categoriesData } = useSupplierCategories();
+  const { data: workAreasData } = useWorkAreas({ per_page: 1000 });
+  const { data: adminsData } = useAdminPicker({ per_page: 100 });
+
+  const categoryOptions = (categoriesData?.data ?? []).map((category) => ({
+    value: category.id,
+    label: category.name,
+  }));
+  const workAreaOptions = (workAreasData?.data ?? []).map((area) => ({
+    value: area.id,
+    label: area.name,
+  }));
+  const adminOptions = (adminsData?.data ?? []).map((adminItem) => ({
+    value: adminItem.id,
+    label: adminPickerLabel(adminItem),
+  }));
+
+  const extraParams = {
+    ...(statusFilter !== "all" ? { status: statusFilter } : {}),
+    ...(typeFilter ? { type: typeFilter } : {}),
+    ...(isActiveFilter !== "all"
+      ? { is_active: isActiveFilter === "active" }
+      : {}),
+    ...(categoryId ? { category_id: categoryId } : {}),
+    ...(workAreaId ? { work_area_id: workAreaId } : {}),
+    ...(assignedAdminId ? { assigned_admin_id: assignedAdminId } : {}),
+    ...(sepidarCode.trim()
+      ? { supplier_sepidar_code: sepidarCode.trim() }
+      : {}),
+    ...(nameFilter.trim() ? { name: nameFilter.trim() } : {}),
+    ...(mobileFilter.trim() ? { mobile: mobileFilter.trim() } : {}),
+    ...(ratingMin.trim() ? { rating_min: Number(ratingMin) } : {}),
+    ...(ratingMax.trim() ? { rating_max: Number(ratingMax) } : {}),
+  };
+
+  const filterPanel = (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Input
+        placeholder="کد سپیدار"
+        dir="ltr"
+        value={sepidarCode}
+        onChange={(e) => setSepidarCode(e.target.value)}
+      />
+      <Input
+        placeholder="نام تأمین‌کننده"
+        value={nameFilter}
+        onChange={(e) => setNameFilter(e.target.value)}
+      />
+      <Input
+        placeholder="شماره تماس"
+        dir="ltr"
+        value={mobileFilter}
+        onChange={(e) => setMobileFilter(e.target.value)}
+      />
+      <Select
+        instanceId="supplier-filter-type"
+        isClearable
+        placeholder="نوع"
+        options={[
+          { value: "internal", label: "داخلی" },
+          { value: "commercial", label: "بازرگانی" },
+        ]}
+        value={
+          typeFilter
+            ? {
+                value: typeFilter,
+                label: typeFilter === "internal" ? "داخلی" : "بازرگانی",
+              }
+            : null
+        }
+        onChange={(option) =>
+          setTypeFilter((option?.value as "" | "internal" | "commercial") ?? "")
+        }
+      />
+      <Select
+        instanceId="supplier-filter-active"
+        isClearable
+        placeholder="وضعیت فعالیت"
+        options={[
+          { value: "active", label: "فعال" },
+          { value: "inactive", label: "غیرفعال" },
+        ]}
+        value={
+          isActiveFilter !== "all"
+            ? {
+                value: isActiveFilter,
+                label: isActiveFilter === "active" ? "فعال" : "غیرفعال",
+              }
+            : null
+        }
+        onChange={(option) =>
+          setIsActiveFilter(
+            (option?.value as "active" | "inactive" | undefined) ?? "all"
+          )
+        }
+      />
+      <Select
+        instanceId="supplier-filter-category"
+        isClearable
+        placeholder="دسته‌بندی"
+        options={categoryOptions}
+        value={
+          categoryOptions.find((option) => option.value === categoryId) ?? null
+        }
+        onChange={(option) =>
+          setCategoryId(option ? Number(option.value) : undefined)
+        }
+      />
+      <Select
+        instanceId="supplier-filter-work-area"
+        isClearable
+        placeholder="حوزه کاری"
+        options={workAreaOptions}
+        value={
+          workAreaOptions.find((option) => option.value === workAreaId) ?? null
+        }
+        onChange={(option) =>
+          setWorkAreaId(option ? Number(option.value) : undefined)
+        }
+      />
+      <Select
+        instanceId="supplier-filter-admin"
+        isClearable
+        placeholder="کارپرداز"
+        options={adminOptions}
+        value={
+          adminOptions.find((option) => option.value === assignedAdminId) ?? null
+        }
+        onChange={(option) =>
+          setAssignedAdminId(option ? Number(option.value) : null)
+        }
+      />
+      <Input
+        type="number"
+        dir="ltr"
+        placeholder="حداقل امتیاز"
+        value={ratingMin}
+        onChange={(e) => setRatingMin(e.target.value)}
+      />
+      <Input
+        type="number"
+        dir="ltr"
+        placeholder="حداکثر امتیاز"
+        value={ratingMax}
+        onChange={(e) => setRatingMax(e.target.value)}
+      />
+    </div>
+  );
+
   return (
     <ReferenceSection
       title="تأمین‌کنندگان"
-      description="مدیریت تأمین‌کنندگان محصولات"
+      description="مدیریت تأمین‌کنندگان کالاها"
       createHref="/dashboard/suppliers/create"
       createLabel="افزودن تأمین‌کننده"
       headerActions={<SupplierImportActions />}
@@ -266,11 +430,8 @@ export function SupplierSection() {
           </select>
         </div>
       }
-      filterRows={(rows) =>
-        statusFilter === "all"
-          ? rows
-          : rows.filter((row) => (row as ReferenceSupplier).status === statusFilter)
-      }
+      filterPanel={filterPanel}
+      extraParams={Object.keys(extraParams).length > 0 ? extraParams : undefined}
       renderStatus={(row) => <SupplierStatusBadge status={(row as ReferenceSupplier).status} />}
       isActionDisabled={(row) => (row as ReferenceSupplier).status === "pending_approval"}
       canEditRow={(row) =>

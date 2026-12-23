@@ -1,8 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { LinkButton } from "@/components/ui/link-button";
 import { Progress } from "@/components/ui/progress";
 import { SectionCard } from "@/components/ui/section-card";
 import type { Supplier } from "../types/supplier.types";
@@ -57,13 +55,11 @@ interface SupplierOverviewCardsProps {
   supplier: Supplier;
   /** `null` while the connected products are still loading. */
   connectedProductsCount: number | null;
-  canEdit?: boolean;
 }
 
 export function SupplierOverviewCards({
   supplier,
   connectedProductsCount,
-  canEdit = true,
 }: SupplierOverviewCardsProps) {
   const isLegal = supplier.nature === "legal";
   const connectedProducts =
@@ -91,20 +87,10 @@ export function SupplierOverviewCards({
               {supplier.is_printed_only && <Badge tone="indigo">فقط چاپی</Badge>}
             </div>
           </div>
-          {canEdit && (
-            <LinkButton
-              href={`/dashboard/suppliers/${supplier.id}/edit`}
-              variant="ghost"
-              className="border border-gray-200"
-            >
-              <Pencil className="h-4 w-4" />
-              ویرایش
-            </LinkButton>
-          )}
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <StatTile label="تعداد محصول متصل" value={connectedProducts} />
+          <StatTile label="تعداد کالای متصل" value={connectedProducts} />
           <StatTile
             label="سفارش‌های باز"
             value={SUPPLIER_OPEN_ORDERS.toLocaleString("fa-IR")}

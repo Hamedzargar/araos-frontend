@@ -234,7 +234,7 @@ export function ProductWizard({
         {current === steps.length - 1 ? (
           readOnly ? null : (
             <Button variant="primary" disabled={isLoading} onClick={handleFinalPublish}>
-              {isLoading ? "در حال انتشار..." : "ثبت نهایی محصول"}
+              {isLoading ? "در حال انتشار..." : "ثبت نهایی کالا"}
               <ChevronLeft className="h-4 w-4" />
             </Button>
           )

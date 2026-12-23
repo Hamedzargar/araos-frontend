@@ -210,7 +210,7 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
           <div className="flex items-center gap-4">
             <div className="text-right">
               <h3 className="mb-1 text-base font-bold">
-                مشخصات کالا (خوانده‌شده از شناسنامه محصول)
+                مشخصات کالا (خوانده‌شده از شناسنامه کالا)
               </h3>
               <div className="mb-2 text-sm font-bold text-gray-800">
                 {bundle?.name ?? "—"}

@@ -22,7 +22,7 @@ export function BrandingOptions({
     <div className="space-y-3">
       {brandings.map((branding, index) => {
         const productName =
-          branding.product?.name ?? `محصول #${branding.product_id}`;
+          branding.product?.name ?? `کالا #${branding.product_id}`;
         return (
           <Toggle
             key={branding.id ?? `${branding.product_id}-${index}`}

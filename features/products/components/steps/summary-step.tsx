@@ -45,7 +45,7 @@ export function SummaryStep({
           مرور اطلاعات {isPrinted ? "چاپی" : "غیر چاپی"}
         </h3>
 
-        <Row label="نام محصول" value={v.name} />
+        <Row label="نام کالا" value={v.name} />
         <Row label="دسته‌بندی" value={categoryLabel} />
         {!isPrinted && <Row label="برند" value={brandLabel} />}
         <Row
@@ -66,7 +66,7 @@ export function SummaryStep({
 
         {isPrinted ? (
           <>
-            <Row label="واحد اندازه‌گیری محصول" value={uomLabel} />
+            <Row label="واحد اندازه‌گیری کالا" value={uomLabel} />
             <Row label="جنس" value={v.material} />
             <Row label="سایز مشخص" value={v.has_fixed_size ? (v.size_type === "boxed" ? "جعبه" : "غیر جعبه") : "خیر"} />
             {v.has_fixed_size && v.size_type === "boxed" && (

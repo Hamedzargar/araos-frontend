@@ -7,7 +7,7 @@ import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import {
-  canManageSupply,
+  canManageSupplyRole,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { SupplierSelectModal } from "@/features/inquiries/components/supplier-select-modal";
@@ -42,7 +42,7 @@ export function AssignPriceInquirySuppliers({
 }) {
   const { attachSupplier, detachSupplier } = usePriceInquiryMutations();
   const { data: permissions } = usePermissions();
-  const canManage = canManageSupply(permissions);
+  const canManage = canManageSupplyRole(permissions);
   const isPrintedProduct = request.product?.product_type === "printed";
   const [selectOpen, setSelectOpen] = useState(false);
   const [localSuppliers, setLocalSuppliers] = useState<LocalSupplier[]>(() =>
@@ -86,7 +86,7 @@ export function AssignPriceInquirySuppliers({
       return;
     }
     if (!Number.isFinite(requestId) || requestId <= 0) {
-      toast.error("درخواست استعلام یافت نشد");
+      toast.error("درخواست استعلام کالا یافت نشد");
       return;
     }
 
@@ -118,7 +118,7 @@ export function AssignPriceInquirySuppliers({
       toast.error(
         fieldErrors.supplier_id ??
           (isApiNotFound(error)
-            ? "درخواست استعلام یافت نشد"
+            ? "درخواست استعلام کالا یافت نشد"
             : getApiErrorMessage(error, "ذخیره تامین‌کنندگان ناموفق بود"))
       );
     }
@@ -130,7 +130,7 @@ export function AssignPriceInquirySuppliers({
     <div className="space-y-4">
       {!canManage && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          شما مجاز به تغییر تامین‌کنندگان این استعلام نیستید.
+          شما مجاز به تغییر تامین‌کنندگان این استعلام کالا نیستید.
         </div>
       )}
 

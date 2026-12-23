@@ -60,15 +60,15 @@ export function OperationBundleSection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="عملیات باندل"
-        description="زمان اسمبل، هزینه خدمات و توضیحات عملیات هر باندل"
+        title="عملیات محصولات"
+        description="زمان اسمبل، هزینه خدمات و توضیحات عملیات هر محصول"
       />
 
       <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <DataTableSearch
           value={searchTerm}
           onChange={setSearchTerm}
-          placeholder="جست‌وجوی باندل..."
+          placeholder="جست‌وجوی محصول..."
         />
         <div className="w-full sm:w-56">
           <Select

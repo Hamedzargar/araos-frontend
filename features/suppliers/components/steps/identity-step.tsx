@@ -8,10 +8,15 @@ import { cn } from "@/lib/utils";
 
 interface IdentityStepProps {
   formMethods: UseFormReturn<SupplierFormValues>;
+  /** Hide the primary contact mobile field (managed by the phones editor in edit mode). */
+  showContactMobile?: boolean;
 }
 
 /** Creation fields only (section 1). */
-export function IdentityStep({ formMethods }: IdentityStepProps) {
+export function IdentityStep({
+  formMethods,
+  showContactMobile = true,
+}: IdentityStepProps) {
   const { register, watch, setValue, clearErrors, formState: { errors } } = formMethods;
   const isLegal = watch("nature") === "legal";
 
@@ -58,15 +63,29 @@ export function IdentityStep({ formMethods }: IdentityStepProps) {
       {/* Identity Information (conditional) */}
       <div className="space-y-4">
         <h3 className="text-sm font-semibold text-gray-900">اطلاعات هویتی</h3>
-        {isLegal ? (
-          <FormField label="نام تامین‌کننده (حقوقی) *" htmlFor="supplier-legal-name" error={errors.legal_name?.message}>
-            <Input id="supplier-legal-name" placeholder="نام حقوقی ثبت‌شده" {...register("legal_name")} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {isLegal ? (
+            <FormField label="نام تامین‌کننده (حقوقی) *" htmlFor="supplier-legal-name" error={errors.legal_name?.message}>
+              <Input id="supplier-legal-name" placeholder="نام حقوقی ثبت‌شده" {...register("legal_name")} />
+            </FormField>
+          ) : (
+            <FormField label="نام تامین‌کننده (حقیقی) *" htmlFor="supplier-name" error={errors.supplier_name?.message}>
+              <Input id="supplier-name" placeholder="مثال: چاپ آریا" {...register("supplier_name")} />
+            </FormField>
+          )}
+          <FormField
+            label="کد سپیدار"
+            htmlFor="supplier-sepidar-code"
+            error={errors.supplier_sepidar_code?.message}
+          >
+            <Input
+              id="supplier-sepidar-code"
+              dir="ltr"
+              placeholder="SEP-1001"
+              {...register("supplier_sepidar_code")}
+            />
           </FormField>
-        ) : (
-          <FormField label="نام تامین‌کننده (حقیقی) *" htmlFor="supplier-name" error={errors.supplier_name?.message}>
-            <Input id="supplier-name" placeholder="مثال: چاپ آریا" {...register("supplier_name")} />
-          </FormField>
-        )}
+        </div>
       </div>
 
       {/* Contact & Location */}
@@ -76,9 +95,11 @@ export function IdentityStep({ formMethods }: IdentityStepProps) {
           <FormField label="نام و نام خانوادگی رابط *" htmlFor="supplier-contact-name" error={errors.contact_name?.message}>
             <Input id="supplier-contact-name" placeholder="نام و نام خانوادگی" {...register("contact_name")} />
           </FormField>
-          <FormField label="شماره همراه رابط *" htmlFor="supplier-contact-mobile" error={errors.contact_mobile?.message}>
-            <Input id="supplier-contact-mobile" dir="ltr" placeholder="۰۹..." {...register("contact_mobile")} />
-          </FormField>
+          {showContactMobile && (
+            <FormField label="شماره همراه رابط *" htmlFor="supplier-contact-mobile" error={errors.contact_mobile?.message}>
+              <Input id="supplier-contact-mobile" dir="ltr" placeholder="۰۹..." {...register("contact_mobile")} />
+            </FormField>
+          )}
         </div>
         <FormField label="آدرس مرکزی شرکت *" htmlFor="supplier-office" error={errors.head_office_address?.message}>
           <Input id="supplier-office" placeholder="استان، شهر، منطقه، خیابان، پلاک، واحد و کدپستی" {...register("head_office_address")} />

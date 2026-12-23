@@ -7,5 +7,5 @@ export default function EditSupplierPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
   if (Number.isNaN(id)) return null;
-  return <SupplierFormPage editId={id} />;
+  return <SupplierFormPage editId={id} mode="edit" />;
 }

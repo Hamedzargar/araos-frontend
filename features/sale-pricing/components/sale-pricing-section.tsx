@@ -8,7 +8,7 @@ import { BundlesTab } from "./bundles-tab";
 
 const TABS = [
   { key: "products", label: "کالاها" },
-  { key: "bundles", label: "باندل‌ها" },
+  { key: "bundles", label: "محصولات" },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -21,7 +21,7 @@ export function SalePricingSection() {
     <div className="w-full space-y-6">
       <PageHeader
         title="قیمت‌گذاری فروش"
-        description="قیمت فروش کالاها را ثبت کنید؛ قیمت و حاشیه سود باندل‌ها به‌صورت خودکار محاسبه می‌شود."
+        description="قیمت فروش کالاها را ثبت کنید؛ قیمت و حاشیه سود محصولات به‌صورت خودکار محاسبه می‌شود."
       />
 
       <Tabs items={TABS} value={tab} onChange={setTab} variant="content" />

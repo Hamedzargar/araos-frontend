@@ -368,14 +368,20 @@ export function canManageSalesCredits(
 export function canViewSalesMeetings(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
-  return canAny(payload, ["sales.meetings.view", "sales.meetings.manage"]);
+  return canAny(payload, [
+    "sales.leads.negotiate",
+    "sales.leads.super-negotiator",
+  ]);
 }
 
 /** Sales meetings management (no-show, status actions). */
 export function canManageSalesMeetings(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
-  return can(payload, "sales.meetings.manage");
+  return canAny(payload, [
+    "sales.leads.negotiate",
+    "sales.leads.super-negotiator",
+  ]);
 }
 
 /** Sales meetings cartable (`GET /admin/sales-meetings/my`) access. */
@@ -385,8 +391,6 @@ export function canAccessSalesMeetingsMy(
   return canAny(payload, [
     "sales.leads.negotiate",
     "sales.leads.super-negotiator",
-    "sales.meetings.view",
-    "sales.meetings.manage",
   ]);
 }
 
@@ -395,8 +399,7 @@ export function canAccessSalesMeetingsList(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
   return canAny(payload, [
-    "sales.meetings.view",
-    "sales.meetings.manage",
+    "sales.leads.negotiate",
     "sales.leads.super-negotiator",
   ]);
 }
@@ -408,24 +411,22 @@ export function canAccessSalesLeads(
   return canAny(payload, [
     "sales.leads.negotiate",
     "sales.leads.super-negotiator",
-    "sales.meetings.view",
-    "sales.meetings.manage",
   ]);
 }
 
-/** Lead create access (`marketing.leads.create` or any prospecting role). */
+/** Lead create access (`marketing.leads.manage` or any prospecting role). */
 export function canCreateLead(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
   return (
-    hasPermission(payload, "marketing.leads.create") ||
+    hasPermission(payload, "marketing.leads.manage") ||
     isProspectingRole(payload)
   );
 }
 
 /**
- * Lead import access: head/manager, or non-prospector `marketing.leads.create`.
- * A regular prospector cannot upload even with `marketing.leads.create`.
+ * Lead import access: head/manager, or non-prospector `marketing.leads.manage`.
+ * A regular prospector cannot upload even with `marketing.leads.manage`.
  */
 export function canImportLeads(
   payload: AdminPermissionsPayload | undefined
@@ -437,7 +438,7 @@ export function canImportLeads(
     return true;
   }
   return (
-    hasPermission(payload, "marketing.leads.create") &&
+    hasPermission(payload, "marketing.leads.manage") &&
     !hasPermission(payload, "marketing.leads.prospector")
   );
 }
@@ -582,6 +583,17 @@ export function canManageSupply(
   return access.isManager;
 }
 
+/**
+ * Supply-role-only manager actions (inquiries, supply orders). Unlike
+ * `canManageSupply`, legacy admins without a supply role are not allowed.
+ */
+export function canManageSupplyRole(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  const access = getSupplyAccess(payload);
+  return access.isSuperAdmin || access.isManager;
+}
+
 /** Officers can edit only their assigned suppliers; managers edit all/printed. */
 export function canEditSupplierRecord(
   payload: AdminPermissionsPayload | undefined,
@@ -600,13 +612,29 @@ export function canEditSupplierRecord(
   return false;
 }
 
-/** Officers cannot see approval requests at all; managers see all/printed. */
+/** Supplier approval queue access (`approvals.view` or a supply manager). */
 export function canViewApprovalRequests(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  if (hasPermission(payload, "approvals.view")) return true;
   const access = getSupplyAccess(payload);
-  if (access.isSuperAdmin || !access.hasAny) return true;
   return access.isManager;
+}
+
+/** Supplier approve/reject access (`approvals.view` or a supply manager; printed manager only printed). */
+export function canDecideSupplierApproval(
+  payload: AdminPermissionsPayload | undefined,
+  supplier?: { is_printed_only?: boolean | null } | null
+): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  if (hasPermission(payload, "approvals.view")) return true;
+  const access = getSupplyAccess(payload);
+  if (!access.isManager) return false;
+  if (access.isPrintedOnly) return Boolean(supplier?.is_printed_only);
+  return true;
 }
 
 /** CRM customers list/detail access. */
@@ -917,5 +945,6 @@ export function useCan() {
     canActSupplyOrders: canActSupplyOrders(data),
     canManageSupply: canManageSupply(data),
     canViewApprovalRequests: canViewApprovalRequests(data),
+    canDecideSupplierApproval: canDecideSupplierApproval(data),
   };
 }

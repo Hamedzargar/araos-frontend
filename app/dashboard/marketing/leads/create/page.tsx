@@ -5,7 +5,7 @@ export default function CreateLeadPage() {
   return (
     <PermissionGuard
       permission={[
-        "marketing.leads.create",
+        "marketing.leads.manage",
         "marketing.leads.prospector",
         "marketing.leads.prospector-head",
         "marketing.leads.prospector-manager",
