@@ -14,7 +14,6 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { sanitizeEmail } from "@/lib/utils";
 import type { Lead } from "../types";
-import { LeadAssignmentControl } from "./lead-assignment-control";
 import { LeadStageBadge } from "./lead-status-badge";
 
 const columnHelper = createServerColumnHelper<Lead>();
@@ -114,7 +113,6 @@ export function LeadTable({
                 tone="blue"
                 href={`/dashboard/marketing/leads/${row.original.id}`}
               />
-              <LeadAssignmentControl lead={row.original} compact />
               {onRevive && row.original.can_manage !== false && (
                 <ActionIcon
                   icon={RotateCcw}

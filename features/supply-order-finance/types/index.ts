@@ -140,6 +140,8 @@ export interface SupplyPaymentOrder {
   receipt_url?: string | null;
   cheque_media_id?: number | null;
   cheque_url?: string | null;
+  /** True when the acting admin can pay this order (pay permission + pending). */
+  can_pay?: boolean;
   /** Set when the supplier approves the paid payment order. */
   supplier_approved_at?: string | null;
   supplier_approved_by?: { id: number; name: string } | number | string | null;

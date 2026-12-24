@@ -3,7 +3,9 @@ import { PermissionGuard } from "@/features/admin-auth/components/permission-gua
 
 export default function ProductionMonitoringRoute() {
   return (
-    <PermissionGuard permission="production.monitoring.view">
+    <PermissionGuard
+      permission={["production.monitoring.view", "production.operations.view"]}
+    >
       <ProductionMonitoringPage />
     </PermissionGuard>
   );

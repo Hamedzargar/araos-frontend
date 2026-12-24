@@ -13,7 +13,7 @@ import { MediaImage } from "@/components/ui/media-image";
 import { getApiFieldErrors } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import {
-  canManageProductionBatches,
+  canManageProductionOperations,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import {
@@ -66,7 +66,7 @@ export function BatchDetailDrawer({
   const { data: batch, isLoading } = useProductionBatch(batchId ?? 0);
   const approve = useApproveBatchItems();
   const { data: permissions } = usePermissions();
-  const canManage = canManageProductionBatches(permissions);
+  const canManage = canManageProductionOperations(permissions);
   const receiptReady = batch?.warehouse_receipt_ready === true;
   // BOM items cannot be approved until the design team has uploaded/approved
   // the product brief. Orders with no brief row are not blocked.

@@ -84,6 +84,7 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
   };
 
   const selectCustomer = (id: number | null, label = "") => {
+    if (!canManage) return;
     setSelectedCustomerId(id);
     setSelectedCustomerLabel(label);
   };
@@ -211,8 +212,9 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
               >
                 <AsyncSelect
                   instanceId="evaluation-customer-search"
-                  isClearable
-                  placeholder="جست‌وجوی نام تجاری یا حقوقی..."
+                  isClearable={canManage}
+                  isDisabled={!canManage}
+                  placeholder="جست‌وجوی نام مشتری یا شرکت..."
                   loadOptions={loadCustomerOptions}
                   value={
                     selectedCustomerId != null
@@ -233,11 +235,12 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
 
               <button
                 type="button"
+                disabled={!canManage}
                 onClick={() => selectCustomer(null)}
                 className={
                   selectedCustomerId === null
-                    ? "w-full rounded-xl border-2 border-main-600 bg-main-50 p-4 text-right"
-                    : "w-full rounded-xl border border-gray-200 p-4 text-right hover:border-gray-300"
+                    ? "w-full rounded-xl border-2 border-main-600 bg-main-50 p-4 text-right disabled:cursor-not-allowed"
+                    : "w-full rounded-xl border border-gray-200 p-4 text-right hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-60"
                 }
               >
                 <div className="flex items-center justify-between gap-2">
@@ -318,6 +321,7 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
                             <Button
                               variant={selected ? "primary" : "outline"}
                               size="sm"
+                              disabled={!canManage}
                               onClick={() =>
                                 selectCustomer(
                                   similar.customer.id,

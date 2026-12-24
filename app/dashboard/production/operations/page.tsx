@@ -9,7 +9,9 @@ export default async function ProductionOperationsRoute({
   const { batch, line } = await searchParams;
 
   return (
-    <PermissionGuard permission="production.batches.manage">
+    <PermissionGuard
+      permission={["production.operations.view", "production.operations.manage"]}
+    >
       <ProductionOperationsPage
         initialBatchId={batch ? Number(batch) : undefined}
         initialLine={line ? Number(line) : undefined}

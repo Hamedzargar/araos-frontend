@@ -26,10 +26,11 @@ export function useProductionStopReasons() {
   });
 }
 
-export function useActiveProductionStop() {
+export function useActiveProductionStop(enabled = true) {
   return useQuery({
     queryKey: PRODUCTION_STOP_QUERY_KEYS.active,
     queryFn: () => productionOperationService.getActiveStop(),
+    enabled,
   });
 }
 

@@ -9,7 +9,13 @@ export default function CustomerDetailPage() {
   const customerId = Number(params.id);
   if (Number.isNaN(customerId)) return null;
   return (
-    <PermissionGuard permission={["crm.customers.view", "crm.customers.manage"]}>
+    <PermissionGuard
+      permission={[
+        "crm.customers.view",
+        "crm.customers.manage",
+        "crm.leads.manage",
+      ]}
+    >
       <CustomerDetail customerId={customerId} />
     </PermissionGuard>
   );

@@ -9,6 +9,10 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { DataTableSearch, useDataTableParams } from "@/features/data-table";
 import type { PaginationMeta } from "@/features/data-table/types";
+import {
+  canManageSupplyPaymentOrders,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useSupplyPaymentOrders } from "../hooks/use-supply-order-finance";
 import {
   SUPPLY_PAYMENT_METHOD_LABELS,
@@ -77,6 +81,8 @@ function exportOrdersCsv(orders: SupplyPaymentOrder[]) {
 
 export function SupplyPaymentOrdersPage() {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canManageOrders = canManageSupplyPaymentOrders(permissions);
   const [showFilter, setShowFilter] = useState(false);
   const {
     page,
@@ -239,18 +245,22 @@ export function SupplyPaymentOrdersPage() {
                         </td>
                         <td className="p-4 text-center">
                           {rejected ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="px-4 py-1.5 text-[11px]"
-                              onClick={() =>
-                                router.push(
-                                  `/dashboard/finance/supply-order-payment-requests/${order.supply_order_request_id}/payment-orders`
-                                )
-                              }
-                            >
-                              ایجاد دستور پرداخت جدید
-                            </Button>
+                            canManageOrders ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="px-4 py-1.5 text-[11px]"
+                                onClick={() =>
+                                  router.push(
+                                    `/dashboard/finance/supply-order-payment-requests/${order.supply_order_request_id}/payment-orders`
+                                  )
+                                }
+                              >
+                                ایجاد دستور پرداخت جدید
+                              </Button>
+                            ) : (
+                              <span className="text-gray-400">—</span>
+                            )
                           ) : (
                             <Button
                               variant="outline"

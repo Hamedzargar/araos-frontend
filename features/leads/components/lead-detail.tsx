@@ -131,14 +131,14 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-gray-500">
-          مسئول: {lead.admin?.full_name ?? "بدون مسئول"}
-        </span>
-        <LeadAssignmentControl lead={lead} />
-      </div>
-
       <LeadInfoSection lead={lead} />
+
+      {(lead.rejection_reason_title || lead.rejection_notes) && (
+        <SectionCard title="دلیل رد">
+          <InfoRow label="دلیل" value={lead.rejection_reason_title} />
+          <InfoRow label="توضیحات" value={lead.rejection_notes} />
+        </SectionCard>
+      )}
 
       {lead.information_discrepancy && (
         <SectionCard title="مغایرت اطلاعات">
@@ -204,6 +204,12 @@ export function LeadDetail({ leadId }: { leadId: number }) {
       </SectionCard>
 
       <SectionCard title="تاریخچه تخصیص">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+          <span className="text-xs text-gray-500">
+            مسئول: {lead.admin?.full_name ?? "بدون مسئول"}
+          </span>
+          <LeadAssignmentControl lead={lead} />
+        </div>
         {assignments.length === 0 ? (
           <p className="text-sm text-gray-500">تاریخچه‌ای ثبت نشده است.</p>
         ) : (

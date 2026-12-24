@@ -193,7 +193,7 @@ export function DesignDeliverablesTable({
                       assignedAdminId={item.assigned_admin_id}
                       assignedAdmin={item.assigned_admin}
                       isAssignedToMe={item.is_assigned_to_me}
-                      canTakeTask={item.can_take_task}
+                      canTakeTask={item.can_take_task && needsAction}
                       canChangeAdmin={item.can_change_admin}
                       compact
                     />
@@ -251,7 +251,9 @@ export function DesignDeliverablesTable({
                       assignedAdminId={project.final_brief?.assigned_admin_id}
                       assignedAdmin={project.final_brief?.assigned_admin}
                       isAssignedToMe={project.final_brief?.is_assigned_to_me}
-                      canTakeTask={project.final_brief?.can_take_task}
+                      canTakeTask={
+                        project.final_brief?.can_take_task && !briefPart?.done
+                      }
                       canChangeAdmin={project.final_brief?.can_change_admin}
                     />
                   </div>

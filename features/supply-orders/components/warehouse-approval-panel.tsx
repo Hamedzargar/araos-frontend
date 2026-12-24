@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import {
-  canManageWarehouse,
+  canManageAnyWarehouse,
   hasPermission,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
@@ -82,9 +82,9 @@ function WarehouseApprovalForm({
   const { data: reasons } = useRejectionReasons("supply_order");
   const { data: permissions } = usePermissions();
   const { admin } = useAdminAuth();
-  const canManageAll = hasPermission(permissions, "warehouses.manage");
-  const canManageOwn = hasPermission(permissions, "warehouses.manage.own");
-  const needsAssignmentCheck = canManageOwn && !canManageAll;
+  const canApproveAny = canManageAnyWarehouse(permissions);
+  const needsAssignmentCheck =
+    canApproveAny && !hasPermission(permissions, "warehouses.manage");
   const { data: usersData, isLoading: usersLoading } = useWarehouseUsers(
     order.warehouse_id ?? 0,
     { per_page: 100 },
@@ -93,7 +93,7 @@ function WarehouseApprovalForm({
   const isAssigned =
     !needsAssignmentCheck ||
     (usersData?.data ?? []).some((user) => user.id === admin?.id);
-  const canApprove = canManageWarehouse(permissions, isAssigned);
+  const canApprove = canApproveAny && isAssigned;
   const approveDisabled =
     warehouseApprove.isPending ||
     isFrozen ||

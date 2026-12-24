@@ -10,7 +10,6 @@ export default function LeadsPage() {
         "marketing.leads.prospector",
         "marketing.leads.prospector-head",
         "marketing.leads.prospector-manager",
-        "sales.leads.super-negotiator",
       ]}
     >
       <LeadSection />

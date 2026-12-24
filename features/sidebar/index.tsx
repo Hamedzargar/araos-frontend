@@ -19,9 +19,15 @@ import type { MenuItem } from './types';
 const SUPPLY_ROLE_ROUTES = new Set([
   '/dashboard/suppliers',
   '/dashboard/inquiries',
-  '/dashboard/price-inquiries',
   '/dashboard/supply-orders',
   '/dashboard/supplier-accounting',
+]);
+
+/** Lead pool routes are permission-gated even without the marketing module. */
+const LEAD_POOL_ROUTES = new Set([
+  '/dashboard/marketing/pool',
+  '/dashboard/marketing/cold-pool',
+  '/dashboard/marketing/death-pool',
 ]);
 
 export function Sidebar() {
@@ -40,6 +46,12 @@ export function Sidebar() {
       if (href === '/dashboard/approval-requests') {
         if (can(permissions, 'approvals.view')) return true;
         if (supplyAccess.hasAny) return supplyAccess.isManager;
+      } else if (href === '/dashboard/marketing/leads') {
+        if (can(permissions, 'marketing.leads.view')) return true;
+      } else if (LEAD_POOL_ROUTES.has(href)) {
+        if (can(permissions, 'marketing.leads.pools.view')) return true;
+      } else if (href === '/dashboard/price-inquiries') {
+        return supplyAccess.hasAny;
       } else if (SUPPLY_ROLE_ROUTES.has(href)) {
         if (supplyAccess.hasAny) return true;
       }

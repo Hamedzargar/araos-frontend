@@ -27,7 +27,7 @@ export default function CrmCustomerLeadCreateRoute() {
   const contact = contacts.find((c) => c.organizational_unit === unit) ?? null;
 
   return (
-    <PermissionGuard permission="crm.leads.manage">
+    <PermissionGuard permission="crm.customers.manage">
       <CustomerLeadFormPage
         customerId={customerId}
         customerName={customer.trade_name ?? customer.legal_name ?? ""}

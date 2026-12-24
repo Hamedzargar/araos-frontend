@@ -188,7 +188,7 @@ export function PartRowsUploader({
             ) : !canEdit ? (
               <>
                 <p className="text-xs text-gray-500">
-                  {row.can_take_task
+                  {row.can_take_task && designRowNeedsAction(row)
                     ? "برای ویرایش، ابتدا وظیفه را بردارید."
                     : row.assigned_admin
                       ? `این وظیفه به ${row.assigned_admin.full_name} اختصاص یافته است.`

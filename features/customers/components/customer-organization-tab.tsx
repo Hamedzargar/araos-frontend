@@ -14,7 +14,7 @@ import {
 } from "@/lib/enums";
 import { formatPrice, sanitizeEmail } from "@/lib/utils";
 import {
-  canManageCustomers,
+  canUpdateCustomer,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import type { Customer, CustomerAddress, CustomerRelation } from "../types";
@@ -29,7 +29,7 @@ function employeeLabel(value?: number | null) {
 
 export function CustomerOrganizationTab({ customer }: { customer: Customer }) {
   const { data: permissions } = usePermissions();
-  const canManage = canManageCustomers(permissions);
+  const canManage = canUpdateCustomer(permissions);
   const relations = customer.customer_users ?? customer.relations ?? [];
   const [addressModal, setAddressModal] = useState<{
     open: boolean;

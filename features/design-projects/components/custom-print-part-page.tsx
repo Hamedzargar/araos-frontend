@@ -17,6 +17,7 @@ import {
 } from "../hooks/use-design-projects";
 import { buildFilePayload } from "../lib/file-payload";
 import {
+  designRowNeedsAction,
   formatBoxDimensions,
   isDesignRowDisabled,
 } from "../lib/part-status";
@@ -120,7 +121,7 @@ export function CustomPrintPartPage({ id }: { id: number }) {
               assignedAdminId={row.assigned_admin_id}
               assignedAdmin={row.assigned_admin}
               isAssignedToMe={row.is_assigned_to_me}
-              canTakeTask={row.can_take_task}
+              canTakeTask={row.can_take_task && designRowNeedsAction(row)}
               canChangeAdmin={row.can_change_admin}
             />
           )}

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import {
   canManageCustomers,
+  canUpdateCustomer,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useCustomer, useCustomerMutations } from "../hooks/use-customers";
@@ -45,6 +46,7 @@ export function CustomerDetail({ customerId }: { customerId: number }) {
   const { activateCustomer, deactivateCustomer } = useCustomerMutations();
   const { data: permissions } = usePermissions();
   const canManage = canManageCustomers(permissions);
+  const canEdit = canUpdateCustomer(permissions);
   const [tab, setTab] = useState<CustomerProfileTab>("purchases");
   const [profileEditOpen, setProfileEditOpen] = useState(false);
 
@@ -97,16 +99,18 @@ export function CustomerDetail({ customerId }: { customerId: number }) {
                   فعال‌سازی
                 </Button>
               )}
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-gray-300 px-6 py-2 text-xs font-bold"
-                onClick={() => setProfileEditOpen(true)}
-              >
-                <Pencil className="h-4 w-4" />
-                ویرایش پروفایل
-              </Button>
             </>
+          )}
+          {canEdit && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-gray-300 px-6 py-2 text-xs font-bold"
+              onClick={() => setProfileEditOpen(true)}
+            >
+              <Pencil className="h-4 w-4" />
+              ویرایش پروفایل
+            </Button>
           )}
         </PageHeader>
 

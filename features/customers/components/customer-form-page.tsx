@@ -12,6 +12,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import {
+  canManageCustomers,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   customerFormSchema,
   CustomerFormValues,
   CUSTOMER_STEPS,
@@ -38,6 +42,8 @@ export function CustomerFormPage({ customerId }: { customerId?: number }) {
   const isEdit = typeof customerId === "number";
   const { data: customer, isLoading } = useCustomer(customerId ?? 0);
   const { create, update } = useCustomerMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageCustomers(permissions);
   const [current, setCurrent] = useState(0);
   const [successOpen, setSuccessOpen] = useState(false);
 
@@ -153,7 +159,12 @@ export function CustomerFormPage({ customerId }: { customerId?: number }) {
       </ol>
 
       <div className="rounded-xl border border-gray-200 p-6">
-        {current === 0 && <CustomerBasicStep formMethods={form} />}
+        {current === 0 && (
+          <CustomerBasicStep
+            formMethods={form}
+            canToggleActive={canManage}
+          />
+        )}
         {current === 1 && <CustomerAddressesStep formMethods={form} />}
         {current === 2 && <CustomerRelationsStep formMethods={form} />}
       </div>

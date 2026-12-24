@@ -16,7 +16,6 @@ export default function LeadDetailPage() {
         "marketing.leads.prospector",
         "marketing.leads.prospector-head",
         "marketing.leads.prospector-manager",
-        "sales.leads.super-negotiator",
         "crm.leads.cartable.view",
         "crm.leads.cartable.manage",
         "crm.leads.cartable.manage.own",

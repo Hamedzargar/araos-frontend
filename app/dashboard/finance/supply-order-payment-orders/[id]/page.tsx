@@ -13,6 +13,7 @@ export default function PayPaymentOrderRoute() {
       permission={[
         "finance.supply-order-payment-orders.view",
         "finance.supply-order-payment-orders.manage",
+        "finance.supply-order-payment-orders.pay",
       ]}
     >
       <PayPaymentOrderPage paymentOrderId={id} />

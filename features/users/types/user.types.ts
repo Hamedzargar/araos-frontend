@@ -32,6 +32,8 @@ export interface AdminPickerItem {
   id: number;
   full_name: string;
   is_active?: boolean;
+  is_super_admin?: boolean;
+  roles?: (string | { id?: number; name: string })[];
 }
 
 export interface Department {

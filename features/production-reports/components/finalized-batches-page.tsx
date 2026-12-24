@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { formatPrice, getApiErrorMessage } from "@/lib/utils";
 import {
   canManageFinalizedBatches,
-  canManageProductionBatches,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import type { FinalizedBatch } from "@/features/production-batches/types";
@@ -65,9 +64,7 @@ export function FinalizedBatchesPage() {
   });
   const sendToDelivery = useSendToDelivery();
   const { data: permissions } = usePermissions();
-  const canSend =
-    canManageProductionBatches(permissions) ||
-    canManageFinalizedBatches(permissions);
+  const canSend = canManageFinalizedBatches(permissions);
 
   const batches = data?.data ?? [];
   const meta = data?.meta;

@@ -6,6 +6,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import {
+  canManageCustomers,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useCustomerMutations } from "../../hooks/use-customers";
 import { customerToFormValues } from "../../lib/customer-form-values";
 import {
@@ -27,6 +31,8 @@ export function CustomerProfileEditModal({
   customer,
 }: CustomerProfileEditModalProps) {
   const { update } = useCustomerMutations();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageCustomers(permissions);
   const form = useForm<CustomerBasicValues>({
     resolver: zodResolver(customerBasicSchema),
   });
@@ -69,7 +75,10 @@ export function CustomerProfileEditModal({
   return (
     <Modal open={open} onClose={onClose} title="ویرایش پروفایل" size="lg">
       <form onSubmit={onSubmit} className="space-y-4">
-        <CustomerBasicFields formMethods={form} />
+        <CustomerBasicFields
+          formMethods={form}
+          canToggleActive={canManage}
+        />
         <div className="flex justify-end gap-2">
           <Button
             type="button"

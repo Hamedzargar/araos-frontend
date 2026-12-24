@@ -12,7 +12,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { useBundle } from "@/features/bundles/hooks/use-bundles";
 import {
-  canManageShop,
+  canViewShop,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { cn, formatPrice } from "@/lib/utils";
@@ -37,7 +37,7 @@ function toNumber(value: number | string | null | undefined): number | null {
 export function BundleView({ bundleId }: { bundleId: number }) {
   const router = useRouter();
   const { data: permissions } = usePermissions();
-  const canManage = canManageShop(permissions);
+  const canView = canViewShop(permissions);
   const { data: bundle, isLoading } = useBundle(bundleId);
   const [tab, setTab] = useState<ViewTab>("intro");
   const [expanded, setExpanded] = useState(false);
@@ -154,7 +154,7 @@ export function BundleView({ bundleId }: { bundleId: number }) {
 
           <Button
             variant="default"
-            disabled={!isSellable || !canManage}
+            disabled={!isSellable || !canView}
             onClick={() =>
               router.push(`/shop/${bundleId}/configure?quantity=${quantity}`)
             }

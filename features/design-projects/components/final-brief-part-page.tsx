@@ -79,7 +79,7 @@ export function FinalBriefPartPage({ id }: { id: number }) {
             assignedAdminId={brief?.assigned_admin_id}
             assignedAdmin={brief?.assigned_admin}
             isAssignedToMe={brief?.is_assigned_to_me}
-            canTakeTask={brief?.can_take_task}
+            canTakeTask={brief?.can_take_task && !briefPart?.done}
             canChangeAdmin={brief?.can_change_admin}
           />
         </div>

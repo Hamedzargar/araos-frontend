@@ -61,6 +61,24 @@ export interface AdminAuthResponse {
   admin?: Admin;
 }
 
+/** Local user switcher (roles-permissions.md §10, development only). */
+export interface SwitchableAdmin {
+  id: number;
+  full_name: string;
+  email: string;
+  roles: string[];
+  is_active: boolean;
+}
+
+export interface SwitchableUsersResponse {
+  admins: SwitchableAdmin[];
+}
+
+export interface AdminSwitchPayload {
+  admin_id?: number;
+  email?: string;
+}
+
 export const adminAuthService = {
   // Step 1: Admin Login with Email & Password
   async login(payload: AdminLoginPayload): Promise<AdminAuthResponse> {
@@ -90,6 +108,33 @@ export const adminAuthService = {
     const { data } = await adminApiClient.get<AdminPermissionsPayload>(
       `${ADMIN_API_PREFIX}/auth/permissions`
     );
+    return data;
+  },
+
+  // Local user switcher (roles-permissions.md §10). Both endpoints 404 unless
+  // IMPERSONATION_ENABLED=true on the server.
+  async getSwitchableUsers(): Promise<SwitchableUsersResponse> {
+    const { data } = await adminApiClient.get<SwitchableUsersResponse>(
+      `${ADMIN_API_PREFIX}/auth/switchable-users`
+    );
+    return data;
+  },
+
+  async switchUser(payload: AdminSwitchPayload): Promise<AdminAuthResponse> {
+    const { data } = await adminApiClient.post<AdminAuthResponse>(
+      `${ADMIN_API_PREFIX}/auth/switch`,
+      payload
+    );
+
+    if (data.access_token) {
+      // Replace the stored token; no logout needed.
+      Cookies.set(ADMIN_AUTH_COOKIE, data.access_token, {
+        expires: 30,
+        sameSite: "lax",
+        path: "/",
+      });
+    }
+
     return data;
   },
 

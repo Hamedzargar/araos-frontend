@@ -3,7 +3,13 @@ import { PermissionGuard } from "@/features/admin-auth/components/permission-gua
 
 export default function CustomersPage() {
   return (
-    <PermissionGuard permission={["crm.customers.view", "crm.customers.manage"]}>
+    <PermissionGuard
+      permission={[
+        "crm.customers.view",
+        "crm.customers.manage",
+        "crm.leads.manage",
+      ]}
+    >
       <CustomerSection />
     </PermissionGuard>
   );

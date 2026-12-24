@@ -333,11 +333,6 @@ export const navigationData: MenuGroup[] = [
             icon: Tags,
           },
           {
-            title: 'استعلام کالای فروش',
-            href: '/dashboard/sale-pricing/price-inquiries',
-            icon: FileSearch,
-          },
-          {
             title: 'تخفیف‌ها',
             href: '/dashboard/sales/coupons',
             icon: BadgePercent,
@@ -591,7 +586,6 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
     'marketing.leads.prospector',
     'marketing.leads.prospector-head',
     'marketing.leads.prospector-manager',
-    'sales.leads.super-negotiator',
   ],
   '/dashboard/marketing/cartable': [
     'marketing.leads.view',
@@ -603,7 +597,6 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   '/dashboard/marketing/cold-pool': [
     'marketing.leads.pools.view',
     'marketing.leads.view',
-    'sales.leads.super-negotiator',
   ],
   '/dashboard/marketing/death-pool': ['marketing.leads.pools.view', 'marketing.leads.view'],
   '/dashboard/marketing/input-sources': 'marketing.settings.view',
@@ -615,7 +608,11 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
     'crm.leads.cartable.manage',
     'crm.leads.cartable.manage.own',
   ],
-  '/dashboard/crm/customers': ['crm.customers.view', 'crm.customers.manage'],
+  '/dashboard/crm/customers': [
+    'crm.customers.view',
+    'crm.customers.manage',
+    'crm.leads.manage',
+  ],
   '/dashboard/crm/second-leads': ['crm.leads.view', 'crm.leads.manage'],
   '/dashboard/crm/settings': ['crm.settings.view', 'crm.settings.manage'],
   '/dashboard/admins/roles': ['admins.roles.view', 'admins.roles.assign'],
@@ -627,12 +624,18 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
     'production.batches.view',
     'production.batches.manage',
   ],
-  '/dashboard/production/monitoring': 'production.monitoring.view',
+  '/dashboard/production/monitoring': [
+    'production.monitoring.view',
+    'production.operations.view',
+  ],
   '/dashboard/production/finalized': [
     'production.finalized-batches.view',
     'production.finalized-batches.manage',
   ],
-  '/dashboard/production/operations': 'production.batches.manage',
+  '/dashboard/production/operations': [
+    'production.operations.view',
+    'production.operations.manage',
+  ],
   '/dashboard/production/slots': [
     'production.slots.view',
     'production.slots.manage',
@@ -678,5 +681,6 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   '/dashboard/finance/supply-order-payment-orders': [
     'finance.supply-order-payment-orders.view',
     'finance.supply-order-payment-orders.manage',
+    'finance.supply-order-payment-orders.pay',
   ],
 };

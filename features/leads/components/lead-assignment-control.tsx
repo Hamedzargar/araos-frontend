@@ -2,6 +2,7 @@
 
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
+import { SALE_LEAD_STAGES } from "@/lib/enums";
 import { cn, getApiErrorMessage } from "@/lib/utils";
 import { useLeadMutations } from "../hooks/use-leads";
 import type { Lead } from "../types";
@@ -42,6 +43,10 @@ export function LeadAssignmentControl({
 
   if (!lead.can_take && !lead.can_assign) return null;
 
+  const isSaleStage = SALE_LEAD_STAGES.includes(
+    (lead.stage ?? "") as (typeof SALE_LEAD_STAGES)[number]
+  );
+
   return (
     <div
       className={cn(
@@ -67,6 +72,7 @@ export function LeadAssignmentControl({
             value={lead.admin_id ?? null}
             onChange={handleAssign}
             disabled={pending}
+            kind={isSaleStage ? "negotiator" : "prospector"}
           />
         </div>
       )}

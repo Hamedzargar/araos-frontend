@@ -119,7 +119,7 @@ export function CustomerLeadFormPage({
       {
         onSuccess: () => {
           toast.success("لید دوم ثبت شد");
-          router.push("/dashboard/crm/second-leads");
+          router.push("/dashboard/crm/customers");
         },
         onError: () => toast.error("خطا در ثبت لید"),
       }

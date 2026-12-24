@@ -17,7 +17,7 @@ import {
   useUpdateDesignItem,
 } from "../hooks/use-design-projects";
 import { buildFilePayload } from "../lib/file-payload";
-import { isDesignRowDisabled } from "../lib/part-status";
+import { designRowNeedsAction, isDesignRowDisabled } from "../lib/part-status";
 import type { DesignProjectItemValues } from "../schemas/design-project.schema";
 import { DesignPartLayout } from "./design-part-layout";
 import { DesignAssignmentControl } from "./design-assignment-control";
@@ -125,7 +125,7 @@ export function BrandingPartPage({ id }: { id: number }) {
               assignedAdminId={row.assigned_admin_id}
               assignedAdmin={row.assigned_admin}
               isAssignedToMe={row.is_assigned_to_me}
-              canTakeTask={row.can_take_task}
+              canTakeTask={row.can_take_task && designRowNeedsAction(row)}
               canChangeAdmin={row.can_change_admin}
             />
           )}

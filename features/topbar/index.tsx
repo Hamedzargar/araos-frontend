@@ -5,6 +5,7 @@ import { useAdminAuth } from '@/features/admin-auth/hooks/use-admin-auth';
 import { sanitizeEmail } from '@/lib/utils';
 import { NotificationBell } from '@/features/notifications/components/notification-bell';
 import { DepartmentSwitcher } from '@/features/department/components/department-switcher';
+import { AdminSwitcher } from '@/features/admin-auth/components/admin-switcher';
 import {
   Search,
   User,
@@ -52,6 +53,9 @@ export function Topbar() {
       <div className="flex items-center gap-4">
         {/* Department Scope Switcher */}
         <DepartmentSwitcher />
+
+        {/* Local User Switcher (development only) */}
+        <AdminSwitcher />
 
         {/* 2. Notifications */}
         <NotificationBell />

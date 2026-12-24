@@ -16,6 +16,7 @@ export default function SupplyOrderWarehouseApprovalRoute() {
         "supply.manager",
         "supply.printed-manager",
         "warehouses.manage",
+        "warehouses.view",
       ]}
     >
       <SupplyWarehouseApprovalPage orderId={orderId} />

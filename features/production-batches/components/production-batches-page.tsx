@@ -12,7 +12,8 @@ import { FilterPills } from "@/components/ui/filter-pills";
 import { MediaImage } from "@/components/ui/media-image";
 import { Select } from "@/components/ui/select";
 import {
-  canManageProductionBatches,
+  canManageProductionOperations,
+  canViewProductionMonitoring,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useDataTableParams } from "@/features/data-table";
@@ -96,6 +97,7 @@ function BatchActions({
   onOpenOperations,
   barcodesPending,
   canManage,
+  canViewMonitoring,
 }: {
   batch: ProductionBatch;
   onOpen: () => void;
@@ -106,6 +108,7 @@ function BatchActions({
   onOpenOperations: () => void;
   barcodesPending: boolean;
   canManage: boolean;
+  canViewMonitoring: boolean;
 }) {
   const printLabel = (
     <Button
@@ -193,14 +196,16 @@ function BatchActions({
     case "started":
       return (
         <>
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1 md:flex-none"
-            onClick={onOpenMonitor}
-          >
-            باز کردن مانیتور
-          </Button>
+          {canViewMonitoring && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 md:flex-none"
+              onClick={onOpenMonitor}
+            >
+              باز کردن مانیتور
+            </Button>
+          )}
           {canManage && (
             <Button
               variant="default"
@@ -252,6 +257,7 @@ function BatchCard({
   onOpenOperations,
   barcodesPending,
   canManage,
+  canViewMonitoring,
 }: {
   batch: ProductionBatch;
   onOpen: () => void;
@@ -262,6 +268,7 @@ function BatchCard({
   onOpenOperations: () => void;
   barcodesPending: boolean;
   canManage: boolean;
+  canViewMonitoring: boolean;
 }) {
   const projectDay = batch.slot
     ? [batch.slot.weekday_label, batch.slot.date].filter(Boolean).join(" - ")
@@ -369,6 +376,7 @@ function BatchCard({
             onOpenOperations={onOpenOperations}
             barcodesPending={barcodesPending}
             canManage={canManage}
+            canViewMonitoring={canViewMonitoring}
           />
         </div>
       </div>
@@ -392,7 +400,8 @@ export function ProductionBatchesPage() {
   const barcodes = useBatchBarcodes();
   const startBatch = useStartBatch();
   const { data: permissions } = usePermissions();
-  const canManage = canManageProductionBatches(permissions);
+  const canManage = canManageProductionOperations(permissions);
+  const canViewMonitoring = canViewProductionMonitoring(permissions);
 
   const batches = data?.data ?? [];
 
@@ -490,6 +499,7 @@ export function ProductionBatchesPage() {
                 barcodes.isPending && barcodes.variables === batch.id
               }
               canManage={canManage}
+              canViewMonitoring={canViewMonitoring}
             />
           ))}
         </div>

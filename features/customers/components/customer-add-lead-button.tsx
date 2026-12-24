@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useUnitsWithNegotiator } from "@/features/leads/hooks/use-leads";
 import {
-  canManageSecondLeads,
+  canManageCustomers,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { ORGANIZATIONAL_UNITS, enumLabel } from "@/lib/enums";
@@ -14,7 +14,7 @@ import { ORGANIZATIONAL_UNITS, enumLabel } from "@/lib/enums";
 export function CustomerAddLeadButton({ customerId }: { customerId: number }) {
   const router = useRouter();
   const { data: permissions } = usePermissions();
-  const canManage = canManageSecondLeads(permissions);
+  const canManage = canManageCustomers(permissions);
   const { data: units } = useUnitsWithNegotiator(customerId, canManage);
 
   if (!canManage) return null;

@@ -13,8 +13,10 @@ import type {
 
 export function CustomerBasicFields({
   formMethods,
+  canToggleActive = true,
 }: {
   formMethods: UseFormReturn<CustomerBasicValues>;
+  canToggleActive?: boolean;
 }) {
   const { register, control, formState, watch, setValue } = formMethods;
   const isActive = watch("is_active");
@@ -148,15 +150,17 @@ export function CustomerBasicFields({
           />
         </FormField>
 
-        <FormField label="وضعیت">
-          <Toggle
-            checked={isActive}
-            onChange={(value) =>
-              setValue("is_active", value, { shouldDirty: true })
-            }
-            label={isActive ? "فعال" : "غیرفعال"}
-          />
-        </FormField>
+        {canToggleActive && (
+          <FormField label="وضعیت">
+            <Toggle
+              checked={isActive}
+              onChange={(value) =>
+                setValue("is_active", value, { shouldDirty: true })
+              }
+              label={isActive ? "فعال" : "غیرفعال"}
+            />
+          </FormField>
+        )}
       </div>
     </div>
   );
@@ -164,12 +168,15 @@ export function CustomerBasicFields({
 
 export function CustomerBasicStep({
   formMethods,
+  canToggleActive = true,
 }: {
   formMethods: UseFormReturn<CustomerFormValues>;
+  canToggleActive?: boolean;
 }) {
   return (
     <CustomerBasicFields
       formMethods={formMethods as unknown as UseFormReturn<CustomerBasicValues>}
+      canToggleActive={canToggleActive}
     />
   );
 }

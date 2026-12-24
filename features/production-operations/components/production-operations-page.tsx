@@ -9,6 +9,11 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/utils";
 import {
+  canManageProductionOperations,
+  canViewProductionMonitoring,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useProductionBatch,
   useProductionBatches,
 } from "@/features/production-batches/hooks/use-production-batches";
@@ -40,6 +45,9 @@ export function ProductionOperationsPage({
   initialLine,
 }: ProductionOperationsPageProps) {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canManage = canManageProductionOperations(permissions);
+  const canViewMonitoring = canViewProductionMonitoring(permissions);
   const [line, setLine] = useState(initialLine ?? 1);
   const [batchId, setBatchId] = useState<number | undefined>(initialBatchId);
   const [activeAction, setActiveAction] = useState<OperationAction>("qc");
@@ -61,7 +69,7 @@ export function ProductionOperationsPage({
     stopProduction,
     resumeProduction,
   } = useProductionOperations();
-  const { data: activeStop } = useActiveProductionStop();
+  const { data: activeStop } = useActiveProductionStop(canViewMonitoring);
 
   const operationBatches = useMemo(
     () =>
@@ -281,19 +289,21 @@ export function ProductionOperationsPage({
         </p>
       </div>
 
-      {activeStop && (
+      {canViewMonitoring && activeStop && (
         <Alert tone="warning" title="تولید متوقف است">
           <p className="mb-3">
             علت: {activeStop.reason_title ?? "—"}
             {activeStop.notes ? ` — ${activeStop.notes}` : ""}
           </p>
-          <Button
-            variant="default"
-            onClick={handleResume}
-            disabled={resumeProduction.isPending}
-          >
-            {resumeProduction.isPending ? "در حال ادامه..." : "ادامه تولید"}
-          </Button>
+          {canManage && (
+            <Button
+              variant="default"
+              onClick={handleResume}
+              disabled={resumeProduction.isPending}
+            >
+              {resumeProduction.isPending ? "در حال ادامه..." : "ادامه تولید"}
+            </Button>
+          )}
         </Alert>
       )}
 
@@ -320,7 +330,26 @@ export function ProductionOperationsPage({
           <BatchInfoCard batch={batch} />
           <BatchBriefCard batch={batch} />
 
-          {batch.status === "waiting_for_start" ? (
+          {!canManage ? (
+            <>
+              <Alert tone="info" title="دسترسی مشاهده">
+                <p>
+                  برای انجام عملیات تولید به دسترسی مدیریت عملیات تولید نیاز است.
+                </p>
+              </Alert>
+              <QcScanner
+                ref={scannerInputRef}
+                batch={batch}
+                barcode={barcode}
+                onBarcodeChange={setBarcode}
+                onScan={handleScan}
+                onScanAll={handleScanAll}
+                isScanning={isBusy}
+                isScanningAll={qcScanAll.isPending}
+                readOnly
+              />
+            </>
+          ) : batch.status === "waiting_for_start" ? (
             <Alert tone="info" title="در انتظار شروع تولید">
               <p className="mb-3">
                 برای شروع عملیات اسمبل و اسکن QC، ابتدا تولید را شروع کنید.
@@ -378,15 +407,17 @@ export function ProductionOperationsPage({
         </>
       )}
 
-      <TotalStopModal
-        open={stopOpen}
-        onClose={() => {
-          setStopOpen(false);
-          setActiveAction("qc");
-        }}
-        onSubmit={handleTotalStop}
-        isPending={stopProduction.isPending}
-      />
+      {canManage && (
+        <TotalStopModal
+          open={stopOpen}
+          onClose={() => {
+            setStopOpen(false);
+            setActiveAction("qc");
+          }}
+          onSubmit={handleTotalStop}
+          isPending={stopProduction.isPending}
+        />
+      )}
     </div>
   );
 }

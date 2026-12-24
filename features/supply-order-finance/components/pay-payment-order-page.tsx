@@ -44,7 +44,7 @@ export function PayPaymentOrderPage({
     order?.supply_order?.cancellation_pending === true;
   const payPaymentOrder = usePaySupplyPaymentOrder();
   const { data: permissions } = usePermissions();
-  const canManage = canManageSupplyPaymentOrders(permissions);
+  const canManageOrders = canManageSupplyPaymentOrders(permissions);
   const [paymentDate, setPaymentDate] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
@@ -99,16 +99,18 @@ export function PayPaymentOrderPage({
         </Alert>
 
         <div className="flex items-center gap-3 border-t border-gray-200 pt-4">
-          <Button
-            variant="default"
-            onClick={() =>
-              router.push(
-                `/dashboard/finance/supply-order-payment-requests/${order.supply_order_request_id}/payment-orders`
-              )
-            }
-          >
-            ایجاد دستور پرداخت جدید
-          </Button>
+          {canManageOrders && (
+            <Button
+              variant="default"
+              onClick={() =>
+                router.push(
+                  `/dashboard/finance/supply-order-payment-requests/${order.supply_order_request_id}/payment-orders`
+                )
+              }
+            >
+              ایجاد دستور پرداخت جدید
+            </Button>
+          )}
           <Button
             variant="outline"
             className="border-gray-800 text-gray-900"
@@ -321,7 +323,7 @@ export function PayPaymentOrderPage({
         >
           انصراف
         </Button>
-        {canManage && (
+        {order.can_pay && (
           <Button
             variant="default"
             onClick={handleSubmit}

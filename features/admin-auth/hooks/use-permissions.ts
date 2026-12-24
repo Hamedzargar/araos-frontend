@@ -18,7 +18,7 @@ export function usePermissions() {
     queryKey: ADMIN_PERMISSIONS_QUERY_KEY,
     queryFn: adminAuthService.getPermissions,
     enabled: hasToken,
-    staleTime: 1000 * 60 * 15,
+    staleTime: 0,
     retry: false,
   });
 }
@@ -188,8 +188,7 @@ export function canAccessMarketingLeads(
   return (
     hasPermission(payload, "marketing.leads.view") ||
     hasPermission(payload, "marketing.leads.pools.view") ||
-    isProspectingRole(payload) ||
-    isSuperNegotiator(payload)
+    isProspectingRole(payload)
   );
 }
 
@@ -209,8 +208,7 @@ export function canAccessLeadPools(
 ): boolean {
   return (
     hasPermission(payload, "marketing.leads.pools.view") ||
-    hasPermission(payload, "marketing.leads.view") ||
-    isSuperNegotiator(payload)
+    hasPermission(payload, "marketing.leads.view")
   );
 }
 
@@ -302,7 +300,10 @@ export function canViewShop(
 export function canManageShop(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
-  return can(payload, "sales.shop.manage");
+  return (
+    can(payload, "sales.shop.manage") ||
+    can(payload, "sales.pre-invoices.manage")
+  );
 }
 
 /** Sale pricing pages access. */
@@ -558,7 +559,7 @@ export function canActSupplyOrders(
   return access.isOfficer;
 }
 
-/** Warehouse management (all or own) — used for warehouse-approve actions. */
+/** Warehouse receipt approval access (manage all, or manage.own/view). */
 export function canManageAnyWarehouse(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
@@ -566,7 +567,8 @@ export function canManageAnyWarehouse(
   if (payload.is_super_admin) return true;
   return (
     hasPermission(payload, "warehouses.manage") ||
-    hasPermission(payload, "warehouses.manage.own")
+    hasPermission(payload, "warehouses.manage.own") ||
+    hasPermission(payload, "warehouses.view")
   );
 }
 
@@ -651,6 +653,13 @@ export function canManageCustomers(
   return can(payload, "crm.customers.manage");
 }
 
+/** CRM customer update access (`crm.customers.manage` or `crm.leads.manage`). */
+export function canUpdateCustomer(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, ["crm.customers.manage", "crm.leads.manage"]);
+}
+
 /** CRM second-lead queue / brief access. */
 export function canViewSecondLeads(
   payload: AdminPermissionsPayload | undefined
@@ -658,7 +667,7 @@ export function canViewSecondLeads(
   return canAny(payload, ["crm.leads.view", "crm.leads.manage"]);
 }
 
-/** CRM second-lead write access (add lead, evaluate). */
+/** CRM second-lead evaluation access (`crm.leads.manage`). */
 export function canManageSecondLeads(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
@@ -710,18 +719,31 @@ export function canViewProductionBatches(
   ]);
 }
 
-/** Production batches write access (lifecycle actions). */
-export function canManageProductionBatches(
+/** Production operations screen read access. */
+export function canViewProductionOperations(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
-  return can(payload, "production.batches.manage");
+  return canAny(payload, [
+    "production.operations.view",
+    "production.operations.manage",
+  ]);
+}
+
+/** Production operations actions (batch lifecycle, total stop/resume). */
+export function canManageProductionOperations(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "production.operations.manage");
 }
 
 /** Production monitoring (view only). */
 export function canViewProductionMonitoring(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
-  return can(payload, "production.monitoring.view");
+  return canAny(payload, [
+    "production.monitoring.view",
+    "production.operations.view",
+  ]);
 }
 
 /** Finalized batches report access. */
@@ -901,6 +923,7 @@ export function canViewSupplyPaymentOrders(
   return canAny(payload, [
     "finance.supply-order-payment-orders.view",
     "finance.supply-order-payment-orders.manage",
+    "finance.supply-order-payment-orders.pay",
   ]);
 }
 

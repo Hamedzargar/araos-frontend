@@ -8,13 +8,13 @@ export default function PoolLeadPage() {
     >
       <LeadPoolSection
         title="Pool Lead"
-        description="?????? ????????? ?? ????? - ???? ????????? ?? ??? ????"
+        description="لیدهای متوقف‌شده در استخر — قابل بازگردانی به قیف فروش"
         stage="funnel_1_1"
         statsKey="pool"
         stats={[
-          { key: "total", label: "?? ?????? ?????" },
-          { key: "negotiation", label: "?? ??????", tone: "blue" },
-          { key: "revivable", label: "???? ?????????", tone: "green" },
+          { key: "total", label: "کل لیدهای استخر" },
+          { key: "negotiation", label: "در مذاکره", tone: "blue" },
+          { key: "revivable", label: "قابل بازگردانی", tone: "green" },
         ]}
       />
     </PermissionGuard>

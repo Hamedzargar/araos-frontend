@@ -18,6 +18,7 @@ interface QcScannerProps {
   onScanAll: () => void;
   isScanning: boolean;
   isScanningAll: boolean;
+  readOnly?: boolean;
 }
 
 export const QcScanner = forwardRef<HTMLInputElement, QcScannerProps>(
@@ -30,6 +31,7 @@ export const QcScanner = forwardRef<HTMLInputElement, QcScannerProps>(
       onScanAll,
       isScanning,
       isScanningAll,
+      readOnly = false,
     },
     ref
   ) {
@@ -77,7 +79,7 @@ export const QcScanner = forwardRef<HTMLInputElement, QcScannerProps>(
             }}
             placeholder="نمونه: BOX-2252"
             autoComplete="off"
-            disabled={isScanning}
+            disabled={isScanning || readOnly}
           />
         </div>
 
@@ -87,7 +89,10 @@ export const QcScanner = forwardRef<HTMLInputElement, QcScannerProps>(
             size="sm"
             onClick={onScanAll}
             disabled={
-              isScanning || isScanningAll || batch.status !== "started"
+              isScanning ||
+              isScanningAll ||
+              batch.status !== "started" ||
+              readOnly
             }
           >
             {isScanningAll ? "در حال QC همه..." : "QC همه"}

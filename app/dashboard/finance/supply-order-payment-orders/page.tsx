@@ -7,6 +7,7 @@ export default function SupplyPaymentOrdersRoute() {
       permission={[
         "finance.supply-order-payment-orders.view",
         "finance.supply-order-payment-orders.manage",
+        "finance.supply-order-payment-orders.pay",
       ]}
     >
       <SupplyPaymentOrdersPage />

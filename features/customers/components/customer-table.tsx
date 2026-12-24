@@ -102,13 +102,13 @@ export function CustomerTable({
                         size="sm"
                         onClick={() =>
                           deactivateCustomer.mutate(customer.id, {
-                            onSuccess: () => toast.success("????? ??????? ??"),
-                            onError: () => toast.error("??? ?? ????????????"),
+                            onSuccess: () => toast.success("مشتری غیرفعال شد"),
+                            onError: () => toast.error("خطا در غیرفعال‌سازی"),
                           })
                         }
                         disabled={deactivateCustomer.isPending}
                       >
-                        ???????
+                        غیرفعال
                       </Button>
                     </>
                   ) : (
@@ -117,13 +117,13 @@ export function CustomerTable({
                       size="sm"
                       onClick={() =>
                         activateCustomer.mutate(customer.id, {
-                          onSuccess: () => toast.success("????? ???? ??"),
-                          onError: () => toast.error("??? ?? ?????????"),
+                          onSuccess: () => toast.success("مشتری فعال شد"),
+                          onError: () => toast.error("خطا در فعال‌سازی"),
                         })
                       }
                       disabled={activateCustomer.isPending}
                     >
-                      ?????????
+                      فعال‌سازی
                     </Button>
                   ))}
               </div>

@@ -9,7 +9,7 @@ export default function ProductionBatchLineRoute() {
   const batchId = Number(params.id);
   if (Number.isNaN(batchId)) return null;
   return (
-    <PermissionGuard permission="production.batches.manage">
+    <PermissionGuard permission="production.operations.manage">
       <BatchLinePage batchId={batchId} />
     </PermissionGuard>
   );

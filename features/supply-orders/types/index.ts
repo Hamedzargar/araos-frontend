@@ -183,6 +183,8 @@ export interface SupplyOrderPaymentOrder {
   reference?: string | null;
   bank_snapshot?: string | null;
   notes?: string | null;
+  /** True when the acting admin can pay this order (pay permission + pending). */
+  can_pay?: boolean;
   /** Set when the supplier approves the paid payment order. */
   supplier_approved_at?: string | null;
   supplier_approved_by?: { id: number; name: string } | number | string | null;
