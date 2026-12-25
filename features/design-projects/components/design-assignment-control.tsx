@@ -2,13 +2,10 @@
 
 import { toast } from "react-toastify";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { cn, getApiErrorMessage } from "@/lib/utils";
 import {
   useAssignDesignFinalBrief,
   useAssignDesignItem,
-  useTakeDesignFinalBrief,
-  useTakeDesignItem,
 } from "../hooks/use-design-projects";
 import { DesignAdminSelect } from "./design-admin-select";
 
@@ -19,7 +16,6 @@ interface DesignAssignmentControlProps {
   assignedAdminId?: number | null;
   assignedAdmin?: { id: number; full_name: string } | null;
   isAssignedToMe?: boolean;
-  canTakeTask?: boolean;
   canChangeAdmin?: boolean;
   compact?: boolean;
 }
@@ -32,32 +28,13 @@ export function DesignAssignmentControl({
   assignedAdminId,
   assignedAdmin,
   isAssignedToMe = false,
-  canTakeTask = false,
   canChangeAdmin = false,
   compact = false,
 }: DesignAssignmentControlProps) {
-  const takeItem = useTakeDesignItem();
-  const takeBrief = useTakeDesignFinalBrief();
   const assignItem = useAssignDesignItem();
   const assignBrief = useAssignDesignFinalBrief();
 
-  const isPending =
-    takeItem.isPending ||
-    takeBrief.isPending ||
-    assignItem.isPending ||
-    assignBrief.isPending;
-
-  const handleTake = () => {
-    const onSuccess = () => toast.success("وظیفه به شما اختصاص یافت");
-    const onError = (error: unknown) =>
-      toast.error(getApiErrorMessage(error, "برداشتن وظیفه ناموفق بود"));
-
-    if (target === "item" && itemId != null) {
-      takeItem.mutate({ projectId, itemId }, { onSuccess, onError });
-    } else if (target === "final_brief") {
-      takeBrief.mutate(projectId, { onSuccess, onError });
-    }
-  };
+  const isPending = assignItem.isPending || assignBrief.isPending;
 
   const handleAssign = (nextAdminId: number | null) => {
     const onSuccess = () => toast.success("مسئول وظیفه تغییر کرد");
@@ -101,18 +78,6 @@ export function DesignAssignmentControl({
       )}
 
       {isAssignedToMe && <Badge tone="green">به من اختصاص یافته</Badge>}
-
-      {canTakeTask && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleTake}
-          disabled={isPending}
-        >
-          {isPending ? "در حال ثبت..." : "برداشتن وظیفه"}
-        </Button>
-      )}
     </div>
   );
 }

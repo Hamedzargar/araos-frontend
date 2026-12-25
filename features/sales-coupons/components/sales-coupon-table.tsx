@@ -12,6 +12,7 @@ import type { PaginatedResponse } from "@/features/data-table";
 import { formatRial } from "@/features/finance-coupon-budgets/types";
 import {
   SALES_COUPON_STATUS_LABELS,
+  SALES_COUPON_STATUS_TONES,
   type SalesCoupon,
   type SalesCouponStatus,
 } from "../types";
@@ -225,8 +226,8 @@ export function SalesCouponTable({
                   <td className="p-4 text-gray-600">{coupon.created_at}</td>
                   <td className="p-4">
                     <Badge
-                      tone="gray"
-                      className="inline-block w-full border border-gray-300 bg-white px-6 py-1 text-center text-[10px]"
+                      tone={SALES_COUPON_STATUS_TONES[coupon.status]}
+                      className="w-max whitespace-nowrap"
                     >
                       {coupon.status_label ||
                         SALES_COUPON_STATUS_LABELS[coupon.status]}

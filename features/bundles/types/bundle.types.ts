@@ -179,6 +179,7 @@ export interface Bundle {
   price_history?: PriceHistoryEntry[];
   /** Creator admin id; used for `bundles.manage.own` ownership. */
   created_by?: number | null;
+  creator?: { id: number; full_name: string } | null;
   created_at?: string;
   updated_at?: string;
   deleted_at?: string | null;

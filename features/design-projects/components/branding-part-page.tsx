@@ -14,10 +14,16 @@ import {
   useApproveDesignPart,
   useDesignProject,
   useDesignRejectionReasonMap,
+  useTakeDesignItem,
   useUpdateDesignItem,
 } from "../hooks/use-design-projects";
 import { buildFilePayload } from "../lib/file-payload";
-import { designRowNeedsAction, isDesignRowDisabled } from "../lib/part-status";
+import {
+  canTakeDesignRow,
+  designRowNeedsAction,
+  isDesignRowAssignedToOther,
+  isDesignRowDisabled,
+} from "../lib/part-status";
 import type { DesignProjectItemValues } from "../schemas/design-project.schema";
 import { DesignPartLayout } from "./design-part-layout";
 import { DesignAssignmentControl } from "./design-assignment-control";
@@ -32,6 +38,7 @@ export function BrandingPartPage({ id }: { id: number }) {
   const { data: project, isLoading } = useDesignProject(id);
   const approvePart = useApproveDesignPart();
   const updateItem = useUpdateDesignItem();
+  const takeItem = useTakeDesignItem();
   const rejectionReasonMap = useDesignRejectionReasonMap();
   const [uploads, setUploads] = useState<Record<string, MediaItem | null>>({});
   const [notes, setNotes] = useState<Record<number, string>>({});
@@ -50,13 +57,46 @@ export function BrandingPartPage({ id }: { id: number }) {
   const allRows = (project.items ?? []).filter((item) => item.is_branding);
   const rows =
     itemId != null ? allRows.filter((row) => row.id === itemId) : allRows;
-  const pending = approvePart.isPending || updateItem.isPending;
+  const pending =
+    approvePart.isPending || updateItem.isPending || takeItem.isPending;
+  const actionableRows = rows.filter(designRowNeedsAction);
+  const hasAssignedToOther = actionableRows.some(isDesignRowAssignedToOther);
+  const canTakeAny = actionableRows.some(canTakeDesignRow);
+  const allAssignedToMe =
+    actionableRows.length > 0 &&
+    actionableRows.every((row) => row.is_assigned_to_me === true);
   const rowsDisabled =
     rows.length === 0 ||
+    actionableRows.length === 0 ||
     rows.every(isDesignRowDisabled) ||
-    rows.some((row) => row.can_edit === false);
+    rows.some((row) => row.can_edit === false) ||
+    hasAssignedToOther ||
+    !allAssignedToMe;
+
+  const handleTake = async () => {
+    try {
+      if (itemId != null) {
+        const row = rows[0];
+        if (!row) return;
+        await takeItem.mutateAsync({ projectId: id, itemId: row.id });
+        toast.success("وظیفه به شما اختصاص یافت");
+        return;
+      }
+
+      const takeableRows = actionableRows.filter(canTakeDesignRow);
+      await Promise.all(
+        takeableRows.map((row) =>
+          takeItem.mutateAsync({ projectId: id, itemId: row.id })
+        )
+      );
+      toast.success("وظیفه به شما اختصاص یافت");
+    } catch {
+      toast.error("انجام وظیفه ناموفق بود");
+    }
+  };
 
   const handleApprove = async () => {
+    if (!allAssignedToMe || hasAssignedToOther) return;
     try {
       if (itemId != null) {
         const row = rows[0];
@@ -125,8 +165,7 @@ export function BrandingPartPage({ id }: { id: number }) {
               assignedAdminId={row.assigned_admin_id}
               assignedAdmin={row.assigned_admin}
               isAssignedToMe={row.is_assigned_to_me}
-              canTakeTask={row.can_take_task && designRowNeedsAction(row)}
-              canChangeAdmin={row.can_change_admin}
+              canChangeAdmin={row.can_change_admin && designRowNeedsAction(row)}
             />
           )}
           renderRowContent={(row) => {
@@ -199,13 +238,23 @@ export function BrandingPartPage({ id }: { id: number }) {
         />
 
         <div className="mt-4 flex justify-end">
-          <Button
-            variant="default"
-            onClick={handleApprove}
-            disabled={pending || rowsDisabled}
-          >
-            {pending ? "در حال تایید..." : "تایید خروجی برندینگ"}
-          </Button>
+          {canTakeAny && !hasAssignedToOther ? (
+            <Button
+              variant="default"
+              onClick={handleTake}
+              disabled={pending}
+            >
+              {pending ? "در حال ثبت..." : "انجام می‌دهم"}
+            </Button>
+          ) : (
+            <Button
+              variant="default"
+              onClick={handleApprove}
+              disabled={pending || rowsDisabled}
+            >
+              {pending ? "در حال تایید..." : "تایید خروجی برندینگ"}
+            </Button>
+          )}
         </div>
       </SectionCard>
 

@@ -77,8 +77,25 @@ export function useBundleMutations() {
   const archive = useMutation({
     mutationFn: ({ id, archive }: { id: number; archive: boolean }) =>
       archive ? bundleService.archive(id) : bundleService.unarchive(id),
-    onSuccess: (_, { id }) => {
+    onSuccess: (_, { id, archive }) => {
       invalidateDetail(id);
+      invalidateAll();
+      if (!archive) {
+        // Unarchiving a bundle also unarchives the products/variations it uses.
+        queryClient.invalidateQueries({ queryKey: ["products"] });
+        queryClient.invalidateQueries({
+          queryKey: BUNDLE_PRODUCT_OPTIONS_QUERY_KEYS.all,
+        });
+      }
+    },
+  });
+
+  const updateOwner = useMutation({
+    mutationFn: ({ id, created_by }: { id: number; created_by: number }) =>
+      bundleService.updateOwner(id, created_by),
+    onSuccess: (data, variables) => {
+      queryClient.setQueryData(BUNDLE_QUERY_KEYS.detail(variables.id), data);
+      invalidateDetail(variables.id);
       invalidateAll();
     },
   });
@@ -89,5 +106,6 @@ export function useBundleMutations() {
     deleteBundle: remove,
     recalculateBundle: recalculate,
     archiveBundle: archive,
+    updateBundleOwner: updateOwner,
   };
 }

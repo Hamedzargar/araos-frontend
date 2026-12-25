@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
+import { Select } from "@/components/ui/select";
 import { getApiFieldErrors } from "@/lib/api-error";
 import {
   canCreateBundle,
@@ -13,6 +14,7 @@ import {
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
+import { useAdminPicker } from "@/features/users/hooks/use-users";
 import { BUNDLE_QUERY_KEYS, useBundle, useBundleMutations, useBundleProductOptions } from "../hooks/use-bundles";
 import type { BundleFormValues } from "../schemas/bundle.schema";
 import type { BomItem, BomProduct } from "../types/bundle.types";
@@ -35,17 +37,39 @@ function getErrorMessage(error: unknown) {
 export function BundleFormPage({ bundleId }: { bundleId?: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { createBundle: createMutation, updateBundle: updateMutation } =
-    useBundleMutations();
+  const {
+    createBundle: createMutation,
+    updateBundle: updateMutation,
+    updateBundleOwner: updateOwnerMutation,
+  } = useBundleMutations();
   const { data: permissions } = usePermissions();
   const { admin } = useAdminAuth();
   const isEditMode = typeof bundleId === "number";
   const canCreate = canCreateBundle(permissions);
+  const isSuperAdmin = permissions?.is_super_admin ?? false;
   const [serverFieldErrors, setServerFieldErrors] = useState<
     Record<string, string>
   >({});
 
   const { data: bundle, isLoading: isLoadingBundle } = useBundle(bundleId ?? 0);
+  const { data: adminsData } = useAdminPicker({ per_page: 100 });
+  const ownerId = bundle?.created_by ?? null;
+  const ownerOptions = useMemo(() => {
+    const options = (adminsData?.data ?? []).map((item) => ({
+      value: item.id,
+      label: item.full_name,
+    }));
+    if (
+      bundle?.creator &&
+      !options.some((option) => option.value === bundle.creator!.id)
+    ) {
+      options.push({
+        value: bundle.creator.id,
+        label: bundle.creator.full_name,
+      });
+    }
+    return options;
+  }, [adminsData, bundle]);
   const { data: productOptionsData, isLoading: isLoadingProductOptions } =
     useBundleProductOptions({ per_page: 1000 });
   const { data: categoriesData } = useBundleCategories({ tree: true });
@@ -270,6 +294,46 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
           </span>
         )}
       </PageHeader>
+
+      {isEditMode && isSuperAdmin && !readOnly && (
+        <div className="rounded-xl border border-gray-200 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-gray-900">مالک محصول</p>
+              <p className="text-xs text-gray-500">
+                تغییر مالک محصول (فقط مدیر ارشد)
+              </p>
+            </div>
+            <div className="w-full sm:w-72">
+              <Select
+                instanceId="bundle-owner-select"
+                placeholder="انتخاب مالک..."
+                options={ownerOptions}
+                value={
+                  ownerOptions.find((option) => option.value === ownerId) ?? null
+                }
+                isDisabled={updateOwnerMutation.isPending}
+                onChange={(option) => {
+                  const nextOwnerId = option ? Number(option.value) : null;
+                  if (
+                    nextOwnerId != null &&
+                    nextOwnerId !== bundle?.created_by
+                  ) {
+                    updateOwnerMutation.mutate(
+                      { id: bundleId!, created_by: nextOwnerId },
+                      {
+                        onSuccess: () => toast.success("مالک محصول تغییر کرد"),
+                        onError: (error) =>
+                          toast.error(getErrorMessage(error)),
+                      }
+                    );
+                  }
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       <BundleForm
         initialData={isEditMode ? (enrichedBundle ?? null) : null}

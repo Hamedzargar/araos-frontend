@@ -115,6 +115,15 @@ export const productService = {
     return data.data ?? [];
   },
 
+  /** PUT /admin/products/{id}/owner — change product owner (super-admin only). */
+  async updateOwner(id: number, created_by: number): Promise<Product> {
+    const { data } = await adminApiClient.put<{ data: Product }>(
+      `${ADMIN_API_PREFIX}/products/${id}/owner`,
+      { created_by }
+    );
+    return data.data ?? (data as unknown as Product);
+  },
+
   /** POST /admin/products/{id}/supplier-inquiry-preference */
   async setSupplierInquiryPreference(
     id: number,

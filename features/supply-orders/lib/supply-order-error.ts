@@ -9,7 +9,13 @@ import { getApiErrorMessage } from "@/lib/utils";
  */
 export function supplyOrderErrorMessage(error: unknown, fallback: string) {
   const errors = getApiFieldErrors(error);
-  return errors.supplier || errors.invoice || getApiErrorMessage(error, fallback);
+  return (
+    errors.supplier ||
+    errors.invoice ||
+    errors.payment_request ||
+    errors.requires_finance_approval ||
+    getApiErrorMessage(error, fallback)
+  );
 }
 
 /** True when the API rejected a payment request because the supplier profile is incomplete. */

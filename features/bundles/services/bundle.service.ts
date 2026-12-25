@@ -114,6 +114,15 @@ export const bundleService = {
     return body as unknown as BundleShopFilters;
   },
 
+  /** PUT /admin/bundles/{id}/owner — change bundle owner (super-admin only). */
+  async updateOwner(id: number, created_by: number): Promise<Bundle> {
+    const { data } = await adminApiClient.put<{ data: Bundle }>(
+      `${ADMIN_API_PREFIX}/bundles/${id}/owner`,
+      { created_by }
+    );
+    return data.data ?? (data as unknown as Bundle);
+  },
+
   /** GET /admin/bundles/product-options — variation-only product picker. */
   async getProductOptions(
     params?: BundleProductOptionQueryParams

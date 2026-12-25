@@ -8,6 +8,16 @@ export const SALES_COUPON_STATUS_LABELS: Record<SalesCouponStatus, string> = {
   cancelled: "لغو شده",
 };
 
+export const SALES_COUPON_STATUS_TONES: Record<
+  SalesCouponStatus,
+  "green" | "blue" | "amber" | "red"
+> = {
+  unused: "green",
+  used: "blue",
+  returned: "amber",
+  cancelled: "red",
+};
+
 export interface SalesCouponBudget {
   id: number;
   year: number;

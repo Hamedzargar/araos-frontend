@@ -81,6 +81,23 @@ export function isDesignRowDisabled(item: DesignProjectItem): boolean {
   return waitingForSupply || done;
 }
 
+/** True when the row is assigned to a different admin (not the current user). */
+export function isDesignRowAssignedToOther(item: DesignProjectItem): boolean {
+  const hasAssignee =
+    item.assigned_admin_id != null || item.assigned_admin != null;
+  return hasAssignee && !item.is_assigned_to_me;
+}
+
+/** True when the current admin can take this row (unassigned + needs action). */
+export function canTakeDesignRow(item: DesignProjectItem): boolean {
+  return (
+    item.can_take_task === true &&
+    designRowNeedsAction(item) &&
+    !item.is_assigned_to_me &&
+    !isDesignRowAssignedToOther(item)
+  );
+}
+
 /** Formats a box-dimensions string, dropping trailing zeros (`21.0000x16.0000x11.0000` → `21×16×11`). */
 export function formatBoxDimensions(
   value: string | null | undefined

@@ -107,7 +107,11 @@ export interface Product {
   }>;
   // Read-only pricing — products are only sold inside bundles.
   sale_price?: number | string | null;
+  sale_price_min?: number | string | null;
+  sale_price_max?: number | string | null;
   sale_price_dollar?: number | null;
+  sale_price_dollar_min?: number | null;
+  sale_price_dollar_max?: number | null;
   has_sale_price?: boolean;
   lowest_valid_price?: number | string | null;
   minimum_lead_time?: number | null;
@@ -121,6 +125,7 @@ export interface Product {
   suppliers?: ProductSupplier[];
   /** Creator admin id; used for `products.manage.own` ownership. */
   created_by?: number | null;
+  creator?: { id: number; full_name: string } | null;
   created_at?: string;
   updated_at?: string;
   deleted_at?: string | null;

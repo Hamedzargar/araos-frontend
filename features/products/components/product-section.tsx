@@ -177,6 +177,10 @@ export function ProductSection() {
             toast.error(productErrorMessage(e));
             return;
           }
+          if (code === "product_not_archived") {
+            toast.error("ابتدا کالا را بایگانی کنید.");
+            return;
+          }
           toast.error(formatApiError(e));
         },
       });
@@ -333,6 +337,7 @@ export function ProductSection() {
           onSortingChange={handleSortingChange}
           isArchivedView={isArchivedView}
           canManageProduct={canManageProduct}
+          isSuperAdmin={permissions?.is_super_admin ?? false}
           onArchive={handleArchive}
           onUnarchive={handleUnarchive}
           onDelete={handleDelete}

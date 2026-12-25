@@ -2,7 +2,7 @@
 
 // features/design-projects/components/design-deliverables-table.tsx
 import { useState } from "react";
-import { AlertTriangle, Eye, Info } from "lucide-react";
+import { Eye, Info } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,8 +12,8 @@ import {
   PART_STATUS_TONE,
 } from "../lib/part-status";
 import { DESIGN_KIND_LABELS } from "./design-row-status";
-import { DesignAssignmentControl } from "./design-assignment-control";
 import { ProductPreviewDrawer } from "./product-preview-drawer";
+import { ReasonTooltip } from "./reason-tooltip";
 import type {
   DesignPartAction,
   DesignProjectDetail,
@@ -172,35 +172,23 @@ export function DesignDeliverablesTable({
                     {rejected ? (
                       <span className="inline-flex items-center gap-1">
                         <Badge tone="red">رد شده</Badge>
-                        {reason && (
-                          <span title={reason} className="inline-flex">
-                            <AlertTriangle className="h-4 w-4 text-amber-600" />
-                          </span>
-                        )}
+                        {reason && <ReasonTooltip reason={reason} />}
                       </span>
                     ) : needsAction ? (
                       <span className="inline-flex items-center gap-1">
                         <Badge tone="amber">نیازمند اقدام</Badge>
-                        {reason && (
-                          <span title={reason} className="inline-flex">
-                            <AlertTriangle className="h-4 w-4 text-amber-600" />
-                          </span>
-                        )}
+                        {reason && <ReasonTooltip reason={reason} />}
                       </span>
                     ) : null}
                   </td>
-                  <td className="p-4">
-                    <DesignAssignmentControl
-                      projectId={project.id}
-                      target="item"
-                      itemId={item.id}
-                      assignedAdminId={item.assigned_admin_id}
-                      assignedAdmin={item.assigned_admin}
-                      isAssignedToMe={item.is_assigned_to_me}
-                      canTakeTask={item.can_take_task && needsAction}
-                      canChangeAdmin={item.can_change_admin}
-                      compact
-                    />
+                  <td className="p-4 text-center">
+                    {item.assigned_admin_id != null || item.assigned_admin ? (
+                      <Badge tone="green">کارشناس دارد</Badge>
+                    ) : needsAction || rejected ? (
+                      <Badge tone="amber">بدون کارشناس</Badge>
+                    ) : (
+                      <span className="text-gray-400">—</span>
+                    )}
                   </td>
                   <td className="p-4 text-center">
                     <button
@@ -255,17 +243,12 @@ export function DesignDeliverablesTable({
                         ? briefPart?.status_label ?? "تایید شده"
                         : "در انتظار بازبینی"}
                     </Badge>
-                    <DesignAssignmentControl
-                      projectId={project.id}
-                      target="final_brief"
-                      assignedAdminId={project.final_brief?.assigned_admin_id}
-                      assignedAdmin={project.final_brief?.assigned_admin}
-                      isAssignedToMe={project.final_brief?.is_assigned_to_me}
-                      canTakeTask={
-                        project.final_brief?.can_take_task && !briefPart?.done
-                      }
-                      canChangeAdmin={project.final_brief?.can_change_admin}
-                    />
+                    {project.final_brief?.assigned_admin_id != null ||
+                    project.final_brief?.assigned_admin ? (
+                      <Badge tone="green">کارشناس دارد</Badge>
+                    ) : !briefPart?.done && !briefApproved ? (
+                      <Badge tone="amber">بدون کارشناس</Badge>
+                    ) : null}
                   </div>
                   <Button
                     variant="outline"

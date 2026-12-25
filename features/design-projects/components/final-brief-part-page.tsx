@@ -12,6 +12,7 @@ import { MediaUploader } from "@/features/media/components/MediaUploader";
 import type { MediaItem } from "@/features/media/types";
 import {
   useDesignProject,
+  useTakeDesignFinalBrief,
   useUpdateDesignFinalBrief,
 } from "../hooks/use-design-projects";
 import { DesignPartLayout } from "./design-part-layout";
@@ -25,6 +26,7 @@ export function FinalBriefPartPage({ id }: { id: number }) {
   const router = useRouter();
   const { data: project, isLoading } = useDesignProject(id);
   const updateFinalBrief = useUpdateDesignFinalBrief();
+  const takeBrief = useTakeDesignFinalBrief();
   const [files, setFiles] = useState<MediaItem[]>([]);
   const [notes, setNotes] = useState("");
   const [preview, setPreview] = useState<PreviewFile | null>(null);
@@ -49,11 +51,31 @@ export function FinalBriefPartPage({ id }: { id: number }) {
     Boolean(briefPart?.done) ||
     briefPart?.status === "design_approved" ||
     briefPart?.status === "supplier_approved";
-  const canEditBrief = brief?.can_edit !== false;
+  const isAssignedToMe = brief?.is_assigned_to_me === true;
+  const assignedToOther =
+    (brief?.assigned_admin_id != null || brief?.assigned_admin != null) &&
+    !isAssignedToMe;
+  const canTake =
+    brief?.can_take_task === true &&
+    !isAssignedToMe &&
+    !assignedToOther &&
+    !briefPart?.done;
+  const canEditBrief =
+    brief?.can_edit !== false && isAssignedToMe && !assignedToOther;
   const gallery = brief?.snapshots?.brief_gallery ?? [];
   const briefDescription = brief?.snapshots?.brief_description;
 
+  const handleTake = async () => {
+    try {
+      await takeBrief.mutateAsync(id);
+      toast.success("وظیفه به شما اختصاص یافت");
+    } catch {
+      toast.error("انجام وظیفه ناموفق بود");
+    }
+  };
+
   const handleApprove = async () => {
+    if (!canEditBrief || assignedToOther) return;
     try {
       await updateFinalBrief.mutateAsync({
         projectId: id,
@@ -87,8 +109,7 @@ export function FinalBriefPartPage({ id }: { id: number }) {
             assignedAdminId={brief?.assigned_admin_id}
             assignedAdmin={brief?.assigned_admin}
             isAssignedToMe={brief?.is_assigned_to_me}
-            canTakeTask={brief?.can_take_task && !briefPart?.done}
-            canChangeAdmin={brief?.can_change_admin}
+            canChangeAdmin={brief?.can_change_admin && !briefPart?.done}
           />
         </div>
 
@@ -139,13 +160,26 @@ export function FinalBriefPartPage({ id }: { id: number }) {
         </div>
 
         {!canEditBrief ? (
-          <p className="text-xs text-gray-500">
-            {brief?.can_take_task
-              ? "برای ویرایش، ابتدا وظیفه را بردارید."
-              : brief?.assigned_admin
-                ? `این وظیفه به ${brief.assigned_admin.full_name} اختصاص یافته است.`
-                : "شما مجاز به ویرایش این بخش نیستید."}
-          </p>
+          <div className="flex flex-col gap-3">
+            <p className="text-xs text-gray-500">
+              {canTake
+                ? "برای ویرایش، ابتدا وظیفه را بردارید."
+                : brief?.assigned_admin
+                  ? `این وظیفه به ${brief.assigned_admin.full_name} اختصاص یافته است.`
+                  : "شما مجاز به ویرایش این بخش نیستید."}
+            </p>
+            {canTake && (
+              <div>
+                <Button
+                  variant="default"
+                  onClick={handleTake}
+                  disabled={takeBrief.isPending}
+                >
+                  {takeBrief.isPending ? "در حال ثبت..." : "انجام می‌دهم"}
+                </Button>
+              </div>
+            )}
+          </div>
         ) : (
           <>
             <FormField

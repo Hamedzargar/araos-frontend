@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/modal";
 import { formatRial } from "@/features/finance-coupon-budgets/types";
 import {
   SALES_COUPON_STATUS_LABELS,
+  SALES_COUPON_STATUS_TONES,
   type SalesCoupon,
 } from "../types";
 
@@ -46,7 +47,10 @@ export function CouponDetailsModal({
           <InfoRow
             label="وضعیت"
             value={
-              <Badge tone="gray">
+              <Badge
+                tone={SALES_COUPON_STATUS_TONES[coupon.status]}
+                className="w-max whitespace-nowrap"
+              >
                 {coupon.status_label ||
                   SALES_COUPON_STATUS_LABELS[coupon.status]}
               </Badge>

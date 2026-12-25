@@ -14,6 +14,14 @@ import { Product } from "../types/product.types";
 
 const columnHelper = createServerColumnHelper<Product>();
 
+/** Converts a rial amount to toman and formats it with thousands separators. */
+function formatToman(value: number | string | null | undefined): string {
+  if (value == null || value === "") return "";
+  const rial = Number(value);
+  if (Number.isNaN(rial)) return "";
+  return formatPrice(Math.round(rial / 10));
+}
+
 interface ProductTableProps {
   data: Product[];
   totalRecords: number;
@@ -27,6 +35,7 @@ interface ProductTableProps {
   onDelete?: (id: number) => void;
   /** Whether the current admin may manage (edit/archive/delete) this product. */
   canManageProduct?: (product: Product) => boolean;
+  isSuperAdmin?: boolean;
   isArchivedView?: boolean;
   isLoading?: boolean;
 }
@@ -43,6 +52,7 @@ export function ProductTable({
   onUnarchive,
   onDelete,
   canManageProduct,
+  isSuperAdmin = false,
   isArchivedView = false,
   isLoading = false,
 }: ProductTableProps) {
@@ -71,6 +81,20 @@ export function ProductTable({
             );
           },
         }),
+        columnHelper.accessor("product_sepidar_code", {
+          header: "کد سپیدار",
+          cell: (info) =>
+            info.getValue() ? (
+              <code
+                className="rounded bg-gray-100 px-1.5 py-0.5 text-xs"
+                dir="ltr"
+              >
+                {info.getValue()}
+              </code>
+            ) : (
+              "—"
+            ),
+        }),
         columnHelper.accessor("product_type_label", {
           header: "نوع",
           cell: (info) => info.getValue() ?? "—",
@@ -83,11 +107,28 @@ export function ProductTable({
           header: "دسته‌بندی",
           cell: (info) => info.getValue()?.name ?? "—",
         }),
+        columnHelper.display({
+          id: "creator",
+          header: "مالک",
+          cell: ({ row }) =>
+            row.original.creator?.full_name ??
+            (row.original.created_by != null
+              ? `#${row.original.created_by}`
+              : "—"),
+        }),
         columnHelper.accessor("sale_price", {
           header: "قیمت فروش",
           cell: (info) => {
-            const value = info.getValue();
-            return value != null ? `${formatPrice(value)} ریال` : "—";
+            const product = info.row.original;
+            const min = product.sale_price_min ?? product.sale_price;
+            const max = product.sale_price_max ?? product.sale_price;
+            if (min == null && max == null) return "—";
+            const minLabel = formatToman(min);
+            const maxLabel = formatToman(max);
+            if (min == null) return `${maxLabel} تومان`;
+            if (max == null) return `${minLabel} تومان`;
+            if (Number(min) === Number(max)) return `${minLabel} تومان`;
+            return `از ${minLabel} تا ${maxLabel} تومان`;
           },
         }),
         columnHelper.display({
@@ -130,11 +171,12 @@ export function ProductTable({
                     onClick={() => onUnarchive(product.id)}
                   />
                 )}
-                {canManage && onDelete && (
+                {isSuperAdmin && isArchivedView && onDelete && (
                   <ActionIcon
                     icon={Trash2}
                     label="حذف"
                     tone="red"
+                    disabled={!product.is_archived}
                     onClick={() => onDelete(product.id)}
                   />
                 )}
@@ -143,7 +185,15 @@ export function ProductTable({
           },
         }),
       ]),
-    [isArchivedView, onEdit, onArchive, onUnarchive, onDelete, canManageProduct]
+    [
+      isArchivedView,
+      onEdit,
+      onArchive,
+      onUnarchive,
+      onDelete,
+      canManageProduct,
+      isSuperAdmin,
+    ]
   );
 
   const table = useServerTable({

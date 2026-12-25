@@ -13,7 +13,7 @@ import { ActionIcon } from "@/components/ui/action-icon";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { formatPrice } from "@/lib/utils";
-import { formatBundleLeadTime, type Bundle } from "../types/bundle.types";
+import type { Bundle } from "../types/bundle.types";
 
 const columnHelper = createServerColumnHelper<Bundle>();
 
@@ -28,6 +28,8 @@ interface BundleTableProps {
   onDelete?: (id: number) => void;
   /** Whether the current admin may manage (edit/archive/delete) this bundle. */
   canManageBundle?: (bundle: Bundle) => boolean;
+  isSuperAdmin?: boolean;
+  isArchivedView?: boolean;
   isLoading?: boolean;
 }
 
@@ -41,6 +43,8 @@ export function BundleTable({
   onArchive,
   onDelete,
   canManageBundle,
+  isSuperAdmin = false,
+  isArchivedView = false,
   isLoading = false,
 }: BundleTableProps) {
   const [pending, setPending] = useState<{
@@ -67,6 +71,19 @@ export function BundleTable({
             </Link>
           ),
         }),
+        columnHelper.accessor("bundle_category", {
+          header: "دسته‌بندی",
+          cell: (info) => info.getValue()?.name ?? "—",
+        }),
+        columnHelper.display({
+          id: "creator",
+          header: "مالک",
+          cell: ({ row }) =>
+            row.original.creator?.full_name ??
+            (row.original.created_by != null
+              ? `#${row.original.created_by}`
+              : "—"),
+        }),
         columnHelper.accessor("bundle_price", {
           header: "قیمت",
           cell: (info) => {
@@ -88,14 +105,13 @@ export function BundleTable({
               "—"
             ),
         }),
-        columnHelper.display({
-          id: "lead_time",
-          header: "زمان تامین",
-          cell: ({ row }) =>
-            formatBundleLeadTime(
-              row.original.lead_time_normal,
-              row.original.lead_time_vip
-            ) ?? "—",
+        columnHelper.accessor("lead_time_normal", {
+          header: "تامین عادی",
+          cell: (info) => info.getValue() ?? "—",
+        }),
+        columnHelper.accessor("lead_time_vip", {
+          header: "تامین VIP",
+          cell: (info) => info.getValue() ?? "—",
         }),
         columnHelper.display({
           id: "actions",
@@ -134,11 +150,12 @@ export function BundleTable({
                     }
                   />
                 )}
-                {canManage && onDelete && (
+                {isSuperAdmin && isArchivedView && onDelete && (
                   <ActionIcon
                     icon={Trash2}
                     label="حذف"
                     tone="red"
+                    disabled={!bundle.is_archived}
                     onClick={() => onDelete(bundle.id)}
                   />
                 )}
@@ -147,7 +164,7 @@ export function BundleTable({
           },
         }),
       ]),
-    [onArchive, onDelete, canManageBundle]
+    [onArchive, onDelete, canManageBundle, isSuperAdmin, isArchivedView]
   );
 
   const table = useServerTable({

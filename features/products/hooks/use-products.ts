@@ -73,6 +73,15 @@ export function useProductMutations() {
     onSuccess: invalidateAll,
   });
 
+  const updateOwner = useMutation({
+    mutationFn: ({ id, created_by }: { id: number; created_by: number }) =>
+      productService.updateOwner(id, created_by),
+    onSuccess: (data, variables) => {
+      queryClient.setQueryData(PRODUCT_QUERY_KEYS.detail(variables.id), data);
+      invalidateAll();
+    },
+  });
+
   return {
     createProduct: create,
     updateProduct: update,
@@ -80,5 +89,6 @@ export function useProductMutations() {
     archiveProduct: archive,
     unarchiveProduct: unarchive,
     setSupplierInquiryPreference,
+    updateProductOwner: updateOwner,
   };
 }

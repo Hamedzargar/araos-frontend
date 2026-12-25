@@ -186,6 +186,8 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   const buyingStage = order.stages?.find((stage) => stage.key === "buying");
   const canReject =
     order.status !== "cancelled" && buyingStage?.status === "in_progress";
+  const financeBlocked =
+    order.status === "cancelled" || order.is_free === true;
   const netTotal = supplyOrderItemsNetTotal(items);
   const supplierDebt = supplierAccounting?.data.summary.total_debt;
   const settlementMethod =
@@ -390,6 +392,10 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   const publish = async () => {
     if (!canAct) {
       toast.error("شما مجاز به انجام این عملیات نیستید");
+      return;
+    }
+    if (financeBlocked) {
+      toast.error("امکان ثبت درخواست مالی برای این سفارش وجود ندارد.");
       return;
     }
     if (!validateCashAmounts()) return;
@@ -601,49 +607,58 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4">
-            <FormField
-              label="انتخاب روش تسویه"
-              hint={
-                order.requires_finance_approval === false ? (
-                  <span className="text-[10px] text-amber-600">
-                    قبلاً بدون نیاز به تایید مالی ثبت شده است
-                  </span>
-                ) : undefined
-              }
-            >
-              <Select
-                instanceId="settlement-method"
-                isDisabled={
-                  order.requires_finance_approval === false ||
-                  setPaymentRequirement.isPending
-                }
-                placeholder="انتخاب کنید..."
-                options={[
-                  { value: "cash", label: "نقدی" },
-                  { value: "credit", label: "اعتباری یا مدت‌دار" },
-                ]}
-                value={{
-                  value: settlementMethod,
-                  label:
-                    settlementMethod === "cash"
-                      ? "نقدی"
-                      : "اعتباری یا مدت‌دار",
-                }}
-                onChange={(option) =>
-                  setSettlement((prev) => ({
-                    ...prev,
-                    settlement_method: option?.value as
-                      | "cash"
-                      | "credit"
-                      | undefined,
-                  }))
-                }
-              />
-            </FormField>
-          </div>
+          {financeBlocked && (
+            <Alert tone="warning" title="امکان ثبت درخواست مالی وجود ندارد">
+              این سفارش لغو شده یا سفارش تکمیلی رایگان است؛ تنظیم نیاز مالی و
+              ثبت درخواست پرداخت برای آن مجاز نیست.
+            </Alert>
+          )}
 
-          {isCredit && (
+          {!financeBlocked && (
+            <div className="grid grid-cols-1 gap-4">
+              <FormField
+                label="انتخاب روش تسویه"
+                hint={
+                  order.requires_finance_approval === false ? (
+                    <span className="text-[10px] text-amber-600">
+                      قبلاً بدون نیاز به تایید مالی ثبت شده است
+                    </span>
+                  ) : undefined
+                }
+              >
+                <Select
+                  instanceId="settlement-method"
+                  isDisabled={
+                    order.requires_finance_approval === false ||
+                    setPaymentRequirement.isPending
+                  }
+                  placeholder="انتخاب کنید..."
+                  options={[
+                    { value: "cash", label: "نقدی" },
+                    { value: "credit", label: "اعتباری یا مدت‌دار" },
+                  ]}
+                  value={{
+                    value: settlementMethod,
+                    label:
+                      settlementMethod === "cash"
+                        ? "نقدی"
+                        : "اعتباری یا مدت‌دار",
+                  }}
+                  onChange={(option) =>
+                    setSettlement((prev) => ({
+                      ...prev,
+                      settlement_method: option?.value as
+                        | "cash"
+                        | "credit"
+                        | undefined,
+                    }))
+                  }
+                />
+              </FormField>
+            </div>
+          )}
+
+          {!financeBlocked && isCredit && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <FormField label="مبلغ کل">
                 <Input
@@ -656,7 +671,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             </div>
           )}
 
-          {!isCredit && (
+          {!financeBlocked && !isCredit && (
             <>
               <div className="flex flex-col gap-4 rounded-xl border border-gray-100 bg-gray-50 p-5">
                 <span className="text-right text-sm font-bold text-gray-800">
@@ -955,6 +970,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
             pending ||
             filesBlocked ||
             isFrozen ||
+            financeBlocked ||
             (cashProfileBlocked &&
               (selectedStep === "settlement" || isReviewCurrent))
           }

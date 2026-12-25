@@ -11,8 +11,8 @@ import {
 import { DataTable } from "@/features/data-table";
 import { ActionIcon } from "@/components/ui/action-icon";
 import { formatPrice } from "@/lib/utils";
+import { formatBundleLeadTime } from "@/features/bundles/types/bundle.types";
 import type { OperationBundleListItem } from "../types";
-import { OperationBundleStatusBadge } from "./operation-bundle-status-badge";
 
 const columnHelper = createServerColumnHelper<OperationBundleListItem>();
 
@@ -49,7 +49,10 @@ export function OperationBundleTable({
             </Link>
           ),
         }),
-        // sady: ترتیب ستون‌ها: نام محصول - قیمت فروشگاه - وضعیت - عملیات
+        columnHelper.accessor("bundle_category", {
+          header: "دسته‌بندی",
+          cell: (info) => info.getValue()?.name ?? "—",
+        }),
         columnHelper.accessor("bundle_price", {
           header: "قیمت فروشگاه",
           cell: (info) => {
@@ -57,9 +60,28 @@ export function OperationBundleTable({
             return rial != null ? `${formatPrice(rial)} ریال` : "—";
           },
         }),
-        columnHelper.accessor("status", {
-          header: "وضعیت",
-          cell: (info) => <OperationBundleStatusBadge status={info.getValue()} />,
+        columnHelper.accessor("bundle_sepidar_code", {
+          header: "کد سپیدار",
+          cell: (info) =>
+            info.getValue() ? (
+              <code
+                className="rounded bg-gray-100 px-1.5 py-0.5 text-xs"
+                dir="ltr"
+              >
+                {info.getValue()}
+              </code>
+            ) : (
+              "—"
+            ),
+        }),
+        columnHelper.display({
+          id: "lead_time",
+          header: "زمان تامین",
+          cell: ({ row }) =>
+            formatBundleLeadTime(
+              row.original.lead_time_normal,
+              row.original.lead_time_vip
+            ) ?? "—",
         }),
         columnHelper.display({
           id: "actions",

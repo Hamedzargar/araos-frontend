@@ -6,12 +6,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
+import { Select } from "@/components/ui/select";
 import {
   canCreateProduct,
   canManageProductRecord,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
+import { useAdminPicker } from "@/features/users/hooks/use-users";
 import { PRODUCT_QUERY_KEYS, useProduct, useProductMutations } from "../hooks/use-products";
 import type { ProductFormValues } from "../schemas/product.schema";
 import { ProductForm } from "./product-form";
@@ -35,12 +37,16 @@ function getErrorMessage(error: unknown) {
 export function ProductFormPage({ productId }: { productId?: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { createProduct: createMutation, updateProduct: updateMutation } =
-    useProductMutations();
+  const {
+    createProduct: createMutation,
+    updateProduct: updateMutation,
+    updateProductOwner: updateOwnerMutation,
+  } = useProductMutations();
   const { data: permissions } = usePermissions();
   const { admin } = useAdminAuth();
   const isEditMode = typeof productId === "number";
   const canCreate = canCreateProduct(permissions);
+  const isSuperAdmin = permissions?.is_super_admin ?? false;
 
   const [selectedType, setSelectedType] = useState<"general" | "printed" | null>(null);
   const [typeModalOpen, setTypeModalOpen] = useState(!isEditMode);
@@ -48,6 +54,25 @@ export function ProductFormPage({ productId }: { productId?: number }) {
   const { data: product, isLoading: isLoadingProduct } = useProduct(
     productId ?? 0
   );
+  const { data: adminsData } = useAdminPicker({ per_page: 100 });
+  const ownerId = product?.created_by ?? null;
+
+  const ownerOptions = useMemo(() => {
+    const options = (adminsData?.data ?? []).map((item) => ({
+      value: item.id,
+      label: item.full_name,
+    }));
+    if (
+      product?.creator &&
+      !options.some((option) => option.value === product.creator!.id)
+    ) {
+      options.push({
+        value: product.creator.id,
+        label: product.creator.full_name,
+      });
+    }
+    return options;
+  }, [adminsData, product]);
   const { data: categoriesData } = useProductCategories({ tree: true });
   const { data: brandsData } = useBrands({ tree: true });
   // sady: سقف ۱۰۰ به‌جای پیش‌فرض ۱۵ برای واحدهای سنجش
@@ -210,6 +235,46 @@ export function ProductFormPage({ productId }: { productId?: number }) {
             setTypeModalOpen(false);
           }}
         />
+      )}
+
+      {isEditMode && isSuperAdmin && !readOnly && (
+        <div className="rounded-xl border border-gray-200 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-gray-900">مالک کالا</p>
+              <p className="text-xs text-gray-500">
+                تغییر مالک کالا (فقط مدیر ارشد)
+              </p>
+            </div>
+            <div className="w-full sm:w-72">
+              <Select
+                instanceId="product-owner-select"
+                placeholder="انتخاب مالک..."
+                options={ownerOptions}
+                value={
+                  ownerOptions.find((option) => option.value === ownerId) ?? null
+                }
+                isDisabled={updateOwnerMutation.isPending}
+                onChange={(option) => {
+                  const nextOwnerId = option ? Number(option.value) : null;
+                  if (
+                    nextOwnerId != null &&
+                    nextOwnerId !== product?.created_by
+                  ) {
+                    updateOwnerMutation.mutate(
+                      { id: productId!, created_by: nextOwnerId },
+                      {
+                        onSuccess: () => toast.success("مالک کالا تغییر کرد"),
+                        onError: (error) =>
+                          toast.error(getErrorMessage(error)),
+                      }
+                    );
+                  }
+                }}
+              />
+            </div>
+          </div>
+        </div>
       )}
 
       {(!isEditMode ? selectedType : true) && (

@@ -18,6 +18,7 @@ import {
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { formatPrice, formatQuantity } from "@/lib/utils";
+import { getApiErrorCode } from "@/lib/api-error";
 import { BUNDLE_QUERY_KEYS, useBundle, useBundleMutations } from "../hooks/use-bundles";
 import {
   formatBundleLeadTime,
@@ -564,9 +565,10 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
     bundle,
     admin?.id ?? null
   );
+  const isSuperAdmin = permissions?.is_super_admin ?? false;
 
   const handleDelete = () => {
-    if (!canManage) return;
+    if (!isSuperAdmin || !bundle?.is_archived) return;
     if (confirm("آیا از حذف این محصول اطمینان دارید؟")) {
       deleteBundle.mutate(bundleId, {
         onSuccess: () => {
@@ -574,7 +576,13 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
           queryClient.invalidateQueries({ queryKey: BUNDLE_QUERY_KEYS.all });
           router.push("/dashboard/bundles");
         },
-        onError: (e) => toast.error(getErrorMessage(e)),
+        onError: (e) => {
+          if (getApiErrorCode(e) === "bundle_not_archived") {
+            toast.error("ابتدا محصول را بایگانی کنید.");
+            return;
+          }
+          toast.error(getErrorMessage(e));
+        },
       });
     }
   };
@@ -601,13 +609,16 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
               <Pencil className="h-4 w-4" />
               ویرایش
             </Link>
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
-            >
-              حذف
-            </button>
+            {isSuperAdmin && (
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={!bundle.is_archived}
+                className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                حذف
+              </button>
+            )}
           </>
         )}
       </PageHeader>

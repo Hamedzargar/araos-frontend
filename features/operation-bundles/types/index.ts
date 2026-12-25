@@ -15,11 +15,19 @@ export interface MoneyValue {
 export interface OperationBundleListItem {
   id: number;
   name: string;
+  bundle_sepidar_code?: string | null;
   bundle_type?: string | null;
   bundle_type_label?: string | null;
+  bundle_category?: {
+    id: number;
+    name: string;
+    slug?: string;
+    parent_id?: number | null;
+  } | null;
   // sady: قیمت فروشگاه (ریال/دلار) برای ستون لیست عملیات
   bundle_price?: MoneyValue;
-  status: OperationBundleStatus;
+  lead_time_normal?: number | null;
+  lead_time_vip?: number | null;
   created_at?: string | null;
   updated_at?: string | null;
 }
@@ -57,6 +65,8 @@ export interface OperationBundle {
 
 export interface OperationBundleQueryParams extends DataTableQueryParams {
   status?: OperationBundleStatus;
+  bundle_category_id?: number;
+  archived?: boolean;
 }
 
 /** PUT /admin/operation/bundles/{bundle}. */

@@ -10,6 +10,7 @@ import type { MediaItem } from "@/features/media/types";
 import {
   DESIGN_CONTROL_TONE,
   designRowNeedsAction,
+  isDesignRowAssignedToOther,
   isDesignRowDisabled,
 } from "../lib/part-status";
 import type { DesignComponentFile, DesignProjectItem } from "../types";
@@ -114,6 +115,10 @@ export function PartRowsUploader({
           (Boolean(row.approved_at) || row.supplier_design_approved === true);
         const disabled = isDesignRowDisabled(row);
         const canEdit = row.can_edit !== false;
+        const canWork =
+          canEdit &&
+          row.is_assigned_to_me === true &&
+          !isDesignRowAssignedToOther(row);
         const canAct = row.can_act !== false;
         const files = row.snapshots?.files ?? [];
         const slots: Array<DesignComponentFile | null> =
@@ -169,14 +174,14 @@ export function PartRowsUploader({
                 <p className="text-xs text-green-600">
                   نیازی به اقدام دیزاین نیست
                 </p>
-                {!canEdit && renderReadOnlyFiles(row)}
+                {!canWork && renderReadOnlyFiles(row)}
               </>
             ) : waitingForSupply ? (
               <>
                 <p className="text-xs text-gray-500">
                   در انتظار بررسی فایل توسط تامین‌کننده.
                 </p>
-                {!canEdit && renderReadOnlyFiles(row)}
+                {!canWork && renderReadOnlyFiles(row)}
               </>
             ) : !canAct ? (
               <>
@@ -185,7 +190,7 @@ export function PartRowsUploader({
                 </p>
                 {renderReadOnlyFiles(row)}
               </>
-            ) : !canEdit ? (
+            ) : !canWork ? (
               <>
                 <p className="text-xs text-gray-500">
                   {row.can_take_task && designRowNeedsAction(row)
