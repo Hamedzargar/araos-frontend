@@ -40,6 +40,8 @@ interface ReferenceTableProps {
   canEditRow?: (row: ReferenceRow) => boolean;
   /** Per-row delete permission (defaults to allowed). */
   canDeleteRow?: (row: ReferenceRow) => boolean;
+  /** sady: فقط ستون شناسه را از جدول هایید می‌کند (داده id دست‌نخورده می‌ماند). */
+  hideId?: boolean;
 }
 
 export function ReferenceTable({
@@ -62,15 +64,21 @@ export function ReferenceTable({
   isActionDisabled,
   canEditRow,
   canDeleteRow,
+  hideId = false,
 }: ReferenceTableProps) {
   const nestedData = isNested ? buildSubRows(data) : data;
   const columns = useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.accessor("id", {
-          header: "شناسه",
-          cell: (info) => info.getValue(),
-        }),
+        // sady: در صورت hideId بودن، ستون شناسه نمایش داده نمی‌شود ولی id در داده و عملیات باقی می‌ماند
+        ...(hideId
+          ? []
+          : [
+              columnHelper.accessor("id", {
+                header: "شناسه",
+                cell: (info) => info.getValue(),
+              }),
+            ]),
         columnHelper.accessor("name", {
           header: "نام",
           cell: (info) => {

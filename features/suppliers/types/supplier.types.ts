@@ -168,6 +168,14 @@ export interface SupplierQueryParams extends DataTableQueryParams {
 
 export type SupplierListResponse = PaginatedResponse<Supplier>;
 
+// sady: آمار تعداد تأمین‌کنندگان به تفکیک وضعیت برای کارت‌های صفحه
+export interface SupplierStats {
+  total: number;
+  pending_approval: number;
+  approved: number;
+  rejected: number;
+}
+
 export type SupplierImportRowStatus = "created" | "skipped" | "failed";
 
 export interface SupplierImportRow {

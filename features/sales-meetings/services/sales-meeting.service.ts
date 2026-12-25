@@ -7,6 +7,7 @@ import type {
 } from "@/features/data-table/types";
 import type {
   SalesMeeting,
+  SalesMeetingQueryParams,
   SalesMeetingStats,
   SalesRequestPreview,
 } from "../types";
@@ -31,7 +32,7 @@ export const salesMeetingService = {
 
   /** GET /admin/sales-meetings/my — meetings assigned to the acting expert. */
   async getMy(
-    params?: DataTableQueryParams
+    params?: SalesMeetingQueryParams
   ): Promise<PaginatedResponse<SalesMeeting>> {
     const { data } = await adminApiClient.get<PaginatedResponse<SalesMeeting>>(
       `${ADMIN_API_PREFIX}/sales-meetings/my`,

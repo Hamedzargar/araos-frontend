@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { StatCard } from "@/components/ui/stat-card";
+import { toEnglishDigits } from "@/lib/utils";
 import { ReferenceSection } from "./reference-section";
 import { ReferencePageShell } from "./reference-page-shell";
 import type { ReferenceField } from "./reference-form";
@@ -10,6 +12,7 @@ import type { ReferenceRow } from "../types";
 import { Supplier as ReferenceSupplier } from "../types";
 import { SupplierStatusBadge } from "@/features/suppliers/components/supplier-status-badge";
 import { SupplierImportActions } from "@/features/suppliers/components/supplier-import-actions";
+import { useSupplierStats } from "@/features/suppliers/hooks/use-suppliers";
 import type { SupplierStatus } from "@/features/suppliers/types/supplier.types";
 import { useAdminPicker } from "@/features/users/hooks/use-users";
 import { adminPickerLabel } from "@/features/users/lib/admin-label";
@@ -232,13 +235,6 @@ export function SupplierCategorySection() {
   );
 }
 
-const STATUS_FILTER_OPTIONS: { value: SupplierStatus | "all"; label: string }[] = [
-  { value: "all", label: "همه وضعیت‌ها" },
-  { value: "pending_approval", label: "در انتظار تأیید" },
-  { value: "approved", label: "تأیید شده" },
-  { value: "rejected", label: "رد شده" },
-];
-
 export function SupplierSection() {
   const [statusFilter, setStatusFilter] = useState<SupplierStatus | "all">("all");
   const [typeFilter, setTypeFilter] = useState<"" | "internal" | "commercial">("");
@@ -249,8 +245,6 @@ export function SupplierSection() {
   const [sepidarCode, setSepidarCode] = useState("");
   const [nameFilter, setNameFilter] = useState("");
   const [mobileFilter, setMobileFilter] = useState("");
-  const [ratingMin, setRatingMin] = useState("");
-  const [ratingMax, setRatingMax] = useState("");
   const { data: permissions } = usePermissions();
   const { admin } = useAdminAuth();
   const canDelete = canManageSupply(permissions);
@@ -258,6 +252,8 @@ export function SupplierSection() {
   const { data: categoriesData } = useSupplierCategories();
   const { data: workAreasData } = useWorkAreas({ per_page: 1000 });
   const { data: adminsData } = useAdminPicker({ per_page: 100 });
+  // sady: آمار تعداد تأمین‌کنندگان برای کارت‌های وضعیت
+  const { data: supplierStats } = useSupplierStats();
 
   const categoryOptions = (categoriesData?.data ?? []).map((category) => ({
     value: category.id,
@@ -286,28 +282,66 @@ export function SupplierSection() {
       : {}),
     ...(nameFilter.trim() ? { name: nameFilter.trim() } : {}),
     ...(mobileFilter.trim() ? { mobile: mobileFilter.trim() } : {}),
-    ...(ratingMin.trim() ? { rating_min: Number(ratingMin) } : {}),
-    ...(ratingMax.trim() ? { rating_max: Number(ratingMax) } : {}),
   };
+
+  // sady: کارت‌های وضعیت (کلیک روی هر کارت فیلتر وضعیت را تغییر می‌دهد)
+  const statusCards = (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <StatCard
+        label="کل"
+        value={supplierStats?.total ?? 0}
+        tone="blue"
+        onClick={() => setStatusFilter("all")}
+        active={statusFilter === "all"}
+      />
+      <StatCard
+        label="در انتظار تأیید"
+        value={supplierStats?.pending_approval ?? 0}
+        tone="amber"
+        onClick={() => setStatusFilter("pending_approval")}
+        active={statusFilter === "pending_approval"}
+      />
+      <StatCard
+        label="تأیید شده"
+        value={supplierStats?.approved ?? 0}
+        tone="green"
+        onClick={() => setStatusFilter("approved")}
+        active={statusFilter === "approved"}
+      />
+      <StatCard
+        label="رد شده"
+        value={supplierStats?.rejected ?? 0}
+        tone="red"
+        onClick={() => setStatusFilter("rejected")}
+        active={statusFilter === "rejected"}
+      />
+    </div>
+  );
 
   const filterPanel = (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* sady: کد سپیدار فقط رقم؛ ارقام فارسی/عربی هم به لاتین تبدیل می‌شوند */}
       <Input
-        placeholder="کد سپیدار"
-        dir="ltr"
+        placeholder="کد سپیدار (مثلاً 1001)"
+        inputMode="numeric"
         value={sepidarCode}
-        onChange={(e) => setSepidarCode(e.target.value)}
+        onChange={(e) =>
+          setSepidarCode(toEnglishDigits(e.target.value).replace(/\D/g, ""))
+        }
       />
       <Input
         placeholder="نام تأمین‌کننده"
         value={nameFilter}
         onChange={(e) => setNameFilter(e.target.value)}
       />
+      {/* sady: شماره تماس فقط رقم؛ ارقام فارسی/عربی هم به لاتین تبدیل می‌شوند */}
       <Input
-        placeholder="شماره تماس"
-        dir="ltr"
+        placeholder="شماره تماس (مثلاً 0912...)"
+        inputMode="numeric"
         value={mobileFilter}
-        onChange={(e) => setMobileFilter(e.target.value)}
+        onChange={(e) =>
+          setMobileFilter(toEnglishDigits(e.target.value).replace(/\D/g, ""))
+        }
       />
       <Select
         instanceId="supplier-filter-type"
@@ -387,20 +421,6 @@ export function SupplierSection() {
           setAssignedAdminId(option ? Number(option.value) : null)
         }
       />
-      <Input
-        type="number"
-        dir="ltr"
-        placeholder="حداقل امتیاز"
-        value={ratingMin}
-        onChange={(e) => setRatingMin(e.target.value)}
-      />
-      <Input
-        type="number"
-        dir="ltr"
-        placeholder="حداکثر امتیاز"
-        value={ratingMax}
-        onChange={(e) => setRatingMax(e.target.value)}
-      />
     </div>
   );
 
@@ -415,21 +435,8 @@ export function SupplierSection() {
       editBasePath="/dashboard/suppliers"
       viewBasePath="/dashboard/suppliers"
       emptyMessage="تأمین‌کننده‌ای یافت نشد."
-      filterBar={
-        <div className="flex items-center gap-2">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as SupplierStatus | "all")}
-            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 outline-none transition focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
-          >
-            {STATUS_FILTER_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      }
+      summary={statusCards}
+      hideId
       filterPanel={filterPanel}
       extraParams={Object.keys(extraParams).length > 0 ? extraParams : undefined}
       renderStatus={(row) => <SupplierStatusBadge status={(row as ReferenceSupplier).status} />}

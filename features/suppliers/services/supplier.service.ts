@@ -12,6 +12,7 @@ import type {
   SupplierCategory,
   SupplierImportResult,
   SupplierPhone,
+  SupplierStats,
 } from "../types/supplier.types";
 
 const BASE = `${ADMIN_API_PREFIX}/suppliers`;
@@ -261,6 +262,13 @@ export const supplierWizardService = {
   },
 
   // --- Categories ---------------------------------------------------------
+
+  // sady: آمار وضعیت تأمین‌کنندگان از GET /admin/suppliers/stats
+  async getStats(): Promise<SupplierStats> {
+    const { data } = await adminApiClient.get<unknown>(`${BASE}/stats`);
+    const record = data as Record<string, unknown>;
+    return (record?.data ?? record) as SupplierStats;
+  },
 
   async getCategories(): Promise<SupplierCategory[]> {
     const { data } = await adminApiClient.get<unknown>(

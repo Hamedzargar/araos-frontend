@@ -40,6 +40,32 @@ export interface SalePricingProductRow {
 export interface SalePricingProductQueryParams extends DataTableQueryParams {
   /** When true, only products that already have a sale price are returned. */
   priced_only?: boolean;
+  /** sady: فقط کالاهای بدون قیمت فروش. */
+  unpriced_only?: boolean;
+  /** sady: فقط کالاهایی که نیاز به بازبینی قیمت فروش دارند. */
+  need_sale_review?: boolean;
+}
+
+// sady: فیلترهای تب محصولات (وضعیت فروش + بازبینی)
+export interface SalePricingBundleQueryParams extends DataTableQueryParams {
+  status?: "active" | "inactive";
+  need_sale_review?: boolean;
+}
+
+// sady: آمار وضعیت‌ها برای کارت‌های بالای دو تب
+export interface SalePricingStats {
+  products: {
+    total: number;
+    priced: number;
+    unpriced: number;
+    need_review: number;
+  };
+  bundles: {
+    total: number;
+    active: number;
+    inactive: number;
+    need_review: number;
+  };
 }
 
 export type SalePricingNodeType = "bom" | "branding" | "alternative";

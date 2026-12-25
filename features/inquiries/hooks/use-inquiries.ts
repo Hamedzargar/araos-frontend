@@ -48,6 +48,14 @@ export function useInquiries(params?: InquiryQueryParams) {
   });
 }
 
+// sady: آمار تعداد درخواست‌ها به تفکیک وضعیت
+export function useInquiryStats() {
+  return useQuery({
+    queryKey: [...INQUIRY_QUERY_KEYS, "stats"],
+    queryFn: () => inquiryService.getStats(),
+  });
+}
+
 export function useInquiry(id: number) {
   return useQuery({
     queryKey: [...INQUIRY_QUERY_KEYS, "detail", id],

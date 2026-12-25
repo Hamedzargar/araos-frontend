@@ -5,6 +5,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/toggle";
+import { toEnglishDigits } from "@/lib/utils";
 import { useLeadOptionChoices } from "@/features/lead-options/hooks/use-lead-options";
 import type {
   CustomerBasicValues,
@@ -22,6 +23,17 @@ export function CustomerBasicFields({
   const isActive = watch("is_active");
   const industry = watch("industry");
   const industryOptions = useLeadOptionChoices("industry");
+
+  // sady: فقط رقم (با تبدیل ارقام فارسی/عربی به لاتین) برای شناسه ملی، کد سپیدار و کد اقتصادی
+  const setDigits = (
+    name: "national_id" | "sepidar_code" | "economic_code",
+    raw: string
+  ) => {
+    setValue(name, toEnglishDigits(raw).replace(/\D/g, ""), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -127,7 +139,14 @@ export function CustomerBasicFields({
           htmlFor="customer-national-id"
           error={formState.errors.national_id?.message}
         >
-          <Input id="customer-national-id" dir="ltr" {...register("national_id")} />
+          <Input
+            id="customer-national-id"
+            dir="ltr"
+            inputMode="numeric"
+            {...register("national_id")}
+            value={watch("national_id") ?? ""}
+            onChange={(e) => setDigits("national_id", e.target.value)}
+          />
         </FormField>
 
         <FormField
@@ -135,19 +154,42 @@ export function CustomerBasicFields({
           htmlFor="customer-sepidar-code"
           error={formState.errors.sepidar_code?.message}
         >
-          <Input id="customer-sepidar-code" dir="ltr" {...register("sepidar_code")} />
+          <Input
+            id="customer-sepidar-code"
+            dir="ltr"
+            inputMode="numeric"
+            {...register("sepidar_code")}
+            value={watch("sepidar_code") ?? ""}
+            onChange={(e) => setDigits("sepidar_code", e.target.value)}
+          />
         </FormField>
 
         <FormField label="کد اقتصادی" htmlFor="customer-economic-code">
-          <Input id="customer-economic-code" dir="ltr" {...register("economic_code")} />
+          <Input
+            id="customer-economic-code"
+            dir="ltr"
+            inputMode="numeric"
+            {...register("economic_code")}
+            value={watch("economic_code") ?? ""}
+            onChange={(e) => setDigits("economic_code", e.target.value)}
+          />
         </FormField>
 
         <FormField label="تعداد کارکنان" htmlFor="customer-employees">
+          {/* sady: تعداد کارکنان فقط رقم؛ ارقام فارسی/عربی به لاتین تبدیل می‌شوند */}
           <Input
             id="customer-employees"
-            type="number"
             dir="ltr"
-            {...register("number_of_employees", { valueAsNumber: true })}
+            inputMode="numeric"
+            value={watch("number_of_employees") ?? ""}
+            onChange={(e) => {
+              const digits = toEnglishDigits(e.target.value).replace(/\D/g, "");
+              setValue(
+                "number_of_employees",
+                digits === "" ? undefined : Number(digits),
+                { shouldDirty: true, shouldValidate: true }
+              );
+            }}
           />
         </FormField>
 
