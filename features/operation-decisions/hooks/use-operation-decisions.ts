@@ -32,6 +32,14 @@ export function useOperationDecisions(params?: OperationDecisionQueryParams) {
   });
 }
 
+// sady: آمار وضعیت تصمیم‌ها برای کارت‌های صفحه
+export function useOperationDecisionStats() {
+  return useQuery({
+    queryKey: [...OPERATION_DECISION_QUERY_KEYS.all, "stats"],
+    queryFn: () => operationDecisionService.getStats(),
+  });
+}
+
 export function useSystematicSuppliers(
   productId: number | null | undefined,
   excludeSupplierId?: number | null,

@@ -31,7 +31,7 @@ import {
   ORGANIZATIONAL_UNITS,
   SENIORITY_LEVELS,
 } from "@/lib/enums";
-import { cn } from "@/lib/utils";
+import { cn, toEnglishDigits } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 import { useCheckout } from "../hooks/use-checkout";
 import {
@@ -327,8 +327,13 @@ export function CheckoutDeliveryStep() {
                   ) : (
                     <Input
                       dir="ltr"
+                      inputMode="numeric"
                       value={draft.nationalId}
-                      onChange={(e) => updateDraft({ nationalId: e.target.value })}
+                      onChange={(e) =>
+                        updateDraft({
+                          nationalId: toEnglishDigits(e.target.value).replace(/\D/g, ""),
+                        })
+                      }
                     />
                   )}
                 </FormField>
@@ -338,9 +343,12 @@ export function CheckoutDeliveryStep() {
                   ) : (
                     <Input
                       dir="ltr"
+                      inputMode="numeric"
                       value={draft.economicCode}
                       onChange={(e) =>
-                        updateDraft({ economicCode: e.target.value })
+                        updateDraft({
+                          economicCode: toEnglishDigits(e.target.value).replace(/\D/g, ""),
+                        })
                       }
                     />
                   )}
@@ -351,8 +359,13 @@ export function CheckoutDeliveryStep() {
                   ) : (
                     <Input
                       dir="ltr"
+                      inputMode="numeric"
                       value={draft.postalCode}
-                      onChange={(e) => updateDraft({ postalCode: e.target.value })}
+                      onChange={(e) =>
+                        updateDraft({
+                          postalCode: toEnglishDigits(e.target.value).replace(/\D/g, ""),
+                        })
+                      }
                     />
                   )}
                 </FormField>

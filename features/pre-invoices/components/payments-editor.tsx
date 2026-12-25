@@ -93,10 +93,16 @@ export function PaymentMethodFields({
 
       {value.method === "bank_transfer" && (
         <FormField label="شماره پیگیری انتقال *">
+          {/* sady: شماره پیگیری انتقال فقط رقم؛ ارقام فارسی/عربی به لاتین تبدیل می‌شوند */}
           <Input
             dir="ltr"
+            inputMode="numeric"
             value={value.transfer_reference}
-            onChange={(e) => onPatch({ transfer_reference: e.target.value })}
+            onChange={(e) =>
+              onPatch({
+                transfer_reference: toEnglishDigits(e.target.value).replace(/\D/g, ""),
+              })
+            }
           />
         </FormField>
       )}

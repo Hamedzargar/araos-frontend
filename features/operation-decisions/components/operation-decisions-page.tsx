@@ -15,11 +15,15 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FilterPills } from "@/components/ui/filter-pills";
+import { StatCard } from "@/components/ui/stat-card";
 import {
   can,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
-import { useOperationDecisions } from "../hooks/use-operation-decisions";
+import {
+  useOperationDecisionStats,
+  useOperationDecisions,
+} from "../hooks/use-operation-decisions";
 import {
   DELAY_CAUSE_LABELS,
   SUPPLY_DECISION_LABELS,
@@ -37,12 +41,6 @@ const DELAY_CAUSE_OPTIONS = [
     value,
     label,
   })),
-];
-
-const STATUS_OPTIONS = [
-  { value: "all", label: "همه" },
-  { value: "pending", label: "در انتظار" },
-  { value: "completed", label: "تکمیل شده" },
 ];
 
 function sourceLabel(sourceType: string) {
@@ -68,7 +66,16 @@ export function OperationDecisionsPage() {
     sorting,
     handlePaginationChange,
     handleSortingChange,
+    resetToFirstPage,
   } = useDataTableParams({ defaultSortBy: "id" });
+
+  // sady: آمار وضعیت‌ها برای کارت‌های بالای صفحه
+  const { data: stats } = useOperationDecisionStats();
+
+  const handleStatusChange = (next: string) => {
+    setStatus(next);
+    resetToFirstPage();
+  };
 
   const { data, isLoading } = useOperationDecisions({
     page,
@@ -218,17 +225,39 @@ export function OperationDecisionsPage() {
         description="تصمیم‌های تاخیر تامین و شیفت تولید"
       />
 
+      {/* sady: کارت‌های وضعیت — کلیک روی هر کارت فیلتر وضعیت را تغییر می‌دهد */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard
+          label="کل"
+          value={stats?.total ?? 0}
+          onClick={() => handleStatusChange("all")}
+          active={status === "all"}
+        />
+        <StatCard
+          label="در انتظار تصمیم"
+          value={stats?.pending ?? 0}
+          tone="amber"
+          onClick={() => handleStatusChange("pending")}
+          active={status === "pending"}
+        />
+        <StatCard
+          label="تصمیم‌گیری شده"
+          value={stats?.completed ?? 0}
+          tone="green"
+          onClick={() => handleStatusChange("completed")}
+          active={status === "completed"}
+        />
+      </div>
+
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <FilterPills
-            options={STATUS_OPTIONS}
-            value={status}
-            onChange={setStatus}
-          />
-          <FilterPills
             options={DELAY_CAUSE_OPTIONS}
             value={delayCause}
-            onChange={setDelayCause}
+            onChange={(next) => {
+              setDelayCause(next);
+              resetToFirstPage();
+            }}
           />
         </div>
         <DataTableSearch

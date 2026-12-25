@@ -1,7 +1,7 @@
 "use client";
 
 // features/operation-decisions/components/operation-decision-modal.tsx
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -172,8 +172,11 @@ export function OperationDecisionModal({
       ? (supplyOrder?.component?.product_id ?? null)
       : null;
 
+  // sady: مقدار none (تصمیم ثبت‌نشده) باید «همان تامین‌کننده» نمایش داده شود
+  const initialSupplyDecision: SupplyDecision =
+    decision?.supply_decision === "new" ? "new" : "same";
   const [supplyDecision, setSupplyDecision] = useState<SupplyDecision>(
-    decision?.supply_decision ?? "same"
+    initialSupplyDecision
   );
   // Systematic value; displayed for context and used to gate supplier capacity.
   const delayedQuantity = decision?.delayed_quantity ?? defaultQuantity ?? 0;
@@ -191,6 +194,26 @@ export function OperationDecisionModal({
   );
   const [notes, setNotes] = useState(decision?.notes ?? "");
   const [slotError, setSlotError] = useState<string | null>(null);
+
+  // sady: با باز شدن مودال برای هر تصمیم، مقادیر از نو همگام شوند
+  useEffect(() => {
+    if (!open) return;
+    setSupplyDecision(
+      decision?.supply_decision === "new" ? "new" : "same"
+    );
+    setSupplierId(decision?.supplier_id ?? null);
+    setSlotId(decision?.production_slot_id ?? null);
+    setSelectedDate(decision?.production_slot?.date ?? null);
+    setNotes(decision?.notes ?? "");
+    setSlotError(null);
+  }, [open, decision?.id]);
+
+  // sady: نام تامین‌کننده فعلی برای گزینه «همان تامین‌کننده»
+  const currentSupplierName =
+    decision?.supplier?.name ??
+    sameSupplierName ??
+    (source === "supply_order" ? supplyOrder?.supplier?.name : null) ??
+    null;
 
   const selectedProductSupplier =
     Object.values(productSuppliers).find((value) => value != null) ?? null;
@@ -349,10 +372,13 @@ export function OperationDecisionModal({
       size="lg"
     >
       <div className="flex flex-col gap-4">
-        <div className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
-          علت تاخیر:{" "}
-          {decision?.delay_cause_label ??
-            DELAY_CAUSE_LABELS[decision?.delay_cause ?? defaultDelayCause]}
+        {/* sady: باکس‌های اطلاعاتی مرتب و هم‌تراز */}
+        <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
+          <span>علت تاخیر</span>
+          <span className="font-semibold text-gray-900">
+            {decision?.delay_cause_label ??
+              DELAY_CAUSE_LABELS[decision?.delay_cause ?? defaultDelayCause]}
+          </span>
         </div>
 
         <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
@@ -361,15 +387,20 @@ export function OperationDecisionModal({
         </div>
 
         <FormField label="تصمیم تامین">
+          {/* sady: دو گزینه هم‌اندازه تمام‌عرض تا گزینه انتخاب‌شده واضح باشد */}
           <SegmentedControl
             options={SUPPLY_DECISION_OPTIONS}
             value={supplyDecision}
             disabled={readOnly}
+            className="grid w-full grid-cols-2"
             onChange={(value) => setSupplyDecision(value as SupplyDecision)}
           />
-          {supplyDecision === "same" && sameSupplierName && (
-            <p className="mt-1 text-[11px] text-gray-500">
-              تامین‌کننده فعلی: {sameSupplierName}
+          {supplyDecision === "same" && currentSupplierName && (
+            <p className="mt-1.5 text-xs text-gray-500">
+              تامین‌کننده فعلی:{" "}
+              <span className="font-medium text-gray-700">
+                {currentSupplierName}
+              </span>
             </p>
           )}
         </FormField>

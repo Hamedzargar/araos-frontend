@@ -6,7 +6,8 @@ import type {
 
 export type DelayCause = "supply" | "warehouse" | "production";
 
-export type SupplyDecision = "same" | "new";
+// sady: بک‌اند برای تصمیم‌های هنوز ثبت‌نشده مقدار none برمی‌گرداند
+export type SupplyDecision = "same" | "new" | "none";
 
 export type OperationDecisionStatus = "pending" | "completed";
 
@@ -67,6 +68,13 @@ export interface OperationDecision {
 }
 
 export type OperationDecisionListResponse = PaginatedResponse<OperationDecision>;
+
+// sady: آمار وضعیت تصمیم‌ها برای کارت‌های صفحه
+export interface OperationDecisionStats {
+  total: number;
+  pending: number;
+  completed: number;
+}
 
 export interface OperationDecisionQueryParams extends DataTableQueryParams {
   invoice_id?: number;
@@ -159,4 +167,5 @@ export const DELAY_CAUSE_LABELS: Record<DelayCause, string> = {
 export const SUPPLY_DECISION_LABELS: Record<SupplyDecision, string> = {
   same: "همان تامین‌کننده",
   new: "تامین‌کننده جدید",
+  none: "بدون تصمیم",
 };

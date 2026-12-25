@@ -5,6 +5,7 @@ import type { PaginatedResponse } from "@/features/data-table/types";
 import type {
   OperationDecision,
   OperationDecisionQueryParams,
+  OperationDecisionStats,
   OperationShiftsQueryParams,
   OperationShiftsResponse,
   StoreOperationDecisionPayload,
@@ -19,6 +20,15 @@ function unwrapDecision(payload: unknown): OperationDecision {
 }
 
 export const operationDecisionService = {
+  // sady: آمار وضعیت تصمیم‌ها از GET /admin/operation-decisions/stats
+  async getStats(): Promise<OperationDecisionStats> {
+    const { data } = await adminApiClient.get<OperationDecisionStats>(
+      `${ADMIN_API_PREFIX}/operation-decisions/stats`
+    );
+    const record = data as unknown as Record<string, unknown>;
+    return (record?.data ?? record) as OperationDecisionStats;
+  },
+
   /** GET /admin/operation-decisions — paginated decision list. */
   async getList(
     params?: OperationDecisionQueryParams
