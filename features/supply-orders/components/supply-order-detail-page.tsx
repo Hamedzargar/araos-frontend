@@ -77,7 +77,7 @@ const PAYMENT_ORDER_STATUS_LABELS: Record<string, string> = {
   pending: "در انتظار پرداخت",
   paid: "پرداخت شده",
   cancelled: "لغو شده",
-  rejected: "رد شده",
+  rejected: "رد تامین",
 };
 
 const PAYMENT_ORDER_STATUS_TONE: Record<
@@ -299,11 +299,15 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
     // stage is done (e.g. delivery is blocked while buying is in progress).
     const previousDone =
       index === 0 || stageState(stages[index - 1]) === "done";
-    // Finance approval is a waiting state: the stage must not be actionable.
+    // Finance approval/payment-order states are waiting states: the stage must
+    // not be actionable from the supply side.
     const isAwaitingFinanceApproval =
       stage.state === "awaiting_finance_approval" ||
+      stage.state === "awaiting_payment_order" ||
       stage.state_label === "در انتظار تایید مالی" ||
-      stage.stage_status_label === "در انتظار تایید مالی";
+      stage.state_label === "در انتظار دستور پرداخت" ||
+      stage.stage_status_label === "در انتظار تایید مالی" ||
+      stage.stage_status_label === "در انتظار دستور پرداخت";
     const disabled =
       !stage.can_act ||
       !previousDone ||
@@ -349,6 +353,8 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
           (stage.key === "warehouse_approval" && !canWarehouseApprove) ||
           isAwaitingFinanceApproval ||
           stage.next_action === "approve_payment" ||
+          stage.next_action === "create_payment_order" ||
+          stage.next_action === "pay_payment_order" ||
           (stage.key === "buying" && isDone) ||
           (stage.key === "invoice_upload" && isDone);
         if (hideAction) return undefined;
@@ -881,40 +887,46 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
                       {rejected && (
                         <tr className="border-b border-gray-100 bg-red-50/40">
                           <td colSpan={9} className="p-3">
-                            <div className="flex flex-col gap-1 text-xs text-red-700">
-                              {paymentOrder.rejection_reason_title && (
-                                <span>
-                                  دلیل رد:{" "}
-                                  {paymentOrder.rejection_reason_title}
-                                </span>
-                              )}
-                              {paymentOrder.rejection_notes && (
-                                <span>
-                                  توضیحات: {paymentOrder.rejection_notes}
-                                </span>
-                              )}
-                              <div className="flex flex-wrap gap-3 text-[11px] text-red-600">
-                                {paymentOrder.rejected_at && (
-                                  <span>
-                                    تاریخ رد: {paymentOrder.rejected_at}
-                                  </span>
+                            <div className="flex items-start gap-2">
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center justify-between gap-1">
+                                  {paymentOrder.rejection_reason_title && (
+                                    <h3 className="text-base font-medium tracking-tight text-[#410002] dark:text-[#FFDAD6]">
+                                      {paymentOrder.rejection_reason_title}
+                                    </h3>
+                                  )}
+                                </div>
+
+                                {paymentOrder.rejection_notes && (
+                                  <div className="rounded-2xl text-sm">
+                                    <span>{paymentOrder.rejection_notes}</span>
+                                  </div>
                                 )}
-                                {paymentOrder.rejected_by && (
-                                  <span>
-                                    رد شده توسط:{" "}
-                                    {typeof paymentOrder.rejected_by ===
-                                    "string"
-                                      ? paymentOrder.rejected_by
-                                      : typeof paymentOrder.rejected_by ===
-                                          "object"
-                                        ? paymentOrder.rejected_by.name
-                                        : paymentOrder.rejected_by}
-                                  </span>
-                                )}
+
+                                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs font-medium text-[#690005]/85 dark:text-[#FFB4AB]/90">
+                                  {paymentOrder.rejected_by && (
+                                    <div className="inline-flex items-center gap-2">
+                                      <span className="opacity-75">
+                                        رد شده توسط:
+                                      </span>
+                                      <span className="rounded-full bg-[#BA1A1A]/10 px-2.5 py-0.5 font-mono text-[#410002] dark:bg-black/25 dark:text-[#FFDAD6]">
+                                        {typeof paymentOrder.rejected_by ===
+                                        "string"
+                                          ? paymentOrder.rejected_by
+                                          : typeof paymentOrder.rejected_by ===
+                                              "object"
+                                            ? paymentOrder.rejected_by.name
+                                            : paymentOrder.rejected_by}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {paymentOrder.rejected_at && (
+                                    <div className="inline-flex items-center gap-1.5">
+                                      <span>{paymentOrder.rejected_at}</span>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                              <span className="font-semibold">
-                                واحد مالی باید دستور پرداخت جدید ایجاد کند.
-                              </span>
                             </div>
                           </td>
                         </tr>

@@ -82,9 +82,18 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
   // Mismatch type is request-scoped: ask for it once, before it is stored.
   const needsMismatchType = hasMismatch && !request.mismatch_type;
 
-  // Cap is the request total (document_amount); before a credit invoice is
-  // uploaded (document_amount null) it falls back to system_amount.
-  const requestCap = request.document_amount ?? request.system_amount ?? 0;
+  // The payment-order input defaults to the supplier's requested amount, while
+  // the cap remains the invoice/document amount (falling back to system amount).
+  const requestCap =
+    request.document_amount ??
+    request.system_amount ??
+    request.requested_amount ??
+    0;
+  const requestedAmount =
+    request.requested_amount ??
+    request.document_amount ??
+    request.system_amount ??
+    0;
   const activeOrdersTotal = (request.payment_orders ?? [])
     .filter(
       (order) =>
@@ -94,7 +103,8 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
     )
     .reduce((sum, order) => sum + order.amount, 0);
   const remainingCap = Math.max(0, requestCap - activeOrdersTotal);
-  const defaultAmount = remainingCap;
+  const remainingRequested = Math.max(0, requestedAmount - activeOrdersTotal);
+  const defaultAmount = remainingRequested;
   const newRowsTotal = rows.reduce(
     (sum, row) => sum + Number(row.amount || defaultAmount),
     0
@@ -314,7 +324,7 @@ export function CreatePaymentOrderPage({ requestId }: { requestId: number }) {
         >
           <div>
             سقف دستورهای پرداخت: {formatPrice(requestCap)} ریال — باقی‌مانده:{" "}
-            {formatPrice(Math.max(0, requestCap - activeOrdersTotal))} ریال
+            {formatPrice(remainingCap)} ریال
           </div>
           {capExceeded && (
             <div className="mt-1 font-semibold">

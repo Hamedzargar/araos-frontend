@@ -84,6 +84,10 @@ export function SupplierAccountingListPage() {
           header: "اعتبار",
           cell: (info) => money(info.getValue()),
         }),
+        columnHelper.accessor("overpaid_amount", {
+          header: "اضافه پرداخت",
+          cell: (info) => money(info.getValue()),
+        }),
         columnHelper.accessor("open_orders_count", {
           header: "سفارش‌های باز",
           cell: (info) => info.getValue() ?? 0,

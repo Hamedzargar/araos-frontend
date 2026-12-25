@@ -9,10 +9,6 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { DataTableSearch, useDataTableParams } from "@/features/data-table";
 import type { PaginationMeta } from "@/features/data-table/types";
-import {
-  canManageSupplyPaymentOrders,
-  usePermissions,
-} from "@/features/admin-auth/hooks/use-permissions";
 import { useSupplyPaymentOrders } from "../hooks/use-supply-order-finance";
 import {
   SUPPLY_PAYMENT_METHOD_LABELS,
@@ -81,8 +77,6 @@ function exportOrdersCsv(orders: SupplyPaymentOrder[]) {
 
 export function SupplyPaymentOrdersPage() {
   const router = useRouter();
-  const { data: permissions } = usePermissions();
-  const canManageOrders = canManageSupplyPaymentOrders(permissions);
   const [showFilter, setShowFilter] = useState(false);
   const {
     page,
@@ -245,22 +239,7 @@ export function SupplyPaymentOrdersPage() {
                         </td>
                         <td className="p-4 text-center">
                           {rejected ? (
-                            canManageOrders ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="px-4 py-1.5 text-[11px]"
-                                onClick={() =>
-                                  router.push(
-                                    `/dashboard/finance/supply-order-payment-requests/${order.supply_order_request_id}/payment-orders`
-                                  )
-                                }
-                              >
-                                ایجاد دستور پرداخت جدید
-                              </Button>
-                            ) : (
-                              <span className="text-gray-400">—</span>
-                            )
+                            <span className="text-gray-400">—</span>
                           ) : (
                             <Button
                               variant="outline"
@@ -280,34 +259,44 @@ export function SupplyPaymentOrdersPage() {
                       {rejected && (
                         <tr className="border-b border-gray-100 bg-red-50/40">
                           <td colSpan={8} className="p-4">
-                            <div className="flex flex-col gap-1 text-xs text-red-700">
-                              {order.rejection_reason_title && (
-                                <span>
-                                  دلیل رد: {order.rejection_reason_title}
-                                </span>
-                              )}
-                              {order.rejection_notes && (
-                                <span>توضیحات: {order.rejection_notes}</span>
-                              )}
-                              <div className="flex flex-wrap gap-3 text-[11px] text-red-600">
-                                {order.rejected_at && (
-                                  <span>تاریخ رد: {order.rejected_at}</span>
+                            <div className="flex items-start gap-2">
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center justify-between gap-1">
+                                  {order.rejection_reason_title && (
+                                    <h3 className="text-base font-medium tracking-tight text-[#410002] dark:text-[#FFDAD6]">
+                                      {order.rejection_reason_title}
+                                    </h3>
+                                  )}
+                                </div>
+
+                                {order.rejection_notes && (
+                                  <div className="rounded-2xl text-sm">
+                                    <span>{order.rejection_notes}</span>
+                                  </div>
                                 )}
-                                {order.rejected_by && (
-                                  <span>
-                                    رد شده توسط:{" "}
-                                    {typeof order.rejected_by === "string"
-                                      ? order.rejected_by
-                                      : typeof order.rejected_by === "object"
-                                        ? order.rejected_by.name
-                                        : order.rejected_by}
-                                  </span>
-                                )}
+
+                                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs font-medium text-[#690005]/85 dark:text-[#FFB4AB]/90">
+                                  {order.rejected_by && (
+                                    <div className="inline-flex items-center gap-2">
+                                      <span className="opacity-75">
+                                        رد شده توسط:
+                                      </span>
+                                      <span className="rounded-full bg-[#BA1A1A]/10 px-2.5 py-0.5 font-mono text-[#410002] dark:bg-black/25 dark:text-[#FFDAD6]">
+                                        {typeof order.rejected_by === "string"
+                                          ? order.rejected_by
+                                          : typeof order.rejected_by === "object"
+                                            ? order.rejected_by.name
+                                            : order.rejected_by}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {order.rejected_at && (
+                                    <div className="inline-flex items-center gap-1.5">
+                                      <span>{order.rejected_at}</span>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                              <span className="font-semibold">
-                                این دستور پرداخت قابل پرداخت یا تایید مجدد نیست؛
-                                برای ادامه، دستور پرداخت جدید ایجاد کنید.
-                              </span>
                             </div>
                           </td>
                         </tr>

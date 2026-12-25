@@ -112,11 +112,7 @@ export function supplyOrderAwaitingDesign(
     return true;
   }
   const component = order.component;
-  return Boolean(
-    component &&
-      component.first_touch === "design" &&
-      component.design_review_needed
-  );
+  return Boolean(component?.design_review_needed);
 }
 
 /**

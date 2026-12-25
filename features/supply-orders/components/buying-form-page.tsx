@@ -44,7 +44,10 @@ import type {
   PaymentExecution,
   SettlementPayload,
 } from "../types";
-import { supplyOrderItemsNetTotal } from "../types";
+import {
+  supplyOrderAwaitingDesign,
+  supplyOrderItemsNetTotal,
+} from "../types";
 
 type StepKey = "files" | "feasibility" | "settlement" | "review";
 
@@ -156,11 +159,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
 
   if (!order) return null;
 
-  const awaitingDesign = Boolean(
-    order.component &&
-      order.component.first_touch === "design" &&
-      order.component.design_review_needed
-  );
+  const awaitingDesign = supplyOrderAwaitingDesign(order);
 
   if (awaitingDesign) {
     return (
@@ -185,7 +184,10 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
   // Reject is only allowed while `buying` is the current stage.
   const buyingStage = order.stages?.find((stage) => stage.key === "buying");
   const canReject =
-    order.status !== "cancelled" && buyingStage?.status === "in_progress";
+    order.status !== "cancelled" &&
+    order.current_stage === "buying" &&
+    buyingStage?.status !== "done" &&
+    buyingStage?.status !== "rejected";
   const financeBlocked =
     order.status === "cancelled" || order.is_free === true;
   const netTotal = supplyOrderItemsNetTotal(items);

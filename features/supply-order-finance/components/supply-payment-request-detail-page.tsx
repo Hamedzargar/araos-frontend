@@ -499,28 +499,46 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
                         {rejected && (
                           <tr className="border-b border-gray-100 bg-red-50/40">
                             <td colSpan={5} className="p-3">
-                              <div className="flex flex-col gap-1 text-xs text-red-700">
-                                {paymentOrder.rejection_reason_title && (
-                                  <span>
-                                    دلیل رد:{" "}
-                                    {paymentOrder.rejection_reason_title}
-                                  </span>
-                                )}
-                                {paymentOrder.rejection_notes && (
-                                  <span>
-                                    توضیحات: {paymentOrder.rejection_notes}
-                                  </span>
-                                )}
-                                {paymentOrder.rejected_at && (
-                                  <span>
-                                    تاریخ رد: {paymentOrder.rejected_at}
-                                  </span>
-                                )}
-                                <span className="font-semibold">
-                                  این دستور پرداخت قابل پرداخت یا تایید مجدد
-                                  نیست؛ برای ادامه، دستور پرداخت جدید ایجاد
-                                  کنید.
-                                </span>
+                              <div className="flex items-start gap-2">
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  <div className="flex flex-wrap items-center justify-between gap-1">
+                                    {paymentOrder.rejection_reason_title && (
+                                      <h3 className="text-base font-medium tracking-tight text-[#410002] dark:text-[#FFDAD6]">
+                                        {paymentOrder.rejection_reason_title}
+                                      </h3>
+                                    )}
+                                  </div>
+
+                                  {paymentOrder.rejection_notes && (
+                                    <div className="rounded-2xl text-sm">
+                                      <span>{paymentOrder.rejection_notes}</span>
+                                    </div>
+                                  )}
+
+                                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs font-medium text-[#690005]/85 dark:text-[#FFB4AB]/90">
+                                    {paymentOrder.rejected_by && (
+                                      <div className="inline-flex items-center gap-2">
+                                        <span className="opacity-75">
+                                          رد شده توسط:
+                                        </span>
+                                        <span className="rounded-full bg-[#BA1A1A]/10 px-2.5 py-0.5 font-mono text-[#410002] dark:bg-black/25 dark:text-[#FFDAD6]">
+                                          {typeof paymentOrder.rejected_by ===
+                                          "string"
+                                            ? paymentOrder.rejected_by
+                                            : typeof paymentOrder.rejected_by ===
+                                                "object"
+                                              ? paymentOrder.rejected_by.name
+                                              : paymentOrder.rejected_by}
+                                        </span>
+                                      </div>
+                                    )}
+                                    {paymentOrder.rejected_at && (
+                                      <div className="inline-flex items-center gap-1.5">
+                                        <span>{paymentOrder.rejected_at}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
                               </div>
                             </td>
                           </tr>

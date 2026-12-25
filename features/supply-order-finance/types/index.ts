@@ -45,7 +45,7 @@ export const SUPPLY_PAYMENT_ORDER_STATUS_LABELS: Record<
   pending: "در انتظار پرداخت",
   paid: "پرداخت شده",
   cancelled: "لغو شده",
-  rejected: "رد شده",
+  rejected: "رد تامین",
 };
 
 export function supplyPaymentOrderStatusTone(
@@ -190,6 +190,8 @@ export interface SupplyPaymentRequest {
   remaining_amount?: number | null;
   payment_orders_total?: number | null;
   payment_orders_count?: number | null;
+  latest_payment_order_status?: SupplyPaymentOrderStatus | string | null;
+  latest_payment_order_status_label?: string | null;
   has_mismatch?: boolean;
   /** Stored once on the request (supply-order-finance.md §4.5). */
   mismatch_type?: string | null;

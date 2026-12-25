@@ -36,6 +36,7 @@ const STATUS_FILTERS = [
   { value: "with_balance", label: "مانده‌دار" },
   { value: "overdue", label: "معوق" },
   { value: "settled", label: "تسویه‌شده" },
+  { value: "overpaid", label: "اضافه پرداخت" },
 ] as const;
 
 function money(value: number | null | undefined) {
@@ -46,6 +47,7 @@ function orderStatusTone(status: string) {
   if (status === "settled") return "green" as const;
   if (status === "overdue") return "red" as const;
   if (status === "with_balance") return "amber" as const;
+  if (status === "overpaid") return "blue" as const;
   return "gray" as const;
 }
 
@@ -110,11 +112,15 @@ export function SupplierAccountingDetailPage({
         </Button>
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-7">
         <InfoTile label="کل خرید" value={money(summary?.total_purchase)} />
         <InfoTile label="پرداخت‌شده" value={money(summary?.total_paid)} />
         <InfoTile label="بدهی" value={money(summary?.total_debt)} />
         <InfoTile label="خرید باز" value={money(summary?.open_purchase)} />
+        <InfoTile
+          label="اضافه پرداخت"
+          value={money(summary?.overpaid_amount)}
+        />
         <InfoTile label="اعتبار" value={money(summary?.credit_balance)} />
         <InfoTile
           label="سفارش‌های باز"
@@ -171,6 +177,9 @@ export function SupplierAccountingDetailPage({
                     مانده
                   </th>
                   <th className="whitespace-nowrap p-3 font-bold text-gray-900">
+                    اضافه پرداخت
+                  </th>
+                  <th className="whitespace-nowrap p-3 font-bold text-gray-900">
                     وضعیت
                   </th>
                   <th className="whitespace-nowrap p-3 font-bold text-gray-900">
@@ -222,6 +231,11 @@ export function SupplierAccountingDetailPage({
                     </td>
                     <td className="whitespace-nowrap p-3 font-medium text-gray-900">
                       {money(order.remaining_amount)}
+                    </td>
+                    <td className="whitespace-nowrap p-3 text-gray-600">
+                      {order.overpaid_amount > 0
+                        ? money(order.overpaid_amount)
+                        : "—"}
                     </td>
                     <td className="p-3">
                       <Badge tone={orderStatusTone(order.status)}>

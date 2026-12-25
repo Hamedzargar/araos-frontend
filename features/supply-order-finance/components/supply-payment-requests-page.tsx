@@ -13,10 +13,11 @@ import { DataTableSearch, useDataTableParams } from "@/features/data-table";
 import type { PaginationMeta } from "@/features/data-table/types";
 import { formatPrice } from "@/lib/utils";
 import { useSupplyPaymentRequests } from "../hooks/use-supply-order-finance";
-import type {
-  SupplyPaymentRequest,
-  SupplyPaymentRequestMetrics,
-  SupplyPaymentRequestStatus,
+import {
+  supplyPaymentOrderStatusTone,
+  type SupplyPaymentRequest,
+  type SupplyPaymentRequestMetrics,
+  type SupplyPaymentRequestStatus,
 } from "../types";
 import { SupplyPaymentRequestStatusBadge } from "./supply-payment-request-status-badge";
 
@@ -330,11 +331,24 @@ export function SupplyPaymentRequestsPage() {
                         {formatPrice(remaining)} ریال
                       </td>
                       <td className="p-4">
-                        <SupplyPaymentRequestStatusBadge
-                          status={request.status}
-                          label={request.status_label}
-                          className="whitespace-nowrap border border-gray-300 bg-white px-4 py-1.5 text-[10px]"
-                        />
+                        <div className="flex flex-col items-start gap-1">
+                          <SupplyPaymentRequestStatusBadge
+                            status={request.status}
+                            label={request.status_label}
+                            className="whitespace-nowrap border border-gray-300 bg-white px-4 py-1.5 text-[10px]"
+                          />
+                          {request.latest_payment_order_status && (
+                            <Badge
+                              tone={supplyPaymentOrderStatusTone(
+                                request.latest_payment_order_status
+                              )}
+                              className="whitespace-nowrap border border-gray-300 bg-white px-4 py-1.5 text-[10px]"
+                            >
+                              {request.latest_payment_order_status_label ??
+                                request.latest_payment_order_status}
+                            </Badge>
+                          )}
+                        </div>
                       </td>
                       <td className="p-4 text-center">
                         <Button

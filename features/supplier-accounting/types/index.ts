@@ -18,6 +18,7 @@ export interface SupplierAccountingSummary {
   total_paid: number;
   total_debt: number;
   open_purchase: number;
+  overpaid_amount: number;
   credit_balance: number;
   open_orders_count: number;
 }
@@ -35,12 +36,14 @@ export type SupplierOrderStatusFilter =
   | "all"
   | "with_balance"
   | "overdue"
-  | "settled";
+  | "settled"
+  | "overpaid";
 
 export type SupplierOrderStatus =
   | "settled"
   | "with_balance"
   | "overdue"
+  | "overpaid"
   | "cancelled";
 
 export interface SupplierAccountingPaymentRequest {
@@ -61,6 +64,7 @@ export interface SupplierAccountingOrder {
   /** Excludes supplier-credit payment orders (actual money). */
   paid_money_amount: number;
   remaining_amount: number;
+  overpaid_amount: number;
   status: SupplierOrderStatus;
   status_label?: string | null;
   settlement_method: SupplierSettlementMethod;
