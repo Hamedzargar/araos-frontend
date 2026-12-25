@@ -30,6 +30,8 @@ export interface DataEntryRequest {
   id: number;
   name: string;
   photo_media_id?: number | null;
+  // sady: آدرس عکس آپلودشده درخواست
+  photo_url?: string | null;
   quantity: number;
   status: string;
   product?: { id: number; name: string } | null;

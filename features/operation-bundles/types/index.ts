@@ -17,6 +17,8 @@ export interface OperationBundleListItem {
   name: string;
   bundle_type?: string | null;
   bundle_type_label?: string | null;
+  // sady: قیمت فروشگاه (ریال/دلار) برای ستون لیست عملیات
+  bundle_price?: MoneyValue;
   status: OperationBundleStatus;
   created_at?: string | null;
   updated_at?: string | null;

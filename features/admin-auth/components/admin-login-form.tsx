@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,8 +17,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { FormField } from "@/components/ui/form-field";
+import { Modal } from "@/components/ui/modal";
 
 export function AdminLoginForm() {
+  const [forgotOpen, setForgotOpen] = useState(false);
   const loginMutation = useAdminLogin();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -61,11 +64,12 @@ export function AdminLoginForm() {
   };
 
   return (
-    <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="w-full space-y-4"
-      noValidate
-    >
+    <>
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="w-full space-y-4"
+        noValidate
+      >
       {/* Root/General Error Message */}
       {form.formState.errors.root && (
         <div className="rounded-md bg-red-50 p-3 text-sm text-red-600">
@@ -95,12 +99,14 @@ export function AdminLoginForm() {
         htmlFor="admin-password"
         error={form.formState.errors.password?.message}
         hint={
-          <a
-            href="#"
+          // sady: کلیک روی «فراموشی رمز عبور؟» مودال Better Call Sohrab! را باز می‌کند
+          <button
+            type="button"
+            onClick={() => setForgotOpen(true)}
             className="text-xs text-zinc-500 hover:text-zinc-900"
           >
             فراموشی رمز عبور؟
-          </a>
+          </button>
         }
       >
         <PasswordInput
@@ -112,14 +118,33 @@ export function AdminLoginForm() {
       </FormField>
 
       {/* Submit Button */}
-      <Button
-        type="submit"
-        disabled={loginMutation.isPending}
-        className="w-full"
+        <Button
+          type="submit"
+          disabled={loginMutation.isPending}
+          className="w-full"
+        >
+          <span>{loginMutation.isPending ? "در حال ورود..." : "ورود"}</span>
+          <ArrowRight className="h-4 w-4 rotate-180" />
+        </Button>
+      </form>
+
+      {/* sady: مودال فراموشی رمز عبور — کلیک روی متن آن را می‌بندد */}
+      <Modal
+        open={forgotOpen}
+        onClose={() => setForgotOpen(false)}
+        title="فراموشی رمز عبور"
       >
-        <span>{loginMutation.isPending ? "در حال ورود..." : "ورود"}</span>
-        <ArrowRight className="h-4 w-4 rotate-180" />
-      </Button>
-    </form>
+        <div className="flex items-center justify-center py-6">
+          <button
+            type="button"
+            dir="ltr"
+            onClick={() => setForgotOpen(false)}
+            className="cursor-pointer text-center text-3xl font-extrabold tracking-tight text-slate-900 transition-colors hover:text-slate-600"
+          >
+            Better Call Sohrab!
+          </button>
+        </div>
+      </Modal>
+    </>
   );
 }

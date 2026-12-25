@@ -74,7 +74,10 @@ interface AsyncSelectProps<Option extends SelectOption = SelectOption> {
   isClearable?: boolean;
   isDisabled?: boolean;
   instanceId?: string;
-  noOptionsMessage?: string;
+  // sady: پیام خالی بودن می‌تواند بر اساس متن جست‌وجو پویا باشد
+  noOptionsMessage?: string | ((inputValue: string) => string);
+  // sady: رندر سفارشی گزینه‌ها (مثلاً عکس کوچک + نام + کد کالا)
+  formatOptionLabel?: (option: Option) => React.ReactNode;
 }
 
 /** Async (server-searched) single select, styled like `Select`. */
@@ -91,6 +94,7 @@ export function AsyncSelect<Option extends SelectOption = SelectOption>({
   isDisabled = false,
   instanceId,
   noOptionsMessage = "نتیجه‌ای یافت نشد",
+  formatOptionLabel,
 }: AsyncSelectProps<Option>) {
   return (
     <AsyncSelectBase<Option, false, GroupBase<Option>>
@@ -101,12 +105,19 @@ export function AsyncSelect<Option extends SelectOption = SelectOption>({
       isDisabled={isDisabled}
       isSearchable
       placeholder={placeholder}
-      noOptionsMessage={() => noOptionsMessage}
+      noOptionsMessage={({ inputValue }) =>
+        typeof noOptionsMessage === "function"
+          ? noOptionsMessage(inputValue ?? "")
+          : noOptionsMessage
+      }
       loadOptions={loadOptions}
       value={value ?? null}
       inputValue={inputValue}
       onInputChange={(val, meta) => onInputChange?.(val, meta.action)}
       onChange={(opt) => onChange(opt ?? null)}
+      formatOptionLabel={
+        formatOptionLabel ? (opt) => formatOptionLabel(opt as Option) : undefined
+      }
       classNames={selectClassNames}
       menuPortalTarget={getSelectMenuPortalTarget()}
     />

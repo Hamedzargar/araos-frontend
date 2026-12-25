@@ -8,6 +8,8 @@ interface BundleIdentityHeaderProps {
   image?: string | null;
   /** Trailing element (e.g. a status/active badge). */
   badge?: ReactNode;
+  // sady: اکشن اختیاری کنار نام محصول (مثلاً دکمه «جزییات بیشتر»)
+  action?: ReactNode;
 }
 
 /**
@@ -20,6 +22,7 @@ export function BundleIdentityHeader({
   description,
   image,
   badge,
+  action,
 }: BundleIdentityHeaderProps) {
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-gray-200 p-4 sm:flex-row sm:items-center">
@@ -40,7 +43,13 @@ export function BundleIdentityHeader({
         <p className="text-lg font-bold text-gray-900">{name}</p>
         <p className="text-sm text-gray-500">{description ?? "—"}</p>
       </div>
-      {badge}
+      {/* sady: badge و اکشن اختیاری کنار نام محصول */}
+      {(badge || action) && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {badge}
+          {action}
+        </div>
+      )}
     </div>
   );
 }

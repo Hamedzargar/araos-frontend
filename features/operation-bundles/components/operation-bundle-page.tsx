@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -10,12 +11,16 @@ import { BundleIdentityHeader } from "@/components/layout/bundle-identity-header
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/textarea";
+// sady: نمایش جزییات کامل محصول (همان دیتای /dashboard/bundles/{id}) داخل مودال
+import { BundleDetailContent } from "@/features/bundles/components/bundle-detail";
+import { useBundle } from "@/features/bundles/hooks/use-bundles";
 import {
   can,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, toEnglishDigits } from "@/lib/utils";
 import {
   useOperationBundle,
   useOperationBundleMutations,
@@ -75,6 +80,11 @@ function OperationBundleForm({
   readOnly?: boolean;
 }) {
   const { updateOperationBundle } = useOperationBundleMutations();
+  // sady: مودال «جزییات بیشتر» فقط وقتی باز است دیتای bundle را از /admin/bundles/{id} می‌خواند
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const { data: bundleDetail, isLoading: isDetailLoading } = useBundle(
+    detailsOpen ? bundle.id : 0
+  );
 
   const form = useForm<OperationBundleFormValues>({
     resolver: zodResolver(operationBundleSchema),
@@ -134,6 +144,17 @@ function OperationBundleForm({
         }
         image={bundle.featured_image}
         badge={<OperationBundleStatusBadge status={bundle.status} />}
+        // sady: دکمه «جزییات بیشتر» کنار نام محصول
+        action={
+          <Button
+            type="button"
+            variant="ghost"
+            className="border border-zinc-900 bg-white text-zinc-900"
+            onClick={() => setDetailsOpen(true)}
+          >
+            جزییات بیشتر
+          </Button>
+        }
       />
 
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -186,6 +207,7 @@ function OperationBundleForm({
             label="زمان اسمبل"
             error={formState.errors.assemble_time?.message}
           >
+            {/* sady: تبدیل ارقام فارسی/عربی به انگلیسی برای کیبورد فارسی */}
             <Input
               inputMode="numeric"
               placeholder="۲۵"
@@ -193,7 +215,11 @@ function OperationBundleForm({
               disabled={readOnly}
               value={watch("assemble_time")}
               onChange={(e) =>
-                setValue("assemble_time", e.target.value, { shouldDirty: true })
+                setValue(
+                  "assemble_time",
+                  toEnglishDigits(e.target.value).replace(/[^\d]/g, ""),
+                  { shouldDirty: true }
+                )
               }
               rightIcon={<span className="text-xs">دقیقه</span>}
             />
@@ -209,6 +235,7 @@ function OperationBundleForm({
             label="هزینه خدمات"
             error={formState.errors.extra_fees?.message}
           >
+            {/* sady: تبدیل ارقام فارسی/عربی به انگلیسی و پذیرش عدد اعشار */}
             <Input
               inputMode="numeric"
               placeholder="۷"
@@ -216,7 +243,11 @@ function OperationBundleForm({
               disabled={readOnly}
               value={watch("extra_fees")}
               onChange={(e) =>
-                setValue("extra_fees", e.target.value, { shouldDirty: true })
+                setValue(
+                  "extra_fees",
+                  toEnglishDigits(e.target.value).replace(/[^\d.]/g, ""),
+                  { shouldDirty: true }
+                )
               }
               rightIcon={<span className="text-xs">درصد</span>}
             />
@@ -253,6 +284,22 @@ function OperationBundleForm({
           </div>
         )}
       </form>
+
+      {/* sady: مودال جزییات محصول با همان محتوای صفحه /dashboard/bundles/{id} */}
+      <Modal
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+        title="جزییات محصول"
+        size="full"
+      >
+        {isDetailLoading || !bundleDetail ? (
+          <div className="flex h-64 items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-main-500" />
+          </div>
+        ) : (
+          <BundleDetailContent bundle={bundleDetail} />
+        )}
+      </Modal>
     </div>
   );
 }
