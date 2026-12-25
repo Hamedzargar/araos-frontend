@@ -18,7 +18,10 @@ import type { BundleFormValues } from "../schemas/bundle.schema";
 import type { BomItem, BomProduct } from "../types/bundle.types";
 import { BundleForm } from "./bundle-form";
 import { useBundleCategories } from "@/features/bundle-categories/hooks/use-bundle-categories";
-import { useBundleTags } from "@/features/reference-data/hooks/use-reference-data";
+import {
+  useBundleBadges,
+  useBundleTags,
+} from "@/features/reference-data/hooks/use-reference-data";
 import { treeToOptions } from "@/lib/tree-options";
 import type { ProductOption } from "./bom-item-modal";
 
@@ -46,7 +49,10 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
   const { data: productOptionsData, isLoading: isLoadingProductOptions } =
     useBundleProductOptions({ per_page: 1000 });
   const { data: categoriesData } = useBundleCategories({ tree: true });
-  const { data: tagsData } = useBundleTags();
+  // sady: دریافت برچسب‌ها و نشان‌ها با سقف ۱۰۰ به‌جای پیش‌فرض ۱۵تایی صفحه‌بندی
+  const { data: tagsData } = useBundleTags({ per_page: 100 });
+  // sady: نشان‌های قابل انتخاب برای محصول
+  const { data: badgesData } = useBundleBadges({ per_page: 100 });
 
   const embeddedProducts = useMemo(() => {
     if (!bundle) return [] as BomProduct[];
@@ -93,6 +99,21 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
     });
     return options;
   }, [tagsData, bundle]);
+
+  // sady: گزینه‌های نشان‌ها مثل برچسب‌ها (شامل نشان‌های embedded محصول)
+  const badgeOptions = useMemo(() => {
+    const options = (badgesData?.data ?? []).map((b) => ({
+      value: b.id,
+      label: b.name,
+    }));
+    const embedded = bundle?.bundle_badges ?? bundle?.badges ?? [];
+    embedded.forEach((badge) => {
+      if (!options.some((option) => option.value === badge.id)) {
+        options.push({ value: badge.id, label: badge.name });
+      }
+    });
+    return options;
+  }, [badgesData, bundle]);
 
   const productOptions: ProductOption[] = useMemo(() => {
     const options: ProductOption[] = (productOptionsData?.data ?? []).map(
@@ -254,6 +275,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
         initialData={isEditMode ? (enrichedBundle ?? null) : null}
         categories={categoryOptions}
         bundleTags={tagOptions}
+        bundleBadges={badgeOptions}
         productOptions={bomProductOptions}
         onSubmit={handleSubmit}
         isLoading={createMutation.isPending || updateMutation.isPending}

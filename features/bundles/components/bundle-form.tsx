@@ -18,6 +18,8 @@ interface BundleFormProps {
   initialData?: Bundle | null;
   categories: { value: number; label: string; depth?: number }[];
   bundleTags: { value: number; label: string }[];
+  // sady: گزینه‌های نشان برای انتخاب در اطلاعات پایه
+  bundleBadges: { value: number; label: string }[];
   productOptions: ProductOption[];
   onSubmit: (values: BundleFormValues) => void;
   isLoading?: boolean;
@@ -29,6 +31,7 @@ export function BundleForm({
   initialData,
   categories,
   bundleTags,
+  bundleBadges,
   productOptions,
   onSubmit,
   isLoading,
@@ -113,6 +116,7 @@ export function BundleForm({
         isLoading={isLoading}
         categories={categories}
         bundleTags={bundleTags}
+        bundleBadges={bundleBadges}
         productOptions={productOptions}
         featuredImageValue={featuredImageValue}
         galleryValues={galleryValues}

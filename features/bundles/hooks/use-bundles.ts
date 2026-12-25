@@ -47,6 +47,15 @@ export function useBundle(id: number) {
   return bundleHooks.useDetail(id);
 }
 
+// sady: دسته‌بندی/تگ/نشان‌های موجود روی محصولات برای فیلترهای فروشگاه
+export function useBundleShopFilters() {
+  return useQuery({
+    queryKey: [...BUNDLE_QUERY_KEYS.all, "shop-filters"],
+    queryFn: () => bundleService.getShopFilters(),
+    staleTime: 60_000,
+  });
+}
+
 export function useBundleMutations() {
   const queryClient = useQueryClient();
   const { create, update, remove } = bundleHooks.useMutations();

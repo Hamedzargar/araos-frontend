@@ -22,8 +22,10 @@ export function DesignAdminSelect({
   placeholder = "انتخاب مسئول...",
   isClearable = true,
 }: DesignAdminSelectProps) {
+  // sady: سقف ۱۰۰ به‌جای پیش‌فرض ۱۵
   const { data: adminsData, isLoading } = useAdminPicker({
     design_permission: "manage",
+    per_page: 100,
   });
 
   const options = (adminsData?.data ?? []).map((admin) => ({

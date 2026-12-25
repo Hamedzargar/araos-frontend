@@ -2,7 +2,7 @@
 import { createResourceService } from "@/features/data-table";
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
-import { Bundle, BomItem, BundleProductOption, BundleProductOptionQueryParams, PaginatedResponse } from "../types/bundle.types";
+import { Bundle, BomItem, BundleProductOption, BundleProductOptionQueryParams, BundleShopFilters, PaginatedResponse } from "../types/bundle.types";
 import { BundleFormValues } from "../schemas/bundle.schema";
 
 type BomPayload = {
@@ -36,6 +36,8 @@ const packed = (payload: BundleFormValues) => ({
   bundle_sepidar_code: payload.bundle_sepidar_code?.trim() || null,
   bundle_category_id: payload.bundle_category_id ?? null,
   bundle_tag_ids: payload.bundle_tag_ids ?? [],
+  // sady: ارسال نشان‌های انتخاب‌شده به بک‌اند
+  bundle_badge_ids: payload.bundle_badge_ids ?? [],
   bundle_type: payload.bundle_type,
   minimum_order_quantity: payload.minimum_order_quantity,
   featured_media_id: payload.featured_media_id || null,
@@ -97,6 +99,19 @@ export const bundleService = {
       `${ADMIN_API_PREFIX}/bundles/${id}/unarchive`
     );
     return data.data ?? data;
+  },
+
+  /** sady: GET /admin/bundles/shop-filters — دسته‌بندی/تگ/نشان‌های موجود روی محصولات برای فروشگاه */
+  async getShopFilters(): Promise<BundleShopFilters> {
+    const { data } = await adminApiClient.get<unknown>(
+      `${ADMIN_API_PREFIX}/bundles/shop-filters`
+    );
+    const record = data as Record<string, unknown>;
+    const body =
+      record?.data !== undefined
+        ? (record.data as Record<string, unknown>)
+        : record;
+    return body as unknown as BundleShopFilters;
   },
 
   /** GET /admin/bundles/product-options — variation-only product picker. */

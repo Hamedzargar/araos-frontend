@@ -153,7 +153,14 @@ export interface Bundle {
   bundle_tags?: Array<{ id: number; name: string }>;
   bundle_badges?: Array<{ id: number; name: string }>;
   tags?: Array<{ id: number; name: string }>;
-  badges?: Array<{ id: number; name: string }>;
+  // sady: نشان‌ها با رنگ/آیکون برای نمایش در کارت فروشگاه
+  badges?: Array<{
+    id: number;
+    name: string;
+    slug?: string;
+    color?: string | null;
+    icon?: string | null;
+  }>;
   /** Fee portion of the customer price (null until a sale price exists). */
   extra_fees_amount?: number | null;
   // sady: breakdown قیمت هر جزء (شامل sale_price.rial برای نمایش در صفحه جزییات)
@@ -183,6 +190,30 @@ export interface BundleQueryParams extends DataTableQueryParams {
   archived?: boolean;
   include_sub_bundles?: boolean;
   sort_by?: "id" | "name" | "price" | "created_at";
+  // sady: فیلترها و سورت فروشگاه
+  bundle_type?: "odm" | "oem";
+  is_sellable?: boolean;
+  bundle_tag_id?: number;
+  bundle_badge_id?: number;
+  sort?: "newest" | "price_asc" | "price_desc" | "oldest";
+}
+
+// sady: خروجی GET /admin/bundles/shop-filters
+export interface BundleShopFilters {
+  categories: Array<{
+    id: number;
+    name: string;
+    slug?: string;
+    parent_id?: number | null;
+  }>;
+  tags: Array<{ id: number; name: string; slug?: string }>;
+  badges: Array<{
+    id: number;
+    name: string;
+    slug?: string;
+    color?: string | null;
+    icon?: string | null;
+  }>;
 }
 
 /** Renders `normal(vip)` (e.g. `8(2)`); null when both are missing. */

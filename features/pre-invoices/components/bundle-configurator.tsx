@@ -7,7 +7,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
-  Image as ImageIcon,
   Info,
   Loader2,
 } from "lucide-react";
@@ -567,7 +566,8 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
                     className="flex flex-col items-start justify-between gap-4 rounded-lg border border-gray-200 p-4 sm:flex-row sm:items-center"
                   >
                     <div className="flex items-center gap-3">
-                      <NodeThumb image={branding.mockup_url} />
+                      {/* sady: تصویر محصول (نه موکاپ) در بخش برندینگ */}
+                      <NodeThumb image={branding.product?.featured_image} />
                       <div className="text-right">
                         <div className="mb-0.5 text-xs text-gray-500">
                           کالای اصلی
@@ -631,17 +631,19 @@ export function BundleConfigurator({ bundleId }: { bundleId: number }) {
 }
 
 function NodeThumb({ image }: { image?: string | null }) {
+  // sady: اگر عکسی وجود ندارد یا بارگذاری آن خطا داد، هیچ کادری نمایش داده نشود
+  const [failed, setFailed] = useState(false);
+  if (!image || failed) return null;
   return (
-    <div
-      className={cn(
-        "relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded bg-gray-200 text-gray-400"
-      )}
-    >
-      {image ? (
-        <MediaImage src={image} alt="" fill sizes="56px" className="object-cover" />
-      ) : (
-        <ImageIcon className="h-5 w-5" />
-      )}
+    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded bg-gray-100">
+      <MediaImage
+        src={image}
+        alt=""
+        fill
+        sizes="56px"
+        className="object-cover"
+        onError={() => setFailed(true)}
+      />
     </div>
   );
 }

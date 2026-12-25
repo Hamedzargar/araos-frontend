@@ -30,7 +30,8 @@ export function TotalStopModal({
   isPending,
 }: TotalStopModalProps) {
   const { data: reasons = [] } = useProductionStopReasons();
-  const { data: adminsData } = useAdminPicker();
+  // sady: سقف ۱۰۰ به‌جای پیش‌فرض ۱۵
+  const { data: adminsData } = useAdminPicker({ per_page: 100 });
   const {
     handleSubmit,
     reset,

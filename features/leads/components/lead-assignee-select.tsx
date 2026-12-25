@@ -22,10 +22,11 @@ export function LeadAssigneeSelect({
   placeholder = "انتخاب مسئول...",
   kind = "prospector",
 }: LeadAssigneeSelectProps) {
+  // sady: سقف ۱۰۰ به‌جای پیش‌فرض ۱۵
   const { data: adminsData, isLoading } = useAdminPicker(
     kind === "negotiator"
-      ? { negotiator_permission: "negotiator" }
-      : { lead_permission: "prospector" }
+      ? { negotiator_permission: "negotiator", per_page: 100 }
+      : { lead_permission: "prospector", per_page: 100 }
   );
 
   const options = (adminsData?.data ?? [])

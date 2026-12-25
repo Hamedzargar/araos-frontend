@@ -9,9 +9,18 @@ interface MediaImageProps {
   fill?: boolean;
   sizes?: string;
   className?: string;
+  // sady: امکان مدیریت خطای بارگذاری تصویر (مثلاً مخفی کردن کادر خالی)
+  onError?: () => void;
 }
 
-export function MediaImage({ src, alt = "", fill, sizes, className }: MediaImageProps) {
+export function MediaImage({
+  src,
+  alt = "",
+  fill,
+  sizes,
+  className,
+  onError,
+}: MediaImageProps) {
   if (!src) return null;
   return (
     <Image
@@ -20,6 +29,7 @@ export function MediaImage({ src, alt = "", fill, sizes, className }: MediaImage
       fill={fill}
       sizes={sizes}
       className={className}
+      onError={onError ? () => onError() : undefined}
       unoptimized
     />
   );

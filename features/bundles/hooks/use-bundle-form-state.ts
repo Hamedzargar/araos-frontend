@@ -40,6 +40,8 @@ export function useBundleFormState(initialData?: Bundle | null) {
           bundle_sepidar_code: initialData.bundle_sepidar_code ?? "",
           bundle_category_id: initialData.bundle_category?.id ?? initialData.bundle_category_id ?? 0,
           bundle_tag_ids: initialData.tags?.map((t) => t.id) ?? [],
+          // sady: نشان‌های انتخاب‌شده محصول در حالت ویرایش
+          bundle_badge_ids: initialData.badges?.map((b) => b.id) ?? [],
           bundle_type: initialData.bundle_type ?? "odm",
           minimum_order_quantity: initialData.minimum_order_quantity ?? 1,
           featured_media_id: initialData.featured_image_id ?? 0,
@@ -77,6 +79,7 @@ export function useBundleFormState(initialData?: Bundle | null) {
           bundle_sepidar_code: "",
           bundle_category_id: 0,
           bundle_tag_ids: [],
+          bundle_badge_ids: [],
           bundle_type: "odm",
           minimum_order_quantity: 1,
           featured_media_id: 0,

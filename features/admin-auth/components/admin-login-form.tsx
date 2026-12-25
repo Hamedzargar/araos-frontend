@@ -141,7 +141,7 @@ export function AdminLoginForm() {
             onClick={() => setForgotOpen(false)}
             className="cursor-pointer text-center text-3xl font-extrabold tracking-tight text-slate-900 transition-colors hover:text-slate-600"
           >
-            Better Call Sohrab!
+            Better Call Sohrabi
           </button>
         </div>
       </Modal>

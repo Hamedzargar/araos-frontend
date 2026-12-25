@@ -467,10 +467,11 @@ export function BundleDetailContent({ bundle }: { bundle: Bundle }) {
                 className="rounded-lg border border-gray-200 p-3"
               >
                 <div className="relative mb-3 flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 text-gray-400">
-                  {branding.mockup_url ? (
+                  {/* sady: تصویر محصول (نه موکاپ) در کارت برندینگ */}
+                  {branding.product?.featured_image ? (
                     <MediaImage
-                      src={branding.mockup_url}
-                      alt={branding.product?.name ?? "موکاپ برندینگ"}
+                      src={branding.product.featured_image}
+                      alt={branding.product?.name ?? "برندینگ"}
                       fill
                       sizes="(max-width: 640px) 100vw, 33vw"
                       className="object-cover"
