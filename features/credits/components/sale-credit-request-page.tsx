@@ -1,7 +1,7 @@
 // features/credits/components/sale-credit-request-page.tsx
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,9 +13,13 @@ import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { FormField } from "@/components/ui/form-field";
+import { Modal } from "@/components/ui/modal";
 import { PriceInput } from "@/components/ui/price-input";
 import { Textarea } from "@/components/ui/textarea";
 import { usePreInvoice } from "@/features/pre-invoices/hooks/use-pre-invoices";
+// sady: جزییات کامل محصول مثل صفحه عملیات (مودال «جزییات بیشتر»)
+import { BundleDetailContent } from "@/features/bundles/components/bundle-detail";
+import { useBundle } from "@/features/bundles/hooks/use-bundles";
 import { getApiFieldErrors } from "@/lib/api-error";
 import { formatPrice, getApiErrorMessage, toEnglishDigits } from "@/lib/utils";
 import { useCreditMutations } from "../hooks/use-credits";
@@ -29,7 +33,12 @@ import { CreditProductInfo } from "./credit-product-info";
 export function SaleCreditRequestPage({ invoiceId }: { invoiceId: number }) {
   const router = useRouter();
   const { data: invoice, isLoading } = usePreInvoice(invoiceId);
+  // sady: واکشی دیتای کامل محصول (عکس، BOM، گالری و توضیحات) از /admin/bundles/{id}
+  const bundleId = invoice?.items?.[0]?.bundle_id ?? 0;
+  const { data: bundleDetail, isLoading: isBundleLoading } = useBundle(bundleId);
   const { requestCredit } = useCreditMutations();
+  // sady: مودال «جزییات بیشتر» محصول
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const today = useMemo(
     () =>
@@ -108,7 +117,11 @@ export function SaleCreditRequestPage({ invoiceId }: { invoiceId: number }) {
         </p>
       </div>
 
-      <CreditProductInfo invoice={invoice} />
+      <CreditProductInfo
+        invoice={invoice}
+        bundle={bundleDetail}
+        onDetailsClick={bundleId ? () => setDetailsOpen(true) : undefined}
+      />
 
       <form
         onSubmit={handleSubmit(submit)}
@@ -183,6 +196,22 @@ export function SaleCreditRequestPage({ invoiceId }: { invoiceId: number }) {
           </Button>
         </div>
       </form>
+
+      {/* sady: مودال جزییات محصول با همان محتوای صفحه /dashboard/bundles/{id} */}
+      <Modal
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+        title="جزییات محصول"
+        size="full"
+      >
+        {isBundleLoading || !bundleDetail ? (
+          <div className="flex h-64 items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-main-500" />
+          </div>
+        ) : (
+          <BundleDetailContent bundle={bundleDetail} />
+        )}
+      </Modal>
     </div>
   );
 }
