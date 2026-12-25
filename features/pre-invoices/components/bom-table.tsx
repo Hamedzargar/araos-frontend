@@ -2,7 +2,7 @@
 
 // features/pre-invoices/components/bom-table.tsx
 import { useState } from "react";
-import { Image as ImageIcon } from "lucide-react";
+import { Eye, Image as ImageIcon } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { InfoRow } from "@/components/ui/info-row";
 import { MediaImage } from "@/components/ui/media-image";
@@ -103,12 +103,15 @@ export function BomTable({ nodes }: { nodes: BomItem[] }) {
                 {/* sady: حذف صفرهای اعشاری اضافی تعداد (1.0000 → 1) */}
                 <td className="p-4">{formatQuantity(node.quantity)}</td>
                 <td className="p-4">
+                  {/* sady: به‌جای کلمه «جزییات» آیکون چشم نمایش داده می‌شود */}
                   <button
                     type="button"
                     onClick={() => setSelected(node)}
-                    className="text-main-600 hover:underline"
+                    aria-label={`جزییات ${productName(node)}`}
+                    title="جزییات"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-main-600 transition-colors hover:bg-main-50"
                   >
-                    جزییات
+                    <Eye className="h-4 w-4" />
                   </button>
                 </td>
               </tr>

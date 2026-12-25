@@ -25,8 +25,10 @@ export function AssignedAdminSelect({
   placeholder = "انتخاب کنید...",
   isClearable = true,
 }: AssignedAdminSelectProps) {
+  // sady: سقف ۱۰۰ به‌جای پیش‌فرض ۱۵
   const { data: adminsData, isLoading } = useAdminPicker({
     supply_permission: isPrintedOnly ? "printed_officer" : "officer",
+    per_page: 100,
   });
 
   const options = (adminsData?.data ?? []).map((admin) => ({

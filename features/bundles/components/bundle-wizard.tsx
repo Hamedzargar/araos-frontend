@@ -22,6 +22,8 @@ interface BundleWizardProps {
   isLoading?: boolean;
   categories: { value: number; label: string; depth?: number }[];
   bundleTags: { value: number; label: string }[];
+  // sady: گزینه‌های نشان برای BasicStep
+  bundleBadges: { value: number; label: string }[];
   productOptions: ProductOption[];
   featuredImageValue: MediaItem | null;
   galleryValues: MediaItem[];
@@ -44,6 +46,7 @@ export function BundleWizard({
   isLoading,
   categories,
   bundleTags,
+  bundleBadges,
   productOptions,
   featuredImageValue,
   galleryValues,
@@ -142,6 +145,7 @@ export function BundleWizard({
             formMethods={formMethods}
             categories={categories}
             bundleTags={bundleTags}
+            bundleBadges={bundleBadges}
             featuredImageValue={featuredImageValue}
             galleryValues={galleryValues}
             onFeaturedSuccess={onFeaturedSuccess}

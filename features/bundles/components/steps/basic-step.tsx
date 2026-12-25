@@ -2,21 +2,21 @@
 
 import { useEffect } from "react";
 import { Controller, UseFormReturn } from "react-hook-form";
-import Select from "react-select";
 import { BundleFormValues } from "../../schemas/bundle.schema";
 import { MediaItem } from "@/features/media/types";
 import { ProductMediaFields } from "@/features/products/components/product-media-fields";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { selectClassNames } from "@/components/ui/react-select-styles";
-import { Select as UiSelect } from "@/components/ui/select";
+import { MultiSelect, Select as UiSelect } from "@/components/ui/select";
 import { treeOptionLabel } from "@/lib/tree-options";
 
 interface BasicStepProps {
   formMethods: UseFormReturn<BundleFormValues>;
   categories: { value: number; label: string; depth?: number }[];
   bundleTags: { value: number; label: string }[];
+  // sady: گزینه‌های نشان‌ها برای انتخاب چندگانه مثل برچسب‌ها
+  bundleBadges: { value: number; label: string }[];
   featuredImageValue: MediaItem | null;
   galleryValues: MediaItem[];
   onFeaturedSuccess: (item: MediaItem) => void;
@@ -29,6 +29,7 @@ export function BasicStep({
   formMethods,
   categories,
   bundleTags,
+  bundleBadges,
   featuredImageValue,
   galleryValues,
   onFeaturedSuccess,
@@ -104,15 +105,35 @@ export function BasicStep({
             control={control}
             name="bundle_tag_ids"
             render={({ field: { onChange, value } }) => (
-              <Select
+              // sady: انتخاب چندگانه با MultiSelect (منو بعد از انتخاب بسته نمی‌شود)
+              <MultiSelect
                 instanceId="bundle-tags"
-                isMulti
                 placeholder="انتخاب برچسب‌ها..."
-                noOptionsMessage={() => "نتیجه‌ای یافت نشد"}
+                noOptionsMessage="نتیجه‌ای یافت نشد"
                 options={bundleTags}
                 value={bundleTags.filter((o) => (value ?? []).includes(o.value))}
-                onChange={(sel) => onChange(sel ? sel.map((o) => o.value) : [])}
-                classNames={selectClassNames}
+                onChange={(sel) => onChange(sel.map((o) => o.value))}
+              />
+            )}
+          />
+        </FormField>
+      </div>
+
+      {/* sady: انتخاب نشان‌ها مثل برچسب‌ها */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <FormField label="نشان‌ها" htmlFor="bundle-badges">
+          <Controller
+            control={control}
+            name="bundle_badge_ids"
+            render={({ field: { onChange, value } }) => (
+              // sady: انتخاب چندگانه نشان‌ها با MultiSelect
+              <MultiSelect
+                instanceId="bundle-badges"
+                placeholder="انتخاب نشان‌ها..."
+                noOptionsMessage="نتیجه‌ای یافت نشد"
+                options={bundleBadges}
+                value={bundleBadges.filter((o) => (value ?? []).includes(o.value))}
+                onChange={(sel) => onChange(sel.map((o) => o.value))}
               />
             )}
           />

@@ -16,6 +16,7 @@ import {
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { cn, formatPrice } from "@/lib/utils";
+import type { Bundle } from "@/features/bundles/types/bundle.types";
 import { BomTable } from "./bom-table";
 
 type ViewTab = "intro" | "bom";
@@ -31,6 +32,14 @@ function toNumber(value: number | string | null | undefined): number | null {
   if (value == null || value === "") return null;
   const parsed = Number(value);
   return Number.isNaN(parsed) ? null : parsed;
+}
+
+// sady: شمارش کل اجزای BOM (شامل فرزندان) برای نمایش در کارت جزییات محصول
+function countBomItems(items: NonNullable<Bundle["bom"]>): number {
+  return items.reduce(
+    (total, item) => total + 1 + countBomItems(item.children ?? []),
+    0
+  );
 }
 
 /** Full-bleed bundle page (PDP) — product card + gallery + intro/BOM tabs. */
@@ -66,31 +75,64 @@ export function BundleView({ bundleId }: { bundleId: number }) {
   const unitPrice = toNumber(bundle.bundle_price);
   const moq = bundle.moq?.level_one ?? bundle.minimum_order_quantity ?? null;
   const total = unitPrice != null ? unitPrice * quantity : null;
+  // sady: اطلاعات کارت فروشگاه (نشان‌ها، برچسب‌ها، دسته‌بندی و تعداد اجزا) در صفحه محصول هم نمایش داده می‌شود
+  const badges = bundle.badges ?? [];
+  const tags = bundle.tags ?? [];
+  const bomCount = bundle.products_count ?? countBomItems(bundle.bom ?? []);
 
   return (
     <div className="space-y-5 pb-4">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_2fr]">
         {/* Product details */}
         <div className="flex flex-col gap-5 rounded-xl border border-gray-200 bg-white p-6 lg:order-2">
-          <div className="flex items-start justify-between gap-3">
-            <Badge tone="gray">
-              {bundle.bundle_type_label ??
-                (bundle.bundle_type === "oem"
-                  ? "OEM"
-                  : bundle.bundle_type === "odm"
-                    ? "ODM"
-                    : "—")}
-            </Badge>
+          {/* sady: نشان‌ها و وضعیت فروش مثل کارت فروشگاه */}
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {badges.map((badge) => (
+                <span
+                  key={badge.id}
+                  className="rounded-full px-2 py-0.5 text-[10px] font-medium text-white shadow-sm"
+                  style={{ backgroundColor: badge.color || "#0f172a" }}
+                >
+                  {badge.name}
+                </span>
+              ))}
+              <Badge tone="gray">
+                {bundle.bundle_type_label ??
+                  (bundle.bundle_type === "oem"
+                    ? "OEM"
+                    : bundle.bundle_type === "odm"
+                      ? "ODM"
+                      : "—")}
+              </Badge>
+            </div>
             <Badge tone={isSellable ? "green" : "gray"}>
               {isSellable ? "قابل فروش" : "غیرقابل فروش"}
             </Badge>
           </div>
 
           <div>
-            <h1 className="mb-2 text-2xl font-bold text-gray-900">
+            <h1 className="mb-1 text-2xl font-bold text-gray-900">
               {bundle.name}
             </h1>
+            {bundle.bundle_category?.name && (
+              <p className="mb-2 text-xs text-gray-500">
+                {bundle.bundle_category.name}
+              </p>
+            )}
             {subtitle && <p className="text-sm text-gray-500">{subtitle}</p>}
+            {tags.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {tags.map((tag) => (
+                  <span
+                    key={tag.id}
+                    className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] text-gray-600"
+                  >
+                    {tag.name}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="text-right">
@@ -117,12 +159,17 @@ export function BundleView({ bundleId }: { bundleId: number }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex items-center gap-2.5 rounded-lg bg-gray-50 p-3 text-sm">
               <span className="text-gray-500">حداقل سفارش (MOQ):</span>
               <span className="font-bold text-gray-900">
                 {moq != null ? `${moq} عدد` : "—"}
               </span>
+            </div>
+            {/* sady: تعداد اجزای BOM مثل کارت فروشگاه */}
+            <div className="flex items-center gap-2.5 rounded-lg bg-gray-50 p-3 text-sm">
+              <span className="text-gray-500">تعداد اجزای BOM:</span>
+              <span className="font-bold text-gray-900">{bomCount} جزء</span>
             </div>
           </div>
 

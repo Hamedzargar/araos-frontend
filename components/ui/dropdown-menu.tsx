@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import { Check, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DropdownMenuProps {
@@ -78,6 +78,9 @@ interface DropdownMenuItemProps {
   onClick?: () => void;
   tone?: "default" | "danger";
   disabled?: boolean;
+  // sady: آیتم فعال (انتخاب‌شده) با تیک و رنگ متمایز مشخص می‌شود
+  active?: boolean;
+  className?: string;
 }
 
 export function DropdownMenuItem({
@@ -86,6 +89,8 @@ export function DropdownMenuItem({
   onClick,
   tone = "default",
   disabled = false,
+  active = false,
+  className,
 }: DropdownMenuItemProps) {
   return (
     <button
@@ -93,15 +98,20 @@ export function DropdownMenuItem({
       role="menuitem"
       disabled={disabled}
       onClick={onClick}
+      aria-current={active ? "true" : undefined}
       className={cn(
         "flex w-full items-center gap-2 px-3 py-2 text-right text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-40",
         tone === "danger"
           ? "text-red-600 hover:bg-red-50"
-          : "text-gray-700 hover:bg-gray-50"
+          : active
+            ? "bg-main-50 font-semibold text-main-700"
+            : "text-gray-700 hover:bg-gray-50",
+        className
       )}
     >
       {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
-      {children}
+      <span className="flex-1">{children}</span>
+      {active && <Check className="h-3.5 w-3.5 shrink-0" />}
     </button>
   );
 }

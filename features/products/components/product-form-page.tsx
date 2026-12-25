@@ -50,7 +50,8 @@ export function ProductFormPage({ productId }: { productId?: number }) {
   );
   const { data: categoriesData } = useProductCategories({ tree: true });
   const { data: brandsData } = useBrands({ tree: true });
-  const { data: uomsData } = useUnitOfMeasures();
+  // sady: سقف ۱۰۰ به‌جای پیش‌فرض ۱۵ برای واحدهای سنجش
+  const { data: uomsData } = useUnitOfMeasures({ per_page: 100 });
   const { data: colorsData } = useColors({ is_active: true, per_page: 1000 });
 
   const toOptions = (rows: Array<{ id: number | string; name: string }>) =>

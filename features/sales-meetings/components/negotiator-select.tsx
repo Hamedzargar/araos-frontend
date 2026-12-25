@@ -20,8 +20,10 @@ export function NegotiatorSelect({
   instanceId = "negotiator-select",
   placeholder = "انتخاب مذاکره‌کننده...",
 }: NegotiatorSelectProps) {
+  // sady: سقف ۱۰۰ به‌جای پیش‌فرض ۱۵
   const { data: adminsData, isLoading } = useAdminPicker({
     negotiator_permission: "negotiator",
+    per_page: 100,
   });
 
   const options = (adminsData?.data ?? []).map((admin) => ({

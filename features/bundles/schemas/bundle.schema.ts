@@ -62,6 +62,8 @@ export const bundleFormSchema = z.object({
   slug: z.string().optional(),
   bundle_category_id: requiredNumber("دسته‌بندی الزامی است"),
   bundle_tag_ids: z.array(z.number()).min(1, "حداقل یک برچسب الزامی است"),
+  // sady: نشان‌ها (badges) محصول مثل برچسب‌ها
+  bundle_badge_ids: z.array(z.number()).optional(),
   bundle_type: z.enum(["odm", "oem"]),
   minimum_order_quantity: requiredNumber("حداقل مقدار سفارش الزامی است"),
   featured_media_id: requiredNumber("تصویر اصلی الزامی است"),
