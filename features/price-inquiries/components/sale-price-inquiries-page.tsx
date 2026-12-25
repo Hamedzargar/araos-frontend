@@ -206,7 +206,8 @@ export function SalePriceInquiriesPage() {
               key={variation.id}
               className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4"
             >
-              <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
+              {/* sady: نسبت تصویر 1:1 (مربع) */}
+              <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
                 {variation.featured_image ? (
                   <MediaImage
                     src={variation.featured_image}

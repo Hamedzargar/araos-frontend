@@ -96,7 +96,8 @@ function BundleCard({ bundle }: { bundle: Bundle }) {
 
   const body = (
     <>
-      <div className="relative aspect-[4/3] overflow-hidden bg-gray-50">
+      {/* sady: نسبت تصویر 1:1 (مربع) */}
+      <div className="relative aspect-square overflow-hidden bg-gray-50">
         {bundle.featured_image ? (
           <MediaImage
             src={bundle.featured_image}
