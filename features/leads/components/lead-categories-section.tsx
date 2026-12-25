@@ -22,7 +22,11 @@ import {
 } from "../hooks/use-leads";
 import type { LeadCategory } from "../types";
 
-export function LeadCategoriesSection() {
+export function LeadCategoriesSection({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   const { data, isLoading } = useLeadCategories();
   const { createCategory, updateCategory, deleteCategory } =
     useLeadCategoryMutations();
@@ -33,11 +37,13 @@ export function LeadCategoriesSection() {
   const [editing, setEditing] = useState<LeadCategory | null>(null);
   const [name, setName] = useState("");
   const [isActive, setIsActive] = useState(true);
+  const [score, setScore] = useState("");
 
   const openCreate = () => {
     setEditing(null);
     setName("");
     setIsActive(true);
+    setScore("");
     setOpen(true);
   };
 
@@ -45,6 +51,7 @@ export function LeadCategoriesSection() {
     setEditing(category);
     setName(category.name);
     setIsActive(category.is_active);
+    setScore(category.score != null ? String(category.score) : "");
     setOpen(true);
   };
 
@@ -54,9 +61,21 @@ export function LeadCategoriesSection() {
       toast.error("نام دسته الزامی است");
       return;
     }
+    let scoreValue: number | null = null;
+    if (score.trim() !== "") {
+      const value = Number(score);
+      if (!Number.isInteger(value) || value < 0 || value > 10) {
+        toast.error("امتیاز باید عدد صحیح بین ۰ تا ۱۰ باشد");
+        return;
+      }
+      scoreValue = value;
+    }
     if (editing) {
       updateCategory.mutate(
-        { id: editing.id, payload: { name: trimmed, is_active: isActive } },
+        {
+          id: editing.id,
+          payload: { name: trimmed, is_active: isActive, score: scoreValue },
+        },
         {
           onSuccess: () => {
             toast.success("دسته ویرایش شد");
@@ -67,7 +86,7 @@ export function LeadCategoriesSection() {
       );
     } else {
       createCategory.mutate(
-        { name: trimmed, is_active: isActive },
+        { name: trimmed, is_active: isActive, score: scoreValue },
         {
           onSuccess: () => {
             toast.success("دسته ایجاد شد");
@@ -89,17 +108,28 @@ export function LeadCategoriesSection() {
 
   return (
     <div className="w-full space-y-6">
-      <PageHeader
-        title="دسته‌بندی درخواست‌ها"
-        description="مدیریت دسته‌بندی درخواست‌های لید (Lead Categories)"
-      >
-        {canManage && (
-          <Button variant="primary" onClick={openCreate}>
-            <Plus className="h-4 w-4" />
-            دسته جدید
-          </Button>
-        )}
-      </PageHeader>
+      {embedded ? (
+        canManage && (
+          <div className="flex justify-end">
+            <Button variant="primary" size="sm" onClick={openCreate}>
+              <Plus className="h-4 w-4" />
+              دسته جدید
+            </Button>
+          </div>
+        )
+      ) : (
+        <PageHeader
+          title="دسته‌بندی درخواست‌ها"
+          description="مدیریت دسته‌بندی درخواست‌های لید (Lead Categories)"
+        >
+          {canManage && (
+            <Button variant="primary" onClick={openCreate}>
+              <Plus className="h-4 w-4" />
+              دسته جدید
+            </Button>
+          )}
+        </PageHeader>
+      )}
 
       <SectionCard title="دسته‌ها">
         {isLoading ? (
@@ -122,6 +152,11 @@ export function LeadCategoriesSection() {
                     {category.name}
                   </span>
                   <span className="text-xs text-gray-400">{category.slug}</span>
+                  {category.score != null && (
+                    <span className="text-xs text-gray-500">
+                      امتیاز: {category.score}
+                    </span>
+                  )}
                   <Badge tone={category.is_active ? "green" : "gray"}>
                     {category.is_active ? "فعال" : "غیرفعال"}
                   </Badge>
@@ -157,6 +192,16 @@ export function LeadCategoriesSection() {
           <div className="space-y-4">
             <FormField label="نام دسته *">
               <Input value={name} onChange={(e) => setName(e.target.value)} />
+            </FormField>
+            <FormField label="امتیاز (۰ تا ۱۰)">
+              <Input
+                type="number"
+                dir="ltr"
+                min={0}
+                max={10}
+                value={score}
+                onChange={(e) => setScore(e.target.value)}
+              />
             </FormField>
             <Toggle
               checked={isActive}

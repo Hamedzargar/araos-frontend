@@ -8,7 +8,7 @@ export function customerToFormValues(customer: Customer): CustomerFormValues {
     trade_name: customer.trade_name ?? "",
     industry: customer.industry ?? "",
     other_industry: customer.other_industry ?? "",
-    organization_size: customer.organization_size ?? "small",
+    other_values: customer.other_values ?? {},
     organization_type: customer.organization_type ?? "",
     website: customer.website ?? "",
     email: sanitizeEmail(customer.email),

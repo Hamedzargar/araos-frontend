@@ -28,6 +28,7 @@ export function InputSourceForm({ initialData, onDone }: InputSourceFormProps) {
       name: initialData?.name ?? "",
       description: initialData?.description ?? "",
       is_active: initialData?.is_active ?? true,
+      score: initialData?.score ?? null,
     },
   });
   const { register, setValue, watch, handleSubmit, formState } = form;
@@ -67,6 +68,28 @@ export function InputSourceForm({ initialData, onDone }: InputSourceFormProps) {
           rows={3}
           placeholder="توضیح کانال ورودی..."
           {...register("description")}
+        />
+      </FormField>
+
+      <FormField
+        label="امتیاز (۰ تا ۱۰)"
+        htmlFor="input-source-score"
+        error={formState.errors.score?.message}
+      >
+        <Input
+          id="input-source-score"
+          type="number"
+          dir="ltr"
+          min={0}
+          max={10}
+          value={watch("score") == null ? "" : String(watch("score"))}
+          onChange={(e) =>
+            setValue(
+              "score",
+              e.target.value === "" ? null : Number(e.target.value),
+              { shouldDirty: true }
+            )
+          }
         />
       </FormField>
 

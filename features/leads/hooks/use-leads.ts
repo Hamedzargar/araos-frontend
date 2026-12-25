@@ -168,10 +168,20 @@ export function useLeadNotes(leadId: number) {
   });
 }
 
+export function useLeadNotesFeed(leadId: number) {
+  return useQuery({
+    queryKey: ["leads", leadId, "notes-feed"],
+    queryFn: () => leadService.getNotesFeed(leadId),
+    enabled: !!leadId,
+  });
+}
+
 export function useLeadNoteMutations(leadId: number) {
   const queryClient = useQueryClient();
-  const invalidate = () =>
+  const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["leads", leadId, "notes"] });
+    queryClient.invalidateQueries({ queryKey: ["leads", leadId, "notes-feed"] });
+  };
 
   const create = useMutation({
     mutationFn: (payload: { title?: string; body: string }) =>
@@ -249,6 +259,9 @@ export function useLeadMutations() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["leads", variables.id, "notes-feed"],
       });
       invalidate();
     },

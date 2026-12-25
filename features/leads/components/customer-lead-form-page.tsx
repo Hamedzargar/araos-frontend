@@ -11,13 +11,8 @@ import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  INTERACTION_TYPES,
-  LEAD_TYPES,
-  ORGANIZATIONAL_UNITS,
-  enumLabel,
-} from "@/lib/enums";
 import { useInputSources } from "@/features/input-sources/hooks/use-input-sources";
+import { useLeadOptionChoices } from "@/features/lead-options/hooks/use-lead-options";
 import type { CustomerRelation } from "@/features/customers/types";
 import {
   customerLeadCreateSchema,
@@ -49,6 +44,9 @@ export function CustomerLeadFormPage({
     value: s.id,
     label: s.name,
   }));
+  const unitOptions = useLeadOptionChoices("organizational_unit");
+  const leadTypeOptions = useLeadOptionChoices("lead_type");
+  const interactionTypeOptions = useLeadOptionChoices("interaction_type");
 
   const defaultPhone =
     contact?.phones?.find((p) => p.is_default) ?? contact?.phones?.[0];
@@ -66,6 +64,7 @@ export function CustomerLeadFormPage({
       phone_extension: defaultPhone?.extension ?? "",
       lead_type: "",
       interaction_type: "",
+      other_values: {},
       input_source_id: 0,
       referrer_name: "",
       referrer_phone: "",
@@ -95,6 +94,11 @@ export function CustomerLeadFormPage({
       return;
     }
 
+    const otherValues = Object.fromEntries(
+      Object.entries(values.other_values ?? {}).filter(([, value]) =>
+        value?.trim()
+      )
+    );
     createCustomerLead.mutate(
       {
         customerId,
@@ -113,6 +117,7 @@ export function CustomerLeadFormPage({
           referrer_name: values.referrer_name || null,
           referrer_phone: values.referrer_phone || null,
           other_channel_name: values.other_channel_name || null,
+          other_values: Object.keys(otherValues).length ? otherValues : null,
           note: values.note || null,
         },
       },
@@ -139,7 +144,12 @@ export function CustomerLeadFormPage({
             <Input value={customerName} disabled />
           </FormField>
           <FormField label="واحد سازمانی">
-            <Input value={enumLabel(ORGANIZATIONAL_UNITS, unit)} disabled />
+            <Input
+              value={
+                unitOptions.find((o) => o.value === unit)?.label ?? unit
+              }
+              disabled
+            />
           </FormField>
 
           <FormField
@@ -200,14 +210,33 @@ export function CustomerLeadFormPage({
               control={control}
               name="lead_type"
               render={({ field }) => (
-                <Select
-                  instanceId="customer-lead-type"
-                  isClearable
-                  placeholder="انتخاب نوع..."
-                  options={[...LEAD_TYPES]}
-                  value={LEAD_TYPES.find((o) => o.value === field.value) ?? null}
-                  onChange={(opt) => field.onChange(opt?.value ?? "")}
-                />
+                <>
+                  <Select
+                    instanceId="customer-lead-type"
+                    isClearable
+                    placeholder="انتخاب نوع..."
+                    options={leadTypeOptions}
+                    value={leadTypeOptions.find((o) => o.value === field.value) ?? null}
+                    onChange={(opt) => {
+                      field.onChange(opt?.value ?? "");
+                      if (opt?.value !== "other") {
+                        setValue("other_values.lead_type", "");
+                      }
+                    }}
+                  />
+                  {field.value === "other" && (
+                    <Input
+                      className="mt-2"
+                      placeholder="نوع لید (سایر)"
+                      value={watch("other_values")?.lead_type ?? ""}
+                      onChange={(e) =>
+                        setValue("other_values.lead_type", e.target.value, {
+                          shouldDirty: true,
+                        })
+                      }
+                    />
+                  )}
+                </>
               )}
             />
           </FormField>
@@ -220,17 +249,38 @@ export function CustomerLeadFormPage({
               control={control}
               name="interaction_type"
               render={({ field }) => (
-                <Select
-                  instanceId="customer-lead-interaction"
-                  isClearable
-                  placeholder="انتخاب نوع تعامل..."
-                  options={[...INTERACTION_TYPES]}
-                  value={
-                    INTERACTION_TYPES.find((o) => o.value === field.value) ??
-                    null
-                  }
-                  onChange={(opt) => field.onChange(opt?.value ?? "")}
-                />
+                <>
+                  <Select
+                    instanceId="customer-lead-interaction"
+                    isClearable
+                    placeholder="انتخاب نوع تعامل..."
+                    options={interactionTypeOptions}
+                    value={
+                      interactionTypeOptions.find((o) => o.value === field.value) ??
+                      null
+                    }
+                    onChange={(opt) => {
+                      field.onChange(opt?.value ?? "");
+                      if (opt?.value !== "other") {
+                        setValue("other_values.interaction_type", "");
+                      }
+                    }}
+                  />
+                  {field.value === "other" && (
+                    <Input
+                      className="mt-2"
+                      placeholder="نوع تعامل (سایر)"
+                      value={watch("other_values")?.interaction_type ?? ""}
+                      onChange={(e) =>
+                        setValue(
+                          "other_values.interaction_type",
+                          e.target.value,
+                          { shouldDirty: true }
+                        )
+                      }
+                    />
+                  )}
+                </>
               )}
             />
           </FormField>

@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { Loader2, Pencil, Send, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
+import { DateObject } from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
 import { ActionIcon } from "@/components/ui/action-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,16 +16,12 @@ import type { LeadNote } from "../types";
 
 function formatDate(value?: string) {
   if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleString("fa-IR", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+  const date = new DateObject({
+    date: value,
+    calendar: persian,
+    locale: persian_fa,
+  });
+  return date.isValid ? date.format("D MMMM YYYY، HH:mm") : value;
 }
 
 const SIDE_LABELS: Record<string, string> = {
@@ -197,9 +196,9 @@ export function LeadNotesTimeline({
                           : ""}
                       </Badge>
                     )}
-                    {note.lead_code && (
+                    {(note.lead_id ?? leadId) != null && (
                       <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-gray-700">
-                        کد لید: {note.lead_code}
+                        شناسه لید: {note.lead_id ?? leadId}
                       </span>
                     )}
                     <span>{note.author?.full_name ?? "—"}</span>

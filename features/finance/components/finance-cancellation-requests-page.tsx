@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
+import { FilterPills } from "@/components/ui/filter-pills";
 import { FormField } from "@/components/ui/form-field";
 import { InfoRow } from "@/components/ui/info-row";
 import { InfoTile } from "@/components/ui/info-tile";
@@ -15,6 +16,8 @@ import { PriceInput } from "@/components/ui/price-input";
 import { SectionCard } from "@/components/ui/section-card";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
+import { DataTableSearch, useDataTableParams } from "@/features/data-table";
+import type { PaginationMeta } from "@/features/data-table/types";
 import { formatPrice, getApiErrorMessage, sanitizeEmail } from "@/lib/utils";
 import {
   canManageFinanceCancellationRequests,
@@ -33,14 +36,50 @@ const BREADCRUMBS = [
   { label: "درخواست‌های لغو" },
 ];
 
+type RequestFilter = "pending" | "done" | "all";
+
+const FILTERS: readonly { value: RequestFilter; label: string }[] = [
+  { value: "pending", label: "در انتظار" },
+  { value: "done", label: "انجام شده" },
+  { value: "all", label: "همه" },
+];
+
+const STATUS_TONES: Record<
+  CancellationRequest["status"],
+  "amber" | "green" | "red"
+> = {
+  pending: "amber",
+  approved: "green",
+  rejected: "red",
+};
+
+const STATUS_LABELS: Record<CancellationRequest["status"], string> = {
+  pending: "در انتظار تایید مالی",
+  approved: "تایید شده",
+  rejected: "رد شده",
+};
+
 function money(value: number | null | undefined) {
   return value != null ? `${formatPrice(value)} ریال` : "—";
 }
 
 export function FinanceCancellationRequestsPage() {
+  const [filter, setFilter] = useState<RequestFilter>("pending");
+  const {
+    page,
+    perPage,
+    searchQuery,
+    searchTerm,
+    setSearchTerm,
+    pagination,
+    handlePaginationChange,
+    resetToFirstPage,
+  } = useDataTableParams({ defaultPageSize: 20 });
   const { data, isLoading } = useCancellationRequests({
-    status: "pending",
-    per_page: 100,
+    status: filter === "all" ? undefined : filter,
+    search: searchQuery,
+    page,
+    per_page: perPage,
   });
   const { approve, reject } = useCancellationRequestMutations();
   const { data: permissions } = usePermissions();
@@ -55,6 +94,8 @@ export function FinanceCancellationRequestsPage() {
     useCancellationRequestDetail(detailTargetId);
 
   const requests = data?.data ?? [];
+  const meta = data?.meta as PaginationMeta | undefined;
+  const lastPage = meta?.last_page ?? 1;
 
   const openDetail = (request: CancellationRequest) => {
     setDetailTargetId(request.id);
@@ -123,6 +164,22 @@ export function FinanceCancellationRequestsPage() {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <FilterPills
+          options={FILTERS}
+          value={filter}
+          onChange={(value) => {
+            setFilter(value);
+            resetToFirstPage();
+          }}
+        />
+        <DataTableSearch
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="جستجوی مشتری، شماره سفارش یا شناسه درخواست..."
+        />
+      </div>
+
       <div className="overflow-hidden rounded-xl border border-gray-200">
         {isLoading ? (
           <div className="flex h-40 items-center justify-center bg-white">
@@ -130,7 +187,9 @@ export function FinanceCancellationRequestsPage() {
           </div>
         ) : requests.length === 0 ? (
           <p className="bg-white py-16 text-center text-sm text-gray-400">
-            درخواست لغوی در انتظار بررسی وجود ندارد.
+            {filter === "pending"
+              ? "درخواست لغوی در انتظار بررسی وجود ندارد."
+              : "درخواست لغوی یافت نشد."}
           </p>
         ) : (
           <div className="overflow-x-auto bg-white">
@@ -181,12 +240,12 @@ export function FinanceCancellationRequestsPage() {
                       {request.created_at ?? "—"}
                     </td>
                     <td className="p-4">
-                      <Badge tone="amber">
-                        {request.status_label ?? "در انتظار تایید مالی"}
+                      <Badge tone={STATUS_TONES[request.status]}>
+                        {request.status_label ?? STATUS_LABELS[request.status]}
                       </Badge>
                     </td>
                     <td className="p-4">
-                      {canManage ? (
+                      {canManage && request.status === "pending" ? (
                         <div className="flex items-center justify-center gap-2">
                           <Button
                             variant="outline"
@@ -215,6 +274,44 @@ export function FinanceCancellationRequestsPage() {
             </table>
           </div>
         )}
+
+        {lastPage > 1 && (
+          <div className="flex items-center justify-between border-t border-gray-200 bg-[#f1f3f5] p-3">
+            <div className="flex gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 w-8 p-0"
+                disabled={page <= 1}
+                onClick={() =>
+                  handlePaginationChange({
+                    ...pagination,
+                    pageIndex: pagination.pageIndex - 1,
+                  })
+                }
+              >
+                ‹
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 w-8 p-0"
+                disabled={page >= lastPage}
+                onClick={() =>
+                  handlePaginationChange({
+                    ...pagination,
+                    pageIndex: pagination.pageIndex + 1,
+                  })
+                }
+              >
+                ›
+              </Button>
+            </div>
+            <span className="text-xs text-gray-600">
+              نمایش {meta?.from ?? 0} از {meta?.total ?? 0} مورد
+            </span>
+          </div>
+        )}
       </div>
 
       <Drawer
@@ -232,7 +329,7 @@ export function FinanceCancellationRequestsPage() {
             >
               انصراف
             </Button>
-            {canManage && (
+            {canManage && detail?.status === "pending" && (
               <Button
                 variant="default"
                 onClick={handleApprove}

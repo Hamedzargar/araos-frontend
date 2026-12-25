@@ -32,7 +32,7 @@ export const customerFormSchema = z.object({
   trade_name: z.string().min(1, "نام تجاری الزامی است"),
   industry: z.string().min(1, "صنعت الزامی است"),
   other_industry: z.string().optional(),
-  organization_size: z.string().min(1, "اندازه سازمان الزامی است"),
+  other_values: z.record(z.string(), z.string()).optional(),
   organization_type: z.string().optional(),
   website: z.string().optional(),
   email: z
@@ -56,7 +56,7 @@ export const customerBasicSchema = customerFormSchema.pick({
   trade_name: true,
   industry: true,
   other_industry: true,
-  organization_size: true,
+  other_values: true,
   organization_type: true,
   website: true,
   email: true,

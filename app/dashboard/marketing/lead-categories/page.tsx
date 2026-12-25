@@ -1,10 +1,5 @@
-import { LeadCategoriesSection } from "@/features/leads/components/lead-categories-section";
-import { PermissionGuard } from "@/features/admin-auth/components/permission-guard";
+import { redirect } from "next/navigation";
 
 export default function LeadCategoriesPage() {
-  return (
-    <PermissionGuard permission="marketing.settings.view">
-      <LeadCategoriesSection />
-    </PermissionGuard>
-  );
+  redirect("/dashboard/marketing/settings/lead-options");
 }

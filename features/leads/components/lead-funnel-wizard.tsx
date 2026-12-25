@@ -34,15 +34,11 @@ import {
 } from "@/features/customers/hooks/use-customers";
 import { useShowroomAvailability } from "@/features/showroom-slots/hooks/use-showroom-slots";
 import {
-  CONNECTION_TYPES,
-  INDUSTRIES,
-  LEAD_STAGES,
-  ORDER_SIZES,
-  ORGANIZATION_SIZES,
-  PURCHASE_INTENTS,
-  SENIORITY_LEVELS,
-  enumLabel,
-} from "@/lib/enums";
+  useLeadOptionChoices,
+  useLeadOptionTypeInfo,
+} from "@/features/lead-options/hooks/use-lead-options";
+import { LEAD_OPTION_TYPE_LABELS } from "@/features/lead-options/types";
+import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import {
   useLead,
   useLeadCategories,
@@ -50,6 +46,7 @@ import {
 } from "../hooks/use-leads";
 import { leadService, type LeadAdvancePayload } from "../services/lead.service";
 import { LeadInfoSection } from "./lead-info-section";
+import { LeadNotesFeed } from "./lead-notes-feed";
 import { LeadItemsPanel } from "./lead-items-panel";
 
 const FLOW = [
@@ -61,6 +58,16 @@ const FLOW = [
   "funnel_4",
   "funnel_5",
 ] as const;
+
+const FLOW_STAGE_LABELS: Record<string, string> = {
+  funnel_1_1: "Funnel 1-1",
+  funnel_2_1: "Funnel 2-1",
+  funnel_2_2: "Funnel 2-2",
+  funnel_3_1: "Funnel 3-1",
+  funnel_3_2: "Funnel 3-2",
+  funnel_4: "Funnel 4",
+  funnel_5: "Funnel 5",
+};
 
 const TERMINAL = ["invoiced", "cold_pool", "death_pool", "cancelled"];
 
@@ -97,6 +104,18 @@ function formatTimeInput(raw: string) {
   return `${digits.slice(0, 2)}:${digits.slice(2)}`;
 }
 
+/** Step heading: Persian action title + LTR funnel badge. */
+function StepTitle({ title, stage }: { title: string; stage: string }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span>{title}</span>
+      <Badge tone="gray">
+        <span dir="ltr">{stage}</span>
+      </Badge>
+    </span>
+  );
+}
+
 export function LeadFunnelWizard({
   leadId,
   mode = "marketing",
@@ -111,6 +130,16 @@ export function LeadFunnelWizard({
   const { data: customer } = useCustomer(lead?.customer_id ?? 0);
   const { data: availability } = useShowroomAvailability();
   const { data: states } = useStates();
+  const connectionTypeOptions = useLeadOptionChoices("connection_type");
+  const positionOptions = useLeadOptionChoices("organizational_position");
+  const industryOptions = useLeadOptionChoices("industry");
+  const orderSizeOptions = useLeadOptionChoices("order_size");
+  const purchaseIntentOptions = useLeadOptionChoices("purchase_intent");
+  const industryInfo = useLeadOptionTypeInfo("industry");
+  const positionInfo = useLeadOptionTypeInfo("organizational_position");
+  const orderSizeInfo = useLeadOptionTypeInfo("order_size");
+  const purchaseIntentInfo = useLeadOptionTypeInfo("purchase_intent");
+  const connectionTypeInfo = useLeadOptionTypeInfo("connection_type");
 
   const [hydrated, setHydrated] = useState(false);
   const [customerHydrated, setCustomerHydrated] = useState(false);
@@ -137,7 +166,7 @@ export function LeadFunnelWizard({
   const [contactEmail, setContactEmail] = useState("");
   const [industry, setIndustry] = useState("");
   const [otherIndustry, setOtherIndustry] = useState("");
-  const [organizationSize, setOrganizationSize] = useState("");
+  const [otherValues, setOtherValues] = useState<Record<string, string>>({});
   const [numberOfEmployees, setNumberOfEmployees] = useState("");
   const [organizationEmail, setOrganizationEmail] = useState("");
   const [stateId, setStateId] = useState<number | null>(null);
@@ -184,6 +213,7 @@ export function LeadFunnelWizard({
     setContactPhoneType(lead.phone_type ?? "phone");
     setContactPhoneExtension(lead.phone_extension ?? "");
     setOrganizationalPosition(lead.organizational_position ?? "");
+    setOtherValues(lead.other_values ?? {});
     setContactEmail(sanitizeEmail(lead.email));
     setAdditionalPhones(
       (lead.phones ?? [])
@@ -204,8 +234,11 @@ export function LeadFunnelWizard({
     const defaultAddress =
       customer.addresses?.find((a) => a.is_default) ?? customer.addresses?.[0];
     setIndustry(customer.industry ?? "");
-    setOtherIndustry(customer.other_industry ?? "");
-    setOrganizationSize(customer.organization_size ?? "");
+    setOtherIndustry(customer.other_industry ?? customer.other_values?.industry ?? "");
+    setOtherValues((prev) => ({
+      ...prev,
+      ...(customer.other_values ?? {}),
+    }));
     setNumberOfEmployees(
       customer.number_of_employees != null
         ? String(customer.number_of_employees)
@@ -236,15 +269,20 @@ export function LeadFunnelWizard({
           title={lead.full_name ?? `لید #${lead.id}`}
           description={lead.organization_name ?? "جزئیات لید"}
         />
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          شما مجاز به ویرایش این لید نیستید.
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="space-y-4">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              شما مجاز به ویرایش این لید نیستید.
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => router.push(`/dashboard/marketing/leads/${leadId}`)}
+            >
+              بازگشت به جزئیات
+            </Button>
+          </div>
+          <LeadNotesFeed leadId={leadId} />
         </div>
-        <Button
-          variant="outline"
-          onClick={() => router.push(`/dashboard/marketing/leads/${leadId}`)}
-        >
-          بازگشت به جزئیات
-        </Button>
       </div>
     );
   }
@@ -275,13 +313,18 @@ export function LeadFunnelWizard({
     days.find((day) => day.slots.some((slot) => slot.id === showroomSlotId));
   const daySlots = selectedDay?.slots ?? [];
 
-  const advance = (payload: LeadAdvancePayload, successMessage: string) => {
+  const advance = (
+    payload: LeadAdvancePayload,
+    successMessage: string,
+    redirectTo?: string
+  ) => {
     advanceLead.mutate(
       { id: leadId, payload },
       {
         onSuccess: () => {
           setErrors({});
           toast.success(successMessage);
+          if (redirectTo) router.push(redirectTo);
         },
         onError: (error) => {
           const err = error as {
@@ -309,11 +352,44 @@ export function LeadFunnelWizard({
       return next;
     });
 
+  const setOtherValue = (type: string, value: string) =>
+    setOtherValues((prev) => ({ ...prev, [type]: value }));
+
+  const otherInfoByType: Record<
+    string,
+    { allows_other: boolean } | undefined
+  > = {
+    industry: industryInfo,
+    organizational_position: positionInfo,
+    order_size: orderSizeInfo,
+    purchase_intent: purchaseIntentInfo,
+    connection_type: connectionTypeInfo,
+  };
+
+  const buildOtherValues = (): Record<string, string> | null => {
+    const out: Record<string, string> = {};
+    const put = (key: string, value?: string | null) => {
+      if (!value?.trim()) return;
+      if (otherInfoByType[key]?.allows_other === false) return;
+      out[key] = value.trim();
+    };
+    put("industry", otherIndustry);
+    Object.entries(otherValues).forEach(([key, value]) => {
+      if (key !== "industry") put(key, value);
+    });
+    return Object.keys(out).length ? out : null;
+  };
+
   const validateFunnel11 = () => {
     const next: Record<string, string> = {};
     if (!contactPhone.trim()) next.phone = "شماره تماس رابط الزامی است";
     if (!organizationalPosition)
       next.organizational_position = "سمت سازمانی رابط الزامی است";
+    else if (
+      organizationalPosition === "other" &&
+      !otherValues.organizational_position?.trim()
+    )
+      next.organizational_position = "سایر سمت سازمانی الزامی است";
     const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (contactEmail.trim() && !emailRe.test(contactEmail.trim()))
       next.contact_email = "ایمیل رابط معتبر نیست";
@@ -321,8 +397,6 @@ export function LeadFunnelWizard({
       if (!industry) next.industry = "حوزه کاری / صنعت الزامی است";
       if (industry === "other" && !otherIndustry.trim())
         next.other_industry = "سایر صنعت الزامی است";
-      if (!organizationSize)
-        next.organization_size = "اندازه سازمان الزامی است";
       if (cityId == null) next.city_id = "شهر الزامی است";
       if (!addressDetail.trim()) next.address_detail = "آدرس الزامی است";
       if (organizationEmail.trim() && !emailRe.test(organizationEmail.trim()))
@@ -347,6 +421,13 @@ export function LeadFunnelWizard({
       toast.error("تاریخ پیشنهادی نمی‌تواند قبل از امروز باشد");
       return;
     }
+    if (
+      connectionType === "other" &&
+      !otherValues.connection_type?.trim()
+    ) {
+      toast.error("نوع ارتباط (سایر) را وارد کنید");
+      return;
+    }
     const note = deliveryNote.trim();
     if (note) {
       await leadService
@@ -361,8 +442,10 @@ export function LeadFunnelWizard({
         customer_site_address: siteAddress || null,
         showroom_slot_id:
           connectionType === "showroom" ? showroomSlotId : null,
+        other_values: buildOtherValues() ?? undefined,
       },
-      "لید به فروش تحویل داده شد"
+      "لید به فروش تحویل داده شد",
+      "/dashboard/marketing/cartable"
     );
   };
 
@@ -392,12 +475,24 @@ export function LeadFunnelWizard({
         <Select
           instanceId="funnel-connection"
           placeholder="انتخاب کنید..."
-          options={[...CONNECTION_TYPES]}
+          options={connectionTypeOptions}
           value={
-            CONNECTION_TYPES.find((o) => o.value === connectionType) ?? null
+            connectionTypeOptions.find((o) => o.value === connectionType) ?? null
           }
-          onChange={(opt) => setConnectionType(opt?.value ?? "")}
+          onChange={(opt) => {
+            const value = opt?.value ?? "";
+            setConnectionType(value);
+            if (value !== "other") setOtherValue("connection_type", "");
+          }}
         />
+        {connectionType === "other" && (
+          <Input
+            className="mt-2"
+            placeholder={`${LEAD_OPTION_TYPE_LABELS.connection_type} (سایر)`}
+            value={otherValues.connection_type ?? ""}
+            onChange={(e) => setOtherValue("connection_type", e.target.value)}
+          />
+        )}
       </FormField>
 
       {connectionType === "showroom" && (
@@ -554,7 +649,7 @@ export function LeadFunnelWizard({
       return (
         <SectionCard title="در انتظار تحویل به فروش">
           <p className="text-sm text-gray-600">
-            این لید هنوز در مرحله بازاریابی است و در کارتابل فروش قابل اقدام
+            این لید هنوز در مرحله مارکتینگ است و در کارتابل فروش قابل اقدام
             نیست.
           </p>
         </SectionCard>
@@ -579,7 +674,7 @@ export function LeadFunnelWizard({
       return (
         <SectionCard title="ارزیابی لید">
           <p className="mb-4 text-sm text-gray-600">
-            این لید در مرحله ارزیابی است. ابتدا آن را ارزیابی و به قیف وارد کنید.
+            این لید در مرحله ارزیابی است. ابتدا آن را ارزیابی و به Funnel وارد کنید.
           </p>
           <Link
             href={assessmentHref}
@@ -604,7 +699,9 @@ export function LeadFunnelWizard({
 
     if (stage === "funnel_1_1") {
       return (
-        <SectionCard title="تکمیل اطلاعات ۱-۱ → ۲-۱">
+        <SectionCard
+          title={<StepTitle title="تکمیل اطلاعات" stage="Funnel 1-1" />}
+        >
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField
@@ -766,17 +863,34 @@ export function LeadFunnelWizard({
                 <Select
                   instanceId="funnel-position"
                   placeholder="انتخاب کنید..."
-                  options={[...SENIORITY_LEVELS]}
+                  options={positionOptions}
                   value={
-                    SENIORITY_LEVELS.find(
+                    positionOptions.find(
                       (o) => o.value === organizationalPosition
                     ) ?? null
                   }
                   onChange={(opt) => {
-                    setOrganizationalPosition(opt?.value ?? "");
+                    const value = opt?.value ?? "";
+                    setOrganizationalPosition(value);
+                    if (value !== "other") {
+                      setOtherValue("organizational_position", "");
+                    }
                     clearError("organizational_position");
                   }}
                 />
+                {organizationalPosition === "other" && (
+                  <Input
+                    className="mt-2"
+                    placeholder={`${LEAD_OPTION_TYPE_LABELS.organizational_position} (سایر)`}
+                    value={otherValues.organizational_position ?? ""}
+                    onChange={(e) =>
+                      setOtherValue(
+                        "organizational_position",
+                        e.target.value
+                      )
+                    }
+                  />
+                )}
               </FormField>
 
               <FormField label="ایمیل رابط" error={errors.contact_email}>
@@ -795,8 +909,8 @@ export function LeadFunnelWizard({
                   instanceId="funnel-industry"
                   isDisabled={customerLocked}
                   placeholder="انتخاب کنید..."
-                  options={[...INDUSTRIES]}
-                  value={INDUSTRIES.find((o) => o.value === industry) ?? null}
+                  options={industryOptions}
+                  value={industryOptions.find((o) => o.value === industry) ?? null}
                   onChange={(opt) => {
                     const value = opt?.value ?? "";
                     setIndustry(value);
@@ -821,27 +935,6 @@ export function LeadFunnelWizard({
                   />
                 </FormField>
               )}
-
-              <FormField
-                label="اندازه سازمان *"
-                error={errors.organization_size}
-              >
-                <Select
-                  instanceId="funnel-organization-size"
-                  isDisabled={customerLocked}
-                  placeholder="انتخاب کنید..."
-                  options={[...ORGANIZATION_SIZES]}
-                  value={
-                    ORGANIZATION_SIZES.find(
-                      (o) => o.value === organizationSize
-                    ) ?? null
-                  }
-                  onChange={(opt) => {
-                    setOrganizationSize(opt?.value ?? "");
-                    clearError("organization_size");
-                  }}
-                />
-              </FormField>
 
               <FormField
                 label="تعداد کارکنان"
@@ -947,8 +1040,21 @@ export function LeadFunnelWizard({
                   if (!customerLocked) {
                     payload.industry = industry;
                     payload.other_industry =
-                      industry === "other" ? otherIndustry || null : null;
-                    payload.organization_size = organizationSize;
+                      industry === "other" || industryInfo?.allows_other
+                        ? otherIndustry || null
+                        : null;
+                    if (otherIndustry.trim()) {
+                      payload.other_values = {
+                        industry: otherIndustry.trim(),
+                      };
+                    }
+                    const otherValuesPayload = buildOtherValues();
+                    if (otherValuesPayload) {
+                      payload.other_values = {
+                        ...(payload.other_values ?? {}),
+                        ...otherValuesPayload,
+                      };
+                    }
                     payload.number_of_employees = numberOfEmployees
                       ? Number(numberOfEmployees)
                       : null;
@@ -971,32 +1077,61 @@ export function LeadFunnelWizard({
 
     if (stage === "funnel_2_1") {
       return (
-        <SectionCard title="تکمیل اطلاعات ۲-۱ → ۲-۲">
+        <SectionCard
+          title={<StepTitle title="تکمیل اطلاعات" stage="Funnel 2-1" />}
+        >
           <div className="space-y-4">
-            <FormField label="اندازه سفارش *" error={errors.order_size}>
-              <Select
-                instanceId="funnel-order-size"
-                placeholder="انتخاب کنید..."
-                options={[...ORDER_SIZES]}
-                value={ORDER_SIZES.find((o) => o.value === orderSize) ?? null}
-                onChange={(opt) => {
-                  setOrderSize(opt?.value ?? "");
-                  clearError("order_size");
-                }}
-              />
-            </FormField>
-            <FormField label="قصد خرید *">
-              <Select
-                instanceId="funnel-purchase-intent-2"
-                placeholder="انتخاب کنید..."
-                options={[...PURCHASE_INTENTS]}
-                value={
-                  PURCHASE_INTENTS.find((o) => o.value === purchaseIntent) ??
-                  null
-                }
-                onChange={(opt) => setPurchaseIntent(opt?.value ?? "")}
-              />
-            </FormField>
+              <FormField label="اندازه سفارش *" error={errors.order_size}>
+                <Select
+                  instanceId="funnel-order-size"
+                  placeholder="انتخاب کنید..."
+                  options={orderSizeOptions}
+                  value={orderSizeOptions.find((o) => o.value === orderSize) ?? null}
+                  onChange={(opt) => {
+                    const value = opt?.value ?? "";
+                    setOrderSize(value);
+                    if (value !== "other") setOtherValue("order_size", "");
+                    clearError("order_size");
+                  }}
+                />
+                {orderSize === "other" && (
+                  <Input
+                    className="mt-2"
+                    placeholder={`${LEAD_OPTION_TYPE_LABELS.order_size} (سایر)`}
+                    value={otherValues.order_size ?? ""}
+                    onChange={(e) => setOtherValue("order_size", e.target.value)}
+                  />
+                )}
+              </FormField>
+              <FormField label="قصد خرید *">
+                <Select
+                  instanceId="funnel-purchase-intent-2"
+                  placeholder="انتخاب کنید..."
+                  options={purchaseIntentOptions}
+                  value={
+                    purchaseIntentOptions.find(
+                      (o) => o.value === purchaseIntent
+                    ) ?? null
+                  }
+                  onChange={(opt) => {
+                    const value = opt?.value ?? "";
+                    setPurchaseIntent(value);
+                    if (value !== "other") {
+                      setOtherValue("purchase_intent", "");
+                    }
+                  }}
+                />
+                {purchaseIntent === "other" && (
+                  <Input
+                    className="mt-2"
+                    placeholder={`${LEAD_OPTION_TYPE_LABELS.purchase_intent} (سایر)`}
+                    value={otherValues.purchase_intent ?? ""}
+                    onChange={(e) =>
+                      setOtherValue("purchase_intent", e.target.value)
+                    }
+                  />
+                )}
+              </FormField>
             <FormField label="دسته درخواست *">
               <Select
                 instanceId="funnel-request-category"
@@ -1030,6 +1165,13 @@ export function LeadFunnelWizard({
                     }));
                     return;
                   }
+                  if (orderSize === "other" && !otherValues.order_size?.trim()) {
+                    setErrors((prev) => ({
+                      ...prev,
+                      order_size: "سایر اندازه سفارش الزامی است",
+                    }));
+                    return;
+                  }
                   if (!requestTitle.trim()) {
                     setErrors((prev) => ({
                       ...prev,
@@ -1043,6 +1185,7 @@ export function LeadFunnelWizard({
                       purchase_intent: purchaseIntent,
                       request_category_id: requestCategoryId,
                       request_title: requestTitle,
+                      other_values: buildOtherValues() ?? undefined,
                     },
                     "مرحله ۲-۲ ثبت شد"
                   );
@@ -1059,7 +1202,9 @@ export function LeadFunnelWizard({
 
     if (stage === "funnel_2_2") {
       return (
-        <SectionCard title="تحویل به فروش (۲-۲ → ۳-۱)">
+        <SectionCard
+          title={<StepTitle title="تحویل به فروش" stage="Funnel 2-2" />}
+        >
           <div className="space-y-4">
             {connectionFields}
             <FormField label="یادداشت (اختیاری)">
@@ -1087,36 +1232,36 @@ export function LeadFunnelWizard({
     if (stage === "funnel_3_1") {
       return (
         <div className="space-y-4">
-          <LeadItemsPanel leadId={leadId} onProceeded={handleItemsProceeded} />
-          <FormField label="یادداشت (اختیاری)">
-            <Textarea
-              rows={3}
-              placeholder="یادداشت درباره تکمیل کالا/محصولات..."
-              value={itemsNote}
-              onChange={(e) => setItemsNote(e.target.value)}
-            />
-          </FormField>
+          <LeadItemsPanel
+            leadId={leadId}
+            onProceeded={handleItemsProceeded}
+            note={itemsNote}
+            onNoteChange={setItemsNote}
+          />
         </div>
       );
     }
 
     if (stage === "funnel_3_2") {
       return (
-        <SectionCard title="تکمیل اطلاعات ۳-۲ → ۴">
+        <SectionCard
+          title={<StepTitle title="تکمیل اطلاعات" stage="Funnel 3-2" />}
+        >
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="حجم خرید *" error={errors.purchase_volume}>
                 <Input
                   type="number"
                   dir="ltr"
+                  title="فقط عدد"
                   value={purchaseVolume}
                   onChange={(e) => {
-                    setPurchaseVolume(e.target.value);
+                    setPurchaseVolume(e.target.value.replace(/\D/g, ""));
                     clearError("purchase_volume");
                   }}
                 />
               </FormField>
-              <FormField label="بودجه کل *" error={errors.total_budget}>
+              <FormField label="بودجه کل *(ریال)" error={errors.total_budget}>
                 <PriceInput
                   dir="ltr"
                   value={totalBudget}
@@ -1176,7 +1321,9 @@ export function LeadFunnelWizard({
         customer?.addresses?.find((a) => a.is_default) ??
         customer?.addresses?.[0];
       return (
-        <SectionCard title="قیف ۴ — اطلاعات فروشگاه">
+        <SectionCard
+          title={<StepTitle title="اطلاعات فروشگاه" stage="Funnel 4" />}
+        >
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={shopComplete ? "green" : "amber"}>
@@ -1218,7 +1365,9 @@ export function LeadFunnelWizard({
 
     if (stage === "funnel_5") {
       return (
-        <SectionCard title="قیف ۵ — پیش‌فاکتور">
+        <SectionCard
+          title={<StepTitle title="پیش‌فاکتور" stage="Funnel 5" />}
+        >
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
               پیش‌فاکتور این لید ایجاد شده است.
@@ -1262,6 +1411,7 @@ export function LeadFunnelWizard({
             return (
               <li key={flowStage} className="flex items-center gap-2">
                 <span
+                  dir="ltr"
                   className={cn(
                     "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium",
                     active
@@ -1271,12 +1421,8 @@ export function LeadFunnelWizard({
                         : "bg-gray-100 text-gray-500"
                   )}
                 >
-                  {done ? (
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                  ) : (
-                    <span>{i + 1}</span>
-                  )}
-                  {enumLabel(LEAD_STAGES, flowStage)}
+                  {done && <CheckCircle2 className="h-3.5 w-3.5" />}
+                  {FLOW_STAGE_LABELS[flowStage] ?? flowStage}
                 </span>
                 {i < FLOW.length - 1 && (
                   <span className="h-px w-3 bg-gray-300" />
@@ -1287,15 +1433,20 @@ export function LeadFunnelWizard({
         </ol>
       )}
 
-      {renderStage()}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
+          {renderStage()}
 
-      <div className="flex justify-end">
-        <Button
-          variant="ghost"
-          onClick={() => router.push("/dashboard/marketing/leads")}
-        >
-          بازگشت به لیست لیدها
-        </Button>
+          <div className="flex justify-end">
+            <Button
+              variant="ghost"
+              onClick={() => router.push("/dashboard/marketing/leads")}
+            >
+              بازگشت به لیست لیدها
+            </Button>
+          </div>
+        </div>
+        <LeadNotesFeed leadId={leadId} />
       </div>
     </div>
   );

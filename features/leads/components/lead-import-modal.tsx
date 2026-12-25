@@ -70,7 +70,7 @@ function toView(result: LeadImportResult): ExcelImportResultView {
     extra:
       secondLeads > 0 ? (
         <Alert tone="info">
-          {secondLeads} ردیف به صف «لید دوم» CRM منتقل شد و از ارزیابی بازاریابی
+          {secondLeads} ردیف به صف «لید دوم» CRM منتقل شد و از ارزیابی مارکتینگ
           عبور نمی‌کند.
         </Alert>
       ) : undefined,
@@ -92,7 +92,7 @@ export function LeadImportModal({
       open={open}
       onClose={onClose}
       title="ورود گروهی لیدها"
-      description="بارگذاری فایل اکسل برای ثبت گروهی لیدهای بازاریابی"
+      description="بارگذاری فایل اکسل برای ثبت گروهی لیدهای مارکتینگ"
       nameLabel="نام تجاری"
       help={
         <>

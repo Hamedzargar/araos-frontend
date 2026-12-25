@@ -29,7 +29,6 @@ import { useRejectionReasons } from "@/features/approval-requests/hooks/use-appr
 import {
   PAYMENT_METHODS,
   PAYMENT_MODES,
-  SALE_METHODS,
   type InvoicePayment,
 } from "@/features/pre-invoices/types";
 import {
@@ -202,7 +201,7 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
           <InfoTile label="نام سفارش" value={invoice.order_name} />
           <InfoTile
             label="مدل فروش"
-            value={enumLabel(SALE_METHODS, invoice.sale_method)}
+            value={invoice.sale_method_label ?? invoice.sale_method}
           />
           <InfoTile label="شماره پیش‌فاکتور" value={invoice.pre_invoice_code} />
           <InfoTile label="تاریخ ثبت" value={invoice.created_at} />

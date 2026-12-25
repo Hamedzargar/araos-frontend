@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useLead } from "@/features/leads/hooks/use-leads";
 import { LeadInfoSection } from "@/features/leads/components/lead-info-section";
+import { LeadNotesFeed } from "@/features/leads/components/lead-notes-feed";
 import { useMeetingSchedule, useSalesMutations } from "../hooks/use-sales";
 
 const TIME_SLOTS = [
@@ -96,6 +97,8 @@ export function MeetingSchedulingPage({ leadId }: { leadId: number }) {
       <form onSubmit={onSubmit} className="space-y-6">
         {lead && <LeadInfoSection lead={lead} />}
 
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-6">
         <SectionCard title="زمان پیشنهادی">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField label="تاریخ پیشنهادی مشتری">
@@ -160,6 +163,9 @@ export function MeetingSchedulingPage({ leadId }: { leadId: number }) {
               ? "در حال ثبت..."
               : "ثبت زمان و ارسال به فروش"}
           </Button>
+        </div>
+          </div>
+          <LeadNotesFeed leadId={leadId} />
         </div>
       </form>
     </div>

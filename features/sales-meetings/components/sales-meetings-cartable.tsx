@@ -17,6 +17,7 @@ import { Select } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
 import { Textarea } from "@/components/ui/textarea";
 import { LEAD_STAGES, enumLabel } from "@/lib/enums";
+import { getApiFieldErrors, getApiErrorMessage } from "@/lib/api-error";
 import { LeadStageBadge } from "@/features/leads/components/lead-status-badge";
 import {
   canAccessSalesMeetingsList,
@@ -27,9 +28,8 @@ import {
   useSalesMeetingMutations,
   useSalesMeetingStats,
 } from "../hooks/use-sales-meetings";
-import type { SalesMeeting } from "../types";
+import type { SalesMeeting, SalesRequestPreview } from "../types";
 import { MeetingPriceInquiryButton } from "./meeting-price-inquiry-button";
-import { NegotiatorSelect } from "./negotiator-select";
 
 const NOTE_SIDE_LABELS: Record<string, string> = {
   marketing: "مارکتینگ",
@@ -88,9 +88,13 @@ export function SalesMeetingsCartable() {
     search: searchQuery,
   });
   const { data: stats } = useSalesMeetingStats(canViewStats);
-  const { requestMeeting, takeMeeting, assignMeeting, noShowMeeting } =
-    useSalesMeetingMutations();
+  const {
+    requestMeeting,
+    fetchRequestBrief,
+    noShowMeeting,
+  } = useSalesMeetingMutations();
 
+  const [preview, setPreview] = useState<SalesRequestPreview | null>(null);
   const [noShowTarget, setNoShowTarget] = useState<SalesMeeting | null>(null);
   const [who, setWho] = useState<"customer" | "expert">("customer");
   const [reason, setReason] = useState("");
@@ -98,29 +102,46 @@ export function SalesMeetingsCartable() {
 
   const meetings = data?.data ?? [];
 
+  const showRequestError = (error: unknown) => {
+    const status = (error as { response?: { status?: number } })?.response
+      ?.status;
+    if (status === 404) {
+      toast.error("لیدی در استخر موجود نیست");
+      return;
+    }
+    toast.error(getApiErrorMessage(error, "خطا در دریافت لید"));
+  };
+
   const handleRequest = () => {
-    requestMeeting.mutate(undefined, {
-      onSuccess: () => toast.success("لید جدید به شما تخصیص یافت"),
-      onError: () => toast.error("لیدی در استخر موجود نیست"),
+    fetchRequestBrief.mutate(undefined, {
+      onSuccess: (data) => setPreview(data),
+      onError: showRequestError,
     });
   };
 
-  const handleTake = (meeting: SalesMeeting) => {
-    takeMeeting.mutate(meeting.id, {
-      onSuccess: () => toast.success("جلسه به شما تخصیص یافت"),
-      onError: () => toast.error("خطا در پذیرش جلسه"),
+  const confirmRequest = () => {
+    if (!preview) return;
+    requestMeeting.mutate(preview.lead_id, {
+      onSuccess: () => {
+        toast.success("لید جدید به شما تخصیص یافت");
+        setPreview(null);
+      },
+      onError: (error) => {
+        const fieldErrors = getApiFieldErrors(error);
+        if (fieldErrors.lead_id) {
+          toast.error("این لید در همین لحظه گرفته شد؛ پیش‌نمایش به‌روزرسانی شد");
+          fetchRequestBrief.mutate(undefined, {
+            onSuccess: (data) => setPreview(data),
+            onError: (refreshError) => {
+              setPreview(null);
+              showRequestError(refreshError);
+            },
+          });
+          return;
+        }
+        showRequestError(error);
+      },
     });
-  };
-
-  const handleAssign = (meeting: SalesMeeting, adminId: number | null) => {
-    if (adminId == null) return;
-    assignMeeting.mutate(
-      { id: meeting.id, assignedAdminId: adminId },
-      {
-        onSuccess: () => toast.success("مذاکره‌کننده جلسه تغییر کرد"),
-        onError: () => toast.error("خطا در تغییر مذاکره‌کننده"),
-      }
-    );
   };
 
   const openNoShow = (meeting: SalesMeeting) => {
@@ -184,10 +205,10 @@ export function SalesMeetingsCartable() {
 
       <ActionBox
         title="دریافت لید به‌صورت دستی"
-        description="با کلیک روی این دکمه یک لید به‌صورت تصادفی شما اختصاص داده می‌شود."
+        description="با کلیک روی این دکمه پیش‌نمایش لید تصادفی را می‌بینید و سپس آن را تایید می‌کنید."
         actionLabel="درخواست لید"
         onAction={handleRequest}
-        isPending={requestMeeting.isPending}
+        isPending={fetchRequestBrief.isPending}
       />
 
       <div className="border-b border-gray-200 pb-4">
@@ -213,9 +234,6 @@ export function SalesMeetingsCartable() {
             const stageIndex = LEAD_STAGE_ORDER.indexOf(stage);
             const beforeFunnel4 =
               stageIndex >= 0 && stageIndex < FUNNEL_4_INDEX;
-            const isSecondLead = meeting.lead?.is_second_lead === true;
-            const canTake = !isSecondLead && meeting.can_take === true;
-            const canAssign = !isSecondLead && meeting.can_assign === true;
             const canAct =
               meeting.can_manage !== false &&
               meeting.status === "scheduled" &&
@@ -249,6 +267,13 @@ export function SalesMeetingsCartable() {
                   )}
                   <span>·</span>
                   <span>{meeting.expert?.full_name ?? "—"}</span>
+                  {meeting.route_label &&
+                    meeting.route_label !== meeting.schedule_label && (
+                      <>
+                        <span>·</span>
+                        <span>{meeting.route_label}</span>
+                      </>
+                    )}
                 </div>
 
                 <div className="space-y-1">
@@ -270,9 +295,12 @@ export function SalesMeetingsCartable() {
                           {note.side && (
                             <Badge tone={NOTE_SIDE_TONES[note.side] ?? "gray"}>
                               {NOTE_SIDE_LABELS[note.side] ?? note.side}
-                              {noteStageLabel(note.stage)
-                                ? ` · ${noteStageLabel(note.stage)}`
-                                : ""}
+                              {noteStageLabel(note.stage) && (
+                                <span dir="ltr">
+                                  {" · "}
+                                  {noteStageLabel(note.stage)}
+                                </span>
+                              )}
                             </Badge>
                           )}
                           {note.lead_code && (
@@ -304,26 +332,6 @@ export function SalesMeetingsCartable() {
                   )}
                   <div className="flex flex-wrap items-center gap-2">
                     <MeetingPriceInquiryButton leadId={meeting.lead_id} />
-                    {canTake && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleTake(meeting)}
-                        disabled={takeMeeting.isPending}
-                      >
-                        پذیرش جلسه
-                      </Button>
-                    )}
-                    {canAssign && (
-                      <div className="w-44">
-                        <NegotiatorSelect
-                          instanceId={`meeting-assignee-${meeting.id}`}
-                          value={meeting.expert?.id ?? null}
-                          onChange={(adminId) => handleAssign(meeting, adminId)}
-                          disabled={assignMeeting.isPending}
-                        />
-                      </div>
-                    )}
                     {canAct ? (
                       <>
                         <Button
@@ -343,7 +351,9 @@ export function SalesMeetingsCartable() {
                           )
                         }
                       >
-                        {ROUTE_ACTION_LABELS[meeting.route ?? ""] ?? "حضور یافت"}
+                        {ROUTE_ACTION_LABELS[meeting.route ?? ""] ??
+                          meeting.route_label ??
+                          "حضور یافت"}
                       </Button>
                       </>
                     ) : (
@@ -367,6 +377,69 @@ export function SalesMeetingsCartable() {
           })}
         </div>
       )}
+
+      <Modal
+        open={!!preview}
+        onClose={() => {
+          if (!requestMeeting.isPending) setPreview(null);
+        }}
+        title="پیش‌نمایش درخواست جلسه"
+        description={preview ? `شناسه لید: ${preview.lead_id}` : undefined}
+      >
+        {preview && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="blue">{preview.brief.type_label}</Badge>
+              {preview.brief.date && (
+                <span className="text-xs text-gray-600">
+                  تاریخ: {preview.brief.date}
+                </span>
+              )}
+              {preview.brief.time && (
+                <span className="text-xs text-gray-600">
+                  ساعت: {preview.brief.time}
+                </span>
+              )}
+            </div>
+
+            {preview.brief.address && (
+              <div className="rounded-lg bg-gray-50 p-3 text-xs text-gray-700">
+                <span className="font-medium text-gray-900">آدرس: </span>
+                {preview.brief.address}
+              </div>
+            )}
+
+            <p className="rounded-lg border border-main-100 bg-main-50 p-3 text-sm leading-relaxed text-gray-800">
+              {preview.brief.text}
+            </p>
+
+            <p className="text-[11px] text-gray-400">
+              این پیش‌نمایش لید را رزرو نمی‌کند؛ با تایید، همین لید به شما
+              اختصاص داده می‌شود.
+            </p>
+
+            <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
+              <Button
+                variant="ghost"
+                className="border border-gray-300"
+                disabled={requestMeeting.isPending}
+                onClick={() => setPreview(null)}
+              >
+                انصراف
+              </Button>
+              <Button
+                variant="primary"
+                disabled={requestMeeting.isPending}
+                onClick={confirmRequest}
+              >
+                {requestMeeting.isPending
+                  ? "در حال دریافت..."
+                  : "تایید و دریافت لید"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={!!noShowTarget}

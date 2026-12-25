@@ -14,6 +14,8 @@ import {
   NotificationItem,
   NotificationSeverity,
   SEVERITY_LABELS,
+  formatNotificationDate,
+  notificationActionUrl,
   notificationMessage,
   severityIcon,
 } from "../types";
@@ -25,17 +27,6 @@ const SEVERITY_TONE: Record<NotificationSeverity, "blue" | "amber" | "red"> = {
   warning: "amber",
   critical: "red",
 };
-
-function formatDate(value?: string) {
-  if (!value) return "—";
-  return new Date(value).toLocaleString("fa-IR", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 export interface NotificationTableProps {
   data: NotificationItem[];
@@ -114,7 +105,7 @@ export function NotificationTable({
         header: "تاریخ",
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-gray-600">
-            {formatDate(row.original.created_at)}
+            {formatNotificationDate(row.original.created_at) || "—"}
           </span>
         ),
       }),
@@ -125,7 +116,7 @@ export function NotificationTable({
           const notification = row.original;
           return (
             <div className="flex items-center gap-1">
-              {notification.data?.action_url && (
+              {notificationActionUrl(notification) && (
                 <ActionIcon
                   icon={ExternalLink}
                   label="مشاهده"

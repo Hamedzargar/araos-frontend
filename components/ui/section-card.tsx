@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 interface SectionCardProps {
-  title?: string;
+  title?: React.ReactNode;
   className?: string;
   /**
    * "plain" keeps the inline title used across admin detail pages.

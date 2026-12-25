@@ -29,7 +29,6 @@ import {
   INVOICE_STATUSES,
   PAYMENT_METHODS,
   PAYMENT_MODES,
-  SALE_METHODS,
 } from "../types";
 
 function statusTone(
@@ -149,7 +148,7 @@ export function PreInvoiceDocument({ id }: { id: number }) {
         />
         <InfoRow
           label="روش فروش"
-          value={enumLabel(SALE_METHODS, invoice.sale_method)}
+          value={invoice.sale_method_label ?? invoice.sale_method}
         />
         <InfoRow
           label="حالت پرداخت"

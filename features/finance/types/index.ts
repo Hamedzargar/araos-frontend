@@ -104,7 +104,7 @@ export interface CancellationRequest {
 }
 
 export interface CancellationRequestQueryParams extends DataTableQueryParams {
-  status?: CancellationRequestStatus;
+  status?: CancellationRequestStatus | "done";
   invoice_id?: number;
 }
 

@@ -24,7 +24,7 @@ import { LeadNotesTimeline } from "./lead-notes-timeline";
 const MARKETING_STAGES = ["lead", "funnel_1_1", "funnel_2_1", "funnel_2_2"];
 
 const ASSIGNMENT_ROLE_LABELS: Record<string, string> = {
-  prospector: "بازاریابی",
+  prospector: "مارکتینگ",
   negotiator: "فروش",
 };
 
@@ -190,7 +190,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
       <SectionCard title="کالاها/محصولات">
         <div className="flex items-center justify-between">
           <p className="text-sm text-gray-600">
-            مدیریت کالاها/محصولات درخواستی در مرحله قیف ۳-۱.
+            مدیریت کالاها/محصولات درخواستی در مرحله Funnel 3-1.
           </p>
           {lead.can_manage !== false && (
             <Link

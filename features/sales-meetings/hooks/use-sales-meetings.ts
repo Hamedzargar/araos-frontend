@@ -43,8 +43,12 @@ export function useSalesMeetingMutations() {
     queryClient.invalidateQueries({ queryKey: SALES_MEETING_STATS_KEY });
   };
 
+  const fetchBrief = useMutation({
+    mutationFn: () => salesMeetingService.getRequestBrief(),
+  });
+
   const request = useMutation({
-    mutationFn: () => salesMeetingService.request(),
+    mutationFn: (leadId?: number) => salesMeetingService.request(leadId),
     onSuccess: invalidate,
   });
 
@@ -80,6 +84,7 @@ export function useSalesMeetingMutations() {
   });
 
   return {
+    fetchRequestBrief: fetchBrief,
     requestMeeting: request,
     takeMeeting: take,
     assignMeeting: assign,

@@ -8,7 +8,7 @@ export default function PoolLeadPage() {
     >
       <LeadPoolSection
         title="Pool Lead"
-        description="لیدهای متوقف‌شده در استخر — قابل بازگردانی به قیف فروش"
+        description="لیدهای متوقف‌شده در استخر — قابل بازگردانی به Funnel فروش"
         stage="funnel_1_1"
         statsKey="pool"
         stats={[

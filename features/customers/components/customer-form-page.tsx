@@ -31,7 +31,7 @@ import { CustomerAddressesStep } from "./steps/customer-addresses-step";
 import { CustomerRelationsStep } from "./steps/customer-relations-step";
 
 const STEP_FIELDS: (keyof CustomerFormValues)[][] = [
-  ["legal_name", "trade_name", "industry", "organization_size", "national_id", "sepidar_code"],
+  ["legal_name", "trade_name", "industry", "national_id", "sepidar_code"],
   ["addresses"],
   ["relations"],
 ];
@@ -54,7 +54,7 @@ export function CustomerFormPage({ customerId }: { customerId?: number }) {
       trade_name: "",
       industry: undefined,
       other_industry: "",
-      organization_size: "small",
+      other_values: {},
       organization_type: "",
       website: "",
       email: "",

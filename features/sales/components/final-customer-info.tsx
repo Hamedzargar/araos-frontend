@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLead } from "@/features/leads/hooks/use-leads";
 import { LeadInfoSection } from "@/features/leads/components/lead-info-section";
 import { LeadNotesTimeline } from "@/features/leads/components/lead-notes-timeline";
+import { LeadNotesFeed } from "@/features/leads/components/lead-notes-feed";
 import { useBundles } from "@/features/bundles/hooks/use-bundles";
 import { useFinalCustomerInfo, useSalesMutations } from "../hooks/use-sales";
 import type { FinalCustomerInfo, RequestedProduct } from "../types";
@@ -123,6 +124,8 @@ export function FinalCustomerInfoPage({ leadId }: { leadId: number }) {
         <form onSubmit={onSubmit} className="space-y-6">
           {lead && <LeadInfoSection lead={lead} />}
 
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="min-w-0 space-y-6">
           <SectionCard title="اطلاعات تکمیلی">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="بودجه کل">
@@ -212,6 +215,9 @@ export function FinalCustomerInfoPage({ leadId }: { leadId: number }) {
                 ? "در حال ثبت..."
                 : "ثبت برای دریافت پیش‌فاکتور"}
             </Button>
+          </div>
+            </div>
+            <LeadNotesFeed leadId={leadId} />
           </div>
         </form>
       ) : (

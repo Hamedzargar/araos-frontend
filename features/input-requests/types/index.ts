@@ -20,7 +20,6 @@ export interface SimilarCustomerUnit {
 export interface SimilarCustomer {
   customer: EvaluationCustomerRef & {
     industry?: string | null;
-    organization_size?: string | null;
   };
   match: string[];
   units: SimilarCustomerUnit[];

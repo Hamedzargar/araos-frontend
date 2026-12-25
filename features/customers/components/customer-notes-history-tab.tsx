@@ -166,9 +166,9 @@ export function CustomerNotesHistoryTab({
                         : ""}
                     </Badge>
                   )}
-                  {note.lead_code && (
+                  {note.lead_id != null && (
                     <span className="font-mono text-[10px] text-gray-500">
-                      کد لید: {note.lead_code}
+                      شناسه لید: {note.lead_id}
                     </span>
                   )}
                 </div>

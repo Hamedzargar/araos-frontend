@@ -117,12 +117,16 @@ const INFO_CORRECT_OPTIONS = [
 export function LeadItemsPanel({
   leadId,
   onProceeded,
+  note,
+  onNoteChange,
 }: {
   leadId: number;
   onProceeded?: (discrepancy: {
     information_discrepancy: boolean;
     information_discrepancy_notes: string | null;
   }) => void;
+  note?: string;
+  onNoteChange?: (value: string) => void;
 }) {
   const { data, isLoading } = useLeadItems(leadId);
   const { createItem, updateItem, deleteItem, proceedItems, syncItem } =
@@ -235,6 +239,10 @@ export function LeadItemsPanel({
     }
     if (infoCorrect === "no" && !discrepancyNotes.trim()) {
       toast.error("توضیحات مغایرت الزامی است");
+      return;
+    }
+    if (!note?.trim()) {
+      toast.error("یادداشت الزامی است");
       return;
     }
     proceedItems.mutate(undefined, {
@@ -374,7 +382,7 @@ export function LeadItemsPanel({
                 onChange={(opt) => setRejectReasonId(opt?.value ?? null)}
               />
             </FormField>
-            <FormField label="توضیحات">
+            <FormField label="توضیحات *">
               <Textarea
                 rows={2}
                 value={rejectNotes}
@@ -387,6 +395,10 @@ export function LeadItemsPanel({
                 onClick={() => {
                   if (!rejectReasonId) {
                     toast.error("دلیل عدم علاقه الزامی است");
+                    return;
+                  }
+                  if (!rejectNotes.trim()) {
+                    toast.error("توضیحات الزامی است");
                     return;
                   }
                   if (!infoCorrect) {
@@ -402,7 +414,7 @@ export function LeadItemsPanel({
                       id: leadId,
                       payload: {
                         not_interested_reason_id: rejectReasonId,
-                        not_interested_notes: rejectNotes || null,
+                        not_interested_notes: rejectNotes.trim(),
                         information_discrepancy: infoCorrect === "no",
                         information_discrepancy_notes:
                           infoCorrect === "no"
@@ -424,6 +436,15 @@ export function LeadItemsPanel({
           </div>
         </SectionCard>
       )}
+
+      <FormField label="یادداشت *">
+        <Textarea
+          rows={3}
+          placeholder="یادداشت مربوط به کالاها/محصولات..."
+          value={note ?? ""}
+          onChange={(e) => onNoteChange?.(e.target.value)}
+        />
+      </FormField>
 
       <div className="flex justify-end">
         <Button
@@ -737,7 +758,7 @@ export function LeadItemsPanel({
                     key={p.id}
                     className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4"
                   >
-                    <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
+                    <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
                       {p.featured_image ? (
                         <MediaImage
                           src={p.featured_image}
@@ -800,7 +821,7 @@ export function LeadItemsPanel({
                     key={b.id}
                     className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4"
                   >
-                    <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
+                    <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
                       {b.featured_image ? (
                         <MediaImage
                           src={b.featured_image}

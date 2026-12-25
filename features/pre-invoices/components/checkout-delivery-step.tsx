@@ -34,8 +34,13 @@ import {
 import { cn } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 import { useCheckout } from "../hooks/use-checkout";
-import { useCartPreview, useResolveLead } from "../hooks/use-pre-invoices";
+import {
+  useCartPreview,
+  useResolveLead,
+  useSaleMethods,
+} from "../hooks/use-pre-invoices";
 import { isPreviewBlocked, previewBlockMessages, deliveryDateError, usableEarliestDate } from "../lib/preview";
+import { resolveSaleMethod } from "../lib/sale-methods";
 import type { DeliveryMethod, PreviewItemInput } from "../types";
 import { DELIVERY_MODES, DELIVERY_TIMINGS } from "../types";
 import { CheckoutSummary } from "./checkout-summary";
@@ -86,6 +91,8 @@ export function CheckoutDeliveryStep() {
   const { items, updateItem } = useCart();
   const { draft, updateDraft, resolved, setResolved } = useCheckout();
   const resolve = useResolveLead();
+  const { data: saleMethods = [] } = useSaleMethods();
+  const effectiveSaleMethod = resolveSaleMethod(saleMethods, draft.saleMethod);
 
   const customerId = resolved?.customer?.id ?? 0;
   const { data: customer } = useCustomer(customerId);
@@ -118,7 +125,7 @@ export function CheckoutDeliveryStep() {
     [items]
   );
   const preview = useCartPreview(previewItems, {
-    sale_method: draft.saleMethod,
+    sale_method: effectiveSaleMethod || undefined,
   });
   const results = preview.data?.items ?? [];
   const totals = preview.data?.totals;

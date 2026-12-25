@@ -41,6 +41,10 @@ export function FinalBriefPartPage({ id }: { id: number }) {
 
   const brief = project.final_brief;
   const briefPart = project.parts.find((part) => part.key === "final_brief");
+  const briefApproved =
+    brief?.approved === true ||
+    Boolean(brief?.approved_at) ||
+    briefPart?.done === true;
   const briefLocked =
     Boolean(briefPart?.done) ||
     briefPart?.status === "design_approved" ||
@@ -67,7 +71,11 @@ export function FinalBriefPartPage({ id }: { id: number }) {
   };
 
   return (
-    <DesignPartLayout project={project} partKey="final_brief">
+    <DesignPartLayout
+      project={project}
+      partKey="final_brief"
+      statusLabel={briefApproved ? undefined : "در انتظار بازبینی"}
+    >
       <div className="space-y-6 rounded-xl border border-gray-200 bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-right text-sm font-bold text-gray-900">

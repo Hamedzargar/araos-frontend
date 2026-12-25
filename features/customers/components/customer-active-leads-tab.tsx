@@ -117,7 +117,7 @@ export function CustomerActiveLeadsTab({
                         className="whitespace-nowrap p-4 font-mono text-gray-600"
                         dir="ltr"
                       >
-                        {lead.lead_code}
+                        {lead.id}
                       </td>
                       <td className="p-4">
                         <Badge

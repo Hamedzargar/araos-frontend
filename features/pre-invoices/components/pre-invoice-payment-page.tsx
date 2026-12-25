@@ -38,9 +38,18 @@ import { PreInvoiceConversionProgress } from "./pre-invoice-conversion-progress"
 function apiErrorMessage(error: unknown, fallback: string): string {
   if (isAxiosError(error)) {
     const data = error.response?.data as
-      | { error?: { message?: string }; message?: string }
+      | {
+          error?: { message?: string };
+          message?: string;
+          errors?: { invoice?: string[] };
+        }
       | undefined;
-    return data?.error?.message ?? data?.message ?? fallback;
+    return (
+      data?.errors?.invoice?.[0] ??
+      data?.error?.message ??
+      data?.message ??
+      fallback
+    );
   }
   return fallback;
 }
@@ -116,6 +125,16 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
       <div className="w-full space-y-6">
         <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           شما دسترسی مدیریت این سفارش را ندارید.
+        </p>
+      </div>
+    );
+  }
+
+  if (invoice.status === "cancelled") {
+    return (
+      <div className="w-full space-y-6">
+        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          برای سفارش لغو شده امکان ثبت پرداخت وجود ندارد.
         </p>
       </div>
     );

@@ -10,13 +10,11 @@ import { Drawer } from "@/components/ui/drawer";
 import { InfoTile } from "@/components/ui/info-tile";
 import { useFinancePreInvoice } from "@/features/finance/hooks/use-finance-pre-invoices";
 import { resolveMediaUrl } from "@/features/media/services/media.service";
-import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
 import {
   canManageFinancePayments,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
-import { SALE_METHODS } from "@/features/pre-invoices/types";
 import { useCredit } from "../hooks/use-credits";
 import {
   PAYMENT_SOURCE_LABELS,
@@ -91,8 +89,8 @@ export function FinanceDuePaymentSidebar({
               label="مدل فروش"
               value={
                 invoice?.sale_method
-                  ? enumLabel(SALE_METHODS, invoice.sale_method)
-                  : "—"
+                  ? invoice.sale_method_label ?? invoice.sale_method
+                  : "-"
               }
             />
           </div>

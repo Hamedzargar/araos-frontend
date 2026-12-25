@@ -11,7 +11,14 @@ import type {
 export type DeliveryMethod = "ship_to_address" | "customer_pickup";
 export type DeliveryMode = "consolidated" | "split";
 export type DeliveryTiming = "normal" | "vip";
-export type SaleMethod = "online" | "broker" | "internal";
+export type SaleMethod = string;
+
+/** One configured sale method row (`GET /admin/pre-invoices/sale-methods`). */
+export interface SaleMethodOption {
+  key: string;
+  label: string;
+  rate: number;
+}
 export type PaymentMode = "full" | "advance";
 export type InvoiceDelayCause = "supply" | "warehouse" | "production";
 export type PaymentMethod =
@@ -47,12 +54,6 @@ export const DELIVERY_MODES: readonly EnumOption<DeliveryMode>[] = [
 export const DELIVERY_TIMINGS: readonly EnumOption<DeliveryTiming>[] = [
   { value: "normal", label: "عادی" },
   { value: "vip", label: "ویژه" },
-];
-
-export const SALE_METHODS: readonly EnumOption<SaleMethod>[] = [
-  { value: "online", label: "آنلاین (۴٪)" },
-  { value: "broker", label: "کارگزار (۸٪)" },
-  { value: "internal", label: "داخلی (۱۰٪)" },
 ];
 
 export const PAYMENT_MODES: readonly EnumOption<PaymentMode>[] = [
@@ -564,6 +565,7 @@ export interface PreInvoice {
   delivery_mode: DeliveryMode;
   delivery_address?: { id: number; address_name: string } | null;
   sale_method: SaleMethod;
+  sale_method_label?: string;
   sale_method_rate?: number;
   payment_mode: PaymentMode;
   items_subtotal: number;

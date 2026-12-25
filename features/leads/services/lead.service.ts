@@ -11,6 +11,7 @@ import type {
   Lead,
   LeadAssignment,
   LeadCategory,
+  LeadFeedNote,
   LeadImportResult,
   LeadItem,
   LeadItemsResponse,
@@ -25,6 +26,9 @@ import type {
 import type { LeadCreateFormValues } from "../schemas/lead.schema";
 
 function transformPayload(payload: LeadCreateFormValues) {
+  const otherValues = Object.fromEntries(
+    Object.entries(payload.other_values ?? {}).filter(([, value]) => value?.trim())
+  );
   return {
     trade_name: payload.trade_name,
     organizational_unit: payload.organizational_unit,
@@ -44,6 +48,7 @@ function transformPayload(payload: LeadCreateFormValues) {
     referrer_name: payload.referrer_name || null,
     referrer_phone: payload.referrer_phone || null,
     other_channel_name: payload.other_channel_name || null,
+    other_values: Object.keys(otherValues).length ? otherValues : undefined,
     note: payload.note || null,
   };
 }
@@ -97,7 +102,7 @@ export interface LeadAdvancePayload {
   contact_email?: string | null;
   industry?: string | null;
   other_industry?: string | null;
-  organization_size?: string | null;
+  other_values?: Record<string, string> | null;
   number_of_employees?: number | null;
   organization_email?: string | null;
   city_id?: number | null;
@@ -135,6 +140,7 @@ export interface LeadItemUpdatePayload {
 export interface LeadCategoryPayload {
   name: string;
   is_active?: boolean;
+  score?: number | null;
 }
 
 export interface LeadAssignmentQueryParams {
@@ -490,6 +496,14 @@ export const leadService = {
   },
 
   // ---- Notes (timeline) ----
+  /** GET /admin/leads/{id}/notes-feed — combined lead + meeting notes (no CRM). */
+  async getNotesFeed(leadId: number): Promise<LeadFeedNote[]> {
+    const { data } = await adminApiClient.get<{
+      data: { notes: LeadFeedNote[] };
+    }>(`${ADMIN_API_PREFIX}/leads/${leadId}/notes-feed`);
+    return data.data?.notes ?? [];
+  },
+
   /** GET /admin/leads/{id}/notes */
   async getNotes(leadId: number): Promise<LeadNote[]> {
     const { data } = await adminApiClient.get(

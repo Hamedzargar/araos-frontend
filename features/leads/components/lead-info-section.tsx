@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { Field } from "@/components/ui/field";
 import { SectionCard } from "@/components/ui/section-card";
 import { sanitizeEmail } from "@/lib/utils";
@@ -17,12 +18,35 @@ interface LeadInfoSectionProps {
   title?: string;
 }
 
+const LEVEL_TONES: Record<string, "blue" | "amber" | "gray"> = {
+  diamond: "blue",
+  golden: "amber",
+  silver: "gray",
+  stone: "gray",
+};
+
 /** Canonical lead summary — shared across every lead detail/workflow screen. */
 export function LeadInfoSection({ lead, title = "اطلاعات لید" }: LeadInfoSectionProps) {
+  const levelLabel = lead.level_label ?? lead.level;
+  const levelTone = LEVEL_TONES[lead.level ?? ""] ?? "gray";
+
   return (
-    <SectionCard title={title}>
+    <SectionCard>
       <div className="space-y-4">
-        <Field label="کد لید" value={lead.lead_code ?? "—"} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-base font-semibold text-gray-900">{title}</h3>
+          <div className="flex items-center gap-3 rounded-xl border border-main-200 bg-gradient-to-l from-main-50 via-white to-white px-4 py-2 shadow-sm">
+            <div className="flex flex-col items-end">
+              <span className="text-[10px] text-gray-500">امتیاز لید</span>
+              <span className="text-xl font-bold leading-none text-main-700">
+                {lead.score ?? 0}
+              </span>
+            </div>
+            {levelLabel && <Badge tone={levelTone}>{levelLabel}</Badge>}
+          </div>
+        </div>
+
+        <Field label="شناسه لید" value={lead.id} />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="نام و نام خانوادگی" value={lead.full_name} />
@@ -51,6 +75,9 @@ export function LeadInfoSection({ lead, title = "اطلاعات لید" }: LeadI
             label="حوزه کاری سازمان"
             value={lead.industry_label ?? enumLabel(INDUSTRIES, lead.industry)}
           />
+          {lead.other_values?.industry && (
+            <Field label="سایر صنعت" value={lead.other_values.industry} />
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

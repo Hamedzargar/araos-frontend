@@ -19,7 +19,11 @@ import {
 import type { InputSource } from "../types";
 import { InputSourceForm } from "./input-source-form";
 
-export function InputSourceSection() {
+export function InputSourceSection({
+  embedded = false,
+}: {
+  embedded?: boolean;
+} = {}) {
   const { data, isLoading } = useInputSources({ per_page: 100 });
   const { update } = useInputSourceMutations();
   const { data: permissions } = usePermissions();
@@ -40,17 +44,28 @@ export function InputSourceSection() {
 
   return (
     <div className="w-full space-y-6">
-      <PageHeader
-        title="منابع ورودی"
-        description="مدیریت منابع ورودی لید و کانال‌های آشنایی مشتریان"
-      >
-        {canManage && (
-          <Button variant="primary" size="sm" onClick={openCreate}>
-            <Plus className="h-4 w-4" />
-            منبع جدید
-          </Button>
-        )}
-      </PageHeader>
+      {embedded ? (
+        canManage && (
+          <div className="flex justify-end">
+            <Button variant="primary" size="sm" onClick={openCreate}>
+              <Plus className="h-4 w-4" />
+              منبع جدید
+            </Button>
+          </div>
+        )
+      ) : (
+        <PageHeader
+          title="منابع ورودی"
+          description="مدیریت منابع ورودی لید و کانال‌های آشنایی مشتریان"
+        >
+          {canManage && (
+            <Button variant="primary" size="sm" onClick={openCreate}>
+              <Plus className="h-4 w-4" />
+              منبع جدید
+            </Button>
+          )}
+        </PageHeader>
+      )}
 
       {isLoading ? (
         <div className="flex h-40 items-center justify-center">
@@ -77,6 +92,11 @@ export function InputSourceSection() {
                       {source.description}
                     </p>
                   )}
+                  {source.score != null && (
+                    <p className="mt-1 text-xs text-gray-500">
+                      امتیاز: {source.score}
+                    </p>
+                  )}
                 </div>
                 {canManage && (
                   <ActionIcon
@@ -101,6 +121,7 @@ export function InputSourceSection() {
                           name: source.name,
                           description: source.description ?? "",
                           is_active: checked,
+                          score: source.score ?? null,
                         },
                       },
                       {

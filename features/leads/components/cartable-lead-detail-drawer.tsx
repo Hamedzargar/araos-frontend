@@ -90,7 +90,7 @@ export function CartableLeadDetailDrawer({
                 }
               />
               <Field label="آدرس حضوری" value={lead.customer_site_address} />
-              <Field label="کد لید" value={lead.lead_code} />
+              <Field label="شناسه لید" value={lead.id} />
             </div>
           </SectionCard>
         </div>

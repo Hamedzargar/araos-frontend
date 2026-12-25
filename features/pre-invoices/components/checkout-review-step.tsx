@@ -16,19 +16,23 @@ import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 import { useCheckout } from "../hooks/use-checkout";
-import { useCartPreview, useCreatePreInvoice } from "../hooks/use-pre-invoices";
+import {
+  useCartPreview,
+  useCreatePreInvoice,
+  useSaleMethods,
+} from "../hooks/use-pre-invoices";
 import {
   deliveryDateError,
   isPreviewBlocked,
   previewBlockMessages,
 } from "../lib/preview";
+import { resolveSaleMethod, saleMethodLabel } from "../lib/sale-methods";
 import { preInvoiceSchema } from "../schemas/pre-invoice.schema";
 import type { PreviewItemInput } from "../types";
 import {
   DELIVERY_METHODS,
   DELIVERY_MODES,
   DELIVERY_TIMINGS,
-  SALE_METHODS,
 } from "../types";
 import { CheckoutSummary } from "./checkout-summary";
 
@@ -49,6 +53,8 @@ export function CheckoutReviewStep() {
   const { items, clear } = useCart();
   const { draft, resolved, reset } = useCheckout();
   const create = useCreatePreInvoice();
+  const { data: saleMethods = [] } = useSaleMethods();
+  const effectiveSaleMethod = resolveSaleMethod(saleMethods, draft.saleMethod);
 
   const previewItems = useMemo<PreviewItemInput[]>(
     () =>
@@ -63,7 +69,7 @@ export function CheckoutReviewStep() {
 
   const walletBalance = resolved?.wallet.balance ?? 0;
   const basePreview = useCartPreview(previewItems, {
-    sale_method: draft.saleMethod,
+    sale_method: effectiveSaleMethod || undefined,
     coupon_codes: draft.couponCodes,
   });
   const payableAfterCoupons =
@@ -81,7 +87,7 @@ export function CheckoutReviewStep() {
         );
 
   const preview = useCartPreview(previewItems, {
-    sale_method: draft.saleMethod,
+    sale_method: effectiveSaleMethod || undefined,
     coupon_codes: draft.couponCodes,
     wallet_amount: walletAmount,
   });
@@ -101,6 +107,7 @@ export function CheckoutReviewStep() {
     canManage &&
     !!resolved &&
     !resolved.already_invoiced &&
+    !!effectiveSaleMethod &&
     items.length > 0 &&
     !hasBlockedLine &&
     !hasInvalidDeliveryDate &&
@@ -122,7 +129,7 @@ export function CheckoutReviewStep() {
           ? draft.deliveryAddressId
           : null,
       delivery_mode: draft.deliveryMode,
-      sale_method: draft.saleMethod,
+      sale_method: effectiveSaleMethod,
       coupon_codes: draft.couponCodes,
       wallet_amount: walletAmount,
       notes: draft.notes.trim() || null,
@@ -180,7 +187,7 @@ export function CheckoutReviewStep() {
           />
           <InfoRow
             label="روش فروش"
-            value={enumLabel(SALE_METHODS, draft.saleMethod)}
+            value={saleMethodLabel(saleMethods, effectiveSaleMethod)}
           />
         </SectionCard>
 

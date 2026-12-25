@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
-import { ORGANIZATIONAL_UNITS, SENIORITY_LEVELS } from "@/lib/enums";
+import { useLeadOptionChoices } from "@/features/lead-options/hooks/use-lead-options";
 import type { CustomerFormValues } from "../../schemas/customer.schema";
 
 function RelationRow({
@@ -22,6 +22,8 @@ function RelationRow({
 }) {
   const { control, register, setValue, watch, formState } = formMethods;
   const errors = formState.errors.relations?.[index];
+  const unitOptions = useLeadOptionChoices("organizational_unit");
+  const positionOptions = useLeadOptionChoices("organizational_position");
 
   return (
     <div className="space-y-4 rounded-lg border border-gray-200 p-4">
@@ -42,44 +44,97 @@ function RelationRow({
           label="واحد سازمانی *"
           error={errors?.organizational_unit?.message}
         >
-          <Controller
-            control={control}
-            name={`relations.${index}.organizational_unit`}
-            render={({ field }) => (
-              <Select
-                instanceId={`rel-unit-${index}`}
-                isClearable
-                placeholder="انتخاب واحد..."
-                options={[...ORGANIZATIONAL_UNITS]}
-                value={
-                  ORGANIZATIONAL_UNITS.find((o) => o.value === field.value) ?? null
-                }
-                onChange={(opt) => field.onChange(opt?.value ?? "")}
+              <Controller
+                control={control}
+                name={`relations.${index}.organizational_unit`}
+                render={({ field }) => (
+                  <>
+                    <Select
+                      instanceId={`rel-unit-${index}`}
+                      isClearable
+                      placeholder="انتخاب واحد..."
+                      options={unitOptions}
+                      value={
+                        unitOptions.find((o) => o.value === field.value) ?? null
+                      }
+                      onChange={(opt) => {
+                        field.onChange(opt?.value ?? "");
+                        if (opt?.value !== "other") {
+                          setValue("other_values.organizational_unit", "", {
+                            shouldDirty: true,
+                          });
+                        }
+                      }}
+                    />
+                    {field.value === "other" && (
+                      <Input
+                        className="mt-2"
+                        placeholder="واحد سازمانی (سایر)"
+                        value={
+                          watch("other_values")?.organizational_unit ?? ""
+                        }
+                        onChange={(e) =>
+                          setValue(
+                            "other_values.organizational_unit",
+                            e.target.value,
+                            { shouldDirty: true }
+                          )
+                        }
+                      />
+                    )}
+                  </>
+                )}
               />
-            )}
-          />
         </FormField>
 
         <FormField
           label="سمت سازمانی *"
           error={errors?.organizational_position?.message}
         >
-          <Controller
-            control={control}
-            name={`relations.${index}.organizational_position`}
-            render={({ field }) => (
-              <Select
-                instanceId={`rel-position-${index}`}
-                isClearable
-                placeholder="انتخاب سطح..."
-                options={[...SENIORITY_LEVELS]}
-                value={
-                  SENIORITY_LEVELS.find((o) => o.value === field.value) ?? null
-                }
-                onChange={(opt) => field.onChange(opt?.value ?? "")}
+              <Controller
+                control={control}
+                name={`relations.${index}.organizational_position`}
+                render={({ field }) => (
+                  <>
+                    <Select
+                      instanceId={`rel-position-${index}`}
+                      isClearable
+                      placeholder="انتخاب سطح..."
+                      options={positionOptions}
+                      value={
+                        positionOptions.find((o) => o.value === field.value) ??
+                        null
+                      }
+                      onChange={(opt) => {
+                        field.onChange(opt?.value ?? "");
+                        if (opt?.value !== "other") {
+                          setValue(
+                            "other_values.organizational_position",
+                            "",
+                            { shouldDirty: true }
+                          );
+                        }
+                      }}
+                    />
+                    {field.value === "other" && (
+                      <Input
+                        className="mt-2"
+                        placeholder="سمت سازمانی (سایر)"
+                        value={
+                          watch("other_values")?.organizational_position ?? ""
+                        }
+                        onChange={(e) =>
+                          setValue(
+                            "other_values.organizational_position",
+                            e.target.value,
+                            { shouldDirty: true }
+                          )
+                        }
+                      />
+                    )}
+                  </>
+                )}
               />
-            )}
-          />
         </FormField>
       </div>
 

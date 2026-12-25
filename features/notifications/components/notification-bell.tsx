@@ -10,6 +10,8 @@ import {
   useNotificationMutations,
 } from "../hooks/use-notifications";
 import {
+  formatNotificationDate,
+  notificationActionUrl,
   notificationMessage,
   severityIcon,
   NotificationItem,
@@ -20,16 +22,6 @@ function severityClass(severity?: NotificationSeverity) {
   if (severity === "critical") return "text-red-400";
   if (severity === "warning") return "text-amber-400";
   return "text-blue-400";
-}
-
-function formatDate(value?: string) {
-  if (!value) return "";
-  return new Date(value).toLocaleDateString("fa-IR", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 export function NotificationBell() {
@@ -73,8 +65,9 @@ export function NotificationBell() {
     if (!notification.read_at) {
       markRead.mutate(notification.id);
     }
-    if (notification.data?.action_url) {
-      router.push(notification.data.action_url);
+    const actionUrl = notificationActionUrl(notification);
+    if (actionUrl) {
+      router.push(actionUrl);
     }
   };
 
@@ -140,7 +133,7 @@ export function NotificationBell() {
                           {notificationMessage(notification)}
                         </p>
                         <p className="mt-1 text-[11px] text-slate-500">
-                          {formatDate(notification.created_at)}
+                          {formatNotificationDate(notification.created_at, false)}
                         </p>
                       </div>
                       <Icon className={`h-5 w-5 shrink-0 ${severityClass(notification.data?.severity)}`} />

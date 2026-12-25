@@ -77,6 +77,8 @@ export interface LeadCategory {
   name: string;
   slug: string;
   is_active: boolean;
+  /** Scoring weight (0..10) used when the dropdown type is scored. */
+  score?: number | null;
 }
 
 export interface LeadAssignment {
@@ -130,6 +132,8 @@ export interface Lead {
   } | null;
   industry?: string | null;
   industry_label?: string | null;
+  /** Free-text "other" values keyed by dropdown type (flow 30 §7). */
+  other_values?: Record<string, string> | null;
 
   // Pipeline / assignment
   admin_id?: number | null;
@@ -266,11 +270,36 @@ export interface LeadNote {
   side?: string | null;
   /** lead_create | evaluation | funnel_1_1 … funnel_5; null for CRM. */
   stage?: string | null;
-  /** Lead code for sale/marketing notes; null for CRM. */
+  /** Lead row id (`leads.id`, شناسه لید). */
+  lead_id?: number | null;
+  /** Pre-invoice code (`leads.lead_code`, کد لید). */
   lead_code?: string | null;
   noted_by?: number | null;
   author?: { id: number; full_name?: string | null } | null;
   created_at?: string;
+}
+
+/** Combined lead + meeting notes feed (`GET /admin/leads/{lead}/notes-feed`). */
+export interface LeadFeedNote {
+  id: number;
+  body: string;
+  title?: string | null;
+  side?: string | null;
+  stage?: string | null;
+  /** Lead row id (`leads.id`, شناسه لید). */
+  lead_id?: number | null;
+  /** Pre-invoice code (`leads.lead_code`, کد لید). */
+  lead_code?: string | null;
+  author?: { id: number; full_name?: string | null } | null;
+  created_at?: string;
+  source: "lead" | "meeting";
+  meeting?: {
+    id: number;
+    route?: string | null;
+    route_label?: string | null;
+    date?: string | null;
+    time?: string | null;
+  } | null;
 }
 
 /** Org unit that already has a negotiator binding (CRM add-lead). */
@@ -335,5 +364,6 @@ export interface CustomerLeadCreatePayload {
   referrer_name?: string | null;
   referrer_phone?: string | null;
   other_channel_name?: string | null;
+  other_values?: Record<string, string> | null;
   note?: string | null;
 }

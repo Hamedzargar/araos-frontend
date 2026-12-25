@@ -27,12 +27,17 @@ import type {
 import type { CustomerFormValues } from "../schemas/customer.schema";
 
 function transformPayload(payload: CustomerFormValues) {
+  const otherValues = Object.fromEntries(
+    Object.entries(payload.other_values ?? {}).filter(
+      ([, value]) => value?.trim()
+    )
+  );
   return {
     legal_name: payload.legal_name,
     trade_name: payload.trade_name || null,
     industry: payload.industry || null,
     other_industry: payload.other_industry || null,
-    organization_size: payload.organization_size || null,
+    other_values: Object.keys(otherValues).length ? otherValues : undefined,
     organization_type: payload.organization_type || null,
     website: payload.website || null,
     email: payload.email || null,

@@ -45,7 +45,8 @@ export interface Customer {
   trade_name?: string | null;
   industry?: string | null;
   other_industry?: string | null;
-  organization_size?: string | null;
+  /** Free-text "other" values keyed by dropdown type (flow 30 §7). */
+  other_values?: Record<string, string> | null;
   organization_type?: string | null;
   website?: string | null;
   email?: string | null;
@@ -70,7 +71,6 @@ export interface Customer {
 export interface CustomerQueryParams extends DataTableQueryParams {
   is_active?: boolean;
   industry?: string;
-  organization_size?: string;
   sort_by?: "id" | "legal_name" | "created_at";
   /** Omit this customer id from the list + meta.total (lead-evaluation search). */
   exclude_id?: number;
@@ -206,7 +206,9 @@ export interface CustomerNote {
   side?: string | null;
   /** lead_create | evaluation | funnel stage; null for CRM. */
   stage?: string | null;
-  /** Lead code for lead notes; null for customer notes. */
+  /** Lead row id (`leads.id`, شناسه لید) for lead notes; null for customer notes. */
+  lead_id?: number | null;
+  /** Pre-invoice code (`leads.lead_code`, کد لید) for lead notes; null for customer notes. */
   lead_code?: string | null;
   author?: string | null;
   created_at: string;

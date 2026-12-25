@@ -6,11 +6,19 @@ import { Input } from "@/components/ui/input";
 import { Toggle } from "@/components/ui/toggle";
 import type {
   BankAccountRow,
+  LeadLevelsValue,
+  MarketingDropdownsValue,
+  SaleMethodRateRow,
   Setting,
   ShiftsValue,
 } from "../types";
 import { BankAccountsRepeater } from "./bank-accounts-repeater";
 import { JsonEditor } from "./json-editor";
+import {
+  LeadLevelsEditor,
+  MarketingDropdownsEditor,
+} from "./marketing-settings-editor";
+import { SaleMethodRatesRepeater } from "./sale-method-rates-repeater";
 import { ShiftsEditor } from "./shifts-editor";
 
 function formatDefault(value: unknown): string {
@@ -41,6 +49,12 @@ export function SettingField({
   const isBankAccounts =
     groupKey === "bank_accounts" && setting.key === "accounts";
   const isShifts = groupKey === "production" && setting.key === "shifts";
+  const isMarketingDropdowns =
+    groupKey === "marketing" && setting.key === "dropdowns";
+  const isLeadLevels =
+    groupKey === "marketing" && setting.key === "lead_levels";
+  const isSaleMethodRates =
+    groupKey === "pricing" && setting.key === "sale_method_rates";
   const isJson = setting.type === "array" || setting.type === "json";
 
   return (
@@ -53,9 +67,11 @@ export function SettingField({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] text-gray-400">
-            پیش‌فرض: {formatDefault(setting.default)}
-          </span>
+          {!isMarketingDropdowns && !isLeadLevels && (
+            <span className="text-[11px] text-gray-400">
+              پیش‌فرض: {formatDefault(setting.default)}
+            </span>
+          )}
           <Button
             type="button"
             variant="outline"
@@ -101,6 +117,24 @@ export function SettingField({
       ) : isShifts ? (
         <ShiftsEditor
           value={(value as ShiftsValue) ?? {}}
+          onChange={onChange}
+          disabled={!canManage}
+        />
+      ) : isMarketingDropdowns ? (
+        <MarketingDropdownsEditor
+          value={(value as MarketingDropdownsValue) ?? {}}
+          onChange={onChange}
+          disabled={!canManage}
+        />
+      ) : isLeadLevels ? (
+        <LeadLevelsEditor
+          value={(value as LeadLevelsValue) ?? { diamond: 0, golden: 0, silver: 0 }}
+          onChange={onChange}
+          disabled={!canManage}
+        />
+      ) : isSaleMethodRates ? (
+        <SaleMethodRatesRepeater
+          value={Array.isArray(value) ? (value as SaleMethodRateRow[]) : []}
           onChange={onChange}
           disabled={!canManage}
         />

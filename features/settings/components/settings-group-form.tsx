@@ -4,9 +4,11 @@ import { useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/section-card";
-import { formatApiError } from "@/lib/api-error";
+import { LEAD_OPTION_TYPE_LABELS } from "@/features/lead-options/types";
+import { formatApiError, getApiFieldErrors } from "@/lib/api-error";
 import { useSettingsMutations } from "../hooks/use-settings";
-import type { Setting, SettingGroup } from "../types";
+import { missingOtherScoreTypes } from "../lib/marketing-dropdowns";
+import type { SaleMethodRateRow, Setting, SettingGroup } from "../types";
 import { ResetSettingsModal } from "./reset-settings-modal";
 import { SettingField } from "./setting-field";
 
@@ -35,9 +37,86 @@ export function SettingsGroupForm({
     (key) => JSON.stringify(edits[key]) !== JSON.stringify(original[key])
   );
 
+  const validateMarketingDropdowns = (value: unknown) => {
+    if (group.key !== "marketing") return true;
+    const missing = missingOtherScoreTypes(value);
+    if (missing.length === 0) return true;
+    const labels = missing
+      .map((type) => LEAD_OPTION_TYPE_LABELS[type as keyof typeof LEAD_OPTION_TYPE_LABELS] ?? type)
+      .join("، ");
+    toast.error(`امتیاز سایر برای این انواع الزامی است: ${labels}`);
+    return false;
+  };
+
+  const validateSaleMethodRates = (value: unknown) => {
+    if (group.key !== "pricing") return true;
+    const rows = Array.isArray(value) ? (value as SaleMethodRateRow[]) : [];
+    if (rows.length === 0) {
+      toast.error("حداقل یک روش فروش الزامی است");
+      return false;
+    }
+    const seen = new Set<string>();
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const key = row.key?.trim() ?? "";
+      const label = row.label?.trim() ?? "";
+      const rate = Number(row.rate);
+      if (!key) {
+        toast.error(`کلید ردیف ${i + 1} الزامی است`);
+        return false;
+      }
+      if (!/^[A-Za-z0-9_-]+$/.test(key)) {
+        toast.error(
+          `کلید ردیف ${i + 1} فقط می‌تواند شامل حروف، اعداد، خط تیره و زیرخط باشد`
+        );
+        return false;
+      }
+      if (key.length > 100) {
+        toast.error(`کلید ردیف ${i + 1} حداکثر ۱۰۰ کاراکتر است`);
+        return false;
+      }
+      if (seen.has(key)) {
+        toast.error(`کلید «${key}» تکراری است`);
+        return false;
+      }
+      seen.add(key);
+      if (!label) {
+        toast.error(`عنوان ردیف ${i + 1} الزامی است`);
+        return false;
+      }
+      if (label.length > 100) {
+        toast.error(`عنوان ردیف ${i + 1} حداکثر ۱۰۰ کاراکتر است`);
+        return false;
+      }
+      if (!Number.isFinite(rate) || rate < 0 || rate > 1) {
+        toast.error(`نرخ ردیف ${i + 1} باید عددی بین ۰ و ۱ باشد`);
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const showError = (error: unknown) => {
+    const fieldErrors = getApiFieldErrors(error);
+    const first = Object.values(fieldErrors)[0];
+    toast.error(first || formatApiError(error));
+  };
+
   const saveGroup = () => {
     if (changedKeys.length === 0) {
       toast.info("تغییری برای ذخیره وجود ندارد");
+      return;
+    }
+    if (
+      changedKeys.includes("dropdowns") &&
+      !validateMarketingDropdowns(edits.dropdowns)
+    ) {
+      return;
+    }
+    if (
+      changedKeys.includes("sale_method_rates") &&
+      !validateSaleMethodRates(edits.sale_method_rates)
+    ) {
       return;
     }
     const settings = Object.fromEntries(
@@ -51,12 +130,26 @@ export function SettingsGroupForm({
           setEdits({});
           setVersion((v) => v + 1);
         },
-        onError: (error) => toast.error(formatApiError(error)),
+        onError: showError,
       }
     );
   };
 
   const saveField = (setting: Setting) => {
+    if (
+      group.key === "marketing" &&
+      setting.key === "dropdowns" &&
+      !validateMarketingDropdowns(valueOf(setting.key))
+    ) {
+      return;
+    }
+    if (
+      group.key === "pricing" &&
+      setting.key === "sale_method_rates" &&
+      !validateSaleMethodRates(valueOf(setting.key))
+    ) {
+      return;
+    }
     updateSetting.mutate(
       {
         group: group.key,
@@ -73,7 +166,7 @@ export function SettingsGroupForm({
           });
           setVersion((v) => v + 1);
         },
-        onError: (error) => toast.error(formatApiError(error)),
+        onError: showError,
       }
     );
   };
@@ -86,7 +179,7 @@ export function SettingsGroupForm({
         setVersion((v) => v + 1);
         setResetOpen(false);
       },
-      onError: (error) => toast.error(formatApiError(error)),
+      onError: showError,
     });
   };
 

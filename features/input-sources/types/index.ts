@@ -8,4 +8,6 @@ export interface InputSource {
   requires_referrer?: boolean;
   /** v2: lead form requires other channel name when true. */
   requires_other_name?: boolean;
+  /** Scoring weight (0..10) used when the dropdown type is scored. */
+  score?: number | null;
 }

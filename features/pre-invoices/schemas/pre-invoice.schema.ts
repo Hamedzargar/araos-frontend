@@ -7,7 +7,7 @@ const deliveryMethodSchema = z.enum([
 ]);
 const deliveryModeSchema = z.enum(["consolidated", "split"]);
 const deliveryTimingSchema = z.enum(["normal", "vip"]);
-const saleMethodSchema = z.enum(["online", "broker", "internal"]);
+const saleMethodSchema = z.string().min(1, "روش فروش الزامی است");
 const paymentMethodSchema = z.enum([
   "cash",
   "bank_transfer",

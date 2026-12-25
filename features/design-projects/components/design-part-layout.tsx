@@ -17,11 +17,13 @@ export function DesignPartLayout({
   project,
   partKey,
   title,
+  statusLabel,
   children,
 }: {
   project: DesignProjectDetail;
   partKey: string;
   title?: string;
+  statusLabel?: string;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -46,7 +48,7 @@ export function DesignPartLayout({
           </h2>
         </div>
         <Badge tone={PART_STATUS_TONE[part?.status ?? "not_started"]}>
-          {part?.status_label ?? "در انتظار"}
+          {statusLabel ?? part?.status_label ?? "در انتظار"}
         </Badge>
       </div>
 

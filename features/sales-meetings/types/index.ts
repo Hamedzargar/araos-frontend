@@ -16,6 +16,7 @@ export interface SalesMeeting {
   expert?: { id: number; full_name?: string | null } | null;
   /** showroom | fast_track | customer_site */
   route?: string | null;
+  route_label?: string | null;
   date?: string | null;
   time?: string | null;
   /** Display fallback when there is no schedule (e.g. «فست‌ترک», «بدون زمان‌بندی»). */
@@ -40,6 +41,9 @@ export interface SalesMeetingNote {
   side?: string | null;
   /** lead_create | evaluation | funnel stage; null for CRM. */
   stage?: string | null;
+  /** Lead row id (`leads.id`, شناسه لید). */
+  lead_id?: number | null;
+  /** Pre-invoice code (`leads.lead_code`, کد لید). */
   lead_code?: string | null;
   author?: string | null;
   created_at?: string | null;
@@ -55,4 +59,20 @@ export interface SalesMeetingStats {
   customer_no_show?: number;
   expert_no_show?: number;
   cancelled?: number;
+}
+
+export type SalesRequestBriefType = "showroom" | "customer_site" | "fast_track";
+
+export interface SalesRequestBrief {
+  type: SalesRequestBriefType;
+  type_label: string;
+  date?: string | null;
+  time?: string | null;
+  address?: string | null;
+  text: string;
+}
+
+export interface SalesRequestPreview {
+  lead_id: number;
+  brief: SalesRequestBrief;
 }

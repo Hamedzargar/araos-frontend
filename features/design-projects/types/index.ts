@@ -233,6 +233,7 @@ export interface DesignFinalBrief {
   design_project_id: number;
   snapshots?: DesignFinalBriefSnapshots | null;
   notes?: string | null;
+  approved?: boolean;
   approved_at?: string | null;
   /** Assignment fields (design-operation.md §4). */
   assigned_admin_id?: number | null;

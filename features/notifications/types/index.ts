@@ -1,5 +1,8 @@
 // features/notifications/types/index.ts
 import { AlertOctagon, AlertTriangle, Info, type LucideIcon } from "lucide-react";
+import { DateObject } from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
 
 export type NotificationSeverity = "info" | "warning" | "critical";
 
@@ -34,7 +37,7 @@ export interface NotificationItem {
   data: NotificationData;
   seen_at?: string | null;
   read_at?: string | null;
-  created_at?: string;
+  created_at?: string | null;
 }
 
 export interface NotificationsMeta {
@@ -70,4 +73,31 @@ export interface NotificationQueryParams {
 export function notificationMessage(notification: NotificationItem): string {
   const d = notification.data ?? {};
   return d.title || d.body || "اعلان جدید";
+}
+
+/** Formats an absolute Jalali datetime (`Y/m/d H:i`) for display. */
+export function formatNotificationDate(
+  value?: string | null,
+  withYear = true
+): string {
+  if (!value) return "";
+  const date = new DateObject({
+    date: value,
+    calendar: persian,
+    locale: persian_fa,
+  });
+  if (!date.isValid) return value;
+  return date.format(withYear ? "D MMMM YYYY، HH:mm" : "D MMMM، HH:mm");
+}
+
+/** Maps backend notification action URLs to dashboard routes. */
+export function notificationActionUrl(
+  notification: NotificationItem
+): string | null {
+  const url = notification.data?.action_url;
+  if (!url) return null;
+  if (url.startsWith("/leads/")) {
+    return `/dashboard/marketing/leads/${url.slice("/leads/".length)}`;
+  }
+  return url;
 }

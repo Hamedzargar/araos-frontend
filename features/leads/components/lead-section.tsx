@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useDataTableParams, DataTableSearch } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
 import { StatCard } from "@/components/ui/stat-card";
 import {
   canCreateLead,
@@ -27,7 +29,10 @@ export function LeadSection() {
     sorting,
     handlePaginationChange,
     handleSortingChange,
+    resetToFirstPage,
   } = useDataTableParams({ defaultSortBy: "id" });
+
+  const [stageFilter, setStageFilter] = useState<string | null>(null);
 
   const { data, isLoading } = useLeads({
     page,
@@ -35,10 +40,21 @@ export function LeadSection() {
     sort_by: sortBy as LeadQueryParams["sort_by"],
     sort_dir: sortDir,
     search: searchQuery,
+    stage: stageFilter ?? undefined,
   });
   const { data: stats } = useLeadStats();
   const { data: permissions } = usePermissions();
   const canCreate = canCreateLead(permissions);
+
+  const toggleStage = (stage: string) => {
+    setStageFilter((prev) => (prev === stage ? null : stage));
+    resetToFirstPage();
+  };
+
+  const clearFilter = () => {
+    setStageFilter(null);
+    resetToFirstPage();
+  };
 
   return (
     <div className="w-full space-y-6">
@@ -59,26 +75,106 @@ export function LeadSection() {
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <StatCard label="لید" value={stats?.lead ?? 0} />
-        <StatCard label="قیف ۱-۱" value={stats?.funnel_1_1 ?? 0} tone="blue" />
-        <StatCard label="قیف ۲-۱" value={stats?.funnel_2_1 ?? 0} tone="blue" />
-        <StatCard label="قیف ۲-۲" value={stats?.funnel_2_2 ?? 0} tone="blue" />
-        <StatCard label="قیف ۳-۱" value={stats?.funnel_3_1 ?? 0} tone="amber" />
-        <StatCard label="قیف ۳-۲" value={stats?.funnel_3_2 ?? 0} tone="amber" />
-        <StatCard label="قیف ۴" value={stats?.funnel_4 ?? 0} tone="amber" />
-        <StatCard label="قیف ۵" value={stats?.funnel_5 ?? 0} tone="amber" />
-        <StatCard label="فاکتور شده" value={stats?.invoiced ?? 0} tone="green" />
-        <StatCard label="استخر سرد" value={stats?.cold_pool ?? 0} tone="blue" />
-        <StatCard label="استخر مرگ" value={stats?.death_pool ?? 0} tone="red" />
-        <StatCard label="لغو شده" value={stats?.cancelled ?? 0} tone="red" />
+        <StatCard
+          label="لید"
+          value={stats?.lead ?? 0}
+          onClick={() => toggleStage("lead")}
+          active={stageFilter === "lead"}
+        />
+        <StatCard
+          label={<span dir="ltr">Funnel 1-1</span>}
+          value={stats?.funnel_1_1 ?? 0}
+          tone="blue"
+          onClick={() => toggleStage("funnel_1_1")}
+          active={stageFilter === "funnel_1_1"}
+        />
+        <StatCard
+          label={<span dir="ltr">Funnel 2-1</span>}
+          value={stats?.funnel_2_1 ?? 0}
+          tone="blue"
+          onClick={() => toggleStage("funnel_2_1")}
+          active={stageFilter === "funnel_2_1"}
+        />
+        <StatCard
+          label={<span dir="ltr">Funnel 2-2</span>}
+          value={stats?.funnel_2_2 ?? 0}
+          tone="blue"
+          onClick={() => toggleStage("funnel_2_2")}
+          active={stageFilter === "funnel_2_2"}
+        />
+        <StatCard
+          label={<span dir="ltr">Funnel 3-1</span>}
+          value={stats?.funnel_3_1 ?? 0}
+          tone="amber"
+          onClick={() => toggleStage("funnel_3_1")}
+          active={stageFilter === "funnel_3_1"}
+        />
+        <StatCard
+          label={<span dir="ltr">Funnel 3-2</span>}
+          value={stats?.funnel_3_2 ?? 0}
+          tone="amber"
+          onClick={() => toggleStage("funnel_3_2")}
+          active={stageFilter === "funnel_3_2"}
+        />
+        <StatCard
+          label={<span dir="ltr">Funnel 4</span>}
+          value={stats?.funnel_4 ?? 0}
+          tone="amber"
+          onClick={() => toggleStage("funnel_4")}
+          active={stageFilter === "funnel_4"}
+        />
+        <StatCard
+          label={<span dir="ltr">Funnel 5</span>}
+          value={stats?.funnel_5 ?? 0}
+          tone="amber"
+          onClick={() => toggleStage("funnel_5")}
+          active={stageFilter === "funnel_5"}
+        />
+        <StatCard
+          label="فاکتور شده"
+          value={stats?.invoiced ?? 0}
+          tone="green"
+          onClick={() => toggleStage("invoiced")}
+          active={stageFilter === "invoiced"}
+        />
+        <StatCard
+          label="استخر سرد"
+          value={stats?.cold_pool ?? 0}
+          tone="blue"
+          onClick={() => toggleStage("cold_pool")}
+          active={stageFilter === "cold_pool"}
+        />
+        <StatCard
+          label="استخر مرگ"
+          value={stats?.death_pool ?? 0}
+          tone="red"
+          onClick={() => toggleStage("death_pool")}
+          active={stageFilter === "death_pool"}
+        />
+        <StatCard
+          label="لغو شده"
+          value={stats?.cancelled ?? 0}
+          tone="red"
+          onClick={() => toggleStage("cancelled")}
+          active={stageFilter === "cancelled"}
+        />
       </div>
 
-      <div className="border-b border-gray-200 pb-4">
+      <div className="flex flex-col gap-3 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <DataTableSearch
           value={searchTerm}
           onChange={setSearchTerm}
           placeholder="جست‌وجوی لیدها..."
         />
+        {stageFilter && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={clearFilter}
+          >
+            پاک کردن فیلتر
+          </Button>
+        )}
       </div>
 
       <LeadTable

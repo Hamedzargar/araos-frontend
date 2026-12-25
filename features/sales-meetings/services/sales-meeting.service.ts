@@ -5,7 +5,11 @@ import type {
   DataTableQueryParams,
   PaginatedResponse,
 } from "@/features/data-table/types";
-import type { SalesMeeting, SalesMeetingStats } from "../types";
+import type {
+  SalesMeeting,
+  SalesMeetingStats,
+  SalesRequestPreview,
+} from "../types";
 
 function unwrap<T>(payload: unknown): T {
   if (payload && typeof payload === "object" && "data" in payload) {
@@ -43,9 +47,18 @@ export const salesMeetingService = {
     return unwrap<SalesMeetingStats>(data) ?? {};
   },
 
-  /** POST /admin/sales/request — claim a random lead/meeting for the acting expert. */
-  async request(): Promise<void> {
-    await adminApiClient.post(`${ADMIN_API_PREFIX}/sales/request`);
+  /** GET /admin/sales/request/brief — preview the next random sale lead. */
+  async getRequestBrief(): Promise<SalesRequestPreview> {
+    const { data } = await adminApiClient.get(`${ADMIN_API_PREFIX}/sales/request/brief`);
+    return unwrap<SalesRequestPreview>(data);
+  },
+
+  /** POST /admin/sales/request — claim the previewed (or a random) lead. */
+  async request(leadId?: number): Promise<void> {
+    await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/sales/request`,
+      leadId != null ? { lead_id: leadId } : undefined
+    );
   },
 
   /** POST /admin/sales-meetings/{id}/take — supernegotiator claims the meeting. */

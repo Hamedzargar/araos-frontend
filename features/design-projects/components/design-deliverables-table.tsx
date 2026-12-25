@@ -95,6 +95,10 @@ export function DesignDeliverablesTable({
 
   const items = project.items ?? [];
   const briefPart = project.parts.find((part) => part.key === "final_brief");
+  const briefApproved =
+    project.final_brief?.approved === true ||
+    Boolean(project.final_brief?.approved_at) ||
+    briefPart?.done === true;
   const substituted = items.find(
     (item) => item.design_control_status === "substituted"
   );
@@ -241,9 +245,15 @@ export function DesignDeliverablesTable({
                       بریف اجرایی
                     </span>
                     <Badge
-                      tone={PART_STATUS_TONE[briefPart?.status ?? "not_started"]}
+                      tone={
+                        briefApproved
+                          ? PART_STATUS_TONE[briefPart?.status ?? "not_started"]
+                          : "amber"
+                      }
                     >
-                      {briefPart?.status_label ?? "در انتظار"}
+                      {briefApproved
+                        ? briefPart?.status_label ?? "تایید شده"
+                        : "در انتظار بازبینی"}
                     </Badge>
                     <DesignAssignmentControl
                       projectId={project.id}

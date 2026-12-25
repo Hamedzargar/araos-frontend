@@ -46,7 +46,7 @@ export function CustomerProfileEditModal({
       trade_name: values.trade_name,
       industry: values.industry,
       other_industry: values.other_industry,
-      organization_size: values.organization_size,
+      other_values: values.other_values,
       organization_type: values.organization_type,
       website: values.website,
       email: values.email,

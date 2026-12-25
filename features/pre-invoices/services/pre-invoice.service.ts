@@ -12,6 +12,7 @@ import type {
   PreviewRequest,
   PreviewResponse,
   ResolveLeadResponse,
+  SaleMethodOption,
   TransitionPreInvoiceStatusPayload,
   UploadSlaPayload,
 } from "../types";
@@ -42,6 +43,14 @@ export const preInvoiceService = {
       data: { bank_accounts: BankAccount[] };
     }>(`${BASE}/bank-accounts`);
     return data.data.bank_accounts ?? [];
+  },
+
+  /** GET /admin/pre-invoices/sale-methods — configured sale methods for checkout. */
+  async getSaleMethods(): Promise<SaleMethodOption[]> {
+    const { data } = await adminApiClient.get<{
+      data: { sale_methods: SaleMethodOption[] };
+    }>(`${BASE}/sale-methods`);
+    return data.data.sale_methods ?? [];
   },
 
   /** GET /admin/pre-invoices/lead — resolve the bridge lead by one-time code. */

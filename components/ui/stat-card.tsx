@@ -12,7 +12,7 @@ const TONE_CLASSES: Record<StatTone, string> = {
 };
 
 interface StatCardProps {
-  label: string;
+  label: React.ReactNode;
   value: React.ReactNode;
   hint?: string;
   tone?: StatTone;

@@ -61,11 +61,9 @@ export function LeadTable({
               <p className="text-xs text-gray-500">
                 {row.original.organization_name ?? "—"}
               </p>
-              {row.original.lead_code && (
-                <p className="text-[10px] text-gray-400">
-                  کد: {row.original.lead_code}
-                </p>
-              )}
+              <p className="text-[10px] text-gray-400">
+                شناسه لید: {row.original.id}
+              </p>
             </div>
           ),
         }),
@@ -113,10 +111,10 @@ export function LeadTable({
                 tone="blue"
                 href={`/dashboard/marketing/leads/${row.original.id}`}
               />
-              {onRevive && row.original.can_manage !== false && (
+              {onRevive && (
                 <ActionIcon
                   icon={RotateCcw}
-                  label="بازگرداندن به قیف"
+                  label="بازگرداندن به Funnel"
                   tone="green"
                   onClick={() => onRevive(row.original)}
                 />

@@ -1,7 +1,7 @@
 "use client";
 
 // features/pre-invoices/components/checkout-financial-step.tsx
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
 import { Button } from "@/components/ui/button";
@@ -13,14 +13,13 @@ import {
   canManageShop,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
-import { enumLabel } from "@/lib/enums";
 import { cn, formatPrice } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 import { useCheckout } from "../hooks/use-checkout";
-import { useCartPreview } from "../hooks/use-pre-invoices";
+import { useCartPreview, useSaleMethods } from "../hooks/use-pre-invoices";
 import { isPreviewBlocked } from "../lib/preview";
-import type { PreviewItemInput, SaleMethod } from "../types";
-import { SALE_METHODS } from "../types";
+import { resolveSaleMethod, saleMethodLabel } from "../lib/sale-methods";
+import type { PreviewItemInput } from "../types";
 import { CheckoutSummary } from "./checkout-summary";
 
 function apiErrorMessage(error: unknown, fallback: string): string {
@@ -40,6 +39,14 @@ export function CheckoutFinancialStep() {
   const { items, updateItem } = useCart();
   const { draft, updateDraft, resolved } = useCheckout();
   const [couponInput, setCouponInput] = useState("");
+  const { data: saleMethods = [] } = useSaleMethods();
+  const effectiveSaleMethod = resolveSaleMethod(saleMethods, draft.saleMethod);
+
+  useEffect(() => {
+    if (effectiveSaleMethod && effectiveSaleMethod !== draft.saleMethod) {
+      updateDraft({ saleMethod: effectiveSaleMethod });
+    }
+  }, [effectiveSaleMethod, draft.saleMethod, updateDraft]);
 
   const previewItems = useMemo<PreviewItemInput[]>(
     () =>
@@ -57,7 +64,7 @@ export function CheckoutFinancialStep() {
   // Base preview (no wallet) gives the totals; the wallet preview then applies
   // the wallet amount after the coupon payments.
   const basePreview = useCartPreview(previewItems, {
-    sale_method: draft.saleMethod,
+    sale_method: effectiveSaleMethod || undefined,
     coupon_codes: draft.couponCodes,
   });
   const payableAfterCoupons =
@@ -75,7 +82,7 @@ export function CheckoutFinancialStep() {
         );
 
   const preview = useCartPreview(previewItems, {
-    sale_method: draft.saleMethod,
+    sale_method: effectiveSaleMethod || undefined,
     coupon_codes: draft.couponCodes,
     wallet_amount: walletAmount,
   });
@@ -127,17 +134,21 @@ export function CheckoutFinancialStep() {
           <FormField label="روش فروش">
             <Select
               instanceId="checkout-sale-method"
-              options={SALE_METHODS.map((o) => ({
-                value: o.value,
-                label: o.label,
+              options={saleMethods.map((method) => ({
+                value: method.key,
+                label: method.label,
               }))}
-              value={{
-                value: draft.saleMethod,
-                label: enumLabel(SALE_METHODS, draft.saleMethod),
-              }}
+              value={
+                effectiveSaleMethod
+                  ? {
+                      value: effectiveSaleMethod,
+                      label: saleMethodLabel(saleMethods, effectiveSaleMethod),
+                    }
+                  : null
+              }
               onChange={(opt) =>
                 updateDraft({
-                  saleMethod: (opt?.value as SaleMethod) ?? "online",
+                  saleMethod: opt?.value ?? "",
                 })
               }
             />

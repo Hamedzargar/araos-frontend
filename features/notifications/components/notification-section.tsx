@@ -10,7 +10,11 @@ import {
   useNotificationMutations,
   useUnreadCount,
 } from "../hooks/use-notifications";
-import { NotificationItem, NotificationQueryParams } from "../types";
+import {
+  NotificationItem,
+  NotificationQueryParams,
+  notificationActionUrl,
+} from "../types";
 import { NotificationTable } from "./notification-table";
 
 export function NotificationSection() {
@@ -43,7 +47,8 @@ export function NotificationSection() {
 
   const handleOpen = (notification: NotificationItem) => {
     if (!notification.read_at) markRead.mutate(notification.id);
-    if (notification.data?.action_url) router.push(notification.data.action_url);
+    const actionUrl = notificationActionUrl(notification);
+    if (actionUrl) router.push(actionUrl);
   };
 
   const handleDelete = (id: string) => {

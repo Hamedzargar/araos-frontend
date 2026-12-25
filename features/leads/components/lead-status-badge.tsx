@@ -19,9 +19,11 @@ const STAGE_TONES: Record<string, BadgeTone> = {
 };
 
 export function LeadStageBadge({ stage }: { stage?: string | null }) {
+  const label = enumLabel(LEAD_STAGES, stage);
+  const isFunnel = stage?.startsWith("funnel_") ?? false;
   return (
     <Badge tone={STAGE_TONES[stage ?? ""] ?? "gray"}>
-      {enumLabel(LEAD_STAGES, stage)}
+      <span dir={isFunnel ? "ltr" : undefined}>{label}</span>
     </Badge>
   );
 }

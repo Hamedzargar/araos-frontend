@@ -38,6 +38,14 @@ export function useBankAccounts() {
   });
 }
 
+/** Configured sale methods for the checkout select. */
+export function useSaleMethods() {
+  return useQuery({
+    queryKey: [...PRE_INVOICE_QUERY_KEYS.all, "sale-methods"],
+    queryFn: () => preInvoiceService.getSaleMethods(),
+  });
+}
+
 /** Control-center list (cards + stage counts). */
 export function usePreInvoiceList(params?: PreInvoiceCardQueryParams) {
   return useQuery({

@@ -5,7 +5,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/toggle";
-import { INDUSTRIES, ORGANIZATION_SIZES } from "@/lib/enums";
+import { useLeadOptionChoices } from "@/features/lead-options/hooks/use-lead-options";
 import type {
   CustomerBasicValues,
   CustomerFormValues,
@@ -20,6 +20,8 @@ export function CustomerBasicFields({
 }) {
   const { register, control, formState, watch, setValue } = formMethods;
   const isActive = watch("is_active");
+  const industry = watch("industry");
+  const industryOptions = useLeadOptionChoices("industry");
 
   return (
     <div className="space-y-6">
@@ -53,9 +55,14 @@ export function CustomerBasicFields({
                 instanceId="customer-industry"
                 isClearable
                 placeholder="انتخاب صنعت..."
-                options={[...INDUSTRIES]}
-                value={INDUSTRIES.find((o) => o.value === field.value) ?? null}
-                onChange={(opt) => field.onChange(opt?.value ?? undefined)}
+                options={industryOptions}
+                value={industryOptions.find((o) => o.value === field.value) ?? null}
+                onChange={(opt) => {
+                  field.onChange(opt?.value ?? undefined);
+                  if (opt?.value !== "other") {
+                    setValue("other_values.industry", "", { shouldDirty: true });
+                  }
+                }}
               />
             )}
           />
@@ -70,35 +77,29 @@ export function CustomerBasicFields({
                 instanceId="customer-other-industry"
                 isClearable
                 placeholder="انتخاب صنعت..."
-                options={[...INDUSTRIES]}
-                value={INDUSTRIES.find((o) => o.value === field.value) ?? null}
+                options={industryOptions}
+                value={industryOptions.find((o) => o.value === field.value) ?? null}
                 onChange={(opt) => field.onChange(opt?.value ?? "")}
               />
             )}
           />
         </FormField>
 
-        <FormField
-          label="اندازه سازمان *"
-          htmlFor="customer-organization-size"
-          error={formState.errors.organization_size?.message}
-        >
-          <Controller
-            control={control}
-            name="organization_size"
-            render={({ field }) => (
-              <Select
-                instanceId="customer-organization-size"
-                placeholder="انتخاب اندازه..."
-                options={[...ORGANIZATION_SIZES]}
-                value={
-                  ORGANIZATION_SIZES.find((o) => o.value === field.value) ?? null
-                }
-                onChange={(opt) => field.onChange(opt?.value ?? "")}
-              />
-            )}
-          />
-        </FormField>
+        {industry === "other" && (
+          <FormField label="سایر صنعت (متن آزاد)" htmlFor="customer-other-values-industry">
+            <Controller
+              control={control}
+              name="other_values.industry"
+              render={({ field }) => (
+                <Input
+                  id="customer-other-values-industry"
+                  value={field.value ?? ""}
+                  onChange={(e) => field.onChange(e.target.value)}
+                />
+              )}
+            />
+          </FormField>
+        )}
 
         <FormField label="نوع سازمان" htmlFor="customer-organization-type">
           <Input

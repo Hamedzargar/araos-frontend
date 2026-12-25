@@ -7,7 +7,6 @@ import { InfoRow } from "@/components/ui/info-row";
 import { SectionCard } from "@/components/ui/section-card";
 import {
   INDUSTRIES,
-  ORGANIZATION_SIZES,
   ORGANIZATIONAL_UNITS,
   SENIORITY_LEVELS,
   enumLabel,
@@ -74,12 +73,14 @@ export function CustomerOrganizationTab({ customer }: { customer: Customer }) {
             className="py-3"
             valueClassName="font-bold"
           />
-          <InfoRow
-            label="اندازه سازمان"
-            value={enumLabel(ORGANIZATION_SIZES, customer.organization_size)}
-            className="py-3"
-            valueClassName="font-bold"
-          />
+          {customer.other_values?.industry && (
+            <InfoRow
+              label="سایر صنعت"
+              value={customer.other_values.industry}
+              className="py-3"
+              valueClassName="font-bold"
+            />
+          )}
           <InfoRow
             label="ایمیل"
             value={

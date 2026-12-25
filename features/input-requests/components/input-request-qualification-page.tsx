@@ -23,7 +23,6 @@ import {
 import {
   INDUSTRIES,
   LEAD_POOLS,
-  ORGANIZATION_SIZES,
   ORGANIZATIONAL_UNITS,
   enumLabel,
 } from "@/lib/enums";
@@ -56,7 +55,7 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
   const { data: permissions } = usePermissions();
   const canManage = canManageInputRequests(permissions);
   const { data: reasons } = useLeadRejectionReasons();
-  const [pool, setPool] = useState("");
+  const [pool, setPool] = useState("first_pool");
   const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(
     null
   );
@@ -107,7 +106,7 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
       },
       {
         onSuccess: () => {
-          toast.success("لید با موفقیت ارزیابی شد و به قیف وارد شد");
+          toast.success("لید با موفقیت ارزیابی شد و به Funnel وارد شد");
           router.push("/dashboard/marketing/input-requests");
         },
         onError: (error) => {
@@ -294,13 +293,6 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
                                 )}
                               </span>
                               <span>·</span>
-                              <span>
-                                {enumLabel(
-                                  ORGANIZATION_SIZES,
-                                  similar.customer.organization_size
-                                )}
-                              </span>
-                              <span>·</span>
                               <span>{similar.leads_count ?? 0} لید</span>
                               {similar.last_lead_at && (
                                 <>
@@ -406,6 +398,7 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
               options={[...LEAD_POOLS]}
               value={LEAD_POOLS.find((o) => o.value === pool) ?? null}
               onChange={(opt) => setPool(opt?.value ?? "")}
+              isDisabled
             />
           </SectionCard>
 

@@ -15,17 +15,13 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
 import {
-  INTERACTION_TYPES,
-  LEAD_TYPES,
-  ORGANIZATIONAL_UNITS,
-} from "@/lib/enums";
-import {
   leadCreateSchema,
   LeadCreateFormValues,
   PHONE_TYPES,
 } from "../schemas/lead.schema";
 import { LEAD_QUERY_KEYS, useLeadMutations } from "../hooks/use-leads";
 import { useInputSources } from "@/features/input-sources/hooks/use-input-sources";
+import { useLeadOptionChoices } from "@/features/lead-options/hooks/use-lead-options";
 
 const PHONE_TYPE_OPTIONS = [
   { value: PHONE_TYPES[0], label: "همراه" },
@@ -47,6 +43,9 @@ export function LeadFormPage() {
     value: s.id,
     label: s.name,
   }));
+  const unitOptions = useLeadOptionChoices("organizational_unit");
+  const leadTypeOptions = useLeadOptionChoices("lead_type");
+  const interactionTypeOptions = useLeadOptionChoices("interaction_type");
 
   const form = useForm<LeadCreateFormValues>({
     resolver: zodResolver(leadCreateSchema),
@@ -59,6 +58,7 @@ export function LeadFormPage() {
       phone_extension: "",
       lead_type: "",
       interaction_type: "",
+      other_values: {},
       input_source_id: 0,
       referrer_name: "",
       referrer_phone: "",
@@ -161,17 +161,38 @@ export function LeadFormPage() {
               control={control}
               name="organizational_unit"
               render={({ field }) => (
-                <Select
-                  instanceId="lead-org-unit"
-                  isClearable
-                  placeholder="انتخاب واحد..."
-                  options={[...ORGANIZATIONAL_UNITS]}
-                  value={
-                    ORGANIZATIONAL_UNITS.find((o) => o.value === field.value) ??
-                    null
-                  }
-                  onChange={(opt) => field.onChange(opt?.value ?? "")}
-                />
+                <>
+                  <Select
+                    instanceId="lead-org-unit"
+                    isClearable
+                    placeholder="انتخاب واحد..."
+                    options={unitOptions}
+                    value={
+                      unitOptions.find((o) => o.value === field.value) ??
+                      null
+                    }
+                    onChange={(opt) => {
+                      field.onChange(opt?.value ?? "");
+                      if (opt?.value !== "other") {
+                        setValue("other_values.organizational_unit", "");
+                      }
+                    }}
+                  />
+                  {field.value === "other" && (
+                    <Input
+                      className="mt-2"
+                      placeholder="واحد سازمانی (سایر)"
+                      value={watch("other_values")?.organizational_unit ?? ""}
+                      onChange={(e) =>
+                        setValue(
+                          "other_values.organizational_unit",
+                          e.target.value,
+                          { shouldDirty: true }
+                        )
+                      }
+                    />
+                  )}
+                </>
               )}
             />
           </FormField>
@@ -345,14 +366,33 @@ export function LeadFormPage() {
               control={control}
               name="lead_type"
               render={({ field }) => (
-                <Select
-                  instanceId="lead-type"
-                  isClearable
-                  placeholder="انتخاب نوع..."
-                  options={[...LEAD_TYPES]}
-                  value={LEAD_TYPES.find((o) => o.value === field.value) ?? null}
-                  onChange={(opt) => field.onChange(opt?.value ?? "")}
-                />
+                <>
+                  <Select
+                    instanceId="lead-type"
+                    isClearable
+                    placeholder="انتخاب نوع..."
+                    options={leadTypeOptions}
+                    value={leadTypeOptions.find((o) => o.value === field.value) ?? null}
+                    onChange={(opt) => {
+                      field.onChange(opt?.value ?? "");
+                      if (opt?.value !== "other") {
+                        setValue("other_values.lead_type", "");
+                      }
+                    }}
+                  />
+                  {field.value === "other" && (
+                    <Input
+                      className="mt-2"
+                      placeholder="نوع لید (سایر)"
+                      value={watch("other_values")?.lead_type ?? ""}
+                      onChange={(e) =>
+                        setValue("other_values.lead_type", e.target.value, {
+                          shouldDirty: true,
+                        })
+                      }
+                    />
+                  )}
+                </>
               )}
             />
           </FormField>
@@ -365,17 +405,38 @@ export function LeadFormPage() {
               control={control}
               name="interaction_type"
               render={({ field }) => (
-                <Select
-                  instanceId="lead-interaction"
-                  isClearable
-                  placeholder="انتخاب نوع تعامل..."
-                  options={[...INTERACTION_TYPES]}
-                  value={
-                    INTERACTION_TYPES.find((o) => o.value === field.value) ??
-                    null
-                  }
-                  onChange={(opt) => field.onChange(opt?.value ?? "")}
-                />
+                <>
+                  <Select
+                    instanceId="lead-interaction"
+                    isClearable
+                    placeholder="انتخاب نوع تعامل..."
+                    options={interactionTypeOptions}
+                    value={
+                      interactionTypeOptions.find((o) => o.value === field.value) ??
+                      null
+                    }
+                    onChange={(opt) => {
+                      field.onChange(opt?.value ?? "");
+                      if (opt?.value !== "other") {
+                        setValue("other_values.interaction_type", "");
+                      }
+                    }}
+                  />
+                  {field.value === "other" && (
+                    <Input
+                      className="mt-2"
+                      placeholder="نوع تعامل (سایر)"
+                      value={watch("other_values")?.interaction_type ?? ""}
+                      onChange={(e) =>
+                        setValue(
+                          "other_values.interaction_type",
+                          e.target.value,
+                          { shouldDirty: true }
+                        )
+                      }
+                    />
+                  )}
+                </>
               )}
             />
           </FormField>
