@@ -7,6 +7,7 @@ import {
   AssignSuppliersPayload,
   Inquiry,
   InquiryListResponse,
+  InquiryStats,
   RejectAllPayload,
   SavePricingPayload,
   SavePricingResponse,
@@ -30,6 +31,15 @@ export const inquiryService = {
       { params }
     );
     return data;
+  },
+
+  // sady: آمار وضعیت درخواست‌ها از GET /admin/inquiries/stats
+  async getStats(): Promise<InquiryStats> {
+    const { data } = await adminApiClient.get<InquiryStats>(
+      `${ADMIN_API_PREFIX}/inquiries/stats`
+    );
+    const record = data as unknown as Record<string, unknown>;
+    return ((record?.data ?? record) as InquiryStats);
   },
 
   async getById(id: number): Promise<Inquiry> {

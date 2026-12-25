@@ -4,7 +4,7 @@ import { UseFormReturn } from "react-hook-form";
 import { SupplierFormValues, SUPPLIER_NATURE_OPTIONS } from "../../schemas/supplier.schema";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { cn, toEnglishDigits } from "@/lib/utils";
 
 interface IdentityStepProps {
   formMethods: UseFormReturn<SupplierFormValues>;
@@ -19,6 +19,17 @@ export function IdentityStep({
 }: IdentityStepProps) {
   const { register, watch, setValue, clearErrors, formState: { errors } } = formMethods;
   const isLegal = watch("nature") === "legal";
+
+  // sady: فقط رقم (با تبدیل ارقام فارسی/عربی به لاتین) برای کد سپیدار و شماره همراه
+  const setDigits = (
+    name: "supplier_sepidar_code" | "contact_mobile",
+    raw: string
+  ) => {
+    setValue(name, toEnglishDigits(raw).replace(/\D/g, ""), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
 
   const chooseNature = (nature: "legal" | "natural") => {
     clearErrors(["legal_name", "supplier_name"]);
@@ -81,8 +92,11 @@ export function IdentityStep({
             <Input
               id="supplier-sepidar-code"
               dir="ltr"
-              placeholder="SEP-1001"
+              inputMode="numeric"
+              placeholder="مثلاً: 1001"
               {...register("supplier_sepidar_code")}
+              value={watch("supplier_sepidar_code") ?? ""}
+              onChange={(e) => setDigits("supplier_sepidar_code", e.target.value)}
             />
           </FormField>
         </div>
@@ -97,7 +111,15 @@ export function IdentityStep({
           </FormField>
           {showContactMobile && (
             <FormField label="شماره همراه رابط *" htmlFor="supplier-contact-mobile" error={errors.contact_mobile?.message}>
-              <Input id="supplier-contact-mobile" dir="ltr" placeholder="۰۹..." {...register("contact_mobile")} />
+              <Input
+                id="supplier-contact-mobile"
+                dir="ltr"
+                inputMode="numeric"
+                placeholder="۰۹..."
+                {...register("contact_mobile")}
+                value={watch("contact_mobile") ?? ""}
+                onChange={(e) => setDigits("contact_mobile", e.target.value)}
+              />
             </FormField>
           )}
         </div>

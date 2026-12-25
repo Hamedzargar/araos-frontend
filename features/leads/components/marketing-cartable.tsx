@@ -9,7 +9,9 @@ import { ActionBox } from "@/components/ui/action-box";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { Progress } from "@/components/ui/progress";
+import { Select } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
+import { LEAD_STAGES } from "@/lib/enums";
 import { useLeadMutations, useMyLeads } from "../hooks/use-leads";
 import type { LeadQueryParams } from "../types";
 import { CartableLeadDetailDrawer } from "./cartable-lead-detail-drawer";
@@ -24,7 +26,12 @@ export function MarketingCartable() {
     searchQuery,
     searchTerm,
     setSearchTerm,
+    pagination,
+    handlePaginationChange,
   } = useDataTableParams({ defaultSortBy: "id" });
+
+  // sady: فیلتر مرحله فانل (فقط مراحل بازاریابی)
+  const [stageFilter, setStageFilter] = useState<string>("");
 
   const { data, isLoading } = useMyLeads({
     page,
@@ -33,7 +40,15 @@ export function MarketingCartable() {
     sort_dir: sortDir,
     search: searchQuery,
     exclude_stage: "lead",
+    ...(stageFilter ? { stage: stageFilter } : {}),
   });
+
+  const handleStageChange = (next: string) => {
+    setStageFilter(next);
+    if (pagination.pageIndex !== 0) {
+      handlePaginationChange({ ...pagination, pageIndex: 0 });
+    }
+  };
   const { requestLead } = useLeadMutations();
   const [detailLeadId, setDetailLeadId] = useState<number | null>(null);
 
@@ -73,12 +88,29 @@ export function MarketingCartable() {
         isPending={requestLead.isPending}
       />
 
-      <div className="border-b border-gray-200 pb-4">
-        <DataTableSearch
-          value={searchTerm}
-          onChange={setSearchTerm}
-          placeholder="جست‌وجوی لیدها..."
-        />
+      <div className="flex flex-col gap-3 border-b border-gray-200 pb-4 sm:flex-row sm:items-center">
+        <div className="flex-1">
+          <DataTableSearch
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="جست‌وجوی لیدها..."
+          />
+        </div>
+        {/* sady: فیلتر مرحله فانل — فقط Funnel 1-1، 2-1 و 2-2 */}
+        <div className="w-full sm:w-56">
+          <Select
+            instanceId="marketing-cartable-stage-filter"
+            isClearable
+            placeholder="مرحله فانل"
+            options={LEAD_STAGES.filter((option) =>
+              ["funnel_1_1", "funnel_2_1", "funnel_2_2"].includes(option.value)
+            )}
+            value={
+              LEAD_STAGES.find((option) => option.value === stageFilter) ?? null
+            }
+            onChange={(option) => handleStageChange(option?.value ?? "")}
+          />
+        </div>
       </div>
 
       {isLoading ? (

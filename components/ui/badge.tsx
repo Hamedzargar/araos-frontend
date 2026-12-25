@@ -8,7 +8,10 @@ type BadgeTone =
   | "gray"
   | "blue"
   | "orange"
-  | "indigo";
+  | "indigo"
+  | "teal"
+  | "purple"
+  | "sky";
 
 const BADGE_TONE_CLASSES: Record<BadgeTone, string> = {
   amber: "bg-amber-100 text-amber-700",
@@ -18,6 +21,10 @@ const BADGE_TONE_CLASSES: Record<BadgeTone, string> = {
   blue: "bg-blue-100 text-blue-700",
   orange: "bg-orange-100 text-orange-700",
   indigo: "bg-indigo-100 text-indigo-700",
+  // sady: toneهای جدید برای هماهنگی بج وضعیت با کارت‌ها
+  teal: "bg-teal-100 text-teal-700",
+  purple: "bg-purple-100 text-purple-700",
+  sky: "bg-sky-100 text-sky-700",
 };
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {

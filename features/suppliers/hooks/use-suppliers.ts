@@ -32,6 +32,14 @@ export function useSupplierDetail(id: number) {
   });
 }
 
+// sady: آمار تعداد تأمین‌کنندگان به تفکیک وضعیت
+export function useSupplierStats() {
+  return useQuery({
+    queryKey: [...SUPPLIER_WIZARD_QUERY_KEYS, "stats"],
+    queryFn: () => supplierWizardService.getStats(),
+  });
+}
+
 /** GET /admin/suppliers/import/template — downloads the bulk-import template. */
 export function useSupplierTemplateDownload() {
   return useMutation({

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { cn, toEnglishDigits } from "@/lib/utils";
 import { SUPPLIER_PHONE_TYPE_OPTIONS } from "../schemas/supplier.schema";
 import type { SupplierPhone, SupplierPhoneType } from "../types/supplier.types";
 
@@ -97,25 +97,35 @@ export function PhonesEditor({
               </div>
               <div className="sm:col-span-4">
                 <FormField label="شماره">
+                  {/* sady: شماره تلفن فقط رقم؛ ارقام فارسی/عربی به لاتین تبدیل می‌شوند */}
                   <Input
                     dir="ltr"
+                    inputMode="numeric"
                     disabled={disabled}
                     placeholder="۰۹... یا ۰۲۱..."
                     value={phone.number}
-                    onChange={(e) => update(index, { number: e.target.value })}
+                    onChange={(e) =>
+                      update(index, {
+                        number: toEnglishDigits(e.target.value).replace(/\D/g, ""),
+                      })
+                    }
                   />
                 </FormField>
               </div>
               {phone.type === "fixed" && (
                 <div className="sm:col-span-2">
                   <FormField label="داخلی">
+                    {/* sady: داخلی هم فقط رقم */}
                     <Input
                       dir="ltr"
+                      inputMode="numeric"
                       disabled={disabled}
                       placeholder="۱۰۱"
                       value={phone.extension ?? ""}
                       onChange={(e) =>
-                        update(index, { extension: e.target.value })
+                        update(index, {
+                          extension: toEnglishDigits(e.target.value).replace(/\D/g, ""),
+                        })
                       }
                     />
                   </FormField>

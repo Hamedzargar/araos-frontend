@@ -1,14 +1,18 @@
 import { Badge } from "@/components/ui/badge";
 import { InquiryStatus, INQUIRY_STATUS_LABELS } from "../types";
 
-const INQUIRY_STATUS_TONES: Record<InquiryStatus, "amber" | "green" | "red" | "gray" | "blue"> = {
-  supplier_assignment: "gray",
+// sady: هماهنگ با رنگ کارت‌های وضعیت صفحه قیمت‌گذاری خرید
+const INQUIRY_STATUS_TONES: Record<
+  InquiryStatus,
+  "amber" | "green" | "red" | "gray" | "blue" | "teal" | "purple" | "sky" | "orange"
+> = {
+  supplier_assignment: "sky",
   pricing: "blue",
   pending: "amber",
-  review: "blue",
+  review: "purple",
   approved: "green",
-  rejected: "red",
-  cancelled: "gray",
+  rejected: "orange",
+  cancelled: "red",
   expired: "gray",
 };
 

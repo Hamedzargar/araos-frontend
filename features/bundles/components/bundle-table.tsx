@@ -52,10 +52,7 @@ export function BundleTable({
   const columns = useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.accessor("id", {
-          header: "شناسه",
-          cell: (info) => info.getValue(),
-        }),
+        // sady: ستون شناسه فقط از نمایش جدول حذف شد؛ id در داده و عملیات دست‌نخورده است
         columnHelper.accessor("name", {
           header: "نام محصول",
           cell: (info) => (

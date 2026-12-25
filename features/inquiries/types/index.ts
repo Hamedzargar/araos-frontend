@@ -218,6 +218,9 @@ export interface RejectAllPayload {
 
 export type InquiryListResponse = PaginatedResponse<Inquiry>;
 
+// sady: آمار تعداد درخواست‌ها به تفکیک وضعیت برای کارت‌های صفحه
+export type InquiryStats = Record<InquiryStatus, number> & { total: number };
+
 export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
   supplier_assignment: "تخصیص تأمین‌کننده",
   pricing: "قیمت‌گذاری خرید",

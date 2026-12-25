@@ -5,11 +5,11 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { DataTableQueryParams } from "@/features/data-table/types";
 import { BUNDLE_QUERY_KEYS } from "@/features/bundles/hooks/use-bundles";
 import { INQUIRY_QUERY_KEYS } from "@/features/inquiries/hooks/use-inquiries";
 import { salePricingService } from "../services/sale-pricing.service";
 import type {
+  SalePricingBundleQueryParams,
   SalePricingProductQueryParams,
   SimulateBundleRequest,
 } from "../types";
@@ -18,7 +18,8 @@ export const SALE_PRICING_QUERY_KEYS = {
   all: ["sale-pricing"] as const,
   products: (params?: SalePricingProductQueryParams) =>
     ["sale-pricing", "products", params ?? {}] as const,
-  bundles: (params?: DataTableQueryParams) =>
+  stats: ["sale-pricing", "stats"] as const,
+  bundles: (params?: SalePricingBundleQueryParams) =>
     ["sale-pricing", "bundles", params ?? {}] as const,
   bundle: (id: number) => ["sale-pricing", "bundle", id] as const,
   simulate: (id: number, payload: SimulateBundleRequest) =>
@@ -35,7 +36,15 @@ export function useSalePricingProducts(params?: SalePricingProductQueryParams) {
   });
 }
 
-export function useSalePricingBundles(params?: DataTableQueryParams) {
+// sady: آمار وضعیت‌ها برای کارت‌های صفحه قیمت‌گذاری فروش
+export function useSalePricingStats() {
+  return useQuery({
+    queryKey: SALE_PRICING_QUERY_KEYS.stats,
+    queryFn: () => salePricingService.getStats(),
+  });
+}
+
+export function useSalePricingBundles(params?: SalePricingBundleQueryParams) {
   return useQuery({
     queryKey: SALE_PRICING_QUERY_KEYS.bundles(params),
     queryFn: () => salePricingService.getBundles(params),

@@ -4,6 +4,7 @@ import { UseFormReturn } from "react-hook-form";
 import { SupplierFormValues } from "../../schemas/supplier.schema";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { toEnglishDigits } from "@/lib/utils";
 import { BankAccountsEditor } from "../bank-accounts-editor";
 
 interface FinancialStepProps {
@@ -15,6 +16,14 @@ export function FinancialStep({ formMethods }: FinancialStepProps) {
   const { register, watch, setValue, formState: { errors } } = formMethods;
   const isLegal = watch("nature") === "legal";
   const bankAccounts = watch("bank_accounts") ?? [];
+
+  // sady: فقط رقم (با تبدیل ارقام فارسی/عربی به لاتین) برای شماره‌های تلفن
+  const setDigits = (name: "landline" | "financial_manager_mobile", raw: string) => {
+    setValue(name, toEnglishDigits(raw).replace(/\D/g, ""), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -35,7 +44,15 @@ export function FinancialStep({ formMethods }: FinancialStepProps) {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField label="تلفن ثابت" htmlFor="supplier-landline" error={errors.landline?.message}>
-          <Input id="supplier-landline" dir="ltr" placeholder="۰۲۱..." {...register("landline")} />
+          <Input
+            id="supplier-landline"
+            dir="ltr"
+            inputMode="numeric"
+            placeholder="۰۲۱..."
+            {...register("landline")}
+            value={watch("landline") ?? ""}
+            onChange={(e) => setDigits("landline", e.target.value)}
+          />
         </FormField>
         <FormField label="آدرس انبار یا کارگاه" htmlFor="supplier-warehouse" error={errors.warehouse_address?.message}>
           <Input id="supplier-warehouse" placeholder="به‌منظور محاسبه‌ی لجستیک ورودی، پیک و تحویل کالا" {...register("warehouse_address")} />
@@ -55,7 +72,15 @@ export function FinancialStep({ formMethods }: FinancialStepProps) {
           htmlFor="supplier-financial-mobile"
           error={errors.financial_manager_mobile?.message}
         >
-          <Input id="supplier-financial-mobile" dir="ltr" placeholder="۰۹..." {...register("financial_manager_mobile")} />
+          <Input
+            id="supplier-financial-mobile"
+            dir="ltr"
+            inputMode="numeric"
+            placeholder="۰۹..."
+            {...register("financial_manager_mobile")}
+            value={watch("financial_manager_mobile") ?? ""}
+            onChange={(e) => setDigits("financial_manager_mobile", e.target.value)}
+          />
         </FormField>
       </div>
 

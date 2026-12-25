@@ -1,12 +1,14 @@
 // features/sale-pricing/services/sale-pricing.service.ts
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
-import type { DataTableQueryParams, PaginatedResponse } from "@/features/data-table/types";
+import type { PaginatedResponse } from "@/features/data-table/types";
 import type { Bundle } from "@/features/bundles/types/bundle.types";
 import type {
   BundleSalePricing,
+  SalePricingBundleQueryParams,
   SalePricingProductQueryParams,
   SalePricingProductRow,
+  SalePricingStats,
   SalePricePreviewResponse,
   SaveSalePriceResponse,
   SimulateBundleRequest,
@@ -32,9 +34,17 @@ export const salePricingService = {
     return data;
   },
 
+  // sady: آمار وضعیت‌ها برای کارت‌های صفحه قیمت‌گذاری فروش
+  async getStats(): Promise<SalePricingStats> {
+    const { data } = await adminApiClient.get<SalePricingStats>(
+      `${ADMIN_API_PREFIX}/sale-pricing/stats`
+    );
+    return unwrap<SalePricingStats>(data);
+  },
+
   /** GET /admin/sale-pricing/bundles — Bundles tab. */
   async getBundles(
-    params?: DataTableQueryParams
+    params?: SalePricingBundleQueryParams
   ): Promise<PaginatedResponse<Bundle>> {
     const { data } = await adminApiClient.get<PaginatedResponse<Bundle>>(
       `${ADMIN_API_PREFIX}/sale-pricing/bundles`,

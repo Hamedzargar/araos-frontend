@@ -1,7 +1,17 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-type StatTone = "default" | "green" | "amber" | "red" | "blue";
+type StatTone =
+  | "default"
+  | "green"
+  | "amber"
+  | "red"
+  | "blue"
+  | "purple"
+  | "teal"
+  | "gray"
+  | "sky"
+  | "orange";
 
 const TONE_CLASSES: Record<StatTone, string> = {
   default: "border-gray-200 bg-white",
@@ -9,6 +19,14 @@ const TONE_CLASSES: Record<StatTone, string> = {
   amber: "border-amber-200 bg-amber-50",
   red: "border-red-200 bg-red-50",
   blue: "border-blue-200 bg-blue-50",
+  // sady: tone بنفش برای کارت‌های وضعیت خاص (مثل عدم حضور کارشناس)
+  purple: "border-purple-200 bg-purple-50",
+  // sady: tone فیروزه‌ای و طوسی برای کارت‌های وضعیت درخواست‌ها
+  teal: "border-teal-200 bg-teal-50",
+  gray: "border-gray-300 bg-gray-100",
+  // sady: آبی روشن و نارنجی برای کارت‌های تخصیص تأمین‌کننده و ردشده
+  sky: "border-sky-200 bg-sky-50",
+  orange: "border-orange-200 bg-orange-50",
 };
 
 interface StatCardProps {

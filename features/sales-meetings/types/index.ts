@@ -51,9 +51,12 @@ export interface SalesMeetingNote {
 
 export interface SalesMeetingQueryParams extends DataTableQueryParams {
   status?: string;
+  /** sady: مرحله فانل لید (مثل funnel_3_1، funnel_4). */
+  stage?: string;
 }
 
 export interface SalesMeetingStats {
+  total?: number;
   scheduled?: number;
   completed?: number;
   customer_no_show?: number;

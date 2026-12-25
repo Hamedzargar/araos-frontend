@@ -79,13 +79,26 @@ export function SalesMeetingsCartable() {
   const router = useRouter();
   const { data: permissions } = usePermissions();
   const canViewStats = canAccessSalesMeetingsList(permissions);
-  const { page, perPage, searchQuery, searchTerm, setSearchTerm } =
-    useDataTableParams({ defaultSortBy: "id" });
+  const {
+    page,
+    perPage,
+    searchQuery,
+    searchTerm,
+    setSearchTerm,
+    pagination,
+    handlePaginationChange,
+  } = useDataTableParams({ defaultSortBy: "id" });
+
+  // sady: فیلتر وضعیت و مرحله فانل برای کارت‌ها و لیست ملاقات‌های من
+  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [stageFilter, setStageFilter] = useState<string>("");
 
   const { data, isLoading } = useMySalesMeetings({
     page,
     per_page: perPage,
     search: searchQuery,
+    ...(statusFilter ? { status: statusFilter } : {}),
+    ...(stageFilter ? { stage: stageFilter } : {}),
   });
   const { data: stats } = useSalesMeetingStats(canViewStats);
   const {
@@ -101,6 +114,23 @@ export function SalesMeetingsCartable() {
   const [notes, setNotes] = useState("");
 
   const meetings = data?.data ?? [];
+
+  // sady: با تغییر فیلترها صفحه به اول برمی‌گردد
+  const resetPage = () => {
+    if (pagination.pageIndex !== 0) {
+      handlePaginationChange({ ...pagination, pageIndex: 0 });
+    }
+  };
+
+  const handleStatusChange = (next: string) => {
+    setStatusFilter(next);
+    resetPage();
+  };
+
+  const handleStageChange = (next: string) => {
+    setStageFilter(next);
+    resetPage();
+  };
 
   const showRequestError = (error: unknown) => {
     const status = (error as { response?: { status?: number } })?.response
@@ -179,28 +209,49 @@ export function SalesMeetingsCartable() {
         description="مدیریت ملاقات‌های مشتری"
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row">
+      {/* sady: کارت‌های وضعیت ملاقات‌های من — کلیک روی هر کارت فیلتر را تغییر می‌دهد */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <StatCard
+          label="کل"
+          value={stats?.total ?? 0}
+          onClick={() => handleStatusChange("")}
+          active={statusFilter === ""}
+        />
         <StatCard
           label="زمان‌بندی شده"
           value={stats?.scheduled ?? 0}
-          tone="amber"
+          tone="blue"
+          onClick={() => handleStatusChange("scheduled")}
+          active={statusFilter === "scheduled"}
         />
         <StatCard
-          label="ملاقات‌های انجام شده"
+          label="انجام شده"
           value={stats?.completed ?? 0}
           tone="green"
+          onClick={() => handleStatusChange("completed")}
+          active={statusFilter === "completed"}
         />
         <StatCard
           label="عدم حضور مشتری"
           value={stats?.customer_no_show ?? 0}
-          tone="red"
+          tone="amber"
+          onClick={() => handleStatusChange("customer_no_show")}
+          active={statusFilter === "customer_no_show"}
         />
         <StatCard
           label="عدم حضور کارشناس"
           value={stats?.expert_no_show ?? 0}
-          tone="red"
+          tone="purple"
+          onClick={() => handleStatusChange("expert_no_show")}
+          active={statusFilter === "expert_no_show"}
         />
-        <StatCard label="لغو شده" value={stats?.cancelled ?? 0} />
+        <StatCard
+          label="لغو شده"
+          value={stats?.cancelled ?? 0}
+          tone="red"
+          onClick={() => handleStatusChange("cancelled")}
+          active={statusFilter === "cancelled"}
+        />
       </div>
 
       <ActionBox
@@ -211,12 +262,31 @@ export function SalesMeetingsCartable() {
         isPending={fetchRequestBrief.isPending}
       />
 
-      <div className="border-b border-gray-200 pb-4">
-        <DataTableSearch
-          value={searchTerm}
-          onChange={setSearchTerm}
-          placeholder="جست‌وجوی ملاقات‌ها..."
-        />
+      <div className="flex flex-col gap-3 border-b border-gray-200 pb-4 sm:flex-row sm:items-center">
+        <div className="flex-1">
+          <DataTableSearch
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="جست‌وجوی ملاقات‌ها..."
+          />
+        </div>
+        {/* sady: فیلتر مرحله فانل لید */}
+        <div className="w-full sm:w-56">
+          <Select
+            instanceId="sales-meeting-stage-filter"
+            isClearable
+            placeholder="مرحله فانل"
+            options={LEAD_STAGES.filter((option) =>
+              ["funnel_3_1", "funnel_3_2", "funnel_4", "funnel_5"].includes(
+                option.value
+              )
+            )}
+            value={
+              LEAD_STAGES.find((option) => option.value === stageFilter) ?? null
+            }
+            onChange={(option) => handleStageChange(option?.value ?? "")}
+          />
+        </div>
       </div>
 
       {isLoading ? (

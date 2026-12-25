@@ -47,6 +47,8 @@ export interface ReferenceSectionConfig {
   headerActions?: ReactNode;
   /** Query-key prefix used to invalidate lists after create/update. */
   resourceKey?: string;
+  /** sady: محتوای اختیاری (مثل کارت‌های آمار) که زیر هدر و بالای جست‌وجو رندر می‌شود. */
+  summary?: ReactNode;
   /** Extra controls rendered next to the search input (e.g. a status filter). */
   filterBar?: ReactNode;
   /** Full-width filter panel rendered between the search row and the table. */
@@ -61,6 +63,8 @@ export interface ReferenceSectionConfig {
   canEditRow?: (row: ReferenceRow) => boolean;
   /** Per-row delete permission (defaults to allowed). */
   canDeleteRow?: (row: ReferenceRow) => boolean;
+  /** sady: هاید کردن ستون شناسه در جدول (داده id دست‌نخورده می‌ماند). */
+  hideId?: boolean;
   /** Extra server-side query params (e.g. `department_id`). */
   extraParams?: Record<string, unknown>;
   useList: (params?: ReferenceQueryParams) => {
@@ -94,6 +98,7 @@ export function ReferenceSection({
   canCreate = true,
   headerActions,
   resourceKey,
+  summary,
   filterBar,
   filterPanel,
   filterRows,
@@ -101,6 +106,7 @@ export function ReferenceSection({
   isActionDisabled,
   canEditRow,
   canDeleteRow,
+  hideId,
   extraParams,
   useList,
   useMutations,
@@ -217,6 +223,7 @@ export function ReferenceSection({
       isActionDisabled={isActionDisabled}
       canEditRow={canEditRow}
       canDeleteRow={canDeleteRow}
+      hideId={hideId}
       onEdit={
         createOnly || !mutations.update
           ? undefined
@@ -255,6 +262,9 @@ export function ReferenceSection({
             </Link>
           ) : null)}
       </PageHeader>
+
+      {/* sady: کارت‌های آمار/خلاصه بالای نوار جست‌وجو */}
+      {summary}
 
       <div className="flex flex-col gap-4 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <DataTableSearch value={searchTerm} onChange={setSearchTerm} placeholder="جست‌وجو..." />

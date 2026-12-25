@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { DataTableQueryParams } from "@/features/data-table/types";
+import type { SalesMeetingQueryParams } from "../types";
 import { salesMeetingService } from "../services/sales-meeting.service";
 
 export const SALES_MEETING_QUERY_KEYS = ["sales-meetings"] as const;
@@ -20,7 +21,7 @@ export function useSalesMeetings(params?: DataTableQueryParams) {
 }
 
 /** Meetings assigned to the acting expert (GET /admin/sales-meetings/my). */
-export function useMySalesMeetings(params?: DataTableQueryParams) {
+export function useMySalesMeetings(params?: SalesMeetingQueryParams) {
   return useQuery({
     queryKey: [...SALES_MEETING_QUERY_KEYS, "my", params],
     queryFn: () => salesMeetingService.getMy(params),
