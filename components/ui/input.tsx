@@ -43,13 +43,14 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
           {...props}
         />
+        {/* sady: وسط‌چین دقیق آیکون‌های چپ و راست ورودی */}
         {rightIcon && (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400">
+          <span className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center justify-center text-zinc-400">
             {rightIcon}
           </span>
         )}
         {leftIcon && (
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
+          <span className="absolute left-3 top-1/2 flex -translate-y-1/2 items-center justify-center text-zinc-400">
             {leftIcon}
           </span>
         )}

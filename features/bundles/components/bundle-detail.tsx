@@ -19,7 +19,7 @@ import {
 import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { formatPrice, formatQuantity } from "@/lib/utils";
 import { BUNDLE_QUERY_KEYS, useBundle, useBundleMutations } from "../hooks/use-bundles";
-import type { BomItem, BundlePricingNode } from "../types/bundle.types";
+import type { BomItem, Bundle, BundlePricingNode } from "../types/bundle.types";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -161,44 +161,7 @@ function ReadOnlyBom({
   );
 }
 
-export function BundleDetail({ bundleId }: { bundleId: number }) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  // sady: دکمه محاسبه مجدد حذف شد؛ فقط حذف محصول از mutations استفاده می‌شود
-  const { deleteBundle } = useBundleMutations();
-  const { data: permissions } = usePermissions();
-  const { admin } = useAdminAuth();
-  const { data: bundle, isLoading } = useBundle(bundleId);
-  const canManage = canManageBundleRecord(
-    permissions,
-    bundle,
-    admin?.id ?? null
-  );
-
-  const handleDelete = () => {
-    if (!canManage) return;
-    if (confirm("آیا از حذف این محصول اطمینان دارید؟")) {
-      deleteBundle.mutate(bundleId, {
-        onSuccess: () => {
-          toast.success("محصول حذف شد");
-          queryClient.invalidateQueries({ queryKey: BUNDLE_QUERY_KEYS.all });
-          router.push("/dashboard/bundles");
-        },
-        onError: (e) => toast.error(getErrorMessage(e)),
-      });
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-main-500" />
-      </div>
-    );
-  }
-
-  if (!bundle) return null;
-
+export function BundleDetailContent({ bundle }: { bundle: Bundle }) {
   const isSellable = bundle.is_sellable === true;
   const moq = bundle.minimum_order_quantity ?? bundle.moq?.level_one ?? null;
   const bomCount = bundle.products_count ?? countBomItems(bundle.bom ?? []);
@@ -241,27 +204,6 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
 
   return (
     <div className="w-full space-y-5">
-      <PageHeader title="جزییات محصول" description="مشاهده جزییات محصول و قیمت‌گذاری">
-        {canManage && (
-          <>
-            <Link
-              href={`/dashboard/bundles/${bundleId}/edit`}
-              className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
-            >
-              <Pencil className="h-4 w-4" />
-              ویرایش
-            </Link>
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
-            >
-              حذف
-            </button>
-          </>
-        )}
-      </PageHeader>
-
       <BundleIdentityHeader
         name={bundle.name}
         description={
@@ -586,6 +528,72 @@ export function BundleDetail({ bundleId }: { bundleId: number }) {
           </div>
         )}
       </SectionCard>
+    </div>
+  );
+}
+
+export function BundleDetail({ bundleId }: { bundleId: number }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  // sady: دکمه محاسبه مجدد حذف شد؛ فقط حذف محصول از mutations استفاده می‌شود
+  const { deleteBundle } = useBundleMutations();
+  const { data: permissions } = usePermissions();
+  const { admin } = useAdminAuth();
+  const { data: bundle, isLoading } = useBundle(bundleId);
+  const canManage = canManageBundleRecord(
+    permissions,
+    bundle,
+    admin?.id ?? null
+  );
+
+  const handleDelete = () => {
+    if (!canManage) return;
+    if (confirm("آیا از حذف این محصول اطمینان دارید؟")) {
+      deleteBundle.mutate(bundleId, {
+        onSuccess: () => {
+          toast.success("محصول حذف شد");
+          queryClient.invalidateQueries({ queryKey: BUNDLE_QUERY_KEYS.all });
+          router.push("/dashboard/bundles");
+        },
+        onError: (e) => toast.error(getErrorMessage(e)),
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-main-500" />
+      </div>
+    );
+  }
+
+  if (!bundle) return null;
+
+  return (
+    <div className="w-full space-y-5">
+      <PageHeader title="جزییات محصول" description="مشاهده جزییات محصول و قیمت‌گذاری">
+        {canManage && (
+          <>
+            <Link
+              href={`/dashboard/bundles/${bundleId}/edit`}
+              className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+            >
+              <Pencil className="h-4 w-4" />
+              ویرایش
+            </Link>
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+            >
+              حذف
+            </button>
+          </>
+        )}
+      </PageHeader>
+
+      <BundleDetailContent bundle={bundle} />
     </div>
   );
 }

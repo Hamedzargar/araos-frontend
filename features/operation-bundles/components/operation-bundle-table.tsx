@@ -10,6 +10,7 @@ import {
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
 import { ActionIcon } from "@/components/ui/action-icon";
+import { formatPrice } from "@/lib/utils";
 import type { OperationBundleListItem } from "../types";
 import { OperationBundleStatusBadge } from "./operation-bundle-status-badge";
 
@@ -48,21 +49,17 @@ export function OperationBundleTable({
             </Link>
           ),
         }),
-        columnHelper.accessor("bundle_type_label", {
-          header: "نوع",
-          cell: (info) => info.getValue() ?? "—",
+        // sady: ترتیب ستون‌ها: نام محصول - قیمت فروشگاه - وضعیت - عملیات
+        columnHelper.accessor("bundle_price", {
+          header: "قیمت فروشگاه",
+          cell: (info) => {
+            const rial = info.getValue()?.rial ?? null;
+            return rial != null ? `${formatPrice(rial)} ریال` : "—";
+          },
         }),
         columnHelper.accessor("status", {
           header: "وضعیت",
           cell: (info) => <OperationBundleStatusBadge status={info.getValue()} />,
-        }),
-        columnHelper.accessor("created_at", {
-          header: "تاریخ ایجاد",
-          cell: (info) => info.getValue() ?? "—",
-        }),
-        columnHelper.accessor("updated_at", {
-          header: "آخرین تغییر",
-          cell: (info) => info.getValue() ?? "—",
         }),
         columnHelper.display({
           id: "actions",

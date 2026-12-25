@@ -20,7 +20,8 @@ const PasswordInput = React.forwardRef<
         <button
           type="button"
           onClick={() => setShowPassword((prev) => !prev)}
-          className="text-zinc-400 transition-colors hover:text-zinc-600"
+          // sady: حذف padding/line-height پیش‌فرض دکمه برای هم‌ترازی دقیق آیکون چشم با آیکون قفل
+          className="inline-flex h-4 w-4 items-center justify-center p-0 leading-none text-zinc-400 transition-colors hover:text-zinc-600"
           aria-label={showPassword ? "Hide password" : "Show password"}
         >
           {showPassword ? (
