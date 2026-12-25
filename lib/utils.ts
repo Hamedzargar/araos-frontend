@@ -35,6 +35,16 @@ export function formatPrice(value: string | number | null | undefined) {
   return digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : ""
 }
 
+/**
+ * sady: نمایش تمیز اعداد اعشاری API بدون صفرهای اضافی انتهایی
+ * (مثلاً "1.0000" → "1" و "1.5000" → "1.5").
+ */
+export function formatQuantity(value: string | number | null | undefined) {
+  if (value == null || value === "") return ""
+  const parsed = Number(value)
+  return Number.isNaN(parsed) ? String(value) : String(parsed)
+}
+
 /** Formats a second count as `HH:MM:SS`. */
 export function formatDuration(totalSeconds: number) {
   const seconds = Math.max(0, Math.floor(totalSeconds))

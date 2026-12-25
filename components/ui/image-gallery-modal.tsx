@@ -64,7 +64,8 @@ export function ImageGalleryModal({
           </button>
         </div>
 
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-black">
+        {/* sady: نسبت تصویر 1:1 (مربع) */}
+        <div className="relative mx-auto aspect-square w-full max-w-[min(100%,70vh)] overflow-hidden rounded-xl bg-black">
           <MediaImage
             src={current.url}
             alt={title ?? "تصویر"}

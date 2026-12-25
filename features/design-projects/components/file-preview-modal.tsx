@@ -28,7 +28,8 @@ export function FilePreviewModal({
       size="lg"
     >
       <div className="flex flex-col gap-4">
-        <div className="relative flex h-[320px] items-center justify-center overflow-hidden rounded-lg border border-gray-100 bg-gray-50">
+        {/* sady: نسبت تصویر 1:1 (مربع) */}
+        <div className="relative mx-auto flex aspect-square w-full max-w-[320px] items-center justify-center overflow-hidden rounded-lg border border-gray-100 bg-gray-50">
           {file?.url ? (
             <MediaImage
               src={file.url}

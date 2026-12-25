@@ -18,10 +18,22 @@ export interface BomProduct {
   id: number;
   name: string;
   slug?: string | null;
+  // sady: فیلدهای تکمیلی جزئیات کالا در BOM
+  sku?: string | null;
   product_type?: string | null;
+  product_type_label?: string | null;
   category?: { id: number; name: string; slug?: string; parent_id?: number | null } | null;
   category_path?: string | null;
   unit_of_measure?: { id: number; name: string; symbol?: string } | null;
+  color?: { id: number; name: string; hex?: string | null } | null;
+  brand?: { id: number; name: string } | null;
+  weight?: number | null;
+  length?: number | null;
+  width?: number | null;
+  height?: number | null;
+  material?: string | null;
+  short_description?: string | null;
+  long_description?: string | null;
   is_brandable?: boolean;
   /** True when the variation has product-files; gates the `custom_design` option. */
   has_files?: boolean;
@@ -79,6 +91,20 @@ export interface PriceHistoryEntry {
   created_at?: string;
 }
 
+// sady: ردیف‌های قیمت‌گذاری هر جزء BOM/برندینگ/جایگزین (خروجی BundleResource::nodes)
+export interface BundlePricingNode {
+  type: "bom" | "branding" | "alternative";
+  id: number;
+  parent_id?: number | null;
+  product_id: number;
+  name?: string | null;
+  quantity: number;
+  badge?: string | null;
+  supply_price?: { dollar: number | null; rial: number | null };
+  sale_price?: { dollar: number | null; rial: number | null };
+  profit_margin?: number | null;
+}
+
 export interface Bundle {
   id: number;
   name: string;
@@ -127,6 +153,8 @@ export interface Bundle {
   badges?: Array<{ id: number; name: string }>;
   /** Fee portion of the customer price (null until a sale price exists). */
   extra_fees_amount?: number | null;
+  // sady: breakdown قیمت هر جزء (شامل sale_price.rial برای نمایش در صفحه جزییات)
+  nodes?: BundlePricingNode[];
   // BOM (product tree pivot)
   moq?: MoqLevels | null;
   bom?: BomItem[];

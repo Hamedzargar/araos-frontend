@@ -28,7 +28,8 @@ export function BatchInfoCard({ batch }: { batch: ProductionBatch }) {
 
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white md:flex-row">
-      <div className="relative flex min-h-[150px] w-full shrink-0 items-center justify-center bg-[#f1f3f5] p-6 md:w-64">
+      {/* sady: نسبت تصویر 1:1 (مربع) */}
+      <div className="relative flex aspect-square w-full shrink-0 items-center justify-center bg-[#f1f3f5] p-6 md:w-64">
         {image ? (
           <MediaImage
             src={image}

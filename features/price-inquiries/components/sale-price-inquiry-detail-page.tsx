@@ -139,7 +139,8 @@ export function SalePriceInquiryDetailPage({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="flex flex-col gap-4 lg:col-span-4">
-          <div className="relative flex h-[320px] items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-gray-50 text-sm text-gray-400">
+          {/* sady: نسبت تصویر 1:1 (مربع) */}
+          <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-gray-50 text-sm text-gray-400">
             {gallery[0] ? (
               <MediaImage
                 src={gallery[0].url}
@@ -157,7 +158,7 @@ export function SalePriceInquiryDetailPage({
               {gallery.slice(1, 4).map((image) => (
                 <div
                   key={image.id}
-                  className="relative flex h-24 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50"
+                  className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50"
                 >
                   <MediaImage
                     src={image.url}

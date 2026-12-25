@@ -61,7 +61,8 @@ export function ProductPreviewDrawer({
                 </div>
               ))}
             </div>
-            <div className="relative aspect-[4/3] w-2/3 overflow-hidden rounded-lg bg-gray-100">
+            {/* sady: نسبت تصویر 1:1 (مربع) */}
+            <div className="relative aspect-square w-2/3 overflow-hidden rounded-lg bg-gray-100">
               {images[0] ? (
                 <MediaImage
                   src={images[0]}

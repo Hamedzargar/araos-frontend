@@ -76,7 +76,8 @@ export function ProductMediaFields({
       <div className="w-full flex items-stretch gap-4">
         {/* FIRST (right in RTL): Featured image (big) */}
         <div className="flex-[2]">
-          <div className="relative aspect-[16/9] bg-off-50 border border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors group overflow-hidden h-full w-full object-cover">
+          {/* sady: نسبت تصویر 1:1 (مربع) */}
+          <div className="relative aspect-square w-full bg-off-50 border border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors group overflow-hidden">
             {featuredImageValue ? (
               <>
                 <MediaImage
@@ -127,7 +128,7 @@ export function ProductMediaFields({
                   key="manage-tile"
                   type="button"
                   onClick={() => setManageOpen(true)}
-                  className="aspect-[16/9] bg-off-50 border border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center gap-1 cursor-pointer hover:bg-gray-50 transition-colors"
+                  className="aspect-square bg-off-50 border border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center gap-1 cursor-pointer hover:bg-gray-50 transition-colors"
                 >
                   <span className="text-lg font-bold text-main-600">+{overflow}</span>
                   <span className="text-[10px] text-gray-400">مدیریت</span>
@@ -140,7 +141,7 @@ export function ProductMediaFields({
               return (
                 <div
                   key={item.id}
-                  className="relative aspect-[16/9] bg-off-50 border border-gray-300 rounded-xl overflow-hidden group"
+                  className="relative aspect-square bg-off-50 border border-gray-300 rounded-xl overflow-hidden group"
                 >
                   <MediaImage
                     src={item.url}
@@ -167,7 +168,7 @@ export function ProductMediaFields({
                 type="button"
                 onClick={() => galleryInputRef.current?.click()}
                 disabled={isUploading}
-                className="aspect-[16/9] bg-off-50 border border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors disabled:opacity-50"
+                className="aspect-square bg-off-50 border border-dashed border-gray-300 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors disabled:opacity-50"
               >
                 {isUploading ? (
                   <Loader2 className="w-6 h-6 animate-spin text-gray-400" />

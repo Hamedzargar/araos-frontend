@@ -166,7 +166,8 @@ export function BundleView({ bundleId }: { bundleId: number }) {
 
         {/* Gallery */}
         <div className="flex flex-col gap-4 lg:order-1">
-          <div className="relative flex h-[400px] items-center justify-center overflow-hidden rounded-xl bg-gray-50">
+          {/* sady: نسبت تصویر 1:1 (مربع) */}
+          <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-gray-50">
             {bundle.featured_image ? (
               <MediaImage
                 src={bundle.featured_image}
@@ -188,7 +189,7 @@ export function BundleView({ bundleId }: { bundleId: number }) {
               return (
                 <div
                   key={index}
-                  className="relative flex h-[120px] items-center justify-center overflow-hidden rounded-lg bg-gray-50 text-gray-400"
+                  className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-gray-50 text-gray-400"
                 >
                   {image ? (
                     <MediaImage

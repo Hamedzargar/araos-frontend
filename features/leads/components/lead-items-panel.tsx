@@ -737,7 +737,8 @@ export function LeadItemsPanel({
                     key={p.id}
                     className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4"
                   >
-                    <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
+                    {/* sady: نسبت تصویر 1:1 (مربع) */}
+                    <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
                       {p.featured_image ? (
                         <MediaImage
                           src={p.featured_image}
@@ -800,7 +801,8 @@ export function LeadItemsPanel({
                     key={b.id}
                     className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4"
                   >
-                    <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
+                    {/* sady: نسبت تصویر 1:1 (مربع) */}
+                    <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
                       {b.featured_image ? (
                         <MediaImage
                           src={b.featured_image}
