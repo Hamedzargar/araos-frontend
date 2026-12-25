@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { toast } from "react-toastify";
 import { BomItem, BomProduct } from "../types/bundle.types";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -86,6 +87,19 @@ export function BomItemModal({
 
   const handleSave = () => {
     if (!productId || !quantity) return;
+    const normalizedAlternatives =
+      isOdm || !isChangeable || changeType !== "alternative"
+        ? []
+        : alternatives.filter((a) => a.product_id > 0 && a.quantity > 0);
+    if (
+      !isOdm &&
+      isChangeable &&
+      changeType === "alternative" &&
+      normalizedAlternatives.length === 0
+    ) {
+      toast.error("حداقل یک کالای جایگزین الزامی است");
+      return;
+    }
     onSave({
       ...(initial?.id ? { id: initial.id } : {}),
       product_id: productId,
@@ -96,7 +110,7 @@ export function BomItemModal({
       check_mode: isOdm ? "normal" : checkMode,
       is_changeable: isOdm ? false : isChangeable,
       change_type: isOdm ? null : (isChangeable ? changeType : null),
-      alternatives: isOdm ? [] : alternatives,
+      alternatives: normalizedAlternatives,
       children: initial?.children ?? [],
     });
     onClose();

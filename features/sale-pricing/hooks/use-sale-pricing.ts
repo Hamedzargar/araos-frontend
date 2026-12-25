@@ -9,7 +9,10 @@ import type { DataTableQueryParams } from "@/features/data-table/types";
 import { BUNDLE_QUERY_KEYS } from "@/features/bundles/hooks/use-bundles";
 import { INQUIRY_QUERY_KEYS } from "@/features/inquiries/hooks/use-inquiries";
 import { salePricingService } from "../services/sale-pricing.service";
-import type { SalePricingProductQueryParams } from "../types";
+import type {
+  SalePricingProductQueryParams,
+  SimulateBundleRequest,
+} from "../types";
 
 export const SALE_PRICING_QUERY_KEYS = {
   all: ["sale-pricing"] as const,
@@ -18,6 +21,8 @@ export const SALE_PRICING_QUERY_KEYS = {
   bundles: (params?: DataTableQueryParams) =>
     ["sale-pricing", "bundles", params ?? {}] as const,
   bundle: (id: number) => ["sale-pricing", "bundle", id] as const,
+  simulate: (id: number, payload: SimulateBundleRequest) =>
+    ["sale-pricing", "simulate", id, payload] as const,
   preview: (inquiryId: number | null, priceRial: number | null) =>
     ["sale-pricing", "preview", inquiryId, priceRial] as const,
 };
@@ -43,6 +48,20 @@ export function useSalePricingBundle(id: number) {
     queryKey: SALE_PRICING_QUERY_KEYS.bundle(id),
     queryFn: () => salePricingService.getBundle(id),
     enabled: !!id,
+  });
+}
+
+/** Simulate the configured bundle price for the selected options. */
+export function useSimulateBundle(
+  id: number,
+  payload: SimulateBundleRequest,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: SALE_PRICING_QUERY_KEYS.simulate(id, payload),
+    queryFn: () => salePricingService.simulateBundle(id, payload),
+    enabled: enabled && !!id,
+    placeholderData: keepPreviousData,
   });
 }
 

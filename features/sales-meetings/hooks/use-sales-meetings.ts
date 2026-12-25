@@ -80,7 +80,11 @@ export function useSalesMeetingMutations() {
         notes?: string;
       };
     }) => salesMeetingService.noShow(id, payload),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ["leads"] });
+      queryClient.invalidateQueries({ queryKey: ["crm"] });
+    },
   });
 
   return {

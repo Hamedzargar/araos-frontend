@@ -99,5 +99,8 @@ export function notificationActionUrl(
   if (url.startsWith("/leads/")) {
     return `/dashboard/marketing/leads/${url.slice("/leads/".length)}`;
   }
+  if (url === "/sales-meetings") {
+    return "/dashboard/sales/meetings";
+  }
   return url;
 }

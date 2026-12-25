@@ -9,6 +9,8 @@ import type {
   SalePricingProductRow,
   SalePricePreviewResponse,
   SaveSalePriceResponse,
+  SimulateBundleRequest,
+  SimulateBundleResponse,
 } from "../types";
 
 function unwrap<T>(payload: unknown): T {
@@ -50,6 +52,18 @@ export const salePricingService = {
     if (record.bundle !== undefined) return record.bundle as BundleSalePricing;
     if (record.data !== undefined) return record.data as BundleSalePricing;
     return data as BundleSalePricing;
+  },
+
+  /** POST /admin/sale-pricing/bundles/{bundle}/simulate — configured price. */
+  async simulateBundle(
+    bundleId: number,
+    payload: SimulateBundleRequest
+  ): Promise<SimulateBundleResponse> {
+    const { data } = await adminApiClient.post<SimulateBundleResponse>(
+      `${ADMIN_API_PREFIX}/sale-pricing/bundles/${bundleId}/simulate`,
+      payload
+    );
+    return unwrap<SimulateBundleResponse>(data);
   },
 
   /** POST /admin/inquiries/{inquiry}/sale-price/preview — live preview, no write. */

@@ -66,6 +66,12 @@ function rialLine(value: number | null | undefined) {
   return value != null ? `${formatPrice(value)} ریال` : "—";
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  main: "اصلی",
+  branding: "برندینگ",
+  alternative: "جایگزین",
+};
+
 /** "۳۵٪ ← ۲۸٪" — margin before → after (arrow points left in RTL). */
 function MarginChange({
   from,
@@ -234,6 +240,7 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
                 <thead className="bg-gray-50 text-gray-700">
                   <tr>
                     <th className="px-4 py-2 font-medium">محصول</th>
+                    <th className="px-4 py-2 font-medium">نقش</th>
                     <th className="px-4 py-2 font-medium">قیمت قبلی</th>
                     <th className="px-4 py-2 font-medium">قیمت فعلی</th>
                     <th className="px-4 py-2 font-medium">تغییر حاشیه سود</th>
@@ -241,9 +248,21 @@ export function SalePriceModal({ open, onClose, row }: SalePriceModalProps) {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {preview.bundles.map((bundle) => (
-                    <tr key={bundle.bundle_id}>
+                    <tr
+                      key={`${bundle.bundle_id}-${bundle.role}-${bundle.usage_id}`}
+                    >
                       <td className="px-4 py-2 font-medium text-gray-900">
                         {bundle.bundle_name}
+                      </td>
+                      <td className="px-4 py-2 text-gray-600">
+                        <span className="inline-flex items-center gap-1">
+                          {ROLE_LABELS[bundle.role] ?? bundle.role}
+                          {bundle.included_in_base_price && (
+                            <span className="text-[10px] text-gray-400">
+                              (پایه)
+                            </span>
+                          )}
+                        </span>
                       </td>
                       <td className="px-4 py-2 text-gray-700">
                         {rialLine(bundle.current.bundle_price_rial)}

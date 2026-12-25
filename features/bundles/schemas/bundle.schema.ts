@@ -119,9 +119,27 @@ export const bundleFormSchema = z.object({
     ctx.addIssue({
       code: "custom",
       path: ["bom"],
-      message: "محصول ODM نمیتواند جایگزین یا طراحی اختصاصی داشته باشد",
+      message: "محصول ODM نمی‌تواند جایگزین یا طراحی اختصاصی داشته باشد",
     });
   }
+
+  allBom.forEach((item) => {
+    const alternatives = item.alternatives ?? [];
+    if (item.change_type !== "alternative" && alternatives.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["bom"],
+        message: "کالای جایگزین فقط برای نوع تغییر «کالای جایگزین» مجاز است",
+      });
+    }
+    if (item.change_type === "alternative" && alternatives.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["bom"],
+        message: "حداقل یک کالای جایگزین برای هر جزء با نوع «کالای جایگزین» الزامی است",
+      });
+    }
+  });
 
   const bomProductIds = new Set(allBom.map((item) => item.product_id));
   const brandingProductIds = new Set(
