@@ -198,6 +198,7 @@ export function OperationDecisionModal({
   // sady: با باز شدن مودال برای هر تصمیم، مقادیر از نو همگام شوند
   useEffect(() => {
     if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupplyDecision(
       decision?.supply_decision === "new" ? "new" : "same"
     );
