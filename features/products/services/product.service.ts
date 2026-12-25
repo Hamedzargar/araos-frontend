@@ -2,7 +2,7 @@
 import { createResourceService } from "@/features/data-table";
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
-import { Product } from "../types/product.types";
+import { Product, ProductBundleUsage } from "../types/product.types";
 import { ProductFormValues } from "../schemas/product.schema";
 
 function transformPayload(payload: ProductFormValues) {
@@ -11,6 +11,7 @@ function transformPayload(payload: ProductFormValues) {
   return {
     product_type: payload.product_type,
     name: payload.name,
+    product_sepidar_code: payload.product_sepidar_code?.trim() || null,
     category_id: payload.category_id ?? null,
     brand_id: isPrinted ? null : (payload.brand_id || null),
     short_description: payload.short_description ?? null,
@@ -52,9 +53,11 @@ function transformPayload(payload: ProductFormValues) {
     // Additional info
     storage_info: payload.storage_info ?? null,
     has_expiration: payload.has_expiration,
+    expiration_date: payload.has_expiration
+      ? payload.expiration_date || null
+      : null,
     needs_serial: payload.needs_serial,
     is_brandable: payload.can_be_branded,
-    is_active: payload.is_active,
 
     // Files (upload-first, attach by id)
     product_files: (payload.has_files ? payload.files ?? [] : []).map((f) => ({
@@ -68,7 +71,6 @@ function transformPayload(payload: ProductFormValues) {
       ...(v.id ? { id: v.id } : {}),
       name: v.name,
       color_id: v.color_id,
-      is_active: v.is_active,
     })),
   };
 }
@@ -95,9 +97,22 @@ export const productService = {
     return data.data;
   },
 
-  /** POST /admin/products/{id}/archive — archive a product. */
+  /** POST /admin/products/{id}/archive — archive a product + variations + bundles. */
   async archive(id: number): Promise<void> {
     await adminApiClient.post(`${ADMIN_API_PREFIX}/products/${id}/archive`);
+  },
+
+  /** POST /admin/products/{id}/unarchive — unarchive a product + variations. */
+  async unarchive(id: number): Promise<void> {
+    await adminApiClient.post(`${ADMIN_API_PREFIX}/products/${id}/unarchive`);
+  },
+
+  /** GET /admin/products/{id}/bundle-usage — bundles using this product. */
+  async getBundleUsage(id: number): Promise<ProductBundleUsage[]> {
+    const { data } = await adminApiClient.get<{ data: ProductBundleUsage[] }>(
+      `${ADMIN_API_PREFIX}/products/${id}/bundle-usage`
+    );
+    return data.data ?? [];
   },
 
   /** POST /admin/products/{id}/supplier-inquiry-preference */

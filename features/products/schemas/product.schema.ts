@@ -4,7 +4,6 @@ export const productVariationItemSchema = z.object({
   id: z.number().optional(),
   name: z.string().min(1, "نام مدل الزامی است"),
   color_id: z.number().min(1, "رنگ الزامی است"),
-  is_active: z.boolean(),
 });
 
 export const productFileItemSchema = z.object({
@@ -24,6 +23,7 @@ export const WEIGHT_UNITS = [
 export const productFormSchema = z.object({
   product_type: z.enum(["general", "printed"]),
   name: z.string().min(1, "نام کالا الزامی است"),
+  product_sepidar_code: z.string().optional(),
   category_id: z.number().min(1, "دسته‌بندی الزامی است"),
   brand_id: z.number().nullable().optional(),
 
@@ -60,15 +60,13 @@ export const productFormSchema = z.object({
   // Additional info (both types)
   storage_info: z.string().optional(),
   has_expiration: z.boolean(),
+  expiration_date: z.string().nullable().optional(),
   needs_serial: z.boolean(),
   can_be_branded: z.boolean(),
 
   // Files (both types)
   has_files: z.boolean(),
   files: z.array(productFileItemSchema).optional(),
-
-  // Backend bookkeeping
-  is_active: z.boolean(),
 }).superRefine((val, ctx) => {
   const isPrinted = val.product_type === "printed";
   const missingNumber = (n?: number | null) =>
@@ -151,13 +149,21 @@ export const productFormSchema = z.object({
       message: "حداقل یک فایل الزامی است",
     });
   }
+
+  if (val.has_expiration && !val.expiration_date) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["expiration_date"],
+      message: "تاریخ انقضا الزامی است",
+    });
+  }
 });
 
 export type ProductFormValues = z.infer<typeof productFormSchema>;
 
 /** Product types supported by the backend enum. */
 export const PRODUCT_TYPES = [
-  { value: "general", label: "غیر چاپی" },
+  { value: "general", label: "غیرچاپی" },
   { value: "printed", label: "چاپی" },
 ] as const;
 

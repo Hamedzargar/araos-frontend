@@ -2,13 +2,14 @@
 
 import { useMemo } from "react";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
-import { Pencil, Archive, Trash2, Eye } from "lucide-react";
+import { Pencil, Archive, ArchiveRestore, Trash2, Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
 import { ActionIcon } from "@/components/ui/action-icon";
+import { formatPrice } from "@/lib/utils";
 import { Product } from "../types/product.types";
 
 const columnHelper = createServerColumnHelper<Product>();
@@ -21,7 +22,8 @@ interface ProductTableProps {
   sorting: SortingState;
   onSortingChange: (sorting: SortingState) => void;
   onEdit?: (product: Product) => void;
-  onArchive?: (id: number) => void;
+  onArchive?: (product: Product) => void;
+  onUnarchive?: (id: number) => void;
   onDelete?: (id: number) => void;
   /** Whether the current admin may manage (edit/archive/delete) this product. */
   canManageProduct?: (product: Product) => boolean;
@@ -38,6 +40,7 @@ export function ProductTable({
   onSortingChange,
   onEdit,
   onArchive,
+  onUnarchive,
   onDelete,
   canManageProduct,
   isArchivedView = false,
@@ -52,22 +55,21 @@ export function ProductTable({
         }),
         columnHelper.accessor("name", {
           header: "نام کالا",
-          cell: (info) => (
-            <span className="font-medium text-gray-900">
-              {info.getValue()}
-            </span>
-          ),
-        }),
-        columnHelper.accessor("sku", {
-          header: "SKU",
-          cell: (info) =>
-            info.getValue() ? (
-              <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded">
-                {info.getValue()}
-              </code>
-            ) : (
-              "—"
-            ),
+          cell: (info) => {
+            const product = info.row.original;
+            return (
+              <div className="flex flex-col items-start gap-1">
+                <span className="font-medium text-gray-900">
+                  {info.getValue()}
+                </span>
+                {product.sku && (
+                  <code className="rounded bg-gray-100 px-1.5 py-0.5 text-xs">
+                    {product.sku}
+                  </code>
+                )}
+              </div>
+            );
+          },
         }),
         columnHelper.accessor("product_type_label", {
           header: "نوع",
@@ -81,11 +83,12 @@ export function ProductTable({
           header: "دسته‌بندی",
           cell: (info) => info.getValue()?.name ?? "—",
         }),
-        columnHelper.accessor("lowest_valid_price", {
-          id: "lowest_valid_price",
-          header: "کمترین قیمت",
-          cell: (info) =>
-            info.getValue() != null ? Number(info.getValue()).toLocaleString() : "—",
+        columnHelper.accessor("sale_price", {
+          header: "قیمت فروش",
+          cell: (info) => {
+            const value = info.getValue();
+            return value != null ? `${formatPrice(value)} ریال` : "—";
+          },
         }),
         columnHelper.display({
           id: "actions",
@@ -116,7 +119,15 @@ export function ProductTable({
                     icon={Archive}
                     label="آرشیو"
                     tone="amber"
-                    onClick={() => onArchive(product.id)}
+                    onClick={() => onArchive(product)}
+                  />
+                )}
+                {canManage && isArchivedView && onUnarchive && (
+                  <ActionIcon
+                    icon={ArchiveRestore}
+                    label="خروج از بایگانی"
+                    tone="green"
+                    onClick={() => onUnarchive(product.id)}
                   />
                 )}
                 {canManage && onDelete && (
@@ -132,7 +143,7 @@ export function ProductTable({
           },
         }),
       ]),
-    [isArchivedView, onEdit, onArchive, onDelete, canManageProduct]
+    [isArchivedView, onEdit, onArchive, onUnarchive, onDelete, canManageProduct]
   );
 
   const table = useServerTable({

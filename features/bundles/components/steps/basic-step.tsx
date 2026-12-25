@@ -87,6 +87,19 @@ export function BasicStep({
         </FormField>
       </div>
 
+      <FormField
+        label="کد سپیدار"
+        htmlFor="bundle-sepidar-code"
+        error={formMethods.formState.errors.bundle_sepidar_code?.message}
+      >
+        <Input
+          id="bundle-sepidar-code"
+          dir="ltr"
+          placeholder="مثال: BND-0001"
+          {...register("bundle_sepidar_code")}
+        />
+      </FormField>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
           label="دسته‌بندی محصول *"

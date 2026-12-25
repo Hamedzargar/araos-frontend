@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
+import { getApiFieldErrors } from "@/lib/api-error";
 import {
   canCreateBundle,
   canManageBundleRecord,
@@ -37,6 +38,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
   const { admin } = useAdminAuth();
   const isEditMode = typeof bundleId === "number";
   const canCreate = canCreateBundle(permissions);
+  const [serverFieldErrors, setServerFieldErrors] = useState<
+    Record<string, string>
+  >({});
 
   const { data: bundle, isLoading: isLoadingBundle } = useBundle(bundleId ?? 0);
   const { data: productOptionsData, isLoading: isLoadingProductOptions } =
@@ -172,25 +176,28 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
   };
 
   const handleSubmit = (values: BundleFormValues) => {
+    const onSuccess = () => {
+      setServerFieldErrors({});
+      toast.success(
+        isEditMode
+          ? "محصول با موفقیت بروزرسانی شد"
+          : "محصول با موفقیت ایجاد شد"
+      );
+      afterSaved();
+    };
+    const onError = (error: unknown) => {
+      const fieldErrors = getApiFieldErrors(error);
+      setServerFieldErrors(fieldErrors);
+      toast.error(fieldErrors.bundle_sepidar_code ?? getErrorMessage(error));
+    };
+
     if (isEditMode) {
       updateMutation.mutate(
         { id: bundleId!, payload: values },
-        {
-          onSuccess: () => {
-            toast.success("محصول با موفقیت بروزرسانی شد");
-            afterSaved();
-          },
-          onError: (error) => toast.error(getErrorMessage(error)),
-        }
+        { onSuccess, onError }
       );
     } else {
-      createMutation.mutate(values, {
-        onSuccess: () => {
-          toast.success("محصول با موفقیت ایجاد شد");
-          afterSaved();
-        },
-        onError: (error) => toast.error(getErrorMessage(error)),
-      });
+      createMutation.mutate(values, { onSuccess, onError });
     }
   };
 
@@ -251,6 +258,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: number }) {
         onSubmit={handleSubmit}
         isLoading={createMutation.isPending || updateMutation.isPending}
         readOnly={readOnly}
+        serverFieldErrors={serverFieldErrors}
       />
     </div>
   );

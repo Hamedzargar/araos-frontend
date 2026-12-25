@@ -76,6 +76,19 @@ export function BasicInfoStep({
         <Input id="product-name" placeholder="نام کامل کالا" {...register("name")} />
       </FormField>
 
+      <FormField
+        label="کد سپیدار"
+        htmlFor="product-sepidar-code"
+        error={formMethods.formState.errors.product_sepidar_code?.message}
+      >
+        <Input
+          id="product-sepidar-code"
+          dir="ltr"
+          placeholder="مثال: PRD-0001"
+          {...register("product_sepidar_code")}
+        />
+      </FormField>
+
       {/* Variations (both types) */}
       <VariationEditor formMethods={formMethods} colors={colors} />
 

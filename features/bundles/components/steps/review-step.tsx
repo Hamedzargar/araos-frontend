@@ -59,6 +59,7 @@ export function ReviewStep({ formMethods, categories }: ReviewStepProps) {
         <div className="rounded-xl border border-gray-200 p-5">
           <Row label="نام محصول" value={v.name} />
           <Row label="اسلاگ" value={v.slug} />
+          <Row label="کد سپیدار" value={v.bundle_sepidar_code} />
           <Row label="دسته‌بندی" value={categoryLabel} />
           <Row label="نوع محصول" value={v.bundle_type === "odm" ? "ODM" : "OEM"} />
           <Row label="MOQ" value={v.minimum_order_quantity} />

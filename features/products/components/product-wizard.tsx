@@ -66,7 +66,7 @@ export function ProductWizard({
     isPrinted
       ? ["material", "size_type", "box_length", "box_width", "box_height", "files"]
       : ["unit_of_measure_id", "weight_value", "length", "width", "height", "files"],
-    [],
+    ["expiration_date"],
     [],
   ];
 

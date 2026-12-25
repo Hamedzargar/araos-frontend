@@ -102,5 +102,8 @@ export function notificationActionUrl(
   if (url === "/sales-meetings") {
     return "/dashboard/sales/meetings";
   }
+  if (url.startsWith("/supply-orders/")) {
+    return `/dashboard/supply-orders/${url.slice("/supply-orders/".length)}`;
+  }
   return url;
 }

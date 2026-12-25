@@ -1,9 +1,13 @@
 // features/products/hooks/use-products.ts
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createResourceHooks,
   createResourceKeys,
 } from "@/features/data-table";
+import {
+  BUNDLE_PRODUCT_OPTIONS_QUERY_KEYS,
+  BUNDLE_QUERY_KEYS,
+} from "@/features/bundles/hooks/use-bundles";
 import { productService, SupplierInquiryPreferencePayload } from "../services/product.service";
 import type { ProductQueryParams } from "../types/product.types";
 import { useDepartmentQueryParams } from "@/features/department/hooks/use-department";
@@ -26,15 +30,35 @@ export function useProduct(id: number) {
   return productHooks.useDetail(id);
 }
 
+/** Bundles that use a product (for the archive confirmation modal). */
+export function useProductBundleUsage(productId: number, enabled = true) {
+  return useQuery({
+    queryKey: [...PRODUCT_QUERY_KEYS.all, "bundle-usage", productId],
+    queryFn: () => productService.getBundleUsage(productId),
+    enabled: enabled && !!productId,
+  });
+}
+
 export function useProductMutations() {
   const queryClient = useQueryClient();
   const { create, update, remove } = productHooks.useMutations();
 
-  const invalidateAll = () =>
+  const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: PRODUCT_QUERY_KEYS.all });
+    // Archiving a product also archives every bundle that uses it.
+    queryClient.invalidateQueries({ queryKey: BUNDLE_QUERY_KEYS.all });
+    queryClient.invalidateQueries({
+      queryKey: BUNDLE_PRODUCT_OPTIONS_QUERY_KEYS.all,
+    });
+  };
 
   const archive = useMutation({
     mutationFn: (id: number) => productService.archive(id),
+    onSuccess: invalidateAll,
+  });
+
+  const unarchive = useMutation({
+    mutationFn: (id: number) => productService.unarchive(id),
     onSuccess: invalidateAll,
   });
 
@@ -54,6 +78,7 @@ export function useProductMutations() {
     updateProduct: update,
     deleteProduct: remove,
     archiveProduct: archive,
+    unarchiveProduct: unarchive,
     setSupplierInquiryPreference,
   };
 }

@@ -60,6 +60,7 @@ export const bundleFormSchema = z.object({
   // اطلاعات پایه
   name: z.string().min(1, "نام محصول الزامی است"),
   slug: z.string().optional(),
+  bundle_sepidar_code: z.string().optional(),
   bundle_category_id: requiredNumber("دسته‌بندی الزامی است"),
   bundle_tag_ids: z.array(z.number()).min(1, "حداقل یک برچسب الزامی است"),
   bundle_type: z.enum(["odm", "oem"]),
@@ -79,10 +80,6 @@ export const bundleFormSchema = z.object({
 
   // برندینگ
   brandings: z.array(bundleBrandingSchema).optional(),
-
-  // کتابخانه
-  is_active: z.boolean(),
-  is_archived: z.boolean(),
 }).superRefine((val, ctx) => {
   // سطح ۲ و سطح ۳ نمیتوانند کمتر از حداقل مقدار سفارش (MOQ) باشند.
   // فقط برای OEM — در ODM این سطوح نمایش داده نمیشوند.

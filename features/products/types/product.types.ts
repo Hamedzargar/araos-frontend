@@ -29,7 +29,6 @@ export interface ProductColor {
   id: number;
   name: string;
   hex: string;
-  is_active?: boolean;
 }
 
 export interface ProductFile {
@@ -62,6 +61,7 @@ export interface Product {
   parent_name?: string | null;
   slug?: string;
   sku?: string | null;
+  product_sepidar_code?: string | null;
   short_description?: string | null;
   long_description?: string | null;
   weight?: number | null;
@@ -70,7 +70,6 @@ export interface Product {
   height?: number | null;
   parent_id?: number | null;
   is_variation?: boolean;
-  is_active?: boolean;
   is_archived?: boolean;
   is_brandable?: boolean;
   has_files?: boolean;
@@ -105,9 +104,11 @@ export interface Product {
     sku?: string | null;
     color_id?: number | null;
     color?: ProductColor | null;
-    is_active?: boolean;
   }>;
   // Read-only pricing — products are only sold inside bundles.
+  sale_price?: number | string | null;
+  sale_price_dollar?: number | null;
+  has_sale_price?: boolean;
   lowest_valid_price?: number | string | null;
   minimum_lead_time?: number | null;
   allow_inquiry?: boolean;
@@ -125,17 +126,32 @@ export interface Product {
   deleted_at?: string | null;
 }
 
+export type ProductBundleRole = "main" | "alternative" | "branding";
+
+/** Row of `GET /admin/products/{product}/bundle-usage`. */
+export interface ProductBundleUsage {
+  id: number;
+  name: string;
+  roles: ProductBundleRole[];
+}
+
 export interface ProductQueryParams extends DataTableQueryParams {
+  id?: number;
+  product_sepidar_code?: string;
   product_type?: string;
   category_id?: number;
   brand_id?: number;
   parent_id?: number;
+  has_sale_price?: boolean;
+  sale_price_min?: number;
+  sale_price_max?: number;
   archived?: boolean;
   sort_by?:
     | "id"
     | "name"
     | "sku"
     | "product_type"
+    | "sale_price"
     | "lowest_valid_price"
     | "created_at";
 }

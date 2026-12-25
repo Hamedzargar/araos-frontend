@@ -1,7 +1,8 @@
 "use client";
 
-import { UseFormReturn } from "react-hook-form";
+import { Controller, UseFormReturn } from "react-hook-form";
 import { ProductFormValues } from "../../schemas/product.schema";
+import { DateField } from "@/components/ui/date-field";
 import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
@@ -11,7 +12,8 @@ interface AdditionalInfoStepProps {
 }
 
 export function AdditionalInfoStep({ formMethods }: AdditionalInfoStepProps) {
-  const { register, setValue, watch } = formMethods;
+  const { control, register, setValue, watch } = formMethods;
+  const hasExpiration = watch("has_expiration");
 
   const toggleRow = (
     key: "has_expiration" | "needs_serial" | "can_be_branded",
@@ -25,7 +27,12 @@ export function AdditionalInfoStep({ formMethods }: AdditionalInfoStepProps) {
       </div>
       <Toggle
         checked={watch(key)}
-        onChange={(v) => setValue(key, v, { shouldDirty: true })}
+        onChange={(v) => {
+          setValue(key, v, { shouldDirty: true });
+          if (key === "has_expiration" && !v) {
+            setValue("expiration_date", "", { shouldDirty: true });
+          }
+        }}
         label={watch(key) ? "بله" : "خیر"}
       />
     </div>
@@ -47,6 +54,26 @@ export function AdditionalInfoStep({ formMethods }: AdditionalInfoStepProps) {
 
       <div className="space-y-3">
         {toggleRow("has_expiration", "دارای انقضا؟", "برای کالاهای تاریخ‌دار مانند خوراکی")}
+        {hasExpiration && (
+          <FormField
+            label="تاریخ انقضا *"
+            htmlFor="product-expiration-date"
+            error={formMethods.formState.errors.expiration_date?.message}
+          >
+            <Controller
+              control={control}
+              name="expiration_date"
+              render={({ field }) => (
+                <DateField
+                  id="product-expiration-date"
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  placeholder="مثال: ۱۴۰۵/۰۲/۱۲"
+                />
+              )}
+            />
+          </FormField>
+        )}
         {toggleRow("needs_serial", "نیاز به شماره سریال؟", "ردیابی سریال در موجودی")}
       </div>
 

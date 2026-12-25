@@ -60,10 +60,11 @@ export function useProductFormState(
       ? {
           product_type: initialData.product_type === "printed" ? "printed" : "general",
           name: initialData.name ?? "",
+          product_sepidar_code: initialData.product_sepidar_code ?? "",
           category_id: numOrZero(initialData.category?.id ?? initialData.category_id),
           brand_id: num(initialData.brand?.id ?? initialData.brand_id),
           has_variations: true,
-          variations: initialData.variations?.map((v) => ({ id: num(v.id) ?? undefined, name: v.name, color_id: num(v.color_id) ?? 0, is_active: v.is_active ?? true })) ?? [{ name: "", color_id: 0, is_active: true }],
+          variations: initialData.variations?.map((v) => ({ id: num(v.id) ?? undefined, name: v.name, color_id: num(v.color_id) ?? 0 })) ?? [{ name: "", color_id: 0 }],
           featured_media_id: numOrZero(initialData.featured_image_id),
           gallery_media_ids: (initialData.gallery ?? [])
             .map((item) => num(item.id))
@@ -97,6 +98,7 @@ export function useProductFormState(
           box_height: num(initialData.box_height),
           storage_info: initialData.storage_info ?? "",
           has_expiration: Boolean(initialData.has_expiration),
+          expiration_date: initialData.expiration_date ?? "",
           needs_serial: Boolean(initialData.needs_serial),
           can_be_branded: Boolean(initialData.is_brandable),
           has_files: Boolean(initialData.files?.length),
@@ -105,15 +107,15 @@ export function useProductFormState(
             title: f.title ?? "",
             reupload_on_replacement: f.reupload_on_replacement,
           })) ?? [],
-          is_active: initialData.is_active ?? true,
         }
       : {
           product_type: initialProductType ?? "general",
           name: "",
+          product_sepidar_code: "",
           category_id: 0,
           brand_id: null,
           has_variations: true,
-          variations: [{ name: "", color_id: 0, is_active: true }],
+          variations: [{ name: "", color_id: 0 }],
           featured_media_id: 0,
           gallery_media_ids: [],
           short_description: "",
@@ -134,11 +136,11 @@ export function useProductFormState(
           box_height: null,
           storage_info: "",
           has_expiration: false,
+          expiration_date: "",
           needs_serial: false,
           can_be_branded: false,
           has_files: false,
           files: [],
-          is_active: true,
         },
   });
 

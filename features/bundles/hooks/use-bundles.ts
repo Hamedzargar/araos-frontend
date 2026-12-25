@@ -67,7 +67,7 @@ export function useBundleMutations() {
 
   const archive = useMutation({
     mutationFn: ({ id, archive }: { id: number; archive: boolean }) =>
-      bundleService.archive(id, archive),
+      archive ? bundleService.archive(id) : bundleService.unarchive(id),
     onSuccess: (_, { id }) => {
       invalidateDetail(id);
       invalidateAll();

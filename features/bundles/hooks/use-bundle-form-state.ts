@@ -37,6 +37,7 @@ export function useBundleFormState(initialData?: Bundle | null) {
       ? {
           name: initialData.name ?? "",
           slug: initialData.slug ?? "",
+          bundle_sepidar_code: initialData.bundle_sepidar_code ?? "",
           bundle_category_id: initialData.bundle_category?.id ?? initialData.bundle_category_id ?? 0,
           bundle_tag_ids: initialData.tags?.map((t) => t.id) ?? [],
           bundle_type: initialData.bundle_type ?? "odm",
@@ -69,12 +70,11 @@ export function useBundleFormState(initialData?: Bundle | null) {
               mockup_url: b.mockup_url ?? null,
               description: b.description ?? "",
             })) ?? [],
-          is_active: initialData.is_active ?? true,
-          is_archived: initialData.is_archived ?? false,
         }
       : {
           name: "",
           slug: "",
+          bundle_sepidar_code: "",
           bundle_category_id: 0,
           bundle_tag_ids: [],
           bundle_type: "odm",
@@ -88,8 +88,6 @@ export function useBundleFormState(initialData?: Bundle | null) {
           brief_gallery_media_ids: [],
           brief_description: "",
           brandings: [],
-          is_active: true,
-          is_archived: false,
         },
   });
 

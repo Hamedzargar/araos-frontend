@@ -18,12 +18,18 @@ import { BundleTable } from "./bundle-table";
 import type { Bundle, BundleQueryParams } from "../types/bundle.types";
 import { formatApiError } from "@/lib/api-error";
 
-type ArchiveFilter = "all" | "active" | "inactive";
+type ArchiveFilter = "active" | "archived";
 
 const ARCHIVE_FILTER_OPTIONS: readonly FilterPillOption<ArchiveFilter>[] = [
-  { value: "all", label: "همه" },
   { value: "active", label: "فعال" },
-  { value: "inactive", label: "غیرفعال" },
+  { value: "archived", label: "بایگانی‌شده" },
+];
+
+type SellableFilter = "all" | "sellable";
+
+const SELLABLE_FILTER_OPTIONS: readonly FilterPillOption<SellableFilter>[] = [
+  { value: "all", label: "همه" },
+  { value: "sellable", label: "قابل فروش" },
 ];
 
 export function BundleSection() {
@@ -36,7 +42,8 @@ export function BundleSection() {
   const canCreate = canCreateBundle(permissions);
   const canManageBundle = (bundle: Bundle) =>
     canManageBundleRecord(permissions, bundle, admin?.id ?? null);
-  const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>("all");
+  const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>("active");
+  const [sellableFilter, setSellableFilter] = useState<SellableFilter>("all");
 
   const {
     page,
@@ -59,7 +66,8 @@ export function BundleSection() {
     sort_by: sortBy as BundleQueryParams["sort_by"],
     sort_dir: sortDir,
     search: searchQuery,
-    ...(archiveFilter === "all" ? {} : { archived: archiveFilter === "inactive" }),
+    ...(archiveFilter === "archived" ? { archived: true } : {}),
+    ...(sellableFilter === "sellable" ? { in_stock_only: true } : {}),
   });
 
   const handleArchive = (id: number, archive: boolean) => {
@@ -67,7 +75,9 @@ export function BundleSection() {
       { id, archive },
       {
         onSuccess: () =>
-          toast.success(archive ? "محصول غیرفعال شد" : "محصول فعال شد"),
+          toast.success(
+            archive ? "محصول بایگانی شد" : "محصول از بایگانی خارج شد"
+          ),
         onError: (e) => toast.error(formatApiError(e)),
       }
     );
@@ -104,14 +114,24 @@ export function BundleSection() {
           onChange={setSearchTerm}
           placeholder="جست‌وجوی محصولات..."
         />
-        <FilterPills
-          options={ARCHIVE_FILTER_OPTIONS}
-          value={archiveFilter}
-          onChange={(value) => {
-            setArchiveFilter(value);
-            resetToFirstPage();
-          }}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterPills
+            options={ARCHIVE_FILTER_OPTIONS}
+            value={archiveFilter}
+            onChange={(value) => {
+              setArchiveFilter(value);
+              resetToFirstPage();
+            }}
+          />
+          <FilterPills
+            options={SELLABLE_FILTER_OPTIONS}
+            value={sellableFilter}
+            onChange={(value) => {
+              setSellableFilter(value);
+              resetToFirstPage();
+            }}
+          />
+        </div>
       </div>
 
       <BundleTable

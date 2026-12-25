@@ -33,12 +33,11 @@ function stripProducts(item: BomItem): BomPayload {
 const packed = (payload: BundleFormValues) => ({
   name: payload.name,
   slug: payload.slug ?? null,
+  bundle_sepidar_code: payload.bundle_sepidar_code?.trim() || null,
   bundle_category_id: payload.bundle_category_id ?? null,
   bundle_tag_ids: payload.bundle_tag_ids ?? [],
   bundle_type: payload.bundle_type,
   minimum_order_quantity: payload.minimum_order_quantity,
-  is_active: payload.is_active,
-  is_archived: payload.is_archived,
   featured_media_id: payload.featured_media_id || null,
   gallery_media_ids: payload.gallery_media_ids ?? [],
   site_description: payload.site_description ?? null,
@@ -84,11 +83,18 @@ export const bundleService = {
     return data.data;
   },
 
-  /** POST /admin/bundles/{id}/archive — archive/unarchive a bundle. */
-  async archive(id: number, archive: boolean): Promise<Bundle> {
+  /** POST /admin/bundles/{id}/archive — archive a bundle (no body). */
+  async archive(id: number): Promise<Bundle> {
     const { data } = await adminApiClient.post<{ data: Bundle }>(
-      `${ADMIN_API_PREFIX}/bundles/${id}/archive`,
-      { archive }
+      `${ADMIN_API_PREFIX}/bundles/${id}/archive`
+    );
+    return data.data ?? data;
+  },
+
+  /** POST /admin/bundles/{id}/unarchive — unarchive a bundle (no body). */
+  async unarchive(id: number): Promise<Bundle> {
+    const { data } = await adminApiClient.post<{ data: Bundle }>(
+      `${ADMIN_API_PREFIX}/bundles/${id}/unarchive`
     );
     return data.data ?? data;
   },

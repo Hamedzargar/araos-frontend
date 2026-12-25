@@ -1,15 +1,28 @@
 // lib/api-error.ts
+export interface ApiErrorBundle {
+  id: number;
+  name: string;
+  roles?: string[];
+}
+
 export interface ApiErrorBody {
   error?: {
     code?: string;
     message?: string;
-    details?: { usage?: Record<string, number> };
+    details?: {
+      usage?: Record<string, number>;
+      bundles?: ApiErrorBundle[];
+    };
   };
   message?: string;
 }
 
 function bodyOf(error: unknown): ApiErrorBody | undefined {
   return (error as { response?: { data?: ApiErrorBody } })?.response?.data;
+}
+
+export function getApiErrorCode(error: unknown): string | null {
+  return bodyOf(error)?.error?.code ?? null;
 }
 
 export function getApiErrorMessage(
@@ -24,6 +37,10 @@ export function getApiErrorUsage(
   error: unknown
 ): Record<string, number> | null {
   return bodyOf(error)?.error?.details?.usage ?? null;
+}
+
+export function getApiErrorBundles(error: unknown): ApiErrorBundle[] | null {
+  return bodyOf(error)?.error?.details?.bundles ?? null;
 }
 
 /**
@@ -61,9 +78,15 @@ export function formatApiError(
 ): string {
   const message = getApiErrorMessage(error, fallback);
   const usage = getApiErrorUsage(error);
-  if (!usage) return message;
-  const parts = Object.entries(usage)
-    .filter(([, count]) => count > 0)
-    .map(([key, count]) => `${key}: ${count}`);
-  return parts.length ? `${message} (${parts.join("، ")})` : message;
+  if (usage) {
+    const parts = Object.entries(usage)
+      .filter(([, count]) => count > 0)
+      .map(([key, count]) => `${key}: ${count}`);
+    if (parts.length) return `${message} (${parts.join("، ")})`;
+  }
+  const bundles = getApiErrorBundles(error);
+  if (bundles?.length) {
+    return `${message} (${bundles.map((bundle) => bundle.name).join("، ")})`;
+  }
+  return message;
 }

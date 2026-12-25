@@ -109,6 +109,7 @@ export interface Bundle {
   id: number;
   name: string;
   slug?: string;
+  bundle_sepidar_code?: string | null;
   bundle_type?: BundleType | null;
   /** Human label for `bundle_type` (e.g. "OEM"). */
   bundle_type_label?: string | null;
@@ -116,7 +117,6 @@ export interface Bundle {
   long_description?: string | null;
   site_description?: string | null;
   sale_description?: string | null;
-  is_active?: boolean;
   is_archived?: boolean;
   /** Computed by the backend: true only when every BOM node + branding has a chosen supplier and sale price, margin ≥ 30%, and operations fees/time are set. */
   is_sellable?: boolean;
@@ -138,6 +138,9 @@ export interface Bundle {
   profit_margin?: number | null;
   /** Number of products in the bundle (sale-pricing listing). */
   products_count?: number;
+  /** Chosen supplier lead time (max across default BOM lines). */
+  lead_time_normal?: number | null;
+  lead_time_vip?: number | null;
   /** True when a product's supply price changed and the bundle needs sale review. */
   need_sale_review?: boolean;
   bundle_category_id?: number | null;
@@ -176,9 +179,19 @@ export interface Bundle {
 
 export interface BundleQueryParams extends DataTableQueryParams {
   bundle_category_id?: number;
+  in_stock_only?: boolean;
   archived?: boolean;
   include_sub_bundles?: boolean;
   sort_by?: "id" | "name" | "price" | "created_at";
+}
+
+/** Renders `normal(vip)` (e.g. `8(2)`); null when both are missing. */
+export function formatBundleLeadTime(
+  normal?: number | null,
+  vip?: number | null
+): string | null {
+  if (normal == null && vip == null) return null;
+  return `${normal ?? "—"}(${vip ?? "—"})`;
 }
 
 /**
@@ -193,12 +206,10 @@ export interface BundleProductOption {
   parent_name?: string | null;
   variation_name?: string | null;
   sku?: string | null;
-  is_active?: boolean;
   color?: {
     id: number;
     name: string;
     hex: string;
-    is_active?: boolean;
   } | null;
   // Optional extras consumed by the BOM/branding UI when the API provides them.
   product_type?: string | null;
@@ -212,7 +223,6 @@ export interface BundleProductOption {
 
 export interface BundleProductOptionQueryParams extends DataTableQueryParams {
   parent_id?: number;
-  is_active?: boolean;
   /** Filter to products that support branding (backend `is_brandable`). */
   is_brandable?: boolean;
 }

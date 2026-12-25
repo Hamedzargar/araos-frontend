@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Eye, Pencil, Trash2, Archive, ArchiveRestore } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
@@ -12,8 +12,8 @@ import { DataTable } from "@/features/data-table";
 import { ActionIcon } from "@/components/ui/action-icon";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { Toggle } from "@/components/ui/toggle";
-import type { Bundle } from "../types/bundle.types";
+import { formatPrice } from "@/lib/utils";
+import { formatBundleLeadTime, type Bundle } from "../types/bundle.types";
 
 const columnHelper = createServerColumnHelper<Bundle>();
 
@@ -67,29 +67,35 @@ export function BundleTable({
             </Link>
           ),
         }),
-        columnHelper.accessor("price", {
+        columnHelper.accessor("bundle_price", {
           header: "قیمت",
+          cell: (info) => {
+            const value = info.getValue();
+            return value != null ? `${formatPrice(value)} ریال` : "—";
+          },
+        }),
+        columnHelper.accessor("bundle_sepidar_code", {
+          header: "کد سپیدار",
           cell: (info) =>
-            info.getValue() != null ? Number(info.getValue()).toLocaleString() : "—",
+            info.getValue() ? (
+              <code
+                className="rounded bg-gray-100 px-1.5 py-0.5 text-xs"
+                dir="ltr"
+              >
+                {info.getValue()}
+              </code>
+            ) : (
+              "—"
+            ),
         }),
         columnHelper.display({
-          id: "active",
-          header: "فعال/غیرفعال",
-          cell: ({ row }) => {
-            const bundle = row.original;
-            const isActive = !bundle.is_archived;
-            const canManage = canManageBundle?.(bundle) ?? true;
-            return (
-              <Toggle
-                checked={isActive}
-                disabled={!canManage}
-                onChange={(checked) =>
-                  setPending({ id: bundle.id, name: bundle.name, archive: !checked })
-                }
-                label={isActive ? "فعال" : "غیرفعال"}
-              />
-            );
-          },
+          id: "lead_time",
+          header: "زمان تامین",
+          cell: ({ row }) =>
+            formatBundleLeadTime(
+              row.original.lead_time_normal,
+              row.original.lead_time_vip
+            ) ?? "—",
         }),
         columnHelper.display({
           id: "actions",
@@ -97,6 +103,7 @@ export function BundleTable({
           cell: ({ row }) => {
             const bundle = row.original;
             const canManage = canManageBundle?.(bundle) ?? true;
+            const isActive = !bundle.is_archived;
             return (
               <div className="flex items-center gap-1">
                 <ActionIcon
@@ -113,6 +120,20 @@ export function BundleTable({
                     href={`/dashboard/bundles/${bundle.id}/edit`}
                   />
                 )}
+                {canManage && onArchive && (
+                  <ActionIcon
+                    icon={isActive ? Archive : ArchiveRestore}
+                    label={isActive ? "بایگانی" : "خروج از بایگانی"}
+                    tone={isActive ? "amber" : "green"}
+                    onClick={() =>
+                      setPending({
+                        id: bundle.id,
+                        name: bundle.name,
+                        archive: isActive,
+                      })
+                    }
+                  />
+                )}
                 {canManage && onDelete && (
                   <ActionIcon
                     icon={Trash2}
@@ -126,7 +147,7 @@ export function BundleTable({
           },
         }),
       ]),
-    [onDelete, canManageBundle]
+    [onArchive, onDelete, canManageBundle]
   );
 
   const table = useServerTable({
@@ -151,14 +172,14 @@ export function BundleTable({
       <Modal
         open={!!pending}
         onClose={() => setPending(null)}
-        title={pending?.archive ? "غیرفعال کردن محصول" : "فعال کردن محصول"}
+        title={pending?.archive ? "بایگانی کردن محصول" : "خروج از بایگانی"}
         description={pending?.name}
       >
         <div className="space-y-4">
           <p className="text-sm text-gray-600">
             {pending?.archive
-              ? "با غیرفعال کردن، این محصول از دسترس خارج می‌شود. ادامه می‌دهید؟"
-              : "با فعال کردن، این محصول دوباره در دسترس قرار می‌گیرد. ادامه می‌دهید؟"}
+              ? "با بایگانی کردن، این محصول از دسترس خارج می‌شود. ادامه می‌دهید؟"
+              : "با خروج از بایگانی، این محصول دوباره در دسترس قرار می‌گیرد. ادامه می‌دهید؟"}
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setPending(null)}>

@@ -123,10 +123,9 @@ export function ProductFormPage({ productId }: { productId?: number }) {
   };
 
   const handleSubmit = (values: ProductFormValues) => {
-    const mainPayload = { ...values, is_active: true };
     if (isEditMode) {
       updateMutation.mutate(
-        { id: productId!, payload: mainPayload },
+        { id: productId!, payload: values },
         {
           onSuccess: () => {
             toast.success("کالا با موفقیت بروزرسانی شد");
@@ -136,7 +135,7 @@ export function ProductFormPage({ productId }: { productId?: number }) {
         }
       );
     } else {
-      createMutation.mutate(mainPayload, {
+      createMutation.mutate(values, {
         onSuccess: () => {
           toast.success("کالا با موفقیت ایجاد شد");
           afterSaved();

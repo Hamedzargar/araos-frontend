@@ -46,6 +46,7 @@ export function SummaryStep({
         </h3>
 
         <Row label="نام کالا" value={v.name} />
+        <Row label="کد سپیدار" value={v.product_sepidar_code} />
         <Row label="دسته‌بندی" value={categoryLabel} />
         {!isPrinted && <Row label="برند" value={brandLabel} />}
         <Row
@@ -95,6 +96,9 @@ export function SummaryStep({
 
         <Row label="اطلاعات انبارداری" value={v.storage_info ? `${v.storage_info.slice(0, 60)}${v.storage_info.length > 60 ? "…" : ""}` : undefined} />
         <Row label="دارای انقضا" value={v.has_expiration ? "بله" : "خیر"} />
+        {v.has_expiration && (
+          <Row label="تاریخ انقضا" value={v.expiration_date} />
+        )}
         <Row label="نیاز به سریال" value={v.needs_serial ? "بله" : "خیر"} />
         <Row label="قابل برندینگ" value={v.can_be_branded ? "بله" : "خیر"} />
         <Row label="فایل‌ها" value={v.has_files ? `${v.files?.length ?? 0} فایل` : "ندارد"} />

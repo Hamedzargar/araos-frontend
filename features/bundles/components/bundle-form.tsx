@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { toast } from "react-toastify";
 import { Bundle } from "../types/bundle.types";
 import type { BundleFormValues } from "../schemas/bundle.schema";
@@ -22,6 +22,7 @@ interface BundleFormProps {
   onSubmit: (values: BundleFormValues) => void;
   isLoading?: boolean;
   readOnly?: boolean;
+  serverFieldErrors?: Record<string, string>;
 }
 
 export function BundleForm({
@@ -32,6 +33,7 @@ export function BundleForm({
   onSubmit,
   isLoading,
   readOnly = false,
+  serverFieldErrors,
 }: BundleFormProps) {
   const {
     formMethods,
@@ -41,6 +43,16 @@ export function BundleForm({
     uploadedMediaMap,
     setUploadedMediaMap,
   } = useBundleFormState(initialData);
+
+  useEffect(() => {
+    if (!serverFieldErrors) return;
+    Object.entries(serverFieldErrors).forEach(([field, message]) => {
+      formMethods.setError(
+        field as Parameters<typeof formMethods.setError>[0],
+        { type: "server", message }
+      );
+    });
+  }, [serverFieldErrors, formMethods]);
 
   const setValue = formMethods.setValue;
   const { data: permissions } = usePermissions();

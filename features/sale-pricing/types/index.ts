@@ -76,7 +76,6 @@ export interface BundleSalePricing {
   slug?: string;
   bundle_type?: string | null;
   bundle_type_label?: string | null;
-  is_active?: boolean;
   is_archived?: boolean;
   /** Computed by the backend (see Bundle.is_sellable). */
   is_sellable?: boolean;

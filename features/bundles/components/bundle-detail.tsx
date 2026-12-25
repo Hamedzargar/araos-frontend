@@ -19,7 +19,12 @@ import {
 import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { formatPrice, formatQuantity } from "@/lib/utils";
 import { BUNDLE_QUERY_KEYS, useBundle, useBundleMutations } from "../hooks/use-bundles";
-import type { BomItem, Bundle, BundlePricingNode } from "../types/bundle.types";
+import {
+  formatBundleLeadTime,
+  type BomItem,
+  type Bundle,
+  type BundlePricingNode,
+} from "../types/bundle.types";
 
 function getErrorMessage(error: unknown) {
   return (
@@ -176,11 +181,7 @@ export function BundleDetailContent({ bundle }: { bundle: Bundle }) {
   // sady: قیمت فروش هر کالای BOM از nodes (sale_price.rial)
   const salePriceLookup = buildSalePriceLookup(bundle.nodes);
 
-  const statusLabel = bundle.is_archived
-    ? "بایگانی‌شده"
-    : bundle.is_active
-      ? "فعال"
-      : "غیرفعال";
+  const statusLabel = bundle.is_archived ? "بایگانی‌شده" : "فعال";
 
   // sady: فقط توضیحات سایت و فروش (short_description و long_description حذف شدند)
   const descriptions = [
@@ -251,6 +252,14 @@ export function BundleDetailContent({ bundle }: { bundle: Bundle }) {
               label="اسلاگ"
               value={bundle.slug ? <span dir="ltr">{bundle.slug}</span> : undefined}
             />
+            <InfoRow
+              label="کد سپیدار"
+              value={
+                bundle.bundle_sepidar_code ? (
+                  <span dir="ltr">{bundle.bundle_sepidar_code}</span>
+                ) : undefined
+              }
+            />
             <InfoRow label="دسته‌بندی" value={bundle.bundle_category?.name} />
             <InfoRow
               label="نوع محصول"
@@ -274,6 +283,15 @@ export function BundleDetailContent({ bundle }: { bundle: Bundle }) {
                 bundle.unit_packing_time_min != null
                   ? `${bundle.unit_packing_time_min} دقیقه`
                   : undefined
+              }
+            />
+            <InfoRow
+              label="زمان تامین"
+              value={
+                formatBundleLeadTime(
+                  bundle.lead_time_normal,
+                  bundle.lead_time_vip
+                ) ?? undefined
               }
             />
             <InfoRow label="وضعیت" value={statusLabel} />
