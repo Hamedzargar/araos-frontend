@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MultiSelect, Select as UiSelect } from "@/components/ui/select";
 import { treeOptionLabel } from "@/lib/tree-options";
+import { toEnglishDigits } from "@/lib/utils";
 
 interface BasicStepProps {
   formMethods: UseFormReturn<BundleFormValues>;
@@ -182,11 +183,32 @@ export function BasicStep({
           htmlFor="bundle-moq"
           error={formMethods.formState.errors.minimum_order_quantity?.message}
         >
-          <Input
-            id="bundle-moq"
-            type="number"
-            min={1}
-            {...register("minimum_order_quantity", { valueAsNumber: true })}
+          {/* sady: حداقل مقدار سفارش فقط عدد؛ پشتیبانی از ارقام فارسی */}
+          <Controller
+            control={formMethods.control}
+            name="minimum_order_quantity"
+            render={({ field }) => (
+              <Input
+                id="bundle-moq"
+                type="text"
+                inputMode="numeric"
+                title="فقط عدد"
+                dir="ltr"
+                value={
+                  field.value != null && !Number.isNaN(field.value)
+                    ? String(field.value)
+                    : ""
+                }
+                onChange={(e) => {
+                  const digits = toEnglishDigits(e.target.value).replace(
+                    /\D/g,
+                    ""
+                  );
+                  field.onChange(digits === "" ? undefined : Number(digits));
+                }}
+                onBlur={field.onBlur}
+              />
+            )}
           />
         </FormField>
       </div>

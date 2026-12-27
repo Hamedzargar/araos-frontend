@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import type { SupplierBankAccount } from "../types/supplier.types";
+import { normalizeSheba, onlyDigits, shebaDigits } from "@/lib/utils";
 
 function emptyBankAccount(isDefault: boolean): SupplierBankAccount {
   return {
@@ -98,34 +99,54 @@ export function BankAccountsEditor({
                 <FormField label="شماره حساب">
                   <Input
                     dir="ltr"
+                    inputMode="numeric"
+                    maxLength={16}
                     disabled={disabled}
+                    placeholder="تا ۱۶ رقم"
                     value={account.account_number}
                     onChange={(e) =>
-                      update(index, { account_number: e.target.value })
+                      update(index, {
+                        account_number: onlyDigits(e.target.value, 16),
+                      })
                     }
                   />
                 </FormField>
                 <FormField label="شماره کارت">
                   <Input
                     dir="ltr"
+                    inputMode="numeric"
+                    maxLength={16}
                     disabled={disabled}
                     placeholder="۱۶ رقم"
                     value={account.card_number}
                     onChange={(e) =>
-                      update(index, { card_number: e.target.value })
+                      update(index, {
+                        card_number: onlyDigits(e.target.value, 16),
+                      })
                     }
                   />
                 </FormField>
                 <FormField label="شماره شبا">
-                  <Input
-                    dir="ltr"
-                    disabled={disabled}
-                    placeholder="IR _________"
-                    value={account.sheba_number}
-                    onChange={(e) =>
-                      update(index, { sheba_number: e.target.value })
-                    }
-                  />
+                  {/* sady: پیشوند IR ثابت و غیرقابل تایپ؛ فقط ۲۴ رقم وارد می‌شود */}
+                  <div className="flex items-center overflow-hidden rounded-lg border border-gray-200 bg-white focus-within:border-main-500" dir="ltr">
+                    <span className="select-none border-r border-gray-200 bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-600">
+                      IR
+                    </span>
+                    <Input
+                      dir="ltr"
+                      inputMode="numeric"
+                      maxLength={24}
+                      disabled={disabled}
+                      placeholder="۲۴ رقم"
+                      className="border-0 shadow-none focus:ring-0"
+                      value={shebaDigits(account.sheba_number)}
+                      onChange={(e) =>
+                        update(index, {
+                          sheba_number: normalizeSheba(e.target.value),
+                        })
+                      }
+                    />
+                  </div>
                 </FormField>
               </div>
               <div className="flex items-center justify-between">

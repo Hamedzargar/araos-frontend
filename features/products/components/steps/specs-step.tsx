@@ -1,7 +1,7 @@
 "use client";
 
 import { Controller, UseFormReturn } from "react-hook-form";
-import { cn } from "@/lib/utils";
+import { cn, toEnglishDigits } from "@/lib/utils";
 import { ProductFormValues } from "../../schemas/product.schema";
 import { ProductCategorySelectOption } from "../../types/product.types";
 import { FormField } from "@/components/ui/form-field";
@@ -48,6 +48,45 @@ export function SpecsStep({
     />
   );
 
+  // sady: ورودی ابعاد فقط عدد؛ پشتیبانی از ارقام فارسی/عربی و تبدیل به عدد انگلیسی
+  const dimensionField = (
+    name: "length" | "width" | "height" | "box_length" | "box_width" | "box_height",
+    label: string,
+    id: string,
+    disabled = false
+  ) => (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormField
+          label={`${label} *`}
+          htmlFor={id}
+          error={formMethods.formState.errors[name]?.message}
+        >
+          <Input
+            id={id}
+            type="text"
+            inputMode="numeric"
+            title="فقط عدد"
+            dir="ltr"
+            disabled={disabled}
+            value={
+              field.value != null && !Number.isNaN(field.value)
+                ? String(field.value)
+                : ""
+            }
+            onChange={(e) => {
+              const digits = toEnglishDigits(e.target.value).replace(/\D/g, "");
+              field.onChange(digits === "" ? undefined : Number(digits));
+            }}
+            onBlur={field.onBlur}
+          />
+        </FormField>
+      )}
+    />
+  );
+
 /* ---------- Non-printed: uom + weight + dimensions ---------- */
   if (!isPrinted) {
     return (
@@ -86,42 +125,9 @@ export function SpecsStep({
           </div>
         {watch("dimensions_enabled") && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <FormField
-                label="طول (cm) *"
-                htmlFor="product-length"
-                error={formMethods.formState.errors.length?.message}
-              >
-                <Input
-                  id="product-length"
-                  type="number"
-                  dir="ltr"
-                  {...register("length", { valueAsNumber: true })}
-                />
-              </FormField>
-              <FormField
-                label="عرض (cm) *"
-                htmlFor="product-width"
-                error={formMethods.formState.errors.width?.message}
-              >
-                <Input
-                  id="product-width"
-                  type="number"
-                  dir="ltr"
-                  {...register("width", { valueAsNumber: true })}
-                />
-              </FormField>
-              <FormField
-                label="ارتفاع (cm) *"
-                htmlFor="product-height"
-                error={formMethods.formState.errors.height?.message}
-              >
-                <Input
-                  id="product-height"
-                  type="number"
-                  dir="ltr"
-                  {...register("height", { valueAsNumber: true })}
-                />
-              </FormField>
+              {dimensionField("length", "طول (cm)", "product-length")}
+              {dimensionField("width", "عرض (cm)", "product-width")}
+              {dimensionField("height", "ارتفاع (cm)", "product-height")}
             </div>
           )}
         </div>
@@ -147,21 +153,7 @@ export function SpecsStep({
     name: "box_length" | "box_width" | "box_height",
     label: string,
     disabled: boolean
-  ) => (
-    <FormField
-      label={`${label} *`}
-      htmlFor={`printed-${name}`}
-      error={formMethods.formState.errors[name]?.message}
-    >
-      <Input
-        id={`printed-${name}`}
-        type="number"
-        dir="ltr"
-        disabled={disabled}
-        {...register(name, { valueAsNumber: true })}
-      />
-    </FormField>
-  );
+  ) => dimensionField(name, label, `printed-${name}`, disabled);
 
   return (
     <div className="space-y-6">

@@ -12,7 +12,15 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { FreeMode } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/free-mode";
-import { cn, sanitizeEmail, toEnglishDigits } from "@/lib/utils";
+import {
+  cn,
+  FIELD_LIMITS,
+  LANDLINE_PATTERN,
+  MOBILE_PATTERN,
+  onlyDigits,
+  sanitizeEmail,
+  toEnglishDigits,
+} from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -395,6 +403,37 @@ export function LeadFunnelWizard({
   const validateFunnel11 = () => {
     const next: Record<string, string> = {};
     if (!contactPhone.trim()) next.phone = "شماره تماس رابط الزامی است";
+    else if (
+      contactPhoneType === "fixed" &&
+      !LANDLINE_PATTERN.test(contactPhone.trim())
+    )
+      next.phone = "تلفن ثابت باید ۱۰ تا ۱۱ رقم و با ۰ شروع شود";
+    else if (
+      contactPhoneType === "phone" &&
+      !MOBILE_PATTERN.test(contactPhone.trim())
+    )
+      next.phone = "شماره همراه باید ۱۱ رقم و با ۰۹ شروع شود";
+    if (
+      contactPhoneType === "fixed" &&
+      contactPhoneExtension.trim() &&
+      !/^\d{1,5}$/.test(contactPhoneExtension.trim())
+    )
+      next.phone_extension = "داخلی باید حداکثر ۵ رقم باشد";
+    additionalPhones.forEach((row, index) => {
+      const number = row.number.trim();
+      if (!number) {
+        next[`phones.${index}.number`] = "شماره الزامی است";
+      } else if (row.type === "phone" && !MOBILE_PATTERN.test(number)) {
+        next[`phones.${index}.number`] =
+          "شماره همراه باید ۱۱ رقم و با ۰۹ شروع شود";
+      } else if (row.type === "fixed" && !LANDLINE_PATTERN.test(number)) {
+        next[`phones.${index}.number`] =
+          "تلفن ثابت باید ۱۰ تا ۱۱ رقم و با ۰ شروع شود";
+      }
+      if (row.type === "fixed" && row.extension.trim() && !/^\d{1,5}$/.test(row.extension.trim())) {
+        next[`phones.${index}.number`] = "داخلی باید حداکثر ۵ رقم باشد";
+      }
+    });
     if (!organizationalPosition)
       next.organizational_position = "سمت سازمانی رابط الزامی است";
     else if (
@@ -738,22 +777,30 @@ export function LeadFunnelWizard({
                   />
                   <Input
                     dir="ltr"
+                    inputMode="numeric"
+                    maxLength={FIELD_LIMITS.landline}
                     placeholder={
                       contactPhoneType === "fixed" ? "شماره ثابت" : "شماره همراه"
                     }
                     value={contactPhone}
                     onChange={(e) => {
-                      setContactPhone(e.target.value);
+                      setContactPhone(
+                        onlyDigits(e.target.value, FIELD_LIMITS.landline)
+                      );
                       clearError("phone");
                     }}
                   />
                   {contactPhoneType === "fixed" && (
                     <Input
                       dir="ltr"
+                      inputMode="numeric"
+                      maxLength={FIELD_LIMITS.extension}
                       placeholder="داخلی (اختیاری)"
                       value={contactPhoneExtension}
                       onChange={(e) =>
-                        setContactPhoneExtension(e.target.value)
+                        setContactPhoneExtension(
+                          onlyDigits(e.target.value, FIELD_LIMITS.extension)
+                        )
                       }
                     />
                   )}
@@ -815,6 +862,12 @@ export function LeadFunnelWizard({
                               />
                               <Input
                                 dir="ltr"
+                                inputMode="numeric"
+                                maxLength={
+                                  row.type === "fixed"
+                                    ? FIELD_LIMITS.landline
+                                    : FIELD_LIMITS.mobile
+                                }
                                 placeholder={
                                   row.type === "fixed"
                                     ? "شماره ثابت"
@@ -822,10 +875,20 @@ export function LeadFunnelWizard({
                                 }
                                 value={row.number}
                                 onChange={(e) => {
+                                  const maxLength =
+                                    row.type === "fixed"
+                                      ? FIELD_LIMITS.landline
+                                      : FIELD_LIMITS.mobile;
                                   setAdditionalPhones((rows) =>
                                     rows.map((r, i) =>
                                       i === index
-                                        ? { ...r, number: e.target.value }
+                                        ? {
+                                            ...r,
+                                            number: onlyDigits(
+                                              e.target.value,
+                                              maxLength
+                                            ),
+                                          }
                                         : r
                                     )
                                   );
@@ -835,13 +898,21 @@ export function LeadFunnelWizard({
                               {row.type === "fixed" ? (
                                 <Input
                                   dir="ltr"
+                                  inputMode="numeric"
+                                  maxLength={FIELD_LIMITS.extension}
                                   placeholder="داخلی (اختیاری)"
                                   value={row.extension}
                                   onChange={(e) =>
                                     setAdditionalPhones((rows) =>
                                       rows.map((r, i) =>
                                         i === index
-                                          ? { ...r, extension: e.target.value }
+                                          ? {
+                                              ...r,
+                                              extension: onlyDigits(
+                                                e.target.value,
+                                                FIELD_LIMITS.extension
+                                              ),
+                                            }
                                           : r
                                       )
                                     )

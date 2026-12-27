@@ -110,9 +110,27 @@ export const preInvoiceSchema = z
     wallet_amount: z.number().min(0).optional(),
     notes: z.string().nullish(),
     legal_name: z.string().nullish(),
-    national_id: z.string().nullish(),
-    economic_code: z.string().nullish(),
-    postal_code: z.string().nullish(),
+    national_id: z
+      .string()
+      .nullish()
+      .refine(
+        (value) => !value || /^\d{11}$/.test(value),
+        "شناسه ملی باید دقیقاً ۱۱ رقم باشد"
+      ),
+    economic_code: z
+      .string()
+      .nullish()
+      .refine(
+        (value) => !value || (/^\d+$/.test(value) && value.length <= 14),
+        "کد اقتصادی باید فقط رقم و حداکثر ۱۴ رقم باشد"
+      ),
+    postal_code: z
+      .string()
+      .nullish()
+      .refine(
+        (value) => !value || /^\d{10}$/.test(value),
+        "کد پستی باید دقیقاً ۱۰ رقم باشد"
+      ),
     items: z.array(itemSchema).min(1, "سبد خرید خالی است"),
   })
   .superRefine((value, ctx) => {

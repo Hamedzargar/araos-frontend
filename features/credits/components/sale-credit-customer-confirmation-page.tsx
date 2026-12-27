@@ -15,7 +15,7 @@ import { MediaImage } from "@/components/ui/media-image";
 import { Select } from "@/components/ui/select";
 import { useCustomer } from "@/features/customers/hooks/use-customers";
 import { usePreInvoice } from "@/features/pre-invoices/hooks/use-pre-invoices";
-import { formatPrice, getApiErrorMessage } from "@/lib/utils";
+import { FIELD_LIMITS, formatPrice, getApiErrorMessage, onlyDigits } from "@/lib/utils";
 import { useCredit, useCreditMutations } from "../hooks/use-credits";
 import {
   customerConfirmSchema,
@@ -416,8 +416,13 @@ export function SaleCreditCustomerConfirmationPage({
           >
             <Input
               dir="ltr"
+              inputMode="numeric"
+              maxLength={FIELD_LIMITS.mobile}
               className="font-mono"
-              {...register("customer_phone")}
+              {...register("customer_phone", {
+                setValueAs: (value) =>
+                  onlyDigits(String(value ?? ""), FIELD_LIMITS.mobile),
+              })}
             />
           </FormField>
         </div>

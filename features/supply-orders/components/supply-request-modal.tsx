@@ -20,6 +20,7 @@ import {
   supplyOrderErrorMessage,
 } from "../lib/supply-order-error";
 import type { SupplyOrder } from "../types";
+import { normalizeSheba, onlyDigits, shebaDigits } from "@/lib/utils";
 
 /** Supplier submits the purchase invoice + amount in one action (§16.9). */
 export function SupplyRequestModal({
@@ -228,11 +229,13 @@ export function SupplyRequestModal({
               <FormField label="شماره حساب">
                 <Input
                   dir="ltr"
+                  inputMode="numeric"
+                  maxLength={16}
                   value={bankDraft.bank_account_number}
                   onChange={(e) =>
                     setBankDraft((prev) => ({
                       ...prev,
-                      bank_account_number: e.target.value,
+                      bank_account_number: onlyDigits(e.target.value, 16),
                     }))
                   }
                 />
@@ -240,26 +243,39 @@ export function SupplyRequestModal({
               <FormField label="شماره کارت">
                 <Input
                   dir="ltr"
+                  inputMode="numeric"
+                  maxLength={16}
+                  placeholder="۱۶ رقم"
                   value={bankDraft.bank_card_number}
                   onChange={(e) =>
                     setBankDraft((prev) => ({
                       ...prev,
-                      bank_card_number: e.target.value,
+                      bank_card_number: onlyDigits(e.target.value, 16),
                     }))
                   }
                 />
               </FormField>
               <FormField label="شماره شبا">
-                <Input
-                  dir="ltr"
-                  value={bankDraft.bank_sheba_number}
-                  onChange={(e) =>
-                    setBankDraft((prev) => ({
-                      ...prev,
-                      bank_sheba_number: e.target.value,
-                    }))
-                  }
-                />
+                {/* sady: پیشوند IR ثابت؛ فقط ۲۴ رقم وارد می‌شود */}
+                <div className="flex items-center overflow-hidden rounded-lg border border-gray-200 bg-white focus-within:border-main-500" dir="ltr">
+                  <span className="select-none border-r border-gray-200 bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-600">
+                    IR
+                  </span>
+                  <Input
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={24}
+                    placeholder="۲۴ رقم"
+                    className="border-0 shadow-none focus:ring-0"
+                    value={shebaDigits(bankDraft.bank_sheba_number)}
+                    onChange={(e) =>
+                      setBankDraft((prev) => ({
+                        ...prev,
+                        bank_sheba_number: normalizeSheba(e.target.value),
+                      }))
+                    }
+                  />
+                </div>
               </FormField>
             </div>
           )}

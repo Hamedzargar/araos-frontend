@@ -20,6 +20,7 @@ import {
 } from "../schemas/customer-lead.schema";
 import { PHONE_TYPES } from "../schemas/lead.schema";
 import { useSecondLeadMutations } from "../hooks/use-leads";
+import { FIELD_LIMITS, onlyDigits } from "@/lib/utils";
 
 const PHONE_TYPE_OPTIONS = [
   { value: PHONE_TYPES[0], label: "همراه" },
@@ -183,20 +184,48 @@ export function CustomerLeadFormPage({
                   />
                 )}
               />
-              <Input
-                dir="ltr"
-                placeholder={
-                  phoneType === "fixed" ? "شماره ثابت" : "شماره همراه"
-                }
-                disabled={phoneLocked}
-                {...register("phone")}
+              <Controller
+                control={control}
+                name="phone"
+                render={({ field }) => (
+                  <Input
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={FIELD_LIMITS.landline}
+                    placeholder={
+                      phoneType === "fixed" ? "شماره ثابت" : "شماره همراه"
+                    }
+                    disabled={phoneLocked}
+                    value={field.value ?? ""}
+                    onChange={(e) =>
+                      field.onChange(
+                        onlyDigits(e.target.value, FIELD_LIMITS.landline)
+                      )
+                    }
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
               {phoneType === "fixed" && (
-                <Input
-                  dir="ltr"
-                  placeholder="داخلی (اختیاری)"
-                  disabled={phoneLocked}
-                  {...register("phone_extension")}
+                <Controller
+                  control={control}
+                  name="phone_extension"
+                  render={({ field }) => (
+                    <Input
+                      dir="ltr"
+                      inputMode="numeric"
+                      maxLength={FIELD_LIMITS.extension}
+                      placeholder="داخلی (اختیاری)"
+                      disabled={phoneLocked}
+                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(
+                          onlyDigits(e.target.value, FIELD_LIMITS.extension)
+                        )
+                      }
+                      onBlur={field.onBlur}
+                    />
+                  )}
                 />
               )}
             </div>
@@ -312,7 +341,24 @@ export function CustomerLeadFormPage({
                 <Input {...register("referrer_name")} />
               </FormField>
               <FormField label="شماره همراه معرف *">
-                <Input dir="ltr" {...register("referrer_phone")} />
+                <Controller
+                  control={control}
+                  name="referrer_phone"
+                  render={({ field }) => (
+                    <Input
+                      dir="ltr"
+                      inputMode="numeric"
+                      maxLength={FIELD_LIMITS.mobile}
+                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(
+                          onlyDigits(e.target.value, FIELD_LIMITS.mobile)
+                        )
+                      }
+                      onBlur={field.onBlur}
+                    />
+                  )}
+                />
               </FormField>
             </>
           )}

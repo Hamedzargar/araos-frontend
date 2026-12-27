@@ -4,7 +4,7 @@ import { UseFormReturn } from "react-hook-form";
 import { SupplierFormValues, SUPPLIER_NATURE_OPTIONS } from "../../schemas/supplier.schema";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { cn, toEnglishDigits } from "@/lib/utils";
+import { cn, FIELD_LIMITS, onlyDigits } from "@/lib/utils";
 
 interface IdentityStepProps {
   formMethods: UseFormReturn<SupplierFormValues>;
@@ -25,7 +25,11 @@ export function IdentityStep({
     name: "supplier_sepidar_code" | "contact_mobile",
     raw: string
   ) => {
-    setValue(name, toEnglishDigits(raw).replace(/\D/g, ""), {
+    const value =
+      name === "contact_mobile"
+        ? onlyDigits(raw, FIELD_LIMITS.mobile)
+        : onlyDigits(raw);
+    setValue(name, value, {
       shouldDirty: true,
       shouldValidate: true,
     });
@@ -115,6 +119,7 @@ export function IdentityStep({
                 id="supplier-contact-mobile"
                 dir="ltr"
                 inputMode="numeric"
+                maxLength={FIELD_LIMITS.mobile}
                 placeholder="۰۹..."
                 {...register("contact_mobile")}
                 value={watch("contact_mobile") ?? ""}

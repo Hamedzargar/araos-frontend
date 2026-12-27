@@ -12,7 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
 import { useLeadOptionChoices } from "@/features/lead-options/hooks/use-lead-options";
-import { sanitizeEmail } from "@/lib/utils";
+import { FIELD_LIMITS, onlyDigits, sanitizeEmail } from "@/lib/utils";
 import { useCustomerMutations } from "../../hooks/use-customers";
 import { customerToFormValues } from "../../lib/customer-form-values";
 import {
@@ -153,7 +153,22 @@ export function CustomerContactModal({
           </FormField>
 
           <FormField label="تلفن *">
-            <Input dir="ltr" {...register("phone")} />
+            <Controller
+              control={control}
+              name="phone"
+              render={({ field }) => (
+                <Input
+                  dir="ltr"
+                  inputMode="numeric"
+                  maxLength={FIELD_LIMITS.landline}
+                  value={field.value ?? ""}
+                  onChange={(e) =>
+                    field.onChange(onlyDigits(e.target.value, FIELD_LIMITS.landline))
+                  }
+                  onBlur={field.onBlur}
+                />
+              )}
+            />
           </FormField>
 
           <FormField label="ایمیل">

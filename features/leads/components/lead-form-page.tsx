@@ -22,6 +22,7 @@ import {
 import { LEAD_QUERY_KEYS, useLeadMutations } from "../hooks/use-leads";
 import { useInputSources } from "@/features/input-sources/hooks/use-input-sources";
 import { useLeadOptionChoices } from "@/features/lead-options/hooks/use-lead-options";
+import { FIELD_LIMITS, onlyDigits } from "@/lib/utils";
 
 const PHONE_TYPE_OPTIONS = [
   { value: PHONE_TYPES[0], label: "همراه" },
@@ -227,18 +228,46 @@ export function LeadFormPage() {
                   />
                 )}
               />
-              <Input
-                dir="ltr"
-                placeholder={
-                  phoneType === "fixed" ? "شماره ثابت" : "شماره همراه"
-                }
-                {...register("phone")}
+              <Controller
+                control={control}
+                name="phone"
+                render={({ field }) => (
+                  <Input
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={FIELD_LIMITS.landline}
+                    placeholder={
+                      phoneType === "fixed" ? "شماره ثابت" : "شماره همراه"
+                    }
+                    value={field.value ?? ""}
+                    onChange={(e) =>
+                      field.onChange(
+                        onlyDigits(e.target.value, FIELD_LIMITS.landline)
+                      )
+                    }
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
               {phoneType === "fixed" && (
-                <Input
-                  dir="ltr"
-                  placeholder="داخلی (اختیاری)"
-                  {...register("phone_extension")}
+                <Controller
+                  control={control}
+                  name="phone_extension"
+                  render={({ field }) => (
+                    <Input
+                      dir="ltr"
+                      inputMode="numeric"
+                      maxLength={FIELD_LIMITS.extension}
+                      placeholder="داخلی (اختیاری)"
+                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(
+                          onlyDigits(e.target.value, FIELD_LIMITS.extension)
+                        )
+                      }
+                      onBlur={field.onBlur}
+                    />
+                  )}
                 />
               )}
 
@@ -297,6 +326,12 @@ export function LeadFormPage() {
                           />
                           <Input
                             dir="ltr"
+                            inputMode="numeric"
+                            maxLength={
+                              row.type === "fixed"
+                                ? FIELD_LIMITS.landline
+                                : FIELD_LIMITS.mobile
+                            }
                             placeholder={
                               row.type === "fixed"
                                 ? "شماره ثابت"
@@ -304,10 +339,20 @@ export function LeadFormPage() {
                             }
                             value={row.number}
                             onChange={(e) => {
+                              const maxLength =
+                                row.type === "fixed"
+                                  ? FIELD_LIMITS.landline
+                                  : FIELD_LIMITS.mobile;
                               setAdditionalPhones((rows) =>
                                 rows.map((r, i) =>
                                   i === index
-                                    ? { ...r, number: e.target.value }
+                                    ? {
+                                        ...r,
+                                        number: onlyDigits(
+                                          e.target.value,
+                                          maxLength
+                                        ),
+                                      }
                                     : r
                                 )
                               );
@@ -319,13 +364,21 @@ export function LeadFormPage() {
                           {row.type === "fixed" ? (
                             <Input
                               dir="ltr"
+                              inputMode="numeric"
+                              maxLength={FIELD_LIMITS.extension}
                               placeholder="داخلی (اختیاری)"
                               value={row.extension}
                               onChange={(e) =>
                                 setAdditionalPhones((rows) =>
                                   rows.map((r, i) =>
                                     i === index
-                                      ? { ...r, extension: e.target.value }
+                                      ? {
+                                          ...r,
+                                          extension: onlyDigits(
+                                            e.target.value,
+                                            FIELD_LIMITS.extension
+                                          ),
+                                        }
                                       : r
                                   )
                                 )
@@ -468,7 +521,24 @@ export function LeadFormPage() {
                 <Input {...register("referrer_name")} />
               </FormField>
               <FormField label="شماره همراه معرف *">
-                <Input dir="ltr" {...register("referrer_phone")} />
+                <Controller
+                  control={control}
+                  name="referrer_phone"
+                  render={({ field }) => (
+                    <Input
+                      dir="ltr"
+                      inputMode="numeric"
+                      maxLength={FIELD_LIMITS.mobile}
+                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(
+                          onlyDigits(e.target.value, FIELD_LIMITS.mobile)
+                        )
+                      }
+                      onBlur={field.onBlur}
+                    />
+                  )}
+                />
               </FormField>
             </>
           )}
