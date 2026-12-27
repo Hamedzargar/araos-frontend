@@ -1,10 +1,14 @@
 // features/notifications/hooks/use-notifications.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notificationService } from "../services/notification.service";
-import { NotificationQueryParams } from "../types";
+import {
+  NotificationQueryParams,
+  UpdateNotificationSettingPayload,
+} from "../types";
 
 export const NOTIFICATION_QUERY_KEYS = ["notifications"] as const;
 export const NOTIFICATION_UNREAD_COUNT_KEY = ["notifications", "unread-count"] as const;
+export const NOTIFICATION_SETTINGS_QUERY_KEY = ["notification-settings"] as const;
 
 export function useNotifications(enabled = true, params?: NotificationQueryParams) {
   return useQuery({
@@ -54,4 +58,33 @@ export function useNotificationMutations() {
   });
 
   return { markSeen, markRead, markAllRead, deleteNotification };
+}
+
+export function useNotificationSettings(enabled = true) {
+  return useQuery({
+    queryKey: NOTIFICATION_SETTINGS_QUERY_KEY,
+    queryFn: notificationService.getSettings,
+    enabled,
+  });
+}
+
+export function useNotificationSettingMutations() {
+  const queryClient = useQueryClient();
+
+  const updateSetting = useMutation({
+    mutationFn: ({
+      key,
+      payload,
+    }: {
+      key: string;
+      payload: UpdateNotificationSettingPayload;
+    }) => notificationService.updateSetting(key, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: NOTIFICATION_SETTINGS_QUERY_KEY,
+      });
+    },
+  });
+
+  return { updateSetting };
 }

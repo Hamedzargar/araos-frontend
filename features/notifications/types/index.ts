@@ -70,6 +70,33 @@ export interface NotificationQueryParams {
   page?: number;
 }
 
+export interface NotificationSetting {
+  key: string;
+  label: string;
+  type: string;
+  enabled: boolean;
+  roles: string[] | null;
+  default_enabled: boolean;
+  default_roles: string[] | null;
+}
+
+export interface NotificationRoleOption {
+  name: string;
+  label: string;
+}
+
+export interface NotificationSettingsResponse {
+  data: {
+    notifications: NotificationSetting[];
+    roles: NotificationRoleOption[];
+  };
+}
+
+export interface UpdateNotificationSettingPayload {
+  enabled?: boolean;
+  roles?: string[] | null;
+}
+
 export function notificationMessage(notification: NotificationItem): string {
   const d = notification.data ?? {};
   return d.title || d.body || "اعلان جدید";
@@ -104,6 +131,75 @@ export function notificationActionUrl(
   }
   if (url.startsWith("/supply-orders/")) {
     return `/dashboard/supply-orders/${url.slice("/supply-orders/".length)}`;
+  }
+  if (url === "/products") {
+    return "/dashboard/products";
+  }
+  if (url.startsWith("/products/")) {
+    return `/dashboard/products/${url.slice("/products/".length)}`;
+  }
+  if (url.startsWith("/bundles/")) {
+    return `/dashboard/bundles/${url.slice("/bundles/".length)}`;
+  }
+  if (url.startsWith("/suppliers/")) {
+    return `/dashboard/suppliers/${url.slice("/suppliers/".length)}`;
+  }
+  if (url.startsWith("/inquiries/")) {
+    return `/dashboard/inquiries/${url.slice("/inquiries/".length)}`;
+  }
+  if (url.startsWith("/price-inquiries/")) {
+    return `/dashboard/price-inquiries/${url.slice("/price-inquiries/".length)}`;
+  }
+  if (url.startsWith("/pre-invoices/")) {
+    return `/dashboard/pre-invoices/${url.slice("/pre-invoices/".length)}`;
+  }
+  if (url.startsWith("/credits/")) {
+    return `/dashboard/finance/credits/${url.slice("/credits/".length)}`;
+  }
+  if (url.startsWith("/coupons/")) {
+    return "/dashboard/sales/coupons";
+  }
+  if (url.startsWith("/customers/")) {
+    return `/dashboard/crm/customers/${url.slice("/customers/".length)}`;
+  }
+  if (url.startsWith("/design-projects/")) {
+    return `/dashboard/design/${url.slice("/design-projects/".length)}`;
+  }
+  if (url.startsWith("/data-entry-requests/")) {
+    return "/dashboard/products/data-entry";
+  }
+  if (url.startsWith("/settings/")) {
+    return "/dashboard/settings";
+  }
+  if (url.startsWith("/supplier-accounting/")) {
+    return `/dashboard/supplier-accounting/${url.slice("/supplier-accounting/".length)}`;
+  }
+  if (url.startsWith("/production-batches/")) {
+    return `/dashboard/production/batches/${url.slice("/production-batches/".length)}/line`;
+  }
+  if (url === "/operation-decisions") {
+    return "/dashboard/operations/decisions";
+  }
+  if (url.startsWith("/deliveries/")) {
+    return `/dashboard/deliveries/${url.slice("/deliveries/".length)}`;
+  }
+  if (url.startsWith("/warehouses/")) {
+    return `/dashboard/warehouses/${url.slice("/warehouses/".length)}/edit`;
+  }
+  if (url.startsWith("/admins/")) {
+    return "/dashboard/admins";
+  }
+  if (url.startsWith("/input-requests/")) {
+    return `/dashboard/marketing/input-requests/${url.slice("/input-requests/".length)}`;
+  }
+  if (url === "/production/monitoring") {
+    return "/dashboard/production/monitoring";
+  }
+  if (url === "/notifications" || url === "/account/login-history") {
+    return "/dashboard/notifications";
+  }
+  if (url === "/account") {
+    return "/dashboard";
   }
   return url;
 }

@@ -1,9 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck, List } from "lucide-react";
+import { Bell, CheckCheck, List, Settings2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
+import {
+  hasPermission,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { DataTableViewToggle, useDataTableParams } from "@/features/data-table";
 import {
   useNotifications,
@@ -36,6 +41,8 @@ export function NotificationSection() {
 
   const { markRead, markAllRead, deleteNotification } = useNotificationMutations();
   const { data: unreadCount = 0 } = useUnreadCount();
+  const { data: permissions } = usePermissions();
+  const canViewSettings = hasPermission(permissions, "notifications.view");
 
   const params: NotificationQueryParams = {
     page,
@@ -60,6 +67,16 @@ export function NotificationSection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader title="اعلان‌ها" description="مشاهده و مدیریت تمام اعلان‌های سیستم">
+        {canViewSettings && (
+          <LinkButton
+            href="/dashboard/notifications/settings"
+            variant="outline"
+            size="sm"
+          >
+            <Settings2 className="h-4 w-4" />
+            تنظیمات اعلان‌ها
+          </LinkButton>
+        )}
         {unreadCount > 0 && (
           <Button
             variant="primary"

@@ -4,6 +4,7 @@ import {
   BadgeCheck,
   BadgePercent,
   Banknote,
+  Bell,
   Boxes,
   Building2,
   CalendarClock,
@@ -469,6 +470,11 @@ export const navigationData: MenuGroup[] = [
     groupLabel: 'تنظیمات',
     items: [
       {
+        title: 'تنظیمات اعلان‌ها',
+        href: '/dashboard/notifications/settings',
+        icon: Bell,
+      },
+      {
         title: 'تنظیمات برنامه',
         href: '/dashboard/settings',
         icon: Settings2,
@@ -543,6 +549,7 @@ export const ROUTE_MODULES: Record<string, string> = {
   '/dashboard/admins/departments': 'admins',
   '/dashboard/admins/history': 'admins',
   '/dashboard/admins/roles': 'admins',
+  '/dashboard/notifications/settings': 'notifications',
   '/dashboard/settings': 'settings',
   '/dashboard/audit-logs': 'settings',
 };
@@ -614,6 +621,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   '/dashboard/crm/second-leads': ['crm.leads.view', 'crm.leads.manage'],
   '/dashboard/crm/settings': ['crm.settings.view', 'crm.settings.manage'],
   '/dashboard/admins/roles': ['admins.roles.view', 'admins.roles.assign'],
+  '/dashboard/notifications/settings': 'notifications.view',
   '/dashboard/marketing/input-requests': [
     'marketing.input-requests.view',
     'marketing.input-requests.manage',

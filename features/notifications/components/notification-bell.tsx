@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Bell, BellRing, CheckCheck, X } from "lucide-react";
 import {
   useNotifications,
@@ -25,7 +24,6 @@ function severityClass(severity?: NotificationSeverity) {
 }
 
 export function NotificationBell() {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   // Ensures each notification's "seen" POST is fired at most once per session,
@@ -61,14 +59,11 @@ export function NotificationBell() {
 
   const handleOpen = () => setOpen((v) => !v);
 
-  const handleClick = (notification: NotificationItem) => {
+  const handleNavigate = (notification: NotificationItem) => {
     if (!notification.read_at) {
       markRead.mutate(notification.id);
     }
-    const actionUrl = notificationActionUrl(notification);
-    if (actionUrl) {
-      router.push(actionUrl);
-    }
+    setOpen(false);
   };
 
   const handleDelete = (id: string) => {
@@ -118,26 +113,44 @@ export function NotificationBell() {
               notifications.map((notification) => {
                 const Icon = severityIcon(notification.data?.severity);
                 const isUnread = !notification.read_at;
+                const actionUrl = notificationActionUrl(notification);
+                const itemClassName =
+                  "flex w-full items-start gap-2 px-3 py-3 text-left transition-colors hover:bg-slate-800";
+                const itemContent = (
+                  <>
+                    <div className="flex-1">
+                      <p className={`text-sm ${isUnread ? "text-white" : "text-slate-300"}`}>
+                        {notificationMessage(notification)}
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        {formatNotificationDate(notification.created_at, false)}
+                      </p>
+                    </div>
+                    <Icon className={`h-5 w-5 shrink-0 ${severityClass(notification.data?.severity)}`} />
+                  </>
+                );
                 return (
                   <div
                     key={notification.id}
                     className="group relative border-b border-slate-800/60 last:border-b-0"
                   >
-                    <button
-                      type="button"
-                      onClick={() => handleClick(notification)}
-                      className="flex w-full items-start gap-2 px-3 py-3 text-left transition-colors hover:bg-slate-800"
-                    >
-                      <div className="flex-1">
-                        <p className={`text-sm ${isUnread ? "text-white" : "text-slate-300"}`}>
-                          {notificationMessage(notification)}
-                        </p>
-                        <p className="mt-1 text-[11px] text-slate-500">
-                          {formatNotificationDate(notification.created_at, false)}
-                        </p>
-                      </div>
-                      <Icon className={`h-5 w-5 shrink-0 ${severityClass(notification.data?.severity)}`} />
-                    </button>
+                    {actionUrl ? (
+                      <Link
+                        href={actionUrl}
+                        onClick={() => handleNavigate(notification)}
+                        className={itemClassName}
+                      >
+                        {itemContent}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleNavigate(notification)}
+                        className={itemClassName}
+                      >
+                        {itemContent}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleDelete(notification.id)}
