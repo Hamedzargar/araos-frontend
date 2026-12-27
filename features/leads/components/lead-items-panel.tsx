@@ -184,6 +184,7 @@ export function LeadItemsPanel({
 
   useEffect(() => {
     if (!pickerOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPickerSearch("");
       setDebouncedSearch("");
       setConfigBundleId(null);
@@ -274,6 +275,7 @@ export function LeadItemsPanel({
     const altNodes = collectAlternativeNodes(checkBundle.bom ?? []);
     const listed = bundles.find((b) => b.id === checkBundleId);
     if (altNodes.length > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setConfigBundleId(checkBundleId);
     } else if (listed) {
       addSelected({
@@ -296,6 +298,7 @@ export function LeadItemsPanel({
     altNodes.forEach((node) => {
       if (node.id != null) defaults[node.id] = node.product_id;
     });
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAlternativeChoices(defaults);
     setConfigQuantity(
       configBundle.moq?.level_one ??

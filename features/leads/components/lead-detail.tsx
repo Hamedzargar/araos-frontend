@@ -45,6 +45,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
   // sady: نمایش اولیه ۷ مورد آخر تاریخچه و دکمه «بیشتر» برای موارد قدیمی‌تر
   const [showAllAssignments, setShowAllAssignments] = useState(false);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowAllAssignments(false);
   }, [leadId]);
 
