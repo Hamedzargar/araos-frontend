@@ -223,7 +223,11 @@ export function formatBundleLeadTime(
   vip?: number | null
 ): string | null {
   if (normal == null && vip == null) return null;
-  return `${normal ?? "—"}(${vip ?? "—"})`;
+  // sady: نمایش خوانا و مرتب زمان تامین: «عادی 7 / VIP 3»
+  const parts: string[] = [];
+  if (normal != null) parts.push(`عادی ${normal}`);
+  if (vip != null) parts.push(`VIP ${vip}`);
+  return parts.join(" / ");
 }
 
 /**

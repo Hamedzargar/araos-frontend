@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { FormField } from "@/components/ui/form-field";
 import { Modal } from "@/components/ui/modal";
+import { toEnglishDigits } from "@/lib/utils";
 
 export function AdminLoginForm() {
   const [forgotOpen, setForgotOpen] = useState(false);
@@ -32,6 +33,8 @@ export function AdminLoginForm() {
       password: "",
     },
   });
+
+  const { watch, setValue } = form;
 
   const onSubmit = (data: AdminLoginFormValues) => {
     loginMutation.mutate(data, {
@@ -109,11 +112,20 @@ export function AdminLoginForm() {
           </button>
         }
       >
+        {/* sady: تبدیل ارقام فارسی/عربی رمز عبور به لاتین هنگام تایپ */}
         <PasswordInput
           id="admin-password"
           placeholder="••••••••"
           dir="ltr"
+          autoComplete="current-password"
           {...form.register("password")}
+          value={watch("password") ?? ""}
+          onChange={(e) =>
+            setValue("password", toEnglishDigits(e.target.value), {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
         />
       </FormField>
 

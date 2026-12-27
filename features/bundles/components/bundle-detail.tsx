@@ -171,13 +171,14 @@ export function BundleDetailContent({ bundle }: { bundle: Bundle }) {
   const isSellable = bundle.is_sellable === true;
   const moq = bundle.minimum_order_quantity ?? bundle.moq?.level_one ?? null;
   const bomCount = bundle.products_count ?? countBomItems(bundle.bom ?? []);
+  // sady: هر سطح MOQ در یک خط جدا نمایش داده می‌شود
   const moqLevels = bundle.moq
     ? [
         `سطح ۱: ${bundle.moq.level_one}`,
         `سطح ۲: ${bundle.moq.level_two}`,
         `سطح ۳: ${bundle.moq.level_three}`,
-      ].join(" · ")
-    : undefined;
+      ]
+    : [];
 
   // sady: قیمت فروش هر کالای BOM از nodes (sale_price.rial)
   const salePriceLookup = buildSalePriceLookup(bundle.nodes);
@@ -277,15 +278,27 @@ export function BundleDetailContent({ bundle }: { bundle: Bundle }) {
               label="حداقل سفارش (MOQ)"
               value={moq != null ? `${moq} عدد` : undefined}
             />
-            <InfoRow label="سطوح MOQ" value={moqLevels} />
             <InfoRow
+              label="سطوح MOQ"
+              value={
+                moqLevels.length > 0 ? (
+                  <span className="flex flex-col items-end gap-0.5">
+                    {moqLevels.map((level) => (
+                      <span key={level}>{level}</span>
+                    ))}
+                  </span>
+                ) : undefined
+              }
+            />
+            {/* sady: نمایش «زمان بسته‌بندی» در جزییات محصول خاموش شد */}
+            {/* <InfoRow
               label="زمان بسته‌بندی"
               value={
                 bundle.unit_packing_time_min != null
                   ? `${bundle.unit_packing_time_min} دقیقه`
                   : undefined
               }
-            />
+            /> */}
             <InfoRow
               label="زمان تامین"
               value={

@@ -12,6 +12,10 @@ export interface SalesMeeting {
     stage?: string | null;
     stage_label?: string | null;
     is_second_lead?: boolean;
+    // sady: مهلت SLA و دلیل آزادسازی برای شمارش معکوس
+    sla_deadline?: string | null;
+    sla_released_reason?: string | null;
+    sla_minutes?: number | null;
   } | null;
   expert?: { id: number; full_name?: string | null } | null;
   /** showroom | fast_track | customer_site */
@@ -51,7 +55,9 @@ export interface SalesMeetingNote {
 
 export interface SalesMeetingQueryParams extends DataTableQueryParams {
   status?: string;
-  /** sady: مرحله فانل لید (مثل funnel_3_1، funnel_4). */
+  /** sady: فقط ملاقات‌های منقضی‌شده (لید به‌خاطر SLA در استخر سرد). */
+  expired?: boolean;
+  /** sady: مرحله فانل لید (مثل funnel_3، funnel_4). */
   stage?: string;
 }
 
@@ -62,6 +68,8 @@ export interface SalesMeetingStats {
   customer_no_show?: number;
   expert_no_show?: number;
   cancelled?: number;
+  // sady: تعداد ملاقات‌های منقضی‌شده (جدا از انجام‌شده)
+  expired?: number;
 }
 
 export type SalesRequestBriefType = "showroom" | "customer_site" | "fast_track";

@@ -103,18 +103,11 @@ export function LeadSection() {
           active={stageFilter === "funnel_2_2"}
         />
         <StatCard
-          label={<span dir="ltr">Funnel 3-1</span>}
-          value={stats?.funnel_3_1 ?? 0}
+          label={<span dir="ltr">Funnel 3</span>}
+          value={stats?.funnel_3 ?? 0}
           tone="amber"
-          onClick={() => toggleStage("funnel_3_1")}
-          active={stageFilter === "funnel_3_1"}
-        />
-        <StatCard
-          label={<span dir="ltr">Funnel 3-2</span>}
-          value={stats?.funnel_3_2 ?? 0}
-          tone="amber"
-          onClick={() => toggleStage("funnel_3_2")}
-          active={stageFilter === "funnel_3_2"}
+          onClick={() => toggleStage("funnel_3")}
+          active={stageFilter === "funnel_3"}
         />
         <StatCard
           label={<span dir="ltr">Funnel 4</span>}

@@ -14,6 +14,7 @@ import {
 } from "@/lib/enums";
 import { useLead } from "../hooks/use-leads";
 import { LeadInfoSection } from "./lead-info-section";
+import { LeadSlaCountdown } from "./lead-sla-countdown";
 
 interface CartableLeadDetailDrawerProps {
   leadId: number | null;
@@ -37,6 +38,12 @@ export function CartableLeadDetailDrawer({
         </div>
       ) : (
         <div className="space-y-4">
+          {/* sady: شمارش معکوس مهلت SLA یا تگ منقضی شده + استخر سرد */}
+          <LeadSlaCountdown
+            deadline={lead.sla_deadline}
+            releasedReason={lead.sla_released_reason}
+            slaMinutes={lead.sla_minutes}
+          />
           <LeadInfoSection lead={lead} />
 
           <SectionCard title="ارزیابی و نیاز">

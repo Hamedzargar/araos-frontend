@@ -49,6 +49,9 @@ export interface ProductionBatchItem {
   product?: {
     id: number;
     name: string;
+    // sady: عکس و کد محصول برای نمایش در جزییات بچ
+    featured_image?: string | null;
+    sku?: string | null;
     /** Unit shown next to quantities (e.g. عدد / گرم). */
     unit_of_measure?: {
       id: number;
@@ -182,6 +185,8 @@ export interface ProductionBatch {
 
 export interface ProductionBatchQueryParams extends DataTableQueryParams {
   status?: ProductionBatchStatus;
+  // sady: فیلتر آماده بودن موجودی انبار برای اقلام بچ
+  warehouse_receipt_ready?: boolean;
   source?: ProductionBatchSource;
   production_slot_id?: number;
   production_line?: number;
@@ -189,6 +194,13 @@ export interface ProductionBatchQueryParams extends DataTableQueryParams {
   /** `newest` (default) | `oldest`. */
   sort?: "newest" | "oldest";
 }
+
+// sady: آمار وضعیت‌ها برای کارت‌های صفحه لیست تحویل اقلام BOM
+export type ProductionBatchStats = Record<ProductionBatchStatus, number> & {
+  total: number;
+  waiting_for_stock: number;
+  warehouse_ready: number;
+};
 
 /** One row of the batch items approval (§14b.1). */
 export interface BatchItemApproval {

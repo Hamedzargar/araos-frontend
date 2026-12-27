@@ -10,7 +10,7 @@ interface ModalProps {
   title: string;
   description?: string;
   children: React.ReactNode;
-  size?: "md" | "lg" | "full";
+  size?: "md" | "lg" | "xl" | "full";
 }
 
 export function Modal({
@@ -46,6 +46,8 @@ export function Modal({
           "relative w-full rounded-xl bg-white shadow-xl",
           size === "lg" && "max-w-2xl",
           size === "md" && "max-w-md",
+          // sady: سایز متوسط-بزرگ برای مودال‌های لیستی (مثل انتخاب کالا/محصول)
+          size === "xl" && "flex h-[80vh] w-[92vw] max-w-4xl flex-col",
           size === "full" && "flex h-[90vh] w-[90vw] max-w-none flex-col"
         )}
       >
@@ -74,7 +76,9 @@ export function Modal({
             "px-5 py-4",
             size === "full"
               ? "flex-1 overflow-y-auto"
-              : "max-h-[70vh] overflow-y-auto"
+              : size === "xl"
+                ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+                : "max-h-[70vh] overflow-y-auto"
           )}
         >
           {children}

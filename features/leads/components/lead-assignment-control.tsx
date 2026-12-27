@@ -54,6 +54,18 @@ export function LeadAssignmentControl({
         compact && "justify-center"
       )}
     >
+      {/* sady: باکس انتخاب مسئول عریض‌تر شد تا نام کامل دیده شود؛ دکمه برداشتن لید سمت چپ قرار می‌گیرد */}
+      {lead.can_assign && (
+        <div className="w-72 max-w-full">
+          <LeadAssigneeSelect
+            instanceId={`lead-assignee-${lead.id}`}
+            value={lead.admin_id ?? null}
+            onChange={handleAssign}
+            disabled={pending}
+            kind={isSaleStage ? "negotiator" : "prospector"}
+          />
+        </div>
+      )}
       {lead.can_take && (
         <Button
           type="button"
@@ -64,17 +76,6 @@ export function LeadAssignmentControl({
         >
           {pending ? "در حال ثبت..." : "برداشتن لید"}
         </Button>
-      )}
-      {lead.can_assign && (
-        <div className="w-44">
-          <LeadAssigneeSelect
-            instanceId={`lead-assignee-${lead.id}`}
-            value={lead.admin_id ?? null}
-            onChange={handleAssign}
-            disabled={pending}
-            kind={isSaleStage ? "negotiator" : "prospector"}
-          />
-        </div>
       )}
     </div>
   );

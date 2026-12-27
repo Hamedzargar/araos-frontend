@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import {
   designRowNeedsAction,
   PART_ACTION_LABELS,
+  PART_STATUS_LABELS,
   PART_STATUS_TONE,
 } from "../lib/part-status";
 import { DESIGN_KIND_LABELS } from "./design-row-status";
@@ -168,6 +169,7 @@ export function DesignDeliverablesTable({
                   <td className="p-4 text-center text-gray-600">
                     {perBundleQuantity(item, project.order_quantity)}
                   </td>
+                  {/* sady: نمایش وضعیت برای همه ردیف‌ها (نه فقط ردشده/نیازمند اقدام) */}
                   <td className="p-4 text-center">
                     {rejected ? (
                       <span className="inline-flex items-center gap-1">
@@ -179,7 +181,22 @@ export function DesignDeliverablesTable({
                         <Badge tone="amber">نیازمند اقدام</Badge>
                         {reason && <ReasonTooltip reason={reason} />}
                       </span>
-                    ) : null}
+                    ) : item.part_status ? (
+                      // sady: ردیف‌های supply-first که اقدام طراحی لازم ندارند «بدون نیاز به اقدام» نمایش داده می‌شوند
+                      item.part_status === "not_started" &&
+                      item.first_touch === "supply" &&
+                      !item.design_review_needed ? (
+                        <Badge tone="gray">بدون نیاز به اقدام</Badge>
+                      ) : (
+                        <Badge tone={PART_STATUS_TONE[item.part_status]}>
+                          {item.part_status === "supplier_approved"
+                            ? "تایید شده تامین"
+                            : PART_STATUS_LABELS[item.part_status]}
+                        </Badge>
+                      )
+                    ) : (
+                      <span className="text-gray-400">—</span>
+                    )}
                   </td>
                   <td className="p-4 text-center">
                     {item.assigned_admin_id != null || item.assigned_admin ? (
@@ -225,39 +242,48 @@ export function DesignDeliverablesTable({
               </tr>
             )}
 
+            {/* sady: ردیف بریف اجرایی با سلول‌های ستونی تا دکمه با بقیه دکمه‌ها هم‌تراز شود */}
             <tr className="border-t-2 border-gray-200 bg-gray-50/60">
-              <td colSpan={COLUMN_COUNT} className="p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-gray-900">
-                      بریف اجرایی
-                    </span>
-                    <Badge
-                      tone={
-                        briefApproved
-                          ? PART_STATUS_TONE[briefPart?.status ?? "not_started"]
-                          : "amber"
-                      }
-                    >
-                      {briefApproved
-                        ? briefPart?.status_label ?? "تایید شده"
-                        : "در انتظار بازبینی"}
-                    </Badge>
-                    {project.final_brief?.assigned_admin_id != null ||
-                    project.final_brief?.assigned_admin ? (
-                      <Badge tone="green">کارشناس دارد</Badge>
-                    ) : !briefPart?.done && !briefApproved ? (
-                      <Badge tone="amber">بدون کارشناس</Badge>
-                    ) : null}
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onOpenPart("final_brief")}
-                  >
-                    {actionLabel(briefPart?.action)}
-                  </Button>
-                </div>
+              <td className="p-4 text-center text-gray-400">—</td>
+              <td className="p-4">
+                <span className="text-sm font-bold text-gray-900">
+                  بریف اجرایی
+                </span>
+              </td>
+              <td className="p-4 text-center text-gray-400">—</td>
+              <td className="p-4 text-center text-gray-400">—</td>
+              <td className="p-4 text-center">
+                <Badge
+                  tone={
+                    briefApproved
+                      ? PART_STATUS_TONE[briefPart?.status ?? "not_started"]
+                      : "amber"
+                  }
+                >
+                  {briefApproved
+                    ? briefPart?.status_label ?? "تایید شده"
+                    : "در انتظار بازبینی"}
+                </Badge>
+              </td>
+              <td className="p-4 text-center">
+                {project.final_brief?.assigned_admin_id != null ||
+                project.final_brief?.assigned_admin ? (
+                  <Badge tone="green">کارشناس دارد</Badge>
+                ) : !briefPart?.done && !briefApproved ? (
+                  <Badge tone="amber">بدون کارشناس</Badge>
+                ) : (
+                  <span className="text-gray-400">—</span>
+                )}
+              </td>
+              <td className="p-4 text-center text-gray-400">—</td>
+              <td className="p-4 text-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onOpenPart("final_brief")}
+                >
+                  {actionLabel(briefPart?.action)}
+                </Button>
               </td>
             </tr>
           </tbody>

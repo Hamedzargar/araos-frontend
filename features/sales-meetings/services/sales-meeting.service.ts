@@ -77,6 +77,13 @@ export const salesMeetingService = {
     );
   },
 
+  // sady: ثبت حضور یافت و فعال‌سازی تایمر SLA
+  async attend(id: number): Promise<void> {
+    await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/sales-meetings/${id}/attend`
+    );
+  },
+
   /** POST /admin/sales-meetings/{id}/no-show — meeting did not happen. */
   async noShow(
     id: number,

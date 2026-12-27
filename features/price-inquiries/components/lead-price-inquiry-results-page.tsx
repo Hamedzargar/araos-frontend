@@ -27,7 +27,7 @@ const ITEM_STATUS_TONES: Record<
 const ITEM_STATUS_LABELS: Record<string, string> = {
   draft: "پیش‌نویس",
   pending_price: "در انتظار استعلام کالا",
-  priced: "قیمت معتبر دارد",
+  priced: "قیمت مورد تایید این است",
   awaiting_data_entry: "در انتظار ورود اطلاعات",
   awaiting_supply_price: "در انتظار قیمت تامین",
   ready: "آماده",
@@ -64,7 +64,10 @@ export function LeadPriceInquiryResultsPage({ leadId }: { leadId: number }) {
   const { data: inquiriesData, isLoading: inquiriesLoading } =
     useSalePriceInquiries({ lead_id: leadId, per_page: 100 });
 
-  const items = itemsData?.items ?? [];
+  // sady: آیتم‌های استعلام‌نشده (draft) فقط در لیست علاقه‌مندی‌ها نمایش داده می‌شوند
+  const items = (itemsData?.items ?? []).filter(
+    (item) => item.status !== "draft"
+  );
   const inquiries = inquiriesData?.data ?? [];
   const loading = itemsLoading || inquiriesLoading;
 
@@ -121,19 +124,54 @@ export function LeadPriceInquiryResultsPage({ leadId }: { leadId: number }) {
                         </p>
                       </div>
                     </div>
-                    <Badge tone={ITEM_STATUS_TONES[item.status] ?? "gray"}>
-                      {ITEM_STATUS_LABELS[item.status] ?? item.status}
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {/* sady: نمایش تمیز قیمت تاییدشده و تاریخ اعتبار استعلام */}
+                      {item.status === "priced" &&
+                        item.approved_unit_price != null && (
+                          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-green-50 px-3 py-2">
+                            <span className="text-[11px] text-gray-500">
+                              قیمت تاییدشده:
+                            </span>
+                            <span className="text-sm font-bold text-gray-900">
+                              {formatPrice(item.approved_unit_price)} ریال
+                            </span>
+                            {item.approved_total_price != null &&
+                              item.quantity > 1 && (
+                                <>
+                                  <span className="h-4 w-px bg-gray-300" />
+                                  <span className="text-[11px] text-gray-500">
+                                    جمع:{" "}
+                                    <span className="font-bold text-gray-900">
+                                      {formatPrice(item.approved_total_price)}{" "}
+                                      ریال
+                                    </span>
+                                  </span>
+                                </>
+                              )}
+                            {item.approved_price_expires_at && (
+                              <>
+                                <span className="h-4 w-px bg-gray-300" />
+                                <span className="text-[11px] text-gray-600">
+                                  اعتبار تا: {item.approved_price_expires_at}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      <Badge tone={ITEM_STATUS_TONES[item.status] ?? "gray"}>
+                        {ITEM_STATUS_LABELS[item.status] ?? item.status}
+                      </Badge>
+                    </div>
                   </div>
                 ))}
               </div>
             )}
           </SectionCard>
 
+          {/* sady: اگر استعلامی ثبت نشده، بخش نتایج استعلام نمایش داده نشود */}
+          {inquiries.length > 0 && (
           <SectionCard title="نتایج استعلام کالا">
-            {inquiries.length === 0 ? (
-              <p className="text-sm text-gray-500">استعلام کالایی ثبت نشده است.</p>
-            ) : (
+            {(
               <div className="space-y-4">
                 {inquiries.map((inquiry) => (
                   <div
@@ -174,26 +212,37 @@ export function LeadPriceInquiryResultsPage({ leadId }: { leadId: number }) {
                               {quote.supplier?.name ??
                                 `تامین‌کننده #${quote.supplier_id}`}
                             </span>
-                            <span className="text-gray-700">
-                              {quote.price != null
-                                ? `${formatPrice(quote.price)} ریال`
-                                : "قیمت ثبت نشده"}
-                            </span>
-                            {quote.lead_time_days != null && (
-                              <span className="text-gray-500">
-                                زمان آماده‌سازی: {quote.lead_time_days} روز
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-bold text-gray-900">
+                                {quote.price != null
+                                  ? `${formatPrice(quote.price)} ریال`
+                                  : "قیمت ثبت نشده"}
                               </span>
-                            )}
-                            {quote.expires_at && (
-                              <span className="text-gray-500">
-                                اعتبار: {quote.expires_at}
-                              </span>
-                            )}
-                            {quote.description && (
-                              <span className="text-gray-500">
-                                {quote.description}
-                              </span>
-                            )}
+                              {quote.expires_at && (
+                                <>
+                                  <span className="h-4 w-px bg-gray-300" />
+                                  <span className="text-[11px] text-gray-600">
+                                    اعتبار تا: {quote.expires_at}
+                                  </span>
+                                </>
+                              )}
+                              {quote.lead_time_days != null && (
+                                <>
+                                  <span className="h-4 w-px bg-gray-300" />
+                                  <span className="text-[11px] text-gray-500">
+                                    آماده‌سازی: {quote.lead_time_days} روز
+                                  </span>
+                                </>
+                              )}
+                              {quote.description && (
+                                <>
+                                  <span className="h-4 w-px bg-gray-300" />
+                                  <span className="text-[11px] text-gray-500">
+                                    {quote.description}
+                                  </span>
+                                </>
+                              )}
+                            </div>
                           </div>
                         ))
                       )}
@@ -203,6 +252,7 @@ export function LeadPriceInquiryResultsPage({ leadId }: { leadId: number }) {
               </div>
             )}
           </SectionCard>
+          )}
         </>
       )}
     </div>

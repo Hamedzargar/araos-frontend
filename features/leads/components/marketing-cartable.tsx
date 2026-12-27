@@ -15,6 +15,7 @@ import { LEAD_STAGES } from "@/lib/enums";
 import { useLeadMutations, useMyLeads } from "../hooks/use-leads";
 import type { LeadQueryParams } from "../types";
 import { CartableLeadDetailDrawer } from "./cartable-lead-detail-drawer";
+import { LeadSlaCountdown } from "./lead-sla-countdown";
 import { LeadStageBadge } from "./lead-status-badge";
 
 export function MarketingCartable() {
@@ -137,7 +138,15 @@ export function MarketingCartable() {
                     {lead.organization_name ?? "—"}
                   </p>
                 </div>
-                <LeadStageBadge stage={lead.stage} />
+                {/* sady: شمارش معکوس کنار بج فانل در همان ردیف */}
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <LeadStageBadge stage={lead.stage} />
+                  <LeadSlaCountdown
+                    deadline={lead.sla_deadline}
+                    releasedReason={lead.sla_released_reason}
+                    slaMinutes={lead.sla_minutes}
+                  />
+                </div>
               </div>
 
               <div className="space-y-1">

@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Loader2, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Boxes, Loader2, Plus, Search, Trash2, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,19 +11,19 @@ import { MediaImage } from "@/components/ui/media-image";
 import { Modal } from "@/components/ui/modal";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { SectionCard } from "@/components/ui/section-card";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
 import { Tabs } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
+import { useBundle } from "@/features/bundles/hooks/use-bundles";
+import type { BomItem } from "@/features/bundles/types/bundle.types";
 import type { MediaItem } from "@/features/media/types";
 import {
-  useSaleBundles,
-  useSalePriceProducts,
+  useInfiniteSaleBundles,
+  useInfiniteSalePriceProducts,
 } from "@/features/price-inquiries/hooks/use-price-inquiries";
 import {
-  DATA_ENTRY_STATUSES,
   LEAD_ITEM_COMPONENT_STATUSES,
   LEAD_ITEM_STATUSES,
   LEAD_ITEM_TYPES,
@@ -58,7 +58,7 @@ function ItemStatusBadge({ status }: { status?: string | null }) {
 function itemName(item: LeadItem) {
   if (item.type === "bundle") return item.bundle?.name ?? `محصول #${item.id}`;
   if (item.type === "custom_product")
-    return item.custom_name ?? `کالای سفارشی #${item.id}`;
+    return item.custom_name ?? `کالای جدید #${item.id}`;
   if (item.type === "blueroom") return "بلو‌روم";
   return item.product?.name ?? `کالا #${item.id}`;
 }
@@ -81,6 +81,8 @@ function ItemQuantity({
   return (
     <QuantityStepper
       value={value}
+      // sady: بعد از استعلام، تعداد قفل می‌شود
+      disabled={item.status !== "draft"}
       onChange={(next) => {
         setValue(next);
         if (next !== item.quantity) onUpdate(next);
@@ -96,6 +98,26 @@ interface SelectedItem {
   name: string;
   image?: string | null;
   quantity: number;
+  // sady: انتخاب کالای جایگزین و خلاصه آن برای نمایش روی چیپ انتخاب‌شده
+  selections?: {
+    alternatives: Array<{ bundle_bom_item_id: number; product_id: number }>;
+  };
+  selectionSummary?: string[];
+}
+
+// sady: جمع‌آوری بازگشتی گره‌های دارای کالای جایگزین در BOM محصول
+function collectAlternativeNodes(nodes: BomItem[], acc: BomItem[] = []): BomItem[] {
+  for (const node of nodes) {
+    if (
+      node.change_type === "alternative" &&
+      node.id != null &&
+      (node.alternatives?.length ?? 0) > 0
+    ) {
+      acc.push(node);
+    }
+    if (node.children?.length) collectAlternativeNodes(node.children, acc);
+  }
+  return acc;
 }
 
 interface CustomRow {
@@ -109,53 +131,131 @@ const PICKER_TABS = [
   { key: "bundle", label: "محصول" },
 ] as const;
 
-const INFO_CORRECT_OPTIONS = [
-  { value: "yes", label: "بله" },
-  { value: "no", label: "خیر" },
-] as const;
-
 export function LeadItemsPanel({
   leadId,
-  onProceeded,
   note,
   onNoteChange,
+  informationDiscrepancy = false,
+  informationDiscrepancyNotes = null,
 }: {
   leadId: number;
-  onProceeded?: (discrepancy: {
-    information_discrepancy: boolean;
-    information_discrepancy_notes: string | null;
-  }) => void;
   note?: string;
   onNoteChange?: (value: string) => void;
+  informationDiscrepancy?: boolean;
+  informationDiscrepancyNotes?: string | null;
 }) {
   const { data, isLoading } = useLeadItems(leadId);
-  const { createItem, updateItem, deleteItem, proceedItems, syncItem } =
+  const { createItem, updateItem, deleteItem, syncItem } =
     useLeadItemMutations(leadId);
   const { advanceLead } = useLeadMutations();
   const { data: reasons } = useLeadRejectionReasons("lead_not_interested");
-  const { data: productsData } = useSalePriceProducts({ per_page: 100 });
-  const { data: bundlesData } = useSaleBundles({ per_page: 100 });
 
   const [rejectReasonId, setRejectReasonId] = useState<number | null>(null);
   const [rejectNotes, setRejectNotes] = useState("");
 
-  const [infoCorrect, setInfoCorrect] = useState<"yes" | "no" | null>(null);
-  const [discrepancyNotes, setDiscrepancyNotes] = useState("");
-  const [gateAnswered, setGateAnswered] = useState(false);
-
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerTab, setPickerTab] = useState<"product" | "bundle">("product");
+  const [pickerSearch, setPickerSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selected, setSelected] = useState<SelectedItem[]>([]);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
+  // sady: بررسی وجود کالای جایگزین هنگام افزودن محصول
+  const [checkBundleId, setCheckBundleId] = useState<number | null>(null);
+  const { data: checkBundle } = useBundle(checkBundleId ?? 0);
+  // sady: مرحله انتخاب کالای جایگزین داخل مودال
+  const [configBundleId, setConfigBundleId] = useState<number | null>(null);
+  const { data: configBundle, isLoading: configBundleLoading } = useBundle(
+    configBundleId ?? 0
+  );
+  const [alternativeChoices, setAlternativeChoices] = useState<
+    Record<number, number>
+  >({});
+  const [configQuantity, setConfigQuantity] = useState(1);
+
+  // sady: جست‌وجوی با تاخیر برای کاهش بار سرور
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setDebouncedSearch(pickerSearch.trim()),
+      400
+    );
+    return () => clearTimeout(timer);
+  }, [pickerSearch]);
+
+  useEffect(() => {
+    if (!pickerOpen) {
+      setPickerSearch("");
+      setDebouncedSearch("");
+      setConfigBundleId(null);
+      setCheckBundleId(null);
+    }
+  }, [pickerOpen]);
+
+  // sady: لود تدریجی فقط وقتی مودال باز است و تب مربوطه فعال است
+  const productsQuery = useInfiniteSalePriceProducts(
+    { search: debouncedSearch || undefined, per_page: 20 },
+    pickerOpen && pickerTab === "product"
+  );
+  const bundlesQuery = useInfiniteSaleBundles(
+    { search: debouncedSearch || undefined, per_page: 20 },
+    pickerOpen && pickerTab === "bundle"
+  );
+  const activeQuery = pickerTab === "product" ? productsQuery : bundlesQuery;
+
+  // sady: با اسکرول به انتهای لیست، صفحه بعد لود می‌شود
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const el = loadMoreRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          entries[0]?.isIntersecting &&
+          activeQuery.hasNextPage &&
+          !activeQuery.isFetchingNextPage
+        ) {
+          activeQuery.fetchNextPage();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [
+    pickerOpen,
+    pickerTab,
+    debouncedSearch,
+    activeQuery.hasNextPage,
+    activeQuery.isFetchingNextPage,
+    activeQuery.fetchNextPage,
+  ]);
+
+  // sady: فیلتر لیست علاقه‌مندی‌ها با کلیک روی کارت‌های آماری
+  const [itemFilter, setItemFilter] = useState<
+    "bundle" | "product" | "custom_product" | "pending_price" | "priced" | "awaiting_data_entry" | null
+  >(null);
   const [customOpen, setCustomOpen] = useState(false);
   const [customRows, setCustomRows] = useState<CustomRow[]>([
     { name: "", photo: null, quantity: 1 },
   ]);
 
   const items = useMemo(() => data?.items ?? [], [data?.items]);
+  const filteredItems = useMemo(() => {
+    if (!itemFilter) return items;
+    if (itemFilter === "pending_price" || itemFilter === "priced" || itemFilter === "awaiting_data_entry") {
+      return items.filter((item) => item.status === itemFilter);
+    }
+    return items.filter((item) => item.type === itemFilter);
+  }, [items, itemFilter]);
   const summary = data?.summary;
-  const products = productsData?.data ?? [];
-  const bundles = bundlesData?.data ?? [];
+  const products = useMemo(
+    () => productsQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [],
+    [productsQuery.data]
+  );
+  const bundles = useMemo(
+    () => bundlesQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [],
+    [bundlesQuery.data]
+  );
 
   const isSelected = (type: "product" | "bundle", id: number) =>
     selected.some((s) => s.type === type && s.id === id);
@@ -164,6 +264,80 @@ export function LeadItemsPanel({
     setSelected((prev) =>
       prev.some((s) => s.key === item.key) ? prev : [...prev, item]
     );
+  };
+
+  // sady: اگر محصول کالای جایگزین دارد مرحله انتخاب باز شود، وگرنه مستقیم اضافه شود
+  useEffect(() => {
+    if (!checkBundleId || !checkBundle || checkBundle.id !== checkBundleId) {
+      return;
+    }
+    const altNodes = collectAlternativeNodes(checkBundle.bom ?? []);
+    const listed = bundles.find((b) => b.id === checkBundleId);
+    if (altNodes.length > 0) {
+      setConfigBundleId(checkBundleId);
+    } else if (listed) {
+      addSelected({
+        key: `bundle-${listed.id}`,
+        type: "bundle",
+        id: listed.id,
+        name: listed.name,
+        image: listed.featured_image,
+        quantity: listed.minimum_order_quantity ?? 1,
+      });
+    }
+    setCheckBundleId(null);
+  }, [checkBundle, checkBundleId, bundles]);
+
+  // sady: مقداردهی اولیه انتخاب‌ها و تعداد در مرحله انتخاب جایگزین
+  useEffect(() => {
+    if (!configBundle || configBundle.id !== configBundleId) return;
+    const altNodes = collectAlternativeNodes(configBundle.bom ?? []);
+    const defaults: Record<number, number> = {};
+    altNodes.forEach((node) => {
+      if (node.id != null) defaults[node.id] = node.product_id;
+    });
+    setAlternativeChoices(defaults);
+    setConfigQuantity(
+      configBundle.moq?.level_one ??
+        configBundle.minimum_order_quantity ??
+        1
+    );
+  }, [configBundle, configBundleId]);
+
+  const configAltNodes = useMemo(
+    () => collectAlternativeNodes(configBundle?.bom ?? []),
+    [configBundle]
+  );
+
+  const confirmBundleConfig = () => {
+    if (!configBundle) return;
+    const alternatives = configAltNodes
+      .filter((node) => {
+        const chosen = alternativeChoices[node.id as number];
+        return node.id != null && chosen != null && chosen !== node.product_id;
+      })
+      .map((node) => ({
+        bundle_bom_item_id: node.id as number,
+        product_id: alternativeChoices[node.id as number],
+      }));
+    const summary = alternatives.map((alt) => {
+      const node = configAltNodes.find((n) => n.id === alt.bundle_bom_item_id);
+      const chosenName =
+        node?.alternatives?.find((a) => a.product_id === alt.product_id)
+          ?.product?.name ?? `#${alt.product_id}`;
+      return `جایگزین: ${chosenName}`;
+    });
+    addSelected({
+      key: `bundle-${configBundle.id}`,
+      type: "bundle",
+      id: configBundle.id,
+      name: configBundle.name,
+      image: configBundle.featured_image,
+      quantity: configQuantity,
+      selections: { alternatives },
+      selectionSummary: summary,
+    });
+    setConfigBundleId(null);
   };
 
   const removeSelected = (key: string) =>
@@ -183,6 +357,7 @@ export function LeadItemsPanel({
           quantity: s.quantity,
           product_id: s.type === "product" ? s.id : undefined,
           bundle_id: s.type === "bundle" ? s.id : undefined,
+          selections: s.selections,
         },
         {
           onError: () => toast.error(`خطا در افزودن ${s.name}`),
@@ -232,113 +407,56 @@ export function LeadItemsPanel({
     setCustomOpen(false);
   };
 
-  const handleProceed = () => {
-    if (!infoCorrect) {
-      toast.error("لطفاً به سؤال صحت اطلاعات پاسخ دهید");
-      return;
-    }
-    if (infoCorrect === "no" && !discrepancyNotes.trim()) {
-      toast.error("توضیحات مغایرت الزامی است");
-      return;
-    }
-    if (!note?.trim()) {
-      toast.error("یادداشت الزامی است");
-      return;
-    }
-    proceedItems.mutate(undefined, {
-      onSuccess: (res) => {
-        toast.success(
-          `ثبت شد: ${res.price_inquiries} استعلام کالا و ${res.data_entry_requests} درخواست ورود اطلاعات`
-        );
-        onProceeded?.({
-          information_discrepancy: infoCorrect === "no",
-          information_discrepancy_notes:
-            infoCorrect === "no" ? discrepancyNotes.trim() : null,
-        });
-      },
-      onError: () => toast.error("خطا در پردازش کالا/محصولات"),
-    });
-  };
-
-  const handleGateNext = () => {
-    if (!infoCorrect) {
-      toast.error("لطفاً به سؤال صحت اطلاعات پاسخ دهید");
-      return;
-    }
-    if (infoCorrect === "no" && !discrepancyNotes.trim()) {
-      toast.error("توضیحات مغایرت الزامی است");
-      return;
-    }
-    setGateAnswered(true);
-  };
-
-  if (!gateAnswered) {
-    return (
-      <div className="space-y-4">
-        <SectionCard title="بررسی صحت اطلاعات">
-          <div className="space-y-3">
-            <FormField label="آیا اطلاعاتی که به دست شما رسیده صحیح است؟ *">
-              <SegmentedControl
-                options={INFO_CORRECT_OPTIONS}
-                value={infoCorrect}
-                onChange={setInfoCorrect}
-              />
-            </FormField>
-            {infoCorrect === "no" && (
-              <FormField label="توضیحات مغایرت *">
-                <Textarea
-                  rows={3}
-                  maxLength={2000}
-                  placeholder="مغایرت اطلاعات را توضیح دهید..."
-                  value={discrepancyNotes}
-                  onChange={(e) => setDiscrepancyNotes(e.target.value)}
-                />
-              </FormField>
-            )}
-            <div className="flex justify-end">
-              <Button variant="primary" onClick={handleGateNext}>
-                ادامه
-              </Button>
-            </div>
-          </div>
-        </SectionCard>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs">
-        <span className="text-gray-700">
-          صحت اطلاعات:{" "}
-          {infoCorrect === "no" ? "مغایرت ثبت شد" : "تایید شد"}
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setGateAnswered(false)}
-        >
-          ویرایش
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <StatCard label="کالاها" value={summary?.products ?? 0} />
-        <StatCard label="محصولات" value={summary?.bundles ?? 0} tone="blue" />
+      {/* sady: کارت‌های آماری کلیک‌پذیر برای فیلتر لیست علاقه‌مندی‌ها */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
         <StatCard
-          label="سفارشی"
+          label="همه"
+          value={items.length}
+          active={itemFilter === null}
+          onClick={() => setItemFilter(null)}
+        />
+        <StatCard
+          label="محصولات"
+          value={summary?.bundles ?? 0}
+          tone="blue"
+          active={itemFilter === "bundle"}
+          onClick={() => setItemFilter((prev) => (prev === "bundle" ? null : "bundle"))}
+        />
+        <StatCard
+          label="کالاها"
+          value={summary?.products ?? 0}
+          active={itemFilter === "product"}
+          onClick={() => setItemFilter((prev) => (prev === "product" ? null : "product"))}
+        />
+        <StatCard
+          label="کالاهای جدید"
           value={summary?.custom_products ?? 0}
           tone="amber"
+          active={itemFilter === "custom_product"}
+          onClick={() => setItemFilter((prev) => (prev === "custom_product" ? null : "custom_product"))}
         />
         <StatCard
           label="در انتظار قیمت"
           value={summary?.pending_price ?? 0}
           tone="amber"
+          active={itemFilter === "pending_price"}
+          onClick={() => setItemFilter((prev) => (prev === "pending_price" ? null : "pending_price"))}
         />
         <StatCard
-          label="در انتظار اطلاعات"
+          label="قیمت دارد"
+          value={summary?.priced ?? 0}
+          tone="green"
+          active={itemFilter === "priced"}
+          onClick={() => setItemFilter((prev) => (prev === "priced" ? null : "priced"))}
+        />
+        <StatCard
+          label="در انتظار ورود اطلاعات"
           value={summary?.awaiting_data_entry ?? 0}
           tone="red"
+          active={itemFilter === "awaiting_data_entry"}
+          onClick={() => setItemFilter((prev) => (prev === "awaiting_data_entry" ? null : "awaiting_data_entry"))}
         />
       </div>
 
@@ -350,7 +468,7 @@ export function LeadItemsPanel({
           </Button>
           <Button variant="outline" onClick={() => setCustomOpen(true)}>
             <Plus className="h-4 w-4" />
-            افزودن کالای سفارشی
+            کالای جدید
           </Button>
           <Button variant="outline" disabled>
             بلو‌روم
@@ -401,25 +519,16 @@ export function LeadItemsPanel({
                     toast.error("توضیحات الزامی است");
                     return;
                   }
-                  if (!infoCorrect) {
-                    toast.error("لطفاً به سؤال صحت اطلاعات پاسخ دهید");
-                    return;
-                  }
-                  if (infoCorrect === "no" && !discrepancyNotes.trim()) {
-                    toast.error("توضیحات مغایرت الزامی است");
-                    return;
-                  }
                   advanceLead.mutate(
                     {
                       id: leadId,
                       payload: {
                         not_interested_reason_id: rejectReasonId,
                         not_interested_notes: rejectNotes.trim(),
-                        information_discrepancy: infoCorrect === "no",
-                        information_discrepancy_notes:
-                          infoCorrect === "no"
-                            ? discrepancyNotes.trim()
-                            : null,
+                        information_discrepancy: informationDiscrepancy,
+                        information_discrepancy_notes: informationDiscrepancy
+                          ? informationDiscrepancyNotes
+                          : null,
                       },
                     },
                     {
@@ -446,27 +555,21 @@ export function LeadItemsPanel({
         />
       </FormField>
 
-      <div className="flex justify-end">
-        <Button
-          variant="primary"
-          onClick={handleProceed}
-          disabled={proceedItems.isPending || items.length === 0}
-        >
-          {proceedItems.isPending ? "در حال پردازش..." : "ثبت و پردازش کالا/محصولات"}
-        </Button>
-      </div>
-
+      {/* sady: لیست علاقه‌مندی‌ها */}
+      <SectionCard title="لیست علاقه‌مندی‌ها">
       {isLoading ? (
         <div className="flex h-32 items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-main-500" />
         </div>
-      ) : items.length === 0 ? (
+      ) : filteredItems.length === 0 ? (
         <p className="rounded-lg bg-gray-50 px-4 py-6 text-center text-sm text-gray-500">
-          کالا/محصولی ثبت نشده است.
+          {items.length === 0
+            ? "کالا/محصولی ثبت نشده است."
+            : "موردی با این فیلتر یافت نشد."}
         </p>
       ) : (
         <div className="space-y-3">
-          {items.map((item) => (
+          {filteredItems.map((item) => (
             <div
               key={item.id}
               className="space-y-3 rounded-xl border border-gray-200 p-4"
@@ -522,6 +625,7 @@ export function LeadItemsPanel({
                     )}
                   {item.status !== "draft" &&
                     item.price_status &&
+                    item.price_status !== item.status &&
                     !(
                       item.type === "bundle" &&
                       item.price_status === "pending_price"
@@ -533,36 +637,78 @@ export function LeadItemsPanel({
                         )}
                       </Badge>
                     )}
+                  {/* sady: دکمه استعلام جای آیکون رفرش؛ فقط یک بار قابل زدن است */}
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="border border-gray-300"
-                    onClick={() =>
+                    className="border border-main-300 text-main-700"
+                    onClick={() => {
+                      if (
+                        !confirm(
+                          "آیا مطمئن هستید که می‌خواهید استعلام بگیرید؟"
+                        )
+                      ) {
+                        return;
+                      }
                       syncItem.mutate(item.id, {
-                        onSuccess: () => toast.success("همگام‌سازی انجام شد"),
-                        onError: () => toast.error("خطا در همگام‌سازی"),
-                      })
-                    }
-                    disabled={syncItem.isPending}
+                        onSuccess: () => toast.success("استعلام ثبت شد"),
+                        onError: () => toast.error("خطا در ثبت استعلام"),
+                      });
+                    }}
+                    disabled={syncItem.isPending || item.status !== "draft"}
                   >
-                    <RefreshCw className="h-4 w-4" />
+                    استعلام
                   </Button>
+                  {/* sady: بعد از استعلام، حذف غیرفعال می‌شود */}
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="border border-red-200 text-red-600"
+                    className="border border-red-200 text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
                     onClick={() =>
                       deleteItem.mutate(item.id, {
                         onSuccess: () => toast.success("کالا/محصول حذف شد"),
                         onError: () => toast.error("خطا در حذف کالا/محصول"),
                       })
                     }
-                    disabled={deleteItem.isPending}
+                    disabled={
+                      deleteItem.isPending || item.status !== "draft"
+                    }
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
+
+              {/* sady: قیمت تاییدشده و تاریخ اعتبار استعلام */}
+              {item.status === "priced" && item.approved_unit_price != null && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg bg-green-50 px-3 py-2">
+                  <span className="text-[11px] text-gray-500">
+                    قیمت مورد تایید:
+                  </span>
+                  <span className="text-sm font-bold text-gray-900">
+                    {formatPrice(item.approved_unit_price)} ریال
+                  </span>
+                  {item.approved_total_price != null && item.quantity > 1 && (
+                    <>
+                      <span className="h-4 w-px bg-gray-300" />
+                      <span className="text-[11px] text-gray-500">
+                        جمع:{" "}
+                        <span className="font-bold text-gray-900">
+                          {formatPrice(item.approved_total_price)} ریال
+                        </span>
+                      </span>
+                    </>
+                  )}
+                  {item.approved_price_expires_at && (
+                    <>
+                      <span className="h-4 w-px bg-gray-300" />
+                      <span className="text-[11px] text-gray-600">
+                        اعتبار تا: {item.approved_price_expires_at}
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
 
               {item.components && item.components.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 rounded-lg bg-gray-50 p-3">
@@ -605,24 +751,19 @@ export function LeadItemsPanel({
                   <span>
                     درخواست ورود اطلاعات: {item.data_entry_request.name}
                   </span>
-                  <Badge tone="blue">
-                    {enumLabel(
-                      DATA_ENTRY_STATUSES,
-                      item.data_entry_request.status
-                    )}
-                  </Badge>
                 </div>
               )}
             </div>
           ))}
         </div>
       )}
+      </SectionCard>
 
       {/* Custom product modal */}
       <Modal
         open={customOpen}
         onClose={() => setCustomOpen(false)}
-        title="افزودن کالای سفارشی"
+        title="افزودن کالای جدید"
         size="lg"
       >
         <div className="space-y-3">
@@ -631,7 +772,7 @@ export function LeadItemsPanel({
               key={index}
               className="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 p-3 sm:grid-cols-[1fr_auto_auto]"
             >
-              <FormField label="نام کالای سفارشی *">
+              <FormField label="نام کالای جدید *">
                 <Input
                   value={row.name}
                   onChange={(e) =>
@@ -693,14 +834,129 @@ export function LeadItemsPanel({
         </div>
       </Modal>
 
-      {/* Product / bundle picker modal */}
+      {/* sady: مودال انتخاب کالا/محصول با ساختار کارت فروشگاه */}
       <Modal
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title="افزودن کالا/محصول"
-        size="full"
+        size="xl"
       >
-        <div className="flex h-full flex-col gap-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          {configBundleId != null ? (
+            /* sady: مرحله انتخاب کالای جایگزین محصول */
+            <div className="flex min-h-0 flex-1 flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfigBundleId(null)}
+                  className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                  بازگشت به لیست محصولات
+                </button>
+                {configBundle && (
+                  <span className="truncate text-sm font-semibold text-gray-900">
+                    {configBundle.name}
+                  </span>
+                )}
+              </div>
+
+              {configBundleLoading || !configBundle ? (
+                <div className="flex h-40 items-center justify-center">
+                  <Loader2 className="h-6 w-6 animate-spin text-main-500" />
+                </div>
+              ) : (
+                <>
+                  <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pl-1">
+                    {configAltNodes.map((node) => {
+                      const mainName =
+                        node.product?.name ?? `کالا #${node.product_id}`;
+                      const options = [
+                        { value: node.product_id, label: `${mainName} (اصلی)` },
+                        ...(node.alternatives ?? []).map((alt) => ({
+                          value: alt.product_id,
+                          label: alt.product?.name ?? `کالا #${alt.product_id}`,
+                        })),
+                      ];
+                      const selectedValue =
+                        alternativeChoices[node.id as number] ??
+                        node.product_id;
+                      return (
+                        <div
+                          key={node.id}
+                          className="rounded-xl border border-gray-200 bg-white p-3"
+                        >
+                          <div className="mb-2 flex items-center gap-2">
+                            {node.product?.featured_image && (
+                              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-gray-100">
+                                <MediaImage
+                                  src={node.product.featured_image}
+                                  alt={mainName}
+                                  fill
+                                  sizes="40px"
+                                  className="object-cover"
+                                />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-gray-900">
+                                {mainName}
+                              </p>
+                              <p className="text-[11px] text-gray-500">
+                                تعداد در محصول: {node.quantity} عدد · کالای
+                                جایگزین دارد؛ کدام را می‌خواهید؟
+                              </p>
+                            </div>
+                          </div>
+                          <Select
+                            instanceId={`lead-alt-${node.id}`}
+                            options={options}
+                            value={
+                              options.find((o) => o.value === selectedValue) ??
+                              options[0]
+                            }
+                            onChange={(opt) =>
+                              opt &&
+                              setAlternativeChoices((prev) => ({
+                                ...prev,
+                                [node.id as number]: Number(opt.value),
+                              }))
+                            }
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-end justify-between gap-3 border-t border-gray-200 pt-3">
+                    <div className="w-32">
+                      <label
+                        htmlFor="lead-config-quantity"
+                        className="mb-1 block text-xs text-gray-500"
+                      >
+                        تعداد سفارش
+                      </label>
+                      <Input
+                        id="lead-config-quantity"
+                        type="number"
+                        dir="ltr"
+                        min={1}
+                        value={configQuantity}
+                        onChange={(e) =>
+                          setConfigQuantity(Number(e.target.value) || 1)
+                        }
+                        className="text-center"
+                      />
+                    </div>
+                    <Button variant="primary" onClick={confirmBundleConfig}>
+                      افزودن به لیست
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
           <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
             <p className="mb-2 text-sm font-semibold text-gray-900">
               کالاها/محصولات انتخاب شده
@@ -716,7 +972,14 @@ export function LeadItemsPanel({
                     key={s.key}
                     className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs"
                   >
-                    <span>{s.name}</span>
+                    <span>
+                      {s.name}
+                      {s.selectionSummary && s.selectionSummary.length > 0 && (
+                        <span className="mt-0.5 block text-[10px] text-gray-500">
+                          {s.selectionSummary.join("، ")}
+                        </span>
+                      )}
+                    </span>
                     <Input
                       type="number"
                       dir="ltr"
@@ -744,133 +1007,250 @@ export function LeadItemsPanel({
             )}
           </div>
 
+          {/* sady: جست‌وجوی کالا/محصول با تاخیر برای کاهش بار سرور */}
+          <div className="relative">
+            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Input
+              value={pickerSearch}
+              onChange={(e) => setPickerSearch(e.target.value)}
+              placeholder={
+                pickerTab === "product"
+                  ? "جست‌وجوی کالا (نام یا کد)..."
+                  : "جست‌وجوی محصول..."
+              }
+              className="pr-9"
+            />
+          </div>
+
           <Tabs
             items={PICKER_TABS}
             value={pickerTab}
             onChange={(key) => setPickerTab(key)}
           />
 
-          <div className="flex-1 overflow-y-auto">
-            {pickerTab === "product" ? (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {products.map((p) => (
-                  <div
-                    key={p.id}
-                    className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4"
-                  >
-                    {/* sady: نسبت تصویر 1:1 (مربع) */}
-                    <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
-                      {p.featured_image ? (
-                        <MediaImage
-                          src={p.featured_image}
-                          alt={p.name}
-                          fill
-                          sizes="320px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        "تصویر کالا"
-                      )}
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-gray-900">
-                        {p.name}
-                      </h3>
-                      <div
-                        className="font-mono text-[10px] text-gray-500"
-                        dir="ltr"
-                      >
-                        {p.sku ?? "—"}
-                      </div>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {p.category && (
-                          <Badge tone="gray">{p.category.name}</Badge>
-                        )}
-                        {p.color && <Badge tone="gray">{p.color.name}</Badge>}
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-gray-50 p-2 text-center text-[11px] text-gray-800">
-                      قیمت:{" "}
-                      {p.display_price != null
-                        ? `${formatPrice(p.display_price)} ریال`
-                        : "ثبت نشده"}
-                    </div>
-                    <Button
-                      variant={isSelected("product", p.id) ? "ghost" : "primary"}
-                      size="sm"
-                      onClick={() =>
-                        addSelected({
-                          key: `product-${p.id}`,
-                          type: "product",
-                          id: p.id,
-                          name: p.name,
-                          image: p.featured_image,
-                          quantity: 1,
-                        })
-                      }
-                      disabled={isSelected("product", p.id)}
-                    >
-                      {isSelected("product", p.id) ? "افزوده شد" : "افزودن"}
-                    </Button>
-                  </div>
-                ))}
+          <div className="min-h-0 flex-1 overflow-y-auto pl-1">
+            {activeQuery.isLoading ? (
+              <div className="flex h-40 items-center justify-center">
+                <Loader2 className="h-6 w-6 animate-spin text-main-500" />
               </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {bundles.map((b) => (
-                  <div
-                    key={b.id}
-                    className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4"
-                  >
-                    {/* sady: نسبت تصویر 1:1 (مربع) */}
-                    <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-xs text-gray-400">
-                      {b.featured_image ? (
-                        <MediaImage
-                          src={b.featured_image}
-                          alt={b.name}
-                          fill
-                          sizes="320px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        "تصویر محصول"
-                      )}
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-gray-900">
-                        {b.name}
-                      </h3>
-                      {b.bundle_type_label && (
-                        <Badge tone="gray">{b.bundle_type_label}</Badge>
-                      )}
-                      <div className="mt-1 text-[11px] text-gray-500">
-                        حداقل سفارش:{" "}
-                        {b.minimum_order_quantity ??
-                          b.moq?.level_one ??
-                          "—"}
+            ) : pickerTab === "product" ? (
+              products.length === 0 ? (
+                <p className="py-10 text-center text-sm text-gray-400">
+                  کالایی یافت نشد.
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 items-stretch gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
+                  {products.map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:border-main-400 hover:shadow-sm"
+                    >
+                      <div className="relative aspect-square overflow-hidden bg-gray-50">
+                        {p.featured_image ? (
+                          <MediaImage
+                            src={p.featured_image}
+                            alt={p.name}
+                            fill
+                            sizes="200px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-gray-300">
+                            <Boxes className="h-8 w-8" />
+                          </div>
+                        )}
+                        {(p.category || p.color) && (
+                          <div className="absolute inset-x-2 top-2 flex flex-wrap gap-1">
+                            {p.category && (
+                              <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-medium text-gray-700 shadow-sm">
+                                {p.category.name}
+                              </span>
+                            )}
+                            {p.color && (
+                              <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-medium text-gray-700 shadow-sm">
+                                {p.color.name}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex flex-1 flex-col gap-2 p-3">
+                        <div className="space-y-0.5">
+                          <p
+                            className="truncate text-sm font-semibold text-gray-900"
+                            title={p.name}
+                          >
+                            {p.name}
+                          </p>
+                          <p
+                            className="font-mono text-[10px] text-gray-500"
+                            dir="ltr"
+                          >
+                            {p.sku ?? "—"}
+                          </p>
+                        </div>
+                        <div className="mt-auto space-y-2 border-t border-gray-100 pt-2">
+                          <p className="truncate text-xs font-bold text-gray-900">
+                            {p.display_price != null
+                              ? `${formatPrice(p.display_price)} ریال`
+                              : "قیمت ثبت نشده"}
+                          </p>
+                          <Button
+                            variant={
+                              isSelected("product", p.id) ? "ghost" : "primary"
+                            }
+                            size="sm"
+                            className="h-7 w-full text-[11px]"
+                            onClick={() =>
+                              addSelected({
+                                key: `product-${p.id}`,
+                                type: "product",
+                                id: p.id,
+                                name: p.name,
+                                image: p.featured_image,
+                                quantity: 1,
+                              })
+                            }
+                            disabled={isSelected("product", p.id)}
+                          >
+                            {isSelected("product", p.id)
+                              ? "افزوده شد"
+                              : "افزودن"}
+                          </Button>
+                        </div>
                       </div>
                     </div>
-                    <Button
-                      variant={isSelected("bundle", b.id) ? "ghost" : "primary"}
-                      size="sm"
-                      onClick={() =>
-                        addSelected({
-                          key: `bundle-${b.id}`,
-                          type: "bundle",
-                          id: b.id,
-                          name: b.name,
-                          image: b.featured_image,
-                          quantity: b.minimum_order_quantity ?? 1,
-                        })
-                      }
-                      disabled={isSelected("bundle", b.id)}
+                  ))}
+                </div>
+              )
+            ) : bundles.length === 0 ? (
+              <p className="py-10 text-center text-sm text-gray-400">
+                محصولی یافت نشد.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 items-stretch gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
+                {bundles.map((b) => {
+                  const price = b.price;
+                  const moq =
+                    b.minimum_order_quantity ?? b.moq?.level_one ?? null;
+                  const tags = b.tags ?? [];
+                  const badges = b.badges ?? [];
+                  return (
+                    <div
+                      key={b.id}
+                      className="flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white transition hover:border-main-400 hover:shadow-sm"
                     >
-                      {isSelected("bundle", b.id) ? "افزوده شد" : "افزودن"}
-                    </Button>
-                  </div>
-                ))}
+                      <div className="relative aspect-square overflow-hidden bg-gray-50">
+                        {b.featured_image ? (
+                          <MediaImage
+                            src={b.featured_image}
+                            alt={b.name}
+                            fill
+                            sizes="200px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-gray-300">
+                            <Boxes className="h-8 w-8" />
+                          </div>
+                        )}
+                        <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap gap-1">
+                            {badges.map((badge) => (
+                              <span
+                                key={badge.id}
+                                className="rounded-full px-2 py-0.5 text-[10px] font-medium text-white shadow-sm"
+                                style={{
+                                  backgroundColor: badge.color || "#0f172a",
+                                }}
+                              >
+                                {badge.name}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                        {b.bundle_type_label && (
+                          <Badge
+                            tone="blue"
+                            className="absolute bottom-2 right-2"
+                          >
+                            {b.bundle_type_label}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex flex-1 flex-col gap-2 p-3">
+                        <div className="space-y-0.5">
+                          <p
+                            className="truncate text-sm font-semibold text-gray-900"
+                            title={b.name}
+                          >
+                            {b.name}
+                          </p>
+                          {b.bundle_category?.name && (
+                            <p className="truncate text-[11px] text-gray-500">
+                              {b.bundle_category.name}
+                            </p>
+                          )}
+                        </div>
+                        {tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {tags.map((tag) => (
+                              <span
+                                key={tag.id}
+                                className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] text-gray-600"
+                              >
+                                {tag.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <div className="mt-auto space-y-2 border-t border-gray-100 pt-2">
+                          {moq != null && (
+                            <p className="text-[10px] text-gray-500">
+                              حداقل سفارش: {moq} عدد
+                            </p>
+                          )}
+                          <p className="truncate text-xs font-bold text-gray-900">
+                            {price != null
+                              ? `${formatPrice(Number(price))} ریال`
+                              : "قیمت ثبت نشده"}
+                          </p>
+                          <Button
+                            variant={
+                              isSelected("bundle", b.id) ? "ghost" : "primary"
+                            }
+                            size="sm"
+                            className="h-7 w-full text-[11px]"
+                            onClick={() => setCheckBundleId(b.id)}
+                            disabled={
+                              isSelected("bundle", b.id) ||
+                              checkBundleId === b.id
+                            }
+                          >
+                            {isSelected("bundle", b.id)
+                              ? "افزوده شد"
+                              : checkBundleId === b.id
+                                ? "در حال بررسی..."
+                                : "افزودن"}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
+
+            {/* sady: سنتینل لود تدریجی با اسکرول */}
+            <div ref={loadMoreRef} className="flex justify-center py-4">
+              {activeQuery.isFetchingNextPage ? (
+                <Loader2 className="h-5 w-5 animate-spin text-main-500" />
+              ) : activeQuery.hasNextPage ? (
+                <span className="text-[11px] text-gray-400">
+                  برای نمایش بیشتر اسکرول کنید
+                </span>
+              ) : null}
+            </div>
           </div>
 
           <div className="flex justify-end border-t border-gray-200 pt-3">
@@ -882,6 +1262,8 @@ export function LeadItemsPanel({
               افزودن همه
             </Button>
           </div>
+            </>
+          )}
         </div>
       </Modal>
     </div>

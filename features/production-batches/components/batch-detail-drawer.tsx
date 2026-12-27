@@ -2,28 +2,19 @@
 
 // features/production-batches/components/batch-detail-drawer.tsx
 import { useState } from "react";
-import { ChevronUp, Loader2 } from "lucide-react";
-import { toast } from "react-toastify";
+import { ChevronUp, Image as ImageIcon, Loader2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
-import { ApprovalQuantities } from "@/components/ui/approval-quantities";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Drawer } from "@/components/ui/drawer";
 import { MediaImage } from "@/components/ui/media-image";
-import { getApiFieldErrors } from "@/lib/api-error";
+import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 import {
   canManageProductionOperations,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
-import {
-  createApprovalState,
-  type ApprovalState,
-} from "@/lib/approval-quantities";
-import {
-  useApproveBatchItems,
-  useProductionBatch,
-} from "../hooks/use-production-batches";
+import { useProductionBatch } from "../hooks/use-production-batches";
+import type { ProductionBatch } from "../types";
 
 function Collapsible({
   title,
@@ -53,18 +44,20 @@ function Collapsible({
   );
 }
 
-/** Batch detail drawer — BOM items + visual brief + description (§14b). */
+/** sady: مودال جزییات بچ — BOM + بریف تصویری + توضیحات بریف (جای دراور سمت راست) */
 export function BatchDetailDrawer({
   batchId,
   onClose,
   onSplit,
+  onApproveRequest,
 }: {
   batchId: number | null;
   onClose: () => void;
   onSplit?: () => void;
+  // sady: درخواست باز کردن مودال بررسی و تایید اقلام BOM
+  onApproveRequest?: (batch: ProductionBatch) => void;
 }) {
   const { data: batch, isLoading } = useProductionBatch(batchId ?? 0);
-  const approve = useApproveBatchItems();
   const { data: permissions } = usePermissions();
   const canManage = canManageProductionOperations(permissions);
   const receiptReady = batch?.warehouse_receipt_ready === true;
@@ -74,81 +67,14 @@ export function BatchDetailDrawer({
     Boolean(batch?.brief) &&
     !(batch?.brief?.approved_at || batch?.brief?.approved === true);
   const [expanded, setExpanded] = useState(false);
-  const [approvals, setApprovals] = useState<Record<number, ApprovalState>>({});
-
-  const approvalFor = (itemId: number, required: number): ApprovalState =>
-    approvals[itemId] ?? createApprovalState(required);
-
-  const handleApprove = () => {
-    if (!batch || !receiptReady || briefPending) return;
-    approve.mutate(
-      {
-        id: batch.id,
-        payload: {
-          items: (batch.items ?? []).map((item) => {
-            const approval = approvalFor(item.id, item.required_quantity);
-            return {
-              product_id: item.product_id,
-              accepted_quantity: Number(approval.accepted) || 0,
-              missing_quantity: Number(approval.missing) || 0,
-              damaged_quantity: Number(approval.damaged) || 0,
-            };
-          }),
-        },
-      },
-      {
-        onSuccess: () => {
-          toast.success("اقلام BOM تایید شد");
-          onClose();
-        },
-        onError: (error) => {
-          const fieldErrors = getApiFieldErrors(error);
-          toast.error(fieldErrors.brief ?? "ثبت ناموفق بود");
-        },
-      }
-    );
-  };
 
   return (
-    <Drawer
+    <Modal
       open={batchId != null}
       onClose={onClose}
+      title={batch?.bundle?.name ?? "جزئیات بچ تولید"}
+      description={batch?.status_label}
       size="lg"
-      title={
-        <div className="flex items-center gap-3">
-          <Badge tone="gray">{batch?.status_label ?? "—"}</Badge>
-          {batch?.is_delayed && <Badge tone="red">تاخیر</Badge>}
-          <span className="text-base font-bold text-gray-900">
-            {batch?.bundle?.name ?? "جزئیات بچ تولید"}
-          </span>
-        </div>
-      }
-      footer={
-        <div className="flex items-center gap-2">
-          {canManage && batch?.status === "waiting_for_warehouse_receipt" ? (
-            <Button
-              variant="default"
-              onClick={handleApprove}
-              disabled={
-                approve.isPending || !batch || !receiptReady || briefPending
-              }
-              title={
-                briefPending
-                  ? "بریف محصول در انتظار بارگذاری توسط واحد طراحی است"
-                  : !receiptReady
-                    ? "اقلام هنوز در انبار رزرو/دریافت نشده‌اند"
-                    : undefined
-              }
-            >
-              {approve.isPending ? "در حال ثبت..." : "تایید اقلام BOM"}
-            </Button>
-          ) : canManage && batch?.status === "started" ? (
-            <Button variant="outline" onClick={onSplit}>
-              تقسیم بچ
-            </Button>
-          ) : null}
-        </div>
-      }
     >
       {isLoading || !batch ? (
         <div className="flex h-40 items-center justify-center">
@@ -156,6 +82,13 @@ export function BatchDetailDrawer({
         </div>
       ) : (
         <div className="flex flex-col gap-4">
+          {(batch.is_delayed || batch.is_extra) && (
+            <div className="flex items-center gap-2">
+              {batch.is_delayed && <Badge tone="red">تاخیر</Badge>}
+              {batch.is_extra && <Badge tone="blue">تولید اضافه</Badge>}
+            </div>
+          )}
+
           {batch.status === "waiting_for_warehouse_receipt" &&
             !receiptReady && (
               <Alert tone="warning" title="در انتظار موجودی انبار">
@@ -172,63 +105,62 @@ export function BatchDetailDrawer({
             )}
 
           <Collapsible title="لیست اقلام BOM">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* sady: هر محصول در باکس مستقل و زیر هم */}
+            <div className="flex flex-col gap-3">
               {(batch.items ?? []).map((item) => {
-                const approval = approvalFor(item.id, item.required_quantity);
                 return (
                   <div
                     key={item.id}
                     className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-gray-100 text-[9px] text-gray-500">
-                        <span>عکس</span>
-                        <span>محصول</span>
+                    <div className="flex items-start gap-3">
+                      <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-100 bg-gray-50 text-gray-400">
+                        {item.product?.featured_image ? (
+                          <MediaImage
+                            src={item.product.featured_image}
+                            alt={item.product.name ?? "محصول"}
+                            fill
+                            sizes="64px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <ImageIcon className="h-5 w-5" />
+                        )}
                       </div>
-                      <div className="flex flex-col gap-1 text-right">
-                        <span className="text-xs font-bold text-gray-900">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1 text-right">
+                        <span className="text-sm font-bold text-gray-900">
                           {item.product?.name ?? `#${item.product_id}`}
                         </span>
-                        {item.per_product_quantity != null && (
-                          <span className="text-[10px] text-gray-600">
-                            تعداد در محصول: {item.per_product_quantity}
+                        {item.product?.sku && (
+                          <span className="text-[10px] text-gray-400" dir="ltr">
+                            {item.product.sku}
                           </span>
                         )}
-                        <span className="text-[10px] text-gray-600">
-                          مقدار مورد نیاز: {item.required_quantity}
-                        </span>
-                        {item.reserved_quantity != null && (
-                          <span className="text-[10px] text-gray-600">
-                            رزروشده: {item.reserved_quantity}
-                          </span>
-                        )}
-                        {item.shortage_quantity != null &&
-                          item.shortage_quantity > 0 && (
-                            <span className="text-[10px] text-red-600">
-                              کسری: {item.shortage_quantity}
+                        {/* sady: فونت مقادیر دو پوینت بزرگ‌تر شد */}
+                        <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-[13px] font-medium text-gray-600">
+                          {item.per_product_quantity != null && (
+                            <span>
+                              تعداد در محصول: {item.per_product_quantity}
                             </span>
                           )}
-                        {item.is_ready === false && (
-                          <span className="text-[10px] text-amber-600">
-                            در انتظار موجودی
-                          </span>
-                        )}
+                          <span>مقدار مورد نیاز: {item.required_quantity}</span>
+                          {item.reserved_quantity != null && (
+                            <span>رزروشده: {item.reserved_quantity}</span>
+                          )}
+                          {item.shortage_quantity != null &&
+                            item.shortage_quantity > 0 && (
+                              <span className="text-red-600">
+                                کسری: {item.shortage_quantity}
+                              </span>
+                            )}
+                          {item.is_ready === false && (
+                            <span className="text-amber-600">
+                              در انتظار موجودی
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-
-                    {batch.status === "waiting_for_warehouse_receipt" && (
-                      <ApprovalQuantities
-                        total={item.required_quantity}
-                        value={approval}
-                        onChange={(next) =>
-                          setApprovals((prev) => ({
-                            ...prev,
-                            [item.id]: next,
-                          }))
-                        }
-                        disabled={!receiptReady || !canManage}
-                      />
-                    )}
                   </div>
                 );
               })}
@@ -303,8 +235,41 @@ export function BatchDetailDrawer({
               </p>
             )}
           </Collapsible>
+
+          {/* sady: دکمه‌های عملیات داخل مودال جزییات */}
+          <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
+            {canManage && batch.status === "waiting_for_warehouse_receipt" ? (
+              <Button
+                variant="default"
+                onClick={() => {
+                  onClose();
+                  onApproveRequest?.(batch);
+                }}
+                disabled={!receiptReady || briefPending}
+                title={
+                  briefPending
+                    ? "بریف محصول در انتظار بارگذاری توسط واحد طراحی است"
+                    : !receiptReady
+                      ? "اقلام هنوز در انبار رزرو/دریافت نشده‌اند"
+                      : undefined
+                }
+              >
+                تایید اقلام BOM
+              </Button>
+            ) : canManage && batch.status === "started" ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  onClose();
+                  onSplit?.();
+                }}
+              >
+                تقسیم بچ
+              </Button>
+            ) : null}
+          </div>
         </div>
       )}
-    </Drawer>
+    </Modal>
   );
 }
