@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, Plus } from "lucide-react";
+import { Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
@@ -11,12 +11,10 @@ import { DataTable, useDataTableParams } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { ActionIcon } from "@/components/ui/action-icon";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
 import { SUPPLY_ORDER_STATUSES } from "@/lib/enums";
 import {
-  canActSupplyOrders,
   canViewWarehouses,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
@@ -41,7 +39,6 @@ const LABEL_OPTIONS = [
 export function SupplyOrderSection() {
   const router = useRouter();
   const { data: permissions } = usePermissions();
-  const canAct = canActSupplyOrders(permissions);
   const canViewWarehouseList = canViewWarehouses(permissions);
   const [status, setStatus] = useState<string>();
   const [supplierId, setSupplierId] = useState<number>();
@@ -223,18 +220,7 @@ export function SupplyOrderSection() {
       <PageHeader
         title="سفارش‌های تامین"
         description="مدیریت سفارش‌های خرید کالا از تأمین‌کنندگان"
-      >
-        {canAct && (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => router.push("/dashboard/supply-orders/create")}
-          >
-            <Plus className="h-4 w-4" />
-            سفارش جدید
-          </Button>
-        )}
-      </PageHeader>
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="درخواست جدید" value={metrics?.new ?? 0} />

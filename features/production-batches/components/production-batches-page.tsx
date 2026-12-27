@@ -8,9 +8,9 @@ import { Loader2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FilterPills } from "@/components/ui/filter-pills";
 import { MediaImage } from "@/components/ui/media-image";
 import { Select } from "@/components/ui/select";
+import { StatCard } from "@/components/ui/stat-card";
 import {
   canManageProductionOperations,
   canViewProductionMonitoring,
@@ -19,12 +19,19 @@ import {
 import { useDataTableParams } from "@/features/data-table";
 import {
   useBatchBarcodes,
+  useProductionBatchStats,
   useProductionBatches,
   useStartBatch,
 } from "../hooks/use-production-batches";
 import { BatchDetailDrawer } from "./batch-detail-drawer";
+import { BatchApproveModal } from "./batch-approve-modal";
 import { SplitBatchModal } from "./split-batch-modal";
-import type { ProductionBatch, ProductionBatchStatus } from "../types";
+import type {
+  ProductionBatch,
+  ProductionBatchQueryParams,
+  ProductionBatchStats,
+  ProductionBatchStatus,
+} from "../types";
 
 /** Reads the Persian message from a blob (PDF endpoint) error response. */
 async function barcodesErrorMessage(error: unknown): Promise<string> {
@@ -63,12 +70,56 @@ const SORT_OPTIONS = [
   { value: "oldest", label: "قدیمی‌ترین" },
 ];
 
-const STAGE_TABS = [
-  { value: "all", label: "همه" },
-  { value: "waiting_for_warehouse_receipt", label: "دریافت اقلام" },
-  { value: "waiting_for_production_line", label: "لاین تولید" },
-  { value: "waiting_for_start", label: "در انتظار شروع" },
-  { value: "started", label: "در حال تولید" },
+// sady: کارت‌های وضعیت رنگی صفحه لیست تحویل اقلام BOM
+type BatchFilterKey =
+  | "all"
+  | "waiting_for_stock"
+  | "warehouse_ready"
+  | ProductionBatchStatus;
+
+type BatchCardTone =
+  | "blue"
+  | "amber"
+  | "green"
+  | "gray"
+  | "red";
+
+const BATCH_FILTER_CARDS: Array<{
+  key: BatchFilterKey;
+  label: string;
+  tone?: BatchCardTone;
+  statKey: keyof ProductionBatchStats;
+}> = [
+  { key: "all", label: "کل", tone: "blue", statKey: "total" },
+  {
+    key: "waiting_for_stock",
+    label: "در انتظار موجودی انبار",
+    tone: "amber",
+    statKey: "waiting_for_stock",
+  },
+  {
+    key: "warehouse_ready",
+    label: "آماده تایید اقلام",
+    tone: "green",
+    statKey: "warehouse_ready",
+  },
+  {
+    key: "waiting_for_production_line",
+    label: "در انتظار خط تولید",
+    tone: "gray",
+    statKey: "waiting_for_production_line",
+  },
+  {
+    key: "waiting_for_start",
+    label: "در انتظار شروع",
+    tone: "amber",
+    statKey: "waiting_for_start",
+  },
+  { key: "started", label: "در حال تولید", tone: "blue", statKey: "started" },
+  { key: "paused", label: "متوقف موقت", tone: "amber", statKey: "paused" },
+  { key: "completed", label: "تکمیل شده", tone: "green", statKey: "completed" },
+  { key: "stopped", label: "متوقف شده", tone: "red", statKey: "stopped" },
+  { key: "cancelled", label: "لغو شده", tone: "red", statKey: "cancelled" },
 ];
 
 function DetailItem({
@@ -90,6 +141,7 @@ function DetailItem({
 function BatchActions({
   batch,
   onOpen,
+  onApprove,
   onBarcodes,
   onAssignLine,
   onStart,
@@ -101,6 +153,8 @@ function BatchActions({
 }: {
   batch: ProductionBatch;
   onOpen: () => void;
+  // sady: باز کردن مستقیم مودال بررسی و تایید اقلام BOM از روی کارت
+  onApprove: () => void;
   onBarcodes: () => void;
   onAssignLine: () => void;
   onStart: () => void;
@@ -139,7 +193,7 @@ function BatchActions({
               variant="default"
               size="sm"
               className="flex-1 md:flex-none"
-              onClick={onOpen}
+              onClick={onApprove}
             >
               تایید اقلام BOM
             </Button>
@@ -250,6 +304,7 @@ function BatchActions({
 function BatchCard({
   batch,
   onOpen,
+  onApprove,
   onBarcodes,
   onAssignLine,
   onStart,
@@ -261,6 +316,7 @@ function BatchCard({
 }: {
   batch: ProductionBatch;
   onOpen: () => void;
+  onApprove: () => void;
   onBarcodes: () => void;
   onAssignLine: () => void;
   onStart: () => void;
@@ -370,6 +426,7 @@ function BatchCard({
           <BatchActions
             batch={batch}
             onOpen={onOpen}
+            onApprove={onApprove}
             onBarcodes={onBarcodes}
             onAssignLine={onAssignLine}
             onStart={onStart}
@@ -388,16 +445,36 @@ function BatchCard({
 export function ProductionBatchesPage() {
   const router = useRouter();
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
-  const [tab, setTab] = useState("all");
+  const [tab, setTab] = useState<BatchFilterKey>("all");
   const [detailBatchId, setDetailBatchId] = useState<number | null>(null);
+  // sady: بچ انتخاب‌شده برای مودال بررسی و تایید اقلام BOM
+  const [approveBatch, setApproveBatch] = useState<ProductionBatch | null>(null);
   const [splitBatchId, setSplitBatchId] = useState<number | null>(null);
-  const { page, perPage } = useDataTableParams({ defaultSortBy: "id" });
-  const { data, isLoading } = useProductionBatches({
+  const { page, perPage, resetToFirstPage } = useDataTableParams({
+    defaultSortBy: "id",
+  });
+  const { data: stats } = useProductionBatchStats();
+
+  const listParams: ProductionBatchQueryParams = {
     page,
     per_page: perPage,
     sort,
-    status: tab === "all" ? undefined : (tab as ProductionBatchStatus),
-  });
+    ...(tab === "all"
+      ? {}
+      : tab === "waiting_for_stock"
+        ? { status: "waiting_for_warehouse_receipt", warehouse_receipt_ready: false }
+        : tab === "warehouse_ready"
+          ? { status: "waiting_for_warehouse_receipt", warehouse_receipt_ready: true }
+          : { status: tab }),
+  };
+  const { data, isLoading } = useProductionBatches(listParams);
+
+  const activeCard = BATCH_FILTER_CARDS.find((card) => card.key === tab);
+
+  const handleFilterChange = (next: BatchFilterKey) => {
+    setTab(next);
+    resetToFirstPage();
+  };
   const barcodes = useBatchBarcodes();
   const startBatch = useStartBatch();
   const { data: permissions } = usePermissions();
@@ -430,21 +507,28 @@ export function ProductionBatchesPage() {
         <h1 className="text-xl font-bold text-gray-900">
           {tab === "all"
             ? "لیست تحویل اقلام BOM"
-            : `لیست ${
-                STAGE_TABS.find((option) => option.value === tab)?.label ?? ""
-              }`}
+            : `لیست ${activeCard?.label ?? ""}`}
         </h1>
         <p className="text-xs text-gray-500">
           دریافت محصول، سفارش تاییدشده، تعداد، زمان تحویل موردنظر و بریف تصویری
         </p>
       </div>
 
+      {/* sady: کارت‌های رنگی وضعیت — کلیک روی هر کارت فیلتر لیست را تغییر می‌دهد */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {BATCH_FILTER_CARDS.map((card) => (
+          <StatCard
+            key={card.key}
+            label={card.label}
+            value={stats?.[card.statKey] ?? 0}
+            tone={card.tone}
+            onClick={() => handleFilterChange(card.key)}
+            active={tab === card.key}
+          />
+        ))}
+      </div>
+
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-        <FilterPills
-          options={STAGE_TABS}
-          value={tab}
-          onChange={(value) => setTab(value)}
-        />
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium text-gray-700">
             مرتب‌سازی براساس:
@@ -479,6 +563,7 @@ export function ProductionBatchesPage() {
               key={batch.id}
               batch={batch}
               onOpen={() => setDetailBatchId(batch.id)}
+              onApprove={() => setApproveBatch(batch)}
               onBarcodes={() => handleBarcodes(batch.id)}
               onAssignLine={() =>
                 router.push(`/dashboard/production/batches/${batch.id}/line`)
@@ -506,11 +591,22 @@ export function ProductionBatchesPage() {
         </div>
       )}
 
+      {/* sady: مودال جزییات؛ با کلیک روی تایید اقلام بسته و مودال بررسی و تایید باز می‌شود */}
       <BatchDetailDrawer
         batchId={detailBatchId}
         onClose={() => setDetailBatchId(null)}
         onSplit={() => setSplitBatchId(detailBatchId)}
+        onApproveRequest={(batch) => setApproveBatch(batch)}
       />
+
+      {approveBatch && (
+        <BatchApproveModal
+          open={approveBatch != null}
+          onClose={() => setApproveBatch(null)}
+          batch={approveBatch}
+          onApproved={() => setApproveBatch(null)}
+        />
+      )}
 
       {splitBatchId != null && (
         <SplitBatchModal

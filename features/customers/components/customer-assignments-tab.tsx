@@ -15,11 +15,14 @@ const ROLE_LABELS: Record<string, string> = {
   negotiator: "مذاکره‌کننده",
 };
 
+// sady: ترجمه کامل مقادیر released_reason بک‌اند به برچسب مفهوم
 const RELEASE_LABELS: Record<string, string> = {
-  sla: "انقضای SLA",
-  handoff: "تحویل",
-  manual: "دستی",
-  terminal: "پایان",
+  sla: "انقضای مهلت SLA",
+  handoff: "تحویل به فروش",
+  manual: "آزادسازی دستی",
+  reassigned: "تغییر مسئول (تخصیص مجدد)",
+  no_show: "عدم حضور در جلسه",
+  terminal: "پایان فرایند",
 };
 
 export function CustomerAssignmentsTab({ customerId }: { customerId: number }) {
@@ -63,7 +66,7 @@ export function CustomerAssignmentsTab({ customerId }: { customerId: number }) {
                   <span>
                     آزادسازی: {row.released_at}
                     {row.released_reason
-                      ? ` (${RELEASE_LABELS[row.released_reason] ?? row.released_reason})`
+                      ? ` (${RELEASE_LABELS[row.released_reason] ?? "نامشخص"})`
                       : ""}
                   </span>
                 ) : (

@@ -69,6 +69,15 @@ export function useSalesMeetingMutations() {
     onSuccess: invalidate,
   });
 
+  // sady: ثبت حضور یافت و فعال‌سازی تایمر SLA
+  const attend = useMutation({
+    mutationFn: (id: number) => salesMeetingService.attend(id),
+    onSuccess: () => {
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ["leads"] });
+    },
+  });
+
   const noShow = useMutation({
     mutationFn: ({
       id,
@@ -93,6 +102,7 @@ export function useSalesMeetingMutations() {
     requestMeeting: request,
     takeMeeting: take,
     assignMeeting: assign,
+    attendMeeting: attend,
     noShowMeeting: noShow,
   };
 }

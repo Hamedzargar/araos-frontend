@@ -27,6 +27,14 @@ export function useProductionBatches(params?: ProductionBatchQueryParams) {
   });
 }
 
+// sady: آمار وضعیت‌ها برای کارت‌های صفحه لیست تحویل اقلام BOM
+export function useProductionBatchStats() {
+  return useQuery({
+    queryKey: [...PRODUCTION_BATCH_QUERY_KEYS.all, "stats"],
+    queryFn: () => productionBatchService.getStats(),
+  });
+}
+
 export function useProductionBatch(id: number) {
   return useQuery({
     queryKey: PRODUCTION_BATCH_QUERY_KEYS.detail(id),

@@ -57,6 +57,10 @@ export interface LeadItem {
   quantity: number;
   status: string;
   price_status?: string | null;
+  // sady: قیمت تاییدشده و تاریخ اعتبار آن
+  approved_unit_price?: number | null;
+  approved_total_price?: number | null;
+  approved_price_expires_at?: string | null;
   components?: LeadItemComponent[];
   data_entry_request?: DataEntryRequest | null;
 }
@@ -66,6 +70,7 @@ export interface LeadItemsSummary {
   bundles: number;
   custom_products: number;
   pending_price: number;
+  priced?: number;
   awaiting_data_entry: number;
 }
 
@@ -95,6 +100,10 @@ export interface LeadAssignment {
   assigned_at?: string | null;
   released_at?: string | null;
   released_reason?: string | null;
+  // sady: مهلت SLA برای شمارش معکوس
+  deadline?: string | null;
+  deadline_jalali?: string | null;
+  sla_minutes?: number | null;
 }
 
 export interface LeadNextAction {
@@ -142,6 +151,10 @@ export interface Lead {
   admin?: { id: number; full_name?: string | null; email?: string } | null;
   stage?: string | null;
   stage_label?: string | null;
+  // sady: مهلت SLA و دلیل آزادسازی برای شمارش معکوس
+  sla_deadline?: string | null;
+  sla_released_reason?: string | null;
+  sla_minutes?: number | null;
   pool?: string | null;
   pool_label?: string | null;
   score?: number | null;
@@ -206,6 +219,7 @@ export interface Lead {
   // Information discrepancy (3-1 gate)
   information_discrepancy?: boolean;
   information_discrepancy_notes?: string | null;
+  information_gate_completed?: boolean;
 
   items?: LeadItem[];
   assignments?: LeadAssignment[];
@@ -250,8 +264,7 @@ export interface LeadStats {
   funnel_1_1?: number;
   funnel_2_1?: number;
   funnel_2_2?: number;
-  funnel_3_1?: number;
-  funnel_3_2?: number;
+  funnel_3?: number;
   funnel_4?: number;
   funnel_5?: number;
   invoiced?: number;

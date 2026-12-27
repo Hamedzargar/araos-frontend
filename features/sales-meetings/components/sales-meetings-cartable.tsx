@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import { getApiFieldErrors, getApiErrorMessage } from "@/lib/api-error";
 import { LeadStageBadge } from "@/features/leads/components/lead-status-badge";
+import { LeadSlaCountdown } from "@/features/leads/components/lead-sla-countdown";
 import {
   canAccessSalesMeetingsList,
   usePermissions,
@@ -55,8 +56,7 @@ const LEAD_STAGE_ORDER = [
   "funnel_1_1",
   "funnel_2_1",
   "funnel_2_2",
-  "funnel_3_1",
-  "funnel_3_2",
+  "funnel_3",
   "funnel_4",
   "funnel_5",
   "invoiced",
@@ -68,12 +68,6 @@ const NO_SHOW_WHO = [
   { value: "customer", label: "عدم حضور مشتری" },
   { value: "expert", label: "عدم حضور کارشناس" },
 ];
-
-const ROUTE_ACTION_LABELS: Record<string, string> = {
-  showroom: "حضور یافت",
-  customer_site: "انجام شد",
-  fast_track: "تکمیل اطلاعات",
-};
 
 export function SalesMeetingsCartable() {
   const router = useRouter();
@@ -97,13 +91,18 @@ export function SalesMeetingsCartable() {
     page,
     per_page: perPage,
     search: searchQuery,
-    ...(statusFilter ? { status: statusFilter } : {}),
+    ...(statusFilter === "expired"
+      ? { expired: true }
+      : statusFilter
+        ? { status: statusFilter }
+        : {}),
     ...(stageFilter ? { stage: stageFilter } : {}),
   });
   const { data: stats } = useSalesMeetingStats(canViewStats);
   const {
     requestMeeting,
     fetchRequestBrief,
+    attendMeeting,
     noShowMeeting,
   } = useSalesMeetingMutations();
 
@@ -174,6 +173,17 @@ export function SalesMeetingsCartable() {
     });
   };
 
+  // sady: ثبت حضور یافت (تکمیل ملاقات + فعال‌سازی تایمر SLA) سپس رفتن به صفحه تکمیل
+  const handleAttend = (meeting: SalesMeeting) => {
+    attendMeeting.mutate(meeting.id, {
+      onSuccess: () => {
+        toast.success("حضور یافت ثبت شد");
+        router.push(`/dashboard/sales/leads/${meeting.lead_id}/finalize`);
+      },
+      onError: () => toast.error("ثبت حضور یافت ناموفق بود"),
+    });
+  };
+
   const openNoShow = (meeting: SalesMeeting) => {
     setNoShowTarget(meeting);
     setWho("customer");
@@ -210,7 +220,7 @@ export function SalesMeetingsCartable() {
       />
 
       {/* sady: کارت‌های وضعیت ملاقات‌های من — کلیک روی هر کارت فیلتر را تغییر می‌دهد */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         <StatCard
           label="کل"
           value={stats?.total ?? 0}
@@ -252,6 +262,13 @@ export function SalesMeetingsCartable() {
           onClick={() => handleStatusChange("cancelled")}
           active={statusFilter === "cancelled"}
         />
+        <StatCard
+          label="منقضی شده"
+          value={stats?.expired ?? 0}
+          tone="red"
+          onClick={() => handleStatusChange("expired")}
+          active={statusFilter === "expired"}
+        />
       </div>
 
       <ActionBox
@@ -277,7 +294,7 @@ export function SalesMeetingsCartable() {
             isClearable
             placeholder="مرحله فانل"
             options={LEAD_STAGES.filter((option) =>
-              ["funnel_3_1", "funnel_3_2", "funnel_4", "funnel_5"].includes(
+              ["funnel_3", "funnel_4", "funnel_5"].includes(
                 option.value
               )
             )}
@@ -308,6 +325,11 @@ export function SalesMeetingsCartable() {
               meeting.can_manage !== false &&
               meeting.status === "scheduled" &&
               beforeFunnel4;
+            // sady: بعد از ثبت حضور یافت، دکمه به «تکمیل اطلاعات» تبدیل می‌شود
+            const canCompleteInfo =
+              meeting.can_manage !== false &&
+              meeting.status === "completed" &&
+              beforeFunnel4;
             return (
               <div
                 key={meeting.id}
@@ -322,7 +344,15 @@ export function SalesMeetingsCartable() {
                       {meeting.lead?.organization_name ?? "—"}
                     </p>
                   </div>
-                  <LeadStageBadge stage={meeting.lead?.stage} />
+                  {/* sady: شمارش معکوس کنار بج فانل در همان ردیف */}
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <LeadStageBadge stage={meeting.lead?.stage} />
+                    <LeadSlaCountdown
+                      deadline={meeting.lead?.sla_deadline}
+                      releasedReason={meeting.lead?.sla_released_reason}
+                      slaMinutes={meeting.lead?.sla_minutes}
+                    />
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
@@ -400,18 +430,29 @@ export function SalesMeetingsCartable() {
                   ) : (
                     <span />
                   )}
+                  {/* sady: ترتیب دکمه‌ها — نتایج استعلام کالا، جزییات، تکمیل اطلاعات/حضور یافت */}
                   <div className="flex flex-wrap items-center gap-2">
                     <MeetingPriceInquiryButton leadId={meeting.lead_id} />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="border border-gray-300"
+                      onClick={() =>
+                        router.push(`/dashboard/sales/leads/${meeting.lead_id}`)
+                      }
+                    >
+                      جزئیات
+                    </Button>
                     {canAct ? (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="border border-red-200 text-red-600"
-                          onClick={() => openNoShow(meeting)}
-                        >
-                          عدم ملاقات
-                        </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={attendMeeting.isPending}
+                        onClick={() => handleAttend(meeting)}
+                      >
+                        حضور یافت
+                      </Button>
+                    ) : canCompleteInfo ? (
                       <Button
                         variant="primary"
                         size="sm"
@@ -421,23 +462,17 @@ export function SalesMeetingsCartable() {
                           )
                         }
                       >
-                        {ROUTE_ACTION_LABELS[meeting.route ?? ""] ??
-                          meeting.route_label ??
-                          "حضور یافت"}
+                        تکمیل اطلاعات
                       </Button>
-                      </>
-                    ) : (
+                    ) : null}
+                    {canAct && (
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="border border-gray-300"
-                        onClick={() =>
-                          router.push(
-                            `/dashboard/sales/leads/${meeting.lead_id}`
-                          )
-                        }
+                        className="border border-red-200 text-red-600"
+                        onClick={() => openNoShow(meeting)}
                       >
-                        جزئیات
+                        عدم ملاقات
                       </Button>
                     )}
                   </div>

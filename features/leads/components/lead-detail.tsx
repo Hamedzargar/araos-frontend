@@ -1,11 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Loader2, PackageSearch } from "lucide-react";
-import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { InfoRow } from "@/components/ui/info-row";
 import { SectionCard } from "@/components/ui/section-card";
@@ -15,32 +14,39 @@ import {
   PURCHASE_INTENTS,
   enumLabel,
 } from "@/lib/enums";
-import { useLead, useLeadMutations, useCustomerAssignments } from "../hooks/use-leads";
+import { useLead, useCustomerAssignments } from "../hooks/use-leads";
 import { LeadAssignmentControl } from "./lead-assignment-control";
 import { LeadInfoSection } from "./lead-info-section";
 import { LeadPoolBadge, LeadStageBadge } from "./lead-status-badge";
 import { LeadNotesTimeline } from "./lead-notes-timeline";
-
-const MARKETING_STAGES = ["lead", "funnel_1_1", "funnel_2_1", "funnel_2_2"];
+import { LeadSlaCountdown } from "./lead-sla-countdown";
 
 const ASSIGNMENT_ROLE_LABELS: Record<string, string> = {
   prospector: "مارکتینگ",
   negotiator: "فروش",
 };
 
+// sady: ترجمه کامل مقادیر released_reason بک‌اند به برچسب مفهوم
 const RELEASED_REASON_LABELS: Record<string, string> = {
-  sla: "انقضای SLA",
+  sla: "انقضای مهلت SLA",
   handoff: "تحویل به فروش",
-  manual: "دستی",
-  terminal: "پایان",
+  manual: "آزادسازی دستی",
+  reassigned: "تغییر مسئول (تخصیص مجدد)",
+  no_show: "عدم حضور در جلسه",
+  terminal: "پایان فرایند",
 };
 
 export function LeadDetail({ leadId }: { leadId: number }) {
   const { data: lead, isLoading } = useLead(leadId);
-  const { returnLeadToPool } = useLeadMutations();
   const { data: assignmentsData } = useCustomerAssignments(
-    lead?.customer_id ?? 0
+    lead?.customer_id ?? 0,
+    { per_page: 100 }
   );
+  // sady: نمایش اولیه ۷ مورد آخر تاریخچه و دکمه «بیشتر» برای موارد قدیمی‌تر
+  const [showAllAssignments, setShowAllAssignments] = useState(false);
+  useEffect(() => {
+    setShowAllAssignments(false);
+  }, [leadId]);
 
   if (isLoading) {
     return (
@@ -52,22 +58,20 @@ export function LeadDetail({ leadId }: { leadId: number }) {
 
   if (!lead) return null;
 
-  const stage = lead.stage ?? "";
   const nextAction = lead.next_action;
-  const canReturnToPool =
-    MARKETING_STAGES.includes(stage) &&
-    lead.admin_id != null &&
-    lead.can_manage !== false;
-  const assignments = (assignmentsData?.data ?? []).filter(
-    (a) => a.lead_id === leadId
-  );
-
-  const handleReturnToPool = () => {
-    returnLeadToPool.mutate(leadId, {
-      onSuccess: () => toast.success("لید به استخر بازگردانده شد"),
-      onError: () => toast.error("خطا در بازگردانی لید"),
-    });
-  };
+  // sady: مرتب‌سازی تاریخچه از جدید به قدیم
+  const assignments = (assignmentsData?.data ?? [])
+    .filter((a) => a.lead_id === leadId)
+    .sort((a, b) => b.id - a.id);
+  const visibleAssignments = showAllAssignments
+    ? assignments
+    : assignments.slice(0, 7);
+  // sady: تخصیص فعال برای شمارش معکوس؛ در نبود آن، آخرین تخصیص منقضی‌شده با SLA
+  const activeAssignment = assignments.find((a) => !a.released_at);
+  const slaAssignment = assignments.find((a) => a.released_reason === "sla");
+  const countdownAssignment =
+    activeAssignment ??
+    (lead.stage === "cold_pool" ? slaAssignment : undefined);
 
   const renderPrimaryAction = () => {
     if (!nextAction || lead.can_manage === false) return null;
@@ -104,16 +108,6 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         title={lead.full_name ?? `لید #${lead.id}`}
         description={lead.organization_name ?? "جزئیات لید"}
       >
-        {canReturnToPool && (
-          <Button
-            variant="ghost"
-            className="border border-gray-300"
-            onClick={handleReturnToPool}
-            disabled={returnLeadToPool.isPending}
-          >
-            بازگردانی به استخر
-          </Button>
-        )}
         {renderPrimaryAction()}
       </PageHeader>
 
@@ -187,61 +181,107 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         <InfoRow label="اسلات شوروم" value={lead.showroom_slot_id} />
       </SectionCard>
 
+      {/* sady: بخش کالاها/محصولات مرتب شد و لینک مشاهده به دکمه تبدیل شد */}
       <SectionCard title="کالاها/محصولات">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-gray-600">
-            مدیریت کالاها/محصولات درخواستی در مرحله Funnel 3-1.
+            مدیریت کالاها/محصولات درخواستی در مرحله Funnel 3.
           </p>
           {lead.can_manage !== false && (
             <Link
               href={`/dashboard/marketing/leads/${leadId}/funnel`}
-              className="text-sm font-medium text-main-600 hover:underline"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-main-600 bg-white px-4 py-2 text-sm font-semibold text-main-600 transition hover:bg-main-50"
             >
+              <PackageSearch className="h-4 w-4" />
               مشاهده کالاها/محصولات
             </Link>
           )}
         </div>
       </SectionCard>
 
-      <SectionCard title="تاریخچه تخصیص">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
-          <span className="text-xs text-gray-500">
-            مسئول: {lead.admin?.full_name ?? "بدون مسئول"}
-          </span>
+      {/* sady: کارت مستقل تخصیص کاربر بالای تاریخچه */}
+      <SectionCard title="تخصیص کاربر">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm text-gray-600">
+              مسئول:{" "}
+              <span className="font-medium text-gray-900">
+                {lead.admin?.full_name ?? "بدون مسئول"}
+              </span>
+            </span>
+            {/* sady: شمارش معکوس مهلت SLA و وضعیت انقضا */}
+            {countdownAssignment && (
+              <LeadSlaCountdown
+                deadline={countdownAssignment.deadline}
+                releasedReason={countdownAssignment.released_reason}
+                slaMinutes={countdownAssignment.sla_minutes}
+              />
+            )}
+          </div>
           <LeadAssignmentControl lead={lead} />
         </div>
+      </SectionCard>
+
+      <SectionCard title="تاریخچه تخصیص">
         {assignments.length === 0 ? (
           <p className="text-sm text-gray-500">تاریخچه‌ای ثبت نشده است.</p>
         ) : (
-          <div className="space-y-2">
-            {assignments.map((assignment) => (
-              <div
-                key={assignment.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs"
-              >
-                <span className="font-medium text-gray-800">
-                  {assignment.admin?.full_name ?? `#${assignment.admin_id}`}
-                </span>
-                <span className="text-gray-500">
-                  {ASSIGNMENT_ROLE_LABELS[assignment.role] ?? assignment.role}
-                </span>
-                <span className="text-gray-500">
-                  تخصیص: {assignment.assigned_at ?? "—"}
-                </span>
-                <span className="text-gray-500">
-                  {assignment.released_at
-                    ? `آزادسازی: ${assignment.released_at}`
-                    : "فعال"}
-                </span>
-                {assignment.released_reason && (
-                  <span className="text-gray-500">
-                    دلیل:{" "}
-                    {RELEASED_REASON_LABELS[assignment.released_reason] ??
-                      assignment.released_reason}
-                  </span>
-                )}
+          // sady: تاریخچه تخصیص به صورت جدول ستونی ثابت و کاملاً راست‌چین
+          <div className="overflow-x-auto">
+            <div className="min-w-[720px]">
+              <div className="grid grid-cols-[1.3fr_0.8fr_1fr_1fr_1fr] gap-3 border-b border-gray-100 px-3 pb-2 text-xs font-medium text-gray-500">
+                <span className="text-right">مسئول</span>
+                <span className="text-right">نقش</span>
+                <span className="text-right">زمان تخصیص</span>
+                <span className="text-right">آزادسازی / وضعیت</span>
+                <span className="text-right">دلیل آزادسازی</span>
               </div>
-            ))}
+              <div className="divide-y divide-gray-100">
+                {visibleAssignments.map((assignment) => (
+                  <div
+                    key={assignment.id}
+                    className="grid grid-cols-[1.3fr_0.8fr_1fr_1fr_1fr] items-center gap-3 px-3 py-2.5 text-xs"
+                  >
+                    <span className="text-right font-medium text-gray-800">
+                      {assignment.admin?.full_name ?? `#${assignment.admin_id}`}
+                    </span>
+                    <span className="text-right">
+                      <Badge tone="blue">
+                        {ASSIGNMENT_ROLE_LABELS[assignment.role] ?? assignment.role}
+                      </Badge>
+                    </span>
+                    <span className="text-right text-gray-600">
+                      {assignment.assigned_at ?? "—"}
+                    </span>
+                    <span className="text-right text-gray-600">
+                      {assignment.released_at ? (
+                        assignment.released_at
+                      ) : (
+                        <Badge tone="green">فعال</Badge>
+                      )}
+                    </span>
+                    <span className="text-right text-gray-600">
+                      {assignment.released_reason
+                        ? RELEASED_REASON_LABELS[assignment.released_reason] ??
+                          "نامشخص"
+                        : "—"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {/* sady: دکمه «بیشتر» برای نمایش موارد قدیمی‌تر تاریخچه */}
+              {assignments.length > 7 && (
+                <div className="flex justify-center border-t border-gray-100 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllAssignments((prev) => !prev)}
+                    className="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+                  >
+                    {showAllAssignments ? "نمایش کمتر" : "بیشتر"}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </SectionCard>

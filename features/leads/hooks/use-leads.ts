@@ -267,6 +267,25 @@ export function useLeadMutations() {
     },
   });
 
+  const saveInformationGate = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: {
+        information_discrepancy: boolean;
+        information_discrepancy_notes?: string | null;
+      };
+    }) => leadService.saveInformationGate(id, payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
   const reject = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: LeadRejectPayload }) =>
       leadService.reject(id, payload),
@@ -286,12 +305,13 @@ export function useLeadMutations() {
     assignLead: assign,
     returnLeadToPool: returnToPool,
     advanceLead: advance,
+    saveInformationGate,
     rejectLead: reject,
     reviveLead: revive,
   };
 }
 
-// ---- Funnel 3-1 items ----
+// ---- Funnel 3 items ----
 
 export function useLeadItems(leadId: number, type?: LeadItemType) {
   return useQuery({

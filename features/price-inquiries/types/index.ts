@@ -169,7 +169,7 @@ export interface SupplyPriceInquiriesQueryParams extends DataTableQueryParams {
   search?: string;
 }
 
-/** Funnel 3-1 bundle select (GET /admin/sales/bundles). */
+/** Funnel 3 bundle select (GET /admin/sales/bundles). */
 export interface SaleBundleOption {
   id: number;
   name: string;
@@ -184,14 +184,24 @@ export interface SaleBundleOption {
   } | null;
   featured_image?: string | null;
   featured_image_id?: number | null;
+  // sady: فیلدهای کارت فروشگاه برای مودال انتخاب محصول
+  price?: number | string | null;
+  sale_description?: string | null;
+  short_description?: string | null;
+  site_description?: string | null;
+  bundle_category?: { id: number; name: string } | null;
+  tags?: Array<{ id: number; name: string }>;
+  badges?: Array<{ id: number; name: string; color?: string | null }>;
 }
 
 export interface SaleBundlesQueryParams {
   search?: string;
   per_page?: number;
+  // sady: صفحه‌بندی برای لود تدریجی
+  page?: number;
 }
 
-/** Funnel 3-1 result listing (GET /admin/sales/price-inquiries). */
+/** Funnel 3 result listing (GET /admin/sales/price-inquiries). */
 export interface SalePriceInquiriesQueryParams extends DataTableQueryParams {
   lead_id?: number;
   lead_item_id?: number;

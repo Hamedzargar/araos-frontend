@@ -9,13 +9,14 @@ import type {
 /** Badge tone for a server-derived part status (design-operation.md §4). */
 export const PART_STATUS_TONE: Record<
   DesignPartStatus,
-  "gray" | "green" | "amber" | "red"
+  "gray" | "green" | "amber" | "red" | "blue"
 > = {
   not_applicable: "gray",
   not_started: "gray",
   design_approved: "green",
   awaiting_supplier: "amber",
-  supplier_approved: "green",
+  // sady: «تایید شده تامین» آبی نمایش داده می‌شود
+  supplier_approved: "blue",
   supplier_rejected: "red",
 };
 

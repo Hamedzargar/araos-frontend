@@ -18,6 +18,7 @@ import {
   LeadPoolBadge,
   LeadStageBadge,
 } from "@/features/leads/components/lead-status-badge";
+import { LeadSlaCountdown } from "@/features/leads/components/lead-sla-countdown";
 
 /** Read-only full lead view for the sales workflow (no edit actions). */
 export function SalesLeadDetail({ leadId }: { leadId: number }) {
@@ -44,20 +45,17 @@ export function SalesLeadDetail({ leadId }: { leadId: number }) {
       <PageHeader
         title={lead.full_name ?? `لید #${lead.id}`}
         description={lead.organization_name ?? "جزئیات لید"}
-      >
-        {showAction && (
-          <Link
-            href={`/dashboard/sales/leads/${leadId}/finalize`}
-            className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-main-700"
-          >
-            {nextAction.label}
-          </Link>
-        )}
-      </PageHeader>
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <LeadStageBadge stage={lead.stage} />
         <LeadPoolBadge pool={lead.pool} />
+        {/* sady: شمارش معکوس مهلت SLA یا تگ منقضی شده + استخر سرد */}
+        <LeadSlaCountdown
+          deadline={lead.sla_deadline}
+          releasedReason={lead.sla_released_reason}
+          slaMinutes={lead.sla_minutes}
+        />
         {lead.lead_code && (
           <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
             کد لید: {lead.lead_code}
@@ -65,6 +63,18 @@ export function SalesLeadDetail({ leadId }: { leadId: number }) {
           </span>
         )}
       </div>
+
+      {/* sady: دکمه تکمیل لید پایین‌تر و کمی کشیده‌تر از حالت اولیه */}
+      {showAction && (
+        <div>
+          <Link
+            href={`/dashboard/sales/leads/${leadId}/finalize`}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-8 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+          >
+            {nextAction.label}
+          </Link>
+        </div>
+      )}
 
       <LeadInfoSection lead={lead} />
 

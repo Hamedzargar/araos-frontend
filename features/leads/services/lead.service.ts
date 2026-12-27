@@ -129,6 +129,10 @@ export interface LeadItemPayload {
   custom_name?: string;
   custom_photo_media_id?: number;
   quantity: number;
+  // sady: انتخاب کالای جایگزین برای اجزای محصول
+  selections?: {
+    alternatives: Array<{ bundle_bom_item_id: number; product_id: number }>;
+  };
 }
 
 export interface LeadItemUpdatePayload {
@@ -309,6 +313,21 @@ export const leadService = {
     return unwrap<Lead>(data);
   },
 
+  /** POST /admin/leads/{id}/information-gate — ذخیره یک‌باره گیت اطلاعات Funnel 3 */
+  async saveInformationGate(
+    id: number,
+    payload: {
+      information_discrepancy: boolean;
+      information_discrepancy_notes?: string | null;
+    }
+  ): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${id}/information-gate`,
+      payload
+    );
+    return unwrap<Lead>(data);
+  },
+
   /** POST /admin/leads/{id}/reject — reject with a lead rejection reason. */
   async reject(id: number, payload: LeadRejectPayload): Promise<void> {
     await adminApiClient.post(
@@ -344,7 +363,7 @@ export const leadService = {
     return unwrap<Record<string, number>>(data) ?? {};
   },
 
-  // ---- Funnel 3-1 items ----
+  // ---- Funnel 3 items ----
   /** GET /admin/leads/{lead}/items?type= */
   async getItems(leadId: number, type?: LeadItemType): Promise<LeadItemsResponse> {
     const { data } = await adminApiClient.get(

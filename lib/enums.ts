@@ -141,8 +141,7 @@ export const LEAD_STAGES: readonly EnumOption[] = [
   { value: "funnel_1_1", label: "Funnel 1-1" },
   { value: "funnel_2_1", label: "Funnel 2-1" },
   { value: "funnel_2_2", label: "Funnel 2-2" },
-  { value: "funnel_3_1", label: "Funnel 3-1" },
-  { value: "funnel_3_2", label: "Funnel 3-2" },
+  { value: "funnel_3", label: "Funnel 3" },
   { value: "funnel_4", label: "Funnel 4" },
   { value: "funnel_5", label: "Funnel 5" },
   { value: "invoiced", label: "فاکتور شده" },
@@ -161,8 +160,7 @@ export const MARKETING_LEAD_STAGES = [
 
 /** Stages owned by sale (negotiator). */
 export const SALE_LEAD_STAGES = [
-  "funnel_3_1",
-  "funnel_3_2",
+  "funnel_3",
   "funnel_4",
   "funnel_5",
   "invoiced",
@@ -186,18 +184,18 @@ export const LEAD_NEXT_ACTIONS: readonly EnumOption[] = [
   { value: "view", label: "مشاهده" },
 ];
 
-/** Funnel 3-1 lead item types. */
+/** Funnel 3 lead item types. */
 export const LEAD_ITEM_TYPES: readonly EnumOption[] = [
   { value: "product", label: "کالا" },
   { value: "bundle", label: "محصول" },
-  { value: "custom_product", label: "کالای سفارشی" },
+  { value: "custom_product", label: "کالای جدید" },
   { value: "blueroom", label: "بلو‌روم" },
 ];
 
 export const LEAD_ITEM_STATUSES: readonly EnumOption[] = [
   { value: "draft", label: "پیش‌نویس" },
   { value: "pending_price", label: "در انتظار قیمت" },
-  { value: "priced", label: "قیمت‌گذاری شده" },
+  { value: "priced", label: "قیمت مورد تایید این است" },
   { value: "awaiting_data_entry", label: "در انتظار ورود اطلاعات" },
   { value: "awaiting_supply_price", label: "در انتظار قیمت تامین" },
   { value: "ready", label: "آماده" },
@@ -206,7 +204,7 @@ export const LEAD_ITEM_STATUSES: readonly EnumOption[] = [
 
 export const LEAD_ITEM_COMPONENT_STATUSES: readonly EnumOption[] = [
   { value: "pending_price", label: "در انتظار قیمت" },
-  { value: "priced", label: "قیمت‌گذاری شده" },
+  { value: "priced", label: "قیمت مورد تایید این است" },
   { value: "expired", label: "منقضی شده" },
 ];
 

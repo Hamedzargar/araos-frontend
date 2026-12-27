@@ -3,6 +3,7 @@
 
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -44,6 +45,44 @@ export function useSalePriceProducts(
     queryKey: PRICE_INQUIRY_QUERY_KEYS.saleProducts(params),
     queryFn: () => priceInquiryService.getSaleProducts(params),
     placeholderData: keepPreviousData,
+    enabled,
+  });
+}
+
+// sady: لود تدریجی کالاهای فروش برای مودال انتخاب کالا/محصول
+export function useInfiniteSalePriceProducts(
+  params?: SaleProductsQueryParams,
+  enabled = true
+) {
+  return useInfiniteQuery({
+    queryKey: [...PRICE_INQUIRY_QUERY_KEYS.saleProducts(params), "infinite"],
+    queryFn: ({ pageParam }) =>
+      priceInquiryService.getSaleProducts({ ...params, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => {
+      const meta = last.meta;
+      if (!meta || meta.current_page >= meta.last_page) return undefined;
+      return meta.current_page + 1;
+    },
+    enabled,
+  });
+}
+
+// sady: لود تدریجی محصولات (باندل‌ها) برای مودال انتخاب کالا/محصول
+export function useInfiniteSaleBundles(
+  params?: SaleBundlesQueryParams,
+  enabled = true
+) {
+  return useInfiniteQuery({
+    queryKey: [...PRICE_INQUIRY_QUERY_KEYS.saleBundles(params), "infinite"],
+    queryFn: ({ pageParam }) =>
+      priceInquiryService.getSaleBundles({ ...params, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => {
+      const meta = last.meta;
+      if (!meta || meta.current_page >= meta.last_page) return undefined;
+      return meta.current_page + 1;
+    },
     enabled,
   });
 }

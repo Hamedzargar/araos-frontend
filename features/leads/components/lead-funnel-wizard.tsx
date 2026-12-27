@@ -53,8 +53,7 @@ const FLOW = [
   "funnel_1_1",
   "funnel_2_1",
   "funnel_2_2",
-  "funnel_3_1",
-  "funnel_3_2",
+  "funnel_3",
   "funnel_4",
   "funnel_5",
 ] as const;
@@ -63,8 +62,7 @@ const FLOW_STAGE_LABELS: Record<string, string> = {
   funnel_1_1: "Funnel 1-1",
   funnel_2_1: "Funnel 2-1",
   funnel_2_2: "Funnel 2-2",
-  funnel_3_1: "Funnel 3-1",
-  funnel_3_2: "Funnel 3-2",
+  funnel_3: "Funnel 3",
   funnel_4: "Funnel 4",
   funnel_5: "Funnel 5",
 };
@@ -72,7 +70,7 @@ const FLOW_STAGE_LABELS: Record<string, string> = {
 const TERMINAL = ["invoiced", "cold_pool", "death_pool", "cancelled"];
 
 const MARKETING_STAGES = ["lead", "funnel_1_1", "funnel_2_1", "funnel_2_2"];
-const SALE_STAGES = ["funnel_3_1", "funnel_3_2", "funnel_4", "funnel_5"];
+const SALE_STAGES = ["funnel_3", "funnel_4", "funnel_5"];
 
 const PHONE_TYPE_OPTIONS = [
   { value: "phone", label: "همراه" },
@@ -125,7 +123,7 @@ export function LeadFunnelWizard({
 }) {
   const router = useRouter();
   const { data: lead, isLoading } = useLead(leadId);
-  const { advanceLead } = useLeadMutations();
+  const { advanceLead, saveInformationGate } = useLeadMutations();
   const { data: categories } = useLeadCategories();
   const { data: customer } = useCustomer(lead?.customer_id ?? 0);
   const { data: availability } = useShowroomAvailability();
@@ -179,6 +177,10 @@ export function LeadFunnelWizard({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [deliveryNote, setDeliveryNote] = useState("");
   const [itemsNote, setItemsNote] = useState("");
+  // sady: گیت یک‌باره اطلاعات و تب‌های داخل Funnel 3
+  const [infoCorrect, setInfoCorrect] = useState<"yes" | "no" | null>(null);
+  const [discrepancyNotes, setDiscrepancyNotes] = useState("");
+  const [funnel3Tab, setFunnel3Tab] = useState<"items" | "purchase">("items");
 
   const { data: cities } = useCities(stateId ?? undefined);
 
@@ -331,14 +333,24 @@ export function LeadFunnelWizard({
             response?: { data?: { errors?: Record<string, string[]> } };
           };
           const backendErrors = err.response?.data?.errors;
+          let firstMessage: string | undefined;
           if (backendErrors) {
             const mapped: Record<string, string> = {};
             Object.entries(backendErrors).forEach(([key, value]) => {
               mapped[key] = value[0];
+              firstMessage = firstMessage ?? value[0];
             });
             setErrors(mapped);
           }
-          toast.error("اطلاعات ناقص است یا خطایی رخ داد");
+          // sady: نمایش پیام واقعی خطای بک‌اند به‌جای پیام عمومی
+          const responseMessage = (
+            error as { response?: { data?: { message?: string } } }
+          )?.response?.data?.message;
+          toast.error(
+            firstMessage ??
+              responseMessage ??
+              "اطلاعات ناقص است یا خطایی رخ داد"
+          );
         },
       }
     );
@@ -449,23 +461,29 @@ export function LeadFunnelWizard({
     );
   };
 
-  const handleItemsProceeded = async (discrepancy?: {
-    information_discrepancy: boolean;
-    information_discrepancy_notes: string | null;
-  }) => {
-    const note = itemsNote.trim();
-    if (note) {
-      await leadService
-        .createNote(leadId, { body: note })
-        .catch(() => undefined);
+  // sady: ذخیره یک‌باره گیت «آیا اطلاعات درست است؟» در سیستم
+  const handleGateSubmit = () => {
+    if (!infoCorrect) {
+      toast.error("لطفاً به سؤال صحت اطلاعات پاسخ دهید");
+      return;
     }
-    advance(
+    if (infoCorrect === "no" && !discrepancyNotes.trim()) {
+      toast.error("توضیحات مغایرت الزامی است");
+      return;
+    }
+    saveInformationGate.mutate(
       {
-        information_discrepancy: discrepancy?.information_discrepancy ?? false,
-        information_discrepancy_notes:
-          discrepancy?.information_discrepancy_notes ?? null,
+        id: leadId,
+        payload: {
+          information_discrepancy: infoCorrect === "no",
+          information_discrepancy_notes:
+            infoCorrect === "no" ? discrepancyNotes.trim() : null,
+        },
       },
-      "مرحله ۳-۲ ثبت شد"
+      {
+        onSuccess: () => toast.success("اطلاعات ثبت شد"),
+        onError: () => toast.error("خطا در ثبت اطلاعات"),
+      }
     );
   };
 
@@ -1229,83 +1247,162 @@ export function LeadFunnelWizard({
       );
     }
 
-    if (stage === "funnel_3_1") {
+    if (stage === "funnel_3") {
+      // sady: گیت اولیه فقط یک بار نمایش داده می‌شود و در سیستم ذخیره می‌شود
+      if (!lead.information_gate_completed) {
+        return (
+          <SectionCard
+            title={<StepTitle title="بررسی صحت اطلاعات" stage="Funnel 3" />}
+          >
+            <div className="space-y-3">
+              <FormField label="آیا اطلاعاتی که به دست شما رسیده صحیح است؟ *">
+                <SegmentedControl
+                  options={[
+                    { value: "yes", label: "بله" },
+                    { value: "no", label: "خیر" },
+                  ]}
+                  value={infoCorrect}
+                  onChange={setInfoCorrect}
+                />
+              </FormField>
+              {infoCorrect === "no" && (
+                <FormField label="توضیحات مغایرت *">
+                  <Textarea
+                    rows={3}
+                    maxLength={2000}
+                    placeholder="مغایرت اطلاعات را توضیح دهید..."
+                    value={discrepancyNotes}
+                    onChange={(e) => setDiscrepancyNotes(e.target.value)}
+                  />
+                </FormField>
+              )}
+              <div className="flex justify-end">
+                <Button
+                  variant="primary"
+                  onClick={handleGateSubmit}
+                  disabled={saveInformationGate.isPending}
+                >
+                  {saveInformationGate.isPending ? "در حال ذخیره..." : "ادامه"}
+                </Button>
+              </div>
+            </div>
+          </SectionCard>
+        );
+      }
+
       return (
         <div className="space-y-4">
-          <LeadItemsPanel
-            leadId={leadId}
-            onProceeded={handleItemsProceeded}
-            note={itemsNote}
-            onNoteChange={setItemsNote}
-          />
-        </div>
-      );
-    }
-
-    if (stage === "funnel_3_2") {
-      return (
-        <SectionCard
-          title={<StepTitle title="تکمیل اطلاعات" stage="Funnel 3-2" />}
-        >
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField label="حجم خرید *" error={errors.purchase_volume}>
-                <Input
-                  type="number"
-                  dir="ltr"
-                  title="فقط عدد"
-                  value={purchaseVolume}
-                  onChange={(e) => {
-                    setPurchaseVolume(e.target.value.replace(/\D/g, ""));
-                    clearError("purchase_volume");
-                  }}
-                />
-              </FormField>
-              <FormField label="بودجه کل *(ریال)" error={errors.total_budget}>
-                <PriceInput
-                  dir="ltr"
-                  value={totalBudget}
-                  onValueChange={(value) => {
-                    setTotalBudget(value);
-                    clearError("total_budget");
-                  }}
-                />
-              </FormField>
-            </div>
-            <div className="flex justify-end">
-              <Button
-                variant="primary"
-                onClick={() => {
-                  const next: Record<string, string> = {};
-                  const volume = Number(purchaseVolume);
-                  const budget = Number(totalBudget);
-                  if (!purchaseVolume.trim())
-                    next.purchase_volume = "حجم خرید الزامی است";
-                  else if (!Number.isFinite(volume) || volume < 0)
-                    next.purchase_volume =
-                      "حجم خرید باید عددی بزرگ‌تر یا مساوی صفر باشد";
-                  if (!totalBudget.trim())
-                    next.total_budget = "بودجه کل الزامی است";
-                  else if (!Number.isFinite(budget) || budget < 0)
-                    next.total_budget =
-                      "بودجه کل باید عددی بزرگ‌تر یا مساوی صفر باشد";
-                  setErrors(next);
-                  if (Object.keys(next).length > 0) return;
-                  advance(
-                    {
-                      purchase_volume: Number(purchaseVolume),
-                      total_budget: Number(totalBudget),
-                    },
-                    "کد لید صادر شد"
-                  );
-                }}
-                disabled={advanceLead.isPending}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setFunnel3Tab("items")}
+                className={cn(
+                  "rounded-lg border px-3 py-1.5 text-sm font-medium transition",
+                  funnel3Tab === "items"
+                    ? "border-main-600 bg-main-600 text-white"
+                    : "border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
+                )}
               >
-                ذخیره و صدور کد لید
-              </Button>
+                علاقمندی و استعلام
+              </button>
+              <button
+                type="button"
+                onClick={() => setFunnel3Tab("purchase")}
+                className={cn(
+                  "rounded-lg border px-3 py-1.5 text-sm font-medium transition",
+                  funnel3Tab === "purchase"
+                    ? "border-main-600 bg-main-600 text-white"
+                    : "border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
+                )}
+              >
+                اطلاعات خرید
+              </button>
             </div>
+            <span className="rounded-lg bg-gray-50 px-3 py-1.5 text-xs text-gray-700">
+              صحت اطلاعات:{" "}
+              {lead.information_discrepancy ? "مغایرت ثبت شد" : "تایید شد"}
+            </span>
           </div>
-        </SectionCard>
+
+          {funnel3Tab === "items" ? (
+            <LeadItemsPanel
+              leadId={leadId}
+              note={itemsNote}
+              onNoteChange={setItemsNote}
+              informationDiscrepancy={lead.information_discrepancy ?? false}
+              informationDiscrepancyNotes={
+                lead.information_discrepancy_notes ?? null
+              }
+            />
+          ) : (
+            <SectionCard
+              title={<StepTitle title="اطلاعات خرید" stage="Funnel 3" />}
+            >
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField label="حجم خرید *" error={errors.purchase_volume}>
+                    <Input
+                      type="number"
+                      dir="ltr"
+                      title="فقط عدد"
+                      value={purchaseVolume}
+                      onChange={(e) => {
+                        setPurchaseVolume(e.target.value.replace(/\D/g, ""));
+                        clearError("purchase_volume");
+                      }}
+                    />
+                  </FormField>
+                  <FormField
+                    label="بودجه کل *(ریال)"
+                    error={errors.total_budget}
+                  >
+                    <PriceInput
+                      dir="ltr"
+                      value={totalBudget}
+                      onValueChange={(value) => {
+                        setTotalBudget(value);
+                        clearError("total_budget");
+                      }}
+                    />
+                  </FormField>
+                </div>
+                <div className="flex justify-end">
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      const next: Record<string, string> = {};
+                      const volume = Number(purchaseVolume);
+                      const budget = Number(totalBudget);
+                      if (!purchaseVolume.trim())
+                        next.purchase_volume = "حجم خرید الزامی است";
+                      else if (!Number.isFinite(volume) || volume < 0)
+                        next.purchase_volume =
+                          "حجم خرید باید عددی بزرگ‌تر یا مساوی صفر باشد";
+                      if (!totalBudget.trim())
+                        next.total_budget = "بودجه کل الزامی است";
+                      else if (!Number.isFinite(budget) || budget < 0)
+                        next.total_budget =
+                          "بودجه کل باید عددی بزرگ‌تر یا مساوی صفر باشد";
+                      setErrors(next);
+                      if (Object.keys(next).length > 0) return;
+                      advance(
+                        {
+                          purchase_volume: Number(purchaseVolume),
+                          total_budget: Number(totalBudget),
+                        },
+                        "کد لید صادر شد"
+                      );
+                    }}
+                    disabled={advanceLead.isPending}
+                  >
+                    ذخیره و صدور کد لید
+                  </Button>
+                </div>
+              </div>
+            </SectionCard>
+          )}
+        </div>
       );
     }
 
@@ -1436,15 +1533,6 @@ export function LeadFunnelWizard({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           {renderStage()}
-
-          <div className="flex justify-end">
-            <Button
-              variant="ghost"
-              onClick={() => router.push("/dashboard/marketing/leads")}
-            >
-              بازگشت به لیست لیدها
-            </Button>
-          </div>
         </div>
         <LeadNotesFeed leadId={leadId} />
       </div>

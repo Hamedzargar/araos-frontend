@@ -252,6 +252,8 @@ export interface DesignProjectDetail {
   status: DesignProjectStatus;
   status_label: string;
   product_name: string;
+  // sady: شناسه محصول برای مودال «جزییات بیشتر»
+  bundle_id?: number | null;
   product_type: string;
   description?: string | null;
   image?: string | null;

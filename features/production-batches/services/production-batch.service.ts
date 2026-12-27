@@ -7,6 +7,7 @@ import type {
   AssignLinePayload,
   ProductionBatch,
   ProductionBatchQueryParams,
+  ProductionBatchStats,
   SplitBatchPayload,
 } from "../types";
 
@@ -21,6 +22,15 @@ export const productionBatchService = {
       PaginatedResponse<ProductionBatch>
     >(BASE, { params });
     return data;
+  },
+
+  // sady: آمار وضعیت‌ها از GET /admin/production-batches/stats
+  async getStats(): Promise<ProductionBatchStats> {
+    const { data } = await adminApiClient.get<ProductionBatchStats>(
+      `${BASE}/stats`
+    );
+    const record = data as unknown as Record<string, unknown>;
+    return (record?.data ?? record) as ProductionBatchStats;
   },
 
   /** GET /admin/production-batches/{id} — show (loads items, units, scraps). */
