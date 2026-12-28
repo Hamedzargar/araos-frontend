@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Controller, UseFormReturn } from "react-hook-form";
 import { cn, toEnglishDigits } from "@/lib/utils";
 import { ProductFormValues } from "../../schemas/product.schema";
@@ -19,6 +20,64 @@ interface SpecsStepProps {
   uploadedMediaMap: Record<number, MediaItem>;
   setUploadedMediaMap: React.Dispatch<React.SetStateAction<Record<number, MediaItem>>>;
   existingFiles: ExistingProductFile[];
+}
+
+// sady: ورودی ابعاد فقط عدد (با اعشار)؛ پشتیبانی از ارقام فارسی/عربی و تبدیل به عدد انگلیسی
+function DimensionInput({
+  id,
+  value,
+  onChange,
+  onBlur,
+  disabled,
+}: {
+  id: string;
+  value: number | null | undefined;
+  onChange: (value: number | undefined) => void;
+  onBlur?: () => void;
+  disabled?: boolean;
+}) {
+  const [prevValue, setPrevValue] = useState(value);
+  const [text, setText] = useState(
+    value != null && !Number.isNaN(value) ? String(value) : ""
+  );
+
+  if (value !== prevValue) {
+    setPrevValue(value);
+    const parsed = text === "" ? undefined : Number(text);
+    if (parsed !== value) {
+      setText(value != null && !Number.isNaN(value) ? String(value) : "");
+    }
+  }
+
+  return (
+    <Input
+      id={id}
+      type="text"
+      inputMode="decimal"
+      title="فقط عدد"
+      dir="ltr"
+      disabled={disabled}
+      value={text}
+      onBlur={onBlur}
+      onChange={(e) => {
+        const cleaned = toEnglishDigits(e.target.value).replace(/[^0-9.]/g, "");
+        const firstDot = cleaned.indexOf(".");
+        const next =
+          firstDot === -1
+            ? cleaned
+            : `${cleaned.slice(0, firstDot + 1)}${cleaned
+                .slice(firstDot + 1)
+                .replace(/\./g, "")}`;
+        setText(next);
+        if (next === "" || next === ".") {
+          onChange(undefined);
+          return;
+        }
+        const parsed = Number(next);
+        if (Number.isFinite(parsed)) onChange(parsed);
+      }}
+    />
+  );
 }
 
 export function SpecsStep({
@@ -48,7 +107,7 @@ export function SpecsStep({
     />
   );
 
-  // sady: ورودی ابعاد فقط عدد؛ پشتیبانی از ارقام فارسی/عربی و تبدیل به عدد انگلیسی
+  // sady: ورودی ابعاد فقط عدد (با اعشار)؛ پشتیبانی از ارقام فارسی/عربی و تبدیل به عدد انگلیسی
   const dimensionField = (
     name: "length" | "width" | "height" | "box_length" | "box_width" | "box_height",
     label: string,
@@ -64,22 +123,11 @@ export function SpecsStep({
           htmlFor={id}
           error={formMethods.formState.errors[name]?.message}
         >
-          <Input
+          <DimensionInput
             id={id}
-            type="text"
-            inputMode="numeric"
-            title="فقط عدد"
-            dir="ltr"
             disabled={disabled}
-            value={
-              field.value != null && !Number.isNaN(field.value)
-                ? String(field.value)
-                : ""
-            }
-            onChange={(e) => {
-              const digits = toEnglishDigits(e.target.value).replace(/\D/g, "");
-              field.onChange(digits === "" ? undefined : Number(digits));
-            }}
+            value={field.value}
+            onChange={field.onChange}
             onBlur={field.onBlur}
           />
         </FormField>

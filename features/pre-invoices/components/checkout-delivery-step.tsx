@@ -31,7 +31,7 @@ import {
   ORGANIZATIONAL_UNITS,
   SENIORITY_LEVELS,
 } from "@/lib/enums";
-import { cn, FIELD_LIMITS, onlyDigits, toEnglishDigits } from "@/lib/utils";
+import { cn, FIELD_LIMITS, onlyDigits } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 import { useCheckout } from "../hooks/use-checkout";
 import {

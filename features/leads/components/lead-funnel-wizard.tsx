@@ -431,7 +431,7 @@ export function LeadFunnelWizard({
           "تلفن ثابت باید ۱۰ تا ۱۱ رقم و با ۰ شروع شود";
       }
       if (row.type === "fixed" && row.extension.trim() && !/^\d{1,5}$/.test(row.extension.trim())) {
-        next[`phones.${index}.number`] = "داخلی باید حداکثر ۵ رقم باشد";
+        next[`phones.${index}.extension`] = "داخلی باید حداکثر ۵ رقم باشد";
       }
     });
     if (!organizationalPosition)
@@ -902,7 +902,7 @@ export function LeadFunnelWizard({
                                   maxLength={FIELD_LIMITS.extension}
                                   placeholder="داخلی (اختیاری)"
                                   value={row.extension}
-                                  onChange={(e) =>
+                                  onChange={(e) => {
                                     setAdditionalPhones((rows) =>
                                       rows.map((r, i) =>
                                         i === index
@@ -915,8 +915,9 @@ export function LeadFunnelWizard({
                                             }
                                           : r
                                       )
-                                    )
-                                  }
+                                    );
+                                    clearError(`phones.${index}.extension`);
+                                  }}
                                 />
                               ) : (
                                 <div />
@@ -932,9 +933,11 @@ export function LeadFunnelWizard({
                               >
                                 حذف
                               </Button>
-                              {errors[`phones.${index}.number`] && (
+                              {(errors[`phones.${index}.number`] ||
+                                errors[`phones.${index}.extension`]) && (
                                 <p className="text-xs text-red-500 sm:col-span-4">
-                                  {errors[`phones.${index}.number`]}
+                                  {errors[`phones.${index}.number`] ||
+                                    errors[`phones.${index}.extension`]}
                                 </p>
                               )}
                             </div>
