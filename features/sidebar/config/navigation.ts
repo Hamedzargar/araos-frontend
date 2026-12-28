@@ -179,11 +179,6 @@ export const navigationData: MenuGroup[] = [
         icon: Factory,
         subItems: [
           {
-            title: 'ظرفیت شیفت‌ها',
-            href: '/dashboard/production/slots',
-            icon: CalendarClock,
-          },
-          {
             title: 'مرکز عملیات تولید',
             href: '/dashboard/production/operations',
             icon: Factory,
@@ -194,9 +189,14 @@ export const navigationData: MenuGroup[] = [
             icon: Monitor,
           },
           {
-            title: 'اسمبل و تحویل',
+            title: 'تحویل کالا از انبار',
             href: '/dashboard/production/batches',
             icon: PackageCheck,
+          },
+          {
+            title: 'ظرفیت شیفت‌ها',
+            href: '/dashboard/production/slots',
+            icon: CalendarClock,
           },
           {
             title: 'گزارش تکمیل و تحویل',

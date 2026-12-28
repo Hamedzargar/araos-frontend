@@ -72,7 +72,7 @@ export function SupplyOrderForm({
           label="انبار"
           hint={
             <span className="text-[11px] text-gray-400">
-              پیش‌فرض: انبار اصلی
+              پیش‌فرض: انبار پیش‌فرض کالا (اصلی یا دپو)
             </span>
           }
         >

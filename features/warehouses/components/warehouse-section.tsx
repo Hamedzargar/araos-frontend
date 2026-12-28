@@ -60,9 +60,13 @@ export function WarehouseSection() {
           cell: (info) => info.getValue() || "—",
         }),
         columnHelper.accessor("is_main", {
-          header: "انبار اصلی",
-          cell: (info) =>
-            info.getValue() ? <Badge tone="blue">اصلی</Badge> : "—",
+          header: "نوع انبار",
+          cell: (info) => {
+            const warehouse = info.row.original;
+            if (warehouse.is_main) return <Badge tone="blue">اصلی</Badge>;
+            if (warehouse.is_depot) return <Badge tone="purple">دپو</Badge>;
+            return "—";
+          },
         }),
         columnHelper.accessor("is_active", {
           header: "وضعیت",

@@ -6,6 +6,7 @@ export interface Warehouse {
   name: string;
   address: string | null;
   is_main: boolean;
+  is_depot: boolean;
   is_active: boolean;
   stock_count: number;
   users_count: number;
@@ -13,13 +14,16 @@ export interface Warehouse {
   updated_at: string;
 }
 
-export type WarehouseQueryParams = DataTableQueryParams;
+export interface WarehouseQueryParams extends DataTableQueryParams {
+  is_depot?: boolean;
+}
 
 /** `is_main` is create-only (the PUT endpoint doesn't accept it). */
 export interface WarehouseUpdatePayload {
   name: string;
   address: string;
   is_active: boolean;
+  is_depot: boolean;
 }
 
 /** A warehouse user is an existing admin assigned via the `warehouse_admin` pivot. */

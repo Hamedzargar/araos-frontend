@@ -38,7 +38,7 @@ const STATUS_TONES: Record<
   "gray" | "blue" | "green" | "amber" | "red"
 > = {
   draft: "gray",
-  pending_price: "amber",
+  pending_price: "blue",
   priced: "green",
   awaiting_data_entry: "blue",
   awaiting_supply_price: "amber",
@@ -133,14 +133,10 @@ const PICKER_TABS = [
 
 export function LeadItemsPanel({
   leadId,
-  note,
-  onNoteChange,
   informationDiscrepancy = false,
   informationDiscrepancyNotes = null,
 }: {
   leadId: number;
-  note?: string;
-  onNoteChange?: (value: string) => void;
   informationDiscrepancy?: boolean;
   informationDiscrepancyNotes?: string | null;
 }) {
@@ -236,14 +232,39 @@ export function LeadItemsPanel({
   ]);
 
   const items = useMemo(() => data?.items ?? [], [data?.items]);
+  // sady: آیتم دارای قیمت = قیمت فروش یا قیمت تامین دارد
+  const hasAnyPrice = (item: LeadItem) =>
+    item.sale_unit_price != null || item.approved_unit_price != null;
+
+  // sady: در انتظار قیمت تامین = هنوز هیچ قیمتی ندارد و وضعیتش در انتظار قیمت است
+  const isWaitingSupplyPrice = (item: LeadItem) =>
+    !hasAnyPrice(item) &&
+    (item.status === "pending_price" || item.status === "awaiting_supply_price");
+
   const filteredItems = useMemo(() => {
     if (!itemFilter) return items;
-    if (itemFilter === "pending_price" || itemFilter === "priced" || itemFilter === "awaiting_data_entry") {
+    if (itemFilter === "priced") {
+      return items.filter((item) => hasAnyPrice(item));
+    }
+    if (itemFilter === "pending_price") {
+      return items.filter((item) => isWaitingSupplyPrice(item));
+    }
+    if (itemFilter === "awaiting_data_entry") {
       return items.filter((item) => item.status === itemFilter);
     }
     return items.filter((item) => item.type === itemFilter);
   }, [items, itemFilter]);
   const summary = data?.summary;
+  // sady: شمارش کارت «قیمت دارد» هم‌راستا با فیلتر
+  const pricedCount = useMemo(
+    () => items.filter((item) => hasAnyPrice(item)).length,
+    [items]
+  );
+  // sady: شمارش کارت «در انتظار قیمت تامین» هم‌راستا با فیلتر
+  const waitingPriceCount = useMemo(
+    () => items.filter((item) => isWaitingSupplyPrice(item)).length,
+    [items]
+  );
   const products = useMemo(
     () => productsQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [],
     [productsQuery.data]
@@ -418,33 +439,34 @@ export function LeadItemsPanel({
         <StatCard
           label="محصولات"
           value={summary?.bundles ?? 0}
-          tone="blue"
+          tone="sky"
           active={itemFilter === "bundle"}
           onClick={() => setItemFilter((prev) => (prev === "bundle" ? null : "bundle"))}
         />
         <StatCard
           label="کالاها"
           value={summary?.products ?? 0}
+          tone="blue"
           active={itemFilter === "product"}
           onClick={() => setItemFilter((prev) => (prev === "product" ? null : "product"))}
         />
         <StatCard
           label="کالاهای جدید"
           value={summary?.custom_products ?? 0}
-          tone="amber"
+          tone="purple"
           active={itemFilter === "custom_product"}
           onClick={() => setItemFilter((prev) => (prev === "custom_product" ? null : "custom_product"))}
         />
         <StatCard
-          label="در انتظار قیمت"
-          value={summary?.pending_price ?? 0}
+          label="در انتظار قیمت تامین"
+          value={waitingPriceCount}
           tone="amber"
           active={itemFilter === "pending_price"}
           onClick={() => setItemFilter((prev) => (prev === "pending_price" ? null : "pending_price"))}
         />
         <StatCard
           label="قیمت دارد"
-          value={summary?.priced ?? 0}
+          value={pricedCount}
           tone="green"
           active={itemFilter === "priced"}
           onClick={() => setItemFilter((prev) => (prev === "priced" ? null : "priced"))}
@@ -475,15 +497,6 @@ export function LeadItemsPanel({
         </div>
       </SectionCard>
 
-      <FormField label="یادداشت *">
-        <Textarea
-          rows={3}
-          placeholder="یادداشت مربوط به کالاها/محصولات..."
-          value={note ?? ""}
-          onChange={(e) => onNoteChange?.(e.target.value)}
-        />
-      </FormField>
-
       {/* sady: لیست علاقه‌مندی‌ها */}
       <SectionCard title="لیست علاقه‌مندی‌ها">
       {isLoading ? (
@@ -498,7 +511,16 @@ export function LeadItemsPanel({
         </p>
       ) : (
         <div className="space-y-3">
-          {filteredItems.map((item) => (
+          {filteredItems.map((item) => {
+            const saleUnit = item.sale_unit_price ?? null;
+            const supplierUnit = item.approved_unit_price ?? null;
+            const hasSale = saleUnit != null;
+            const hasSupplier = !hasSale && supplierUnit != null;
+            const displayUnit = hasSale ? saleUnit : supplierUnit;
+            const displayTotal = hasSale
+              ? item.sale_total_price
+              : item.approved_total_price;
+            return (
             <div
               key={item.id}
               className="space-y-3 rounded-xl border border-gray-200 p-4"
@@ -548,7 +570,14 @@ export function LeadItemsPanel({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {item.status !== "draft" &&
+                  {/* sady: بج بر اساس وجود قیمت فروش/قیمت تامین */}
+                  {item.status !== "draft" && hasSale && (
+                    <Badge tone="green">قیمت مورد تایید این است</Badge>
+                  )}
+                  {item.status !== "draft" && !hasSale && hasSupplier && (
+                    <Badge tone="blue">قیمت استعلام</Badge>
+                  )}
+                  {item.status !== "draft" && !hasSale && !hasSupplier &&
                     !(item.type === "bundle" && item.status === "pending_price") && (
                       <ItemStatusBadge status={item.status} />
                     )}
@@ -608,22 +637,22 @@ export function LeadItemsPanel({
                 </div>
               </div>
 
-              {/* sady: قیمت تاییدشده و تاریخ اعتبار استعلام */}
-              {item.status === "priced" && item.approved_unit_price != null && (
+              {/* sady: اگر قیمت فروش دارد → کادر سبز «قیمت مورد تایید» */}
+              {item.status !== "draft" && hasSale && displayUnit != null && (
                 <div className="flex flex-wrap items-center gap-2 rounded-lg bg-green-50 px-3 py-2">
                   <span className="text-[11px] text-gray-500">
                     قیمت مورد تایید:
                   </span>
                   <span className="text-sm font-bold text-gray-900">
-                    {formatPrice(item.approved_unit_price)} ریال
+                    {formatPrice(displayUnit)} ریال
                   </span>
-                  {item.approved_total_price != null && item.quantity > 1 && (
+                  {displayTotal != null && item.quantity > 1 && (
                     <>
                       <span className="h-4 w-px bg-gray-300" />
                       <span className="text-[11px] text-gray-500">
                         جمع:{" "}
                         <span className="font-bold text-gray-900">
-                          {formatPrice(item.approved_total_price)} ریال
+                          {formatPrice(displayTotal)} ریال
                         </span>
                       </span>
                     </>
@@ -632,6 +661,40 @@ export function LeadItemsPanel({
                     <>
                       <span className="h-4 w-px bg-gray-300" />
                       <span className="text-[11px] text-gray-600">
+                        اعتبار تا: {item.approved_price_expires_at}
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* sady: اگر قیمت فروش ندارد ولی قیمت تامین دارد → کادر آبی «قیمت استعلام» */}
+              {item.status !== "draft" && !hasSale && hasSupplier && displayUnit != null && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg bg-blue-50 px-3 py-2">
+                  <span className="text-[11px] text-blue-700">
+                    قیمت استعلام:
+                  </span>
+                  <span className="text-sm font-bold text-blue-900">
+                    {formatPrice(displayUnit)} ریال
+                  </span>
+                  <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+                    قیمت قطعی نیست
+                  </span>
+                  {displayTotal != null && item.quantity > 1 && (
+                    <>
+                      <span className="h-4 w-px bg-blue-200" />
+                      <span className="text-[11px] text-blue-700">
+                        جمع:{" "}
+                        <span className="font-bold text-blue-900">
+                          {formatPrice(displayTotal)} ریال
+                        </span>
+                      </span>
+                    </>
+                  )}
+                  {item.approved_price_expires_at && (
+                    <>
+                      <span className="h-4 w-px bg-blue-200" />
+                      <span className="text-[11px] text-blue-700">
                         اعتبار تا: {item.approved_price_expires_at}
                       </span>
                     </>
@@ -683,7 +746,8 @@ export function LeadItemsPanel({
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
       </SectionCard>

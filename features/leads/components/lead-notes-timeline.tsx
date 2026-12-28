@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Pencil, Send, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { DateObject } from "react-multi-date-picker";
@@ -57,8 +57,15 @@ export function LeadNotesTimeline({
   const [body, setBody] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editBody, setEditBody] = useState("");
+  // sady: نمایش اولیه ۷ یادداشت آخر و دکمه «بیشتر» برای موارد قدیمی‌تر
+  const [showAllNotes, setShowAllNotes] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setShowAllNotes(false);
+  }, [leadId]);
 
   const notes = data ?? [];
+  const visibleNotes = showAllNotes ? notes : notes.slice(0, 7);
 
   const submit = () => {
     const trimmed = body.trim();
@@ -138,8 +145,9 @@ export function LeadNotesTimeline({
           یادداشتی ثبت نشده است.
         </p>
       ) : (
+        <>
         <ul className="space-y-3">
-          {notes.map((note) => (
+          {visibleNotes.map((note) => (
             <li key={note.id} className="rounded-lg border border-gray-200 p-3">
               {editingId === note.id ? (
                 <div className="space-y-2">
@@ -210,6 +218,19 @@ export function LeadNotesTimeline({
             </li>
           ))}
         </ul>
+        {/* sady: دکمه «بیشتر» برای نمایش یادداشت‌های قدیمی‌تر */}
+        {notes.length > 7 && (
+          <div className="flex justify-center border-t border-gray-100 pt-3">
+            <button
+              type="button"
+              onClick={() => setShowAllNotes((prev) => !prev)}
+              className="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+            >
+              {showAllNotes ? "نمایش کمتر" : "بیشتر"}
+            </button>
+          </div>
+        )}
+        </>
       )}
     </div>
   );

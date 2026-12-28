@@ -5,6 +5,7 @@ export const warehouseSchema = z.object({
   name: z.string().min(1, "نام انبار الزامی است"),
   address: z.string().min(1, "آدرس الزامی است"),
   is_main: z.boolean(),
+  is_depot: z.boolean(),
   is_active: z.boolean(),
 });
 

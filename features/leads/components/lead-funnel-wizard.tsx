@@ -1481,7 +1481,6 @@ export function LeadFunnelWizard({
               </div>
             </div>
             </SectionCard>
-            {funnel3Action}
           </div>
         );
       }
@@ -1546,8 +1545,6 @@ export function LeadFunnelWizard({
           {funnel3Tab === "items" ? (
             <LeadItemsPanel
               leadId={leadId}
-              note={itemsNote}
-              onNoteChange={setItemsNote}
               informationDiscrepancy={lead.information_discrepancy ?? false}
               informationDiscrepancyNotes={
                 lead.information_discrepancy_notes ?? null
@@ -1585,13 +1582,26 @@ export function LeadFunnelWizard({
                     />
                   </FormField>
                 </div>
+                {/* sady: یادداشت در تب اطلاعات خرید و اجباری؛ در تاریخچه/یادداشت‌ها ثبت می‌شود */}
+                <FormField label="یادداشت *" error={errors.items_note}>
+                  <Textarea
+                    rows={3}
+                    placeholder="یادداشت مربوط به اطلاعات خرید..."
+                    value={itemsNote}
+                    onChange={(e) => {
+                      setItemsNote(e.target.value);
+                      clearError("items_note");
+                    }}
+                  />
+                </FormField>
                 <div className="flex justify-end">
                   <Button
                     variant="primary"
-                    onClick={() => {
+                    onClick={async () => {
                       const next: Record<string, string> = {};
                       const volume = Number(purchaseVolume);
                       const budget = Number(totalBudget);
+                      const note = itemsNote.trim();
                       if (!purchaseVolume.trim())
                         next.purchase_volume = "حجم خرید الزامی است";
                       else if (!Number.isFinite(volume) || volume < 0)
@@ -1602,8 +1612,12 @@ export function LeadFunnelWizard({
                       else if (!Number.isFinite(budget) || budget < 0)
                         next.total_budget =
                           "بودجه کل باید عددی بزرگ‌تر یا مساوی صفر باشد";
+                      if (!note) next.items_note = "یادداشت الزامی است";
                       setErrors(next);
                       if (Object.keys(next).length > 0) return;
+                      await leadService
+                        .createNote(leadId, { body: note })
+                        .catch(() => undefined);
                       advance(
                         {
                           purchase_volume: Number(purchaseVolume),
