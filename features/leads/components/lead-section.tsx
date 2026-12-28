@@ -33,6 +33,8 @@ export function LeadSection() {
   } = useDataTableParams({ defaultSortBy: "id" });
 
   const [stageFilter, setStageFilter] = useState<string | null>(null);
+  // sady: فیلتر جداگانه لیدهای دارای مغایرت
+  const [discrepancyFilter, setDiscrepancyFilter] = useState(false);
 
   const { data, isLoading } = useLeads({
     page,
@@ -41,18 +43,28 @@ export function LeadSection() {
     sort_dir: sortDir,
     search: searchQuery,
     stage: stageFilter ?? undefined,
+    discrepancy: discrepancyFilter || undefined,
   });
   const { data: stats } = useLeadStats();
   const { data: permissions } = usePermissions();
   const canCreate = canCreateLead(permissions);
 
   const toggleStage = (stage: string) => {
+    setDiscrepancyFilter(false);
     setStageFilter((prev) => (prev === stage ? null : stage));
+    resetToFirstPage();
+  };
+
+  // sady: انتخاب/لغو فیلتر مغایرت (فیلتر مرحله را پاک می‌کند)
+  const toggleDiscrepancy = () => {
+    setStageFilter(null);
+    setDiscrepancyFilter((prev) => !prev);
     resetToFirstPage();
   };
 
   const clearFilter = () => {
     setStageFilter(null);
+    setDiscrepancyFilter(false);
     resetToFirstPage();
   };
 
@@ -66,18 +78,26 @@ export function LeadSection() {
         {canCreate && (
           <Link
             href="/dashboard/marketing/leads/create"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+            className="inline-flex min-w-40 items-center justify-center gap-2 rounded-lg bg-green-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
           >
             <Plus className="h-4 w-4" />
-            لید جدید
+            ثبت لید جدید
           </Link>
         )}
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {/* sady: کارت همه بدون رنگ و کارت لید طوسی */}
+        <StatCard
+          label="همه"
+          value={stats?.total ?? 0}
+          onClick={clearFilter}
+          active={stageFilter === null && !discrepancyFilter}
+        />
         <StatCard
           label="لید"
           value={stats?.lead ?? 0}
+          tone="gray"
           onClick={() => toggleStage("lead")}
           active={stageFilter === "lead"}
         />
@@ -109,22 +129,23 @@ export function LeadSection() {
           onClick={() => toggleStage("funnel_3")}
           active={stageFilter === "funnel_3"}
         />
+        {/* sady: عنوان کارت‌های مراحل انتهایی فقط در فرانت تغییر کرد */}
         <StatCard
           label={<span dir="ltr">Funnel 4</span>}
           value={stats?.funnel_4 ?? 0}
-          tone="amber"
+          tone="blue"
           onClick={() => toggleStage("funnel_4")}
           active={stageFilter === "funnel_4"}
         />
         <StatCard
           label={<span dir="ltr">Funnel 5</span>}
           value={stats?.funnel_5 ?? 0}
-          tone="amber"
+          tone="sky"
           onClick={() => toggleStage("funnel_5")}
           active={stageFilter === "funnel_5"}
         />
         <StatCard
-          label="فاکتور شده"
+          label="تسویه شد"
           value={stats?.invoiced ?? 0}
           tone="green"
           onClick={() => toggleStage("invoiced")}
@@ -151,6 +172,14 @@ export function LeadSection() {
           onClick={() => toggleStage("cancelled")}
           active={stageFilter === "cancelled"}
         />
+        {/* sady: کارت مغایرت (زرد) با فیلتر لیدهای دارای مغایرت */}
+        <StatCard
+          label="مغایرت"
+          value={stats?.discrepancy ?? 0}
+          tone="amber"
+          onClick={toggleDiscrepancy}
+          active={discrepancyFilter}
+        />
       </div>
 
       <div className="flex flex-col gap-3 border-b border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -159,7 +188,7 @@ export function LeadSection() {
           onChange={setSearchTerm}
           placeholder="جست‌وجوی لیدها..."
         />
-        {stageFilter && (
+        {(stageFilter || discrepancyFilter) && (
           <Button
             variant="outline"
             size="sm"
@@ -178,6 +207,7 @@ export function LeadSection() {
         sorting={sorting}
         onSortingChange={handleSortingChange}
         isLoading={isLoading}
+        showAssignmentControl={false}
       />
     </div>
   );

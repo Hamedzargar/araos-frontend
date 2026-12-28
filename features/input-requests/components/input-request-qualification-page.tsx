@@ -8,14 +8,19 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
+import { Modal } from "@/components/ui/modal";
 import { SectionCard } from "@/components/ui/section-card";
 import { AsyncSelect, Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { customerService } from "@/features/customers/services/customer.service";
 import { LeadInfoSection } from "@/features/leads/components/lead-info-section";
+import { DiscrepancyReviewCard } from "@/features/leads/components/discrepancy-review-card";
+import { DiscrepancyReviewButton } from "@/features/leads/components/discrepancy-review-button";
+import { hasUnresolvedDiscrepancy } from "@/features/leads/lib/discrepancy";
 import { useLeadRejectionReasons } from "@/features/leads/hooks/use-leads";
 import { leadService } from "@/features/leads/services/lead.service";
+import { NegotiatorSelect } from "@/features/sales-meetings/components/negotiator-select";
 import {
   canManageInputRequests,
   usePermissions,
@@ -23,6 +28,7 @@ import {
 import {
   INDUSTRIES,
   LEAD_POOLS,
+  LEAD_STAGES,
   ORGANIZATIONAL_UNITS,
   enumLabel,
 } from "@/lib/enums";
@@ -30,6 +36,7 @@ import {
   useInputRequestBrief,
   useInputRequestMutations,
 } from "../hooks/use-input-requests";
+import type { EvaluationAction } from "../services/input-request.service";
 import type { SimilarCustomer } from "../types";
 
 const REASON_LABELS: Record<string, string> = {
@@ -44,6 +51,14 @@ const MATCH_LABELS: Record<string, string> = {
   phone: "تلفن",
   email: "ایمیل",
 };
+
+// sady: ترجمه مرحله یادداشت برای نمایش فارسی در تاریخچه
+function noteStageLabel(stage?: string | null) {
+  if (!stage) return null;
+  if (stage === "lead_create") return "ثبت لید";
+  if (stage === "evaluation") return "ارزیابی";
+  return enumLabel(LEAD_STAGES, stage);
+}
 
 /** Qualification page for a lead in the evaluation queue (input-requests). */
 export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
@@ -62,6 +77,35 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
   const [selectedCustomerLabel, setSelectedCustomerLabel] = useState("");
   const [assessmentNotes, setAssessmentNotes] = useState("");
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [teamLeadOpen, setTeamLeadOpen] = useState(false);
+  const [selectedTeamLeadId, setSelectedTeamLeadId] = useState<number | null>(
+    null
+  );
+
+  const leadUnit =
+    lead?.organizational_unit ?? brief?.lead.organizational_unit ?? null;
+  const selectedSimilar = brief?.similar_customers.find(
+    (similar) => similar.customer.id === selectedCustomerId
+  );
+  const selectedUnitNegotiator =
+    selectedSimilar?.units.find((unit) => unit.organization_unit === leadUnit)
+      ?.negotiator ?? null;
+  const defaultNegotiator = selectedCustomerId
+    ? selectedUnitNegotiator
+    : brief?.negotiator ?? null;
+  const showNegotiator =
+    Boolean(defaultNegotiator) ||
+    Boolean(selectedSimilar) ||
+    Boolean(brief?.negotiator);
+  const [negotiatorId, setNegotiatorId] = useState<number | null>(null);
+  const [prevDefaultNegotiatorId, setPrevDefaultNegotiatorId] = useState<
+    number | null
+  >(null);
+
+  if ((defaultNegotiator?.id ?? null) !== prevDefaultNegotiatorId) {
+    setPrevDefaultNegotiatorId(defaultNegotiator?.id ?? null);
+    setNegotiatorId(defaultNegotiator?.id ?? null);
+  }
 
   const initialNote = notes.find((note) => note.context === "lead");
 
@@ -88,8 +132,10 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
     setSelectedCustomerLabel(label);
   };
 
-  const onApprove = async () => {
-    if (!pool) return;
+  const runAction = async (
+    action: EvaluationAction,
+    extra?: { team_lead_id?: number }
+  ) => {
     const note = assessmentNotes.trim();
     if (note) {
       await leadService
@@ -100,13 +146,23 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
       {
         id: leadId,
         payload: {
-          pool,
+          action,
+          pool: action === "crm_cartable" ? undefined : pool,
           existing_customer_id: selectedCustomerId ?? undefined,
+          negotiator_id: negotiatorId ?? undefined,
+          ...extra,
         },
       },
       {
         onSuccess: () => {
-          toast.success("لید با موفقیت ارزیابی شد و به Funnel وارد شد");
+          const messages: Record<EvaluationAction, string> = {
+            assign_specialist: "لید تایید و به کارشناس مارکتینگ تخصیص یافت",
+            team_lead: "لید به تیم لید مارکتینگ ارسال شد",
+            random_pool: "لید به استخر برداشت رندم ارسال شد",
+            crm_cartable: "لید به کارتابل CRM ارجاع شد",
+          };
+          toast.success(messages[action]);
+          setTeamLeadOpen(false);
           router.push("/dashboard/marketing/input-requests");
         },
         onError: (error) => {
@@ -120,23 +176,32 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
             };
           };
           const message =
+            err.response?.data?.errors?.action?.[0] ??
             err.response?.data?.errors?.organization_unit?.[0] ??
             err.response?.data?.error?.message ??
             err.response?.data?.message ??
-            "خطا در تایید لید";
+            "خطا در ارزیابی لید";
           toast.error(message);
         },
       }
     );
   };
 
-  const onReject = (reasonId: number, notes: string) => {
+  const onReject = (
+    reasonId: number,
+    notes: string,
+    destination?: string
+  ) => {
     rejectInputRequest.mutate(
       {
         id: leadId,
         payload: {
           rejection_reason_id: reasonId,
           rejection_notes: notes || undefined,
+          destination:
+            destination === "cold_pool" || destination === "death_pool"
+              ? destination
+              : undefined,
         },
       },
       {
@@ -160,7 +225,6 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
 
   if (!lead) return null;
 
-  const leadUnit = lead.organizational_unit ?? brief?.lead.organizational_unit;
   const messages = (brief?.messages ?? []).filter(
     (message) => message.code !== "new_customer"
   );
@@ -181,226 +245,129 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
       )}
 
       <PageHeader
-        title="ارزیابی لید"
-        description="ارزیابی لیدهای وارد شده در سیستم"
+        title="ارزیابی لید و مشتری"
+        description="ارزیابی لیدها و مشتریان وارد شده در سیستم"
       />
+
+      <DiscrepancyReviewCard lead={lead} />
 
       <LeadInfoSection lead={lead} />
 
-      {messages.length > 0 && (
-            <SectionCard title="هشدارهای ارزیابی">
-              <ul className="space-y-2">
-                {messages.map((message, index) => (
-                  <li
-                    key={`${message.code}-${index}`}
-                    className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
-                  >
-                    <Info className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{message.message}</span>
-                  </li>
-                ))}
-              </ul>
-            </SectionCard>
-          )}
-
-          <SectionCard title="انتخاب مشتری">
-            <div className="space-y-4">
-              <FormField
-                label="جست‌وجوی مشتری موجود"
-                hint="در صورت نبود مشتری مشابه، هر مشتری را می‌توانید جست‌وجو و انتخاب کنید."
-              >
-                <AsyncSelect
-                  instanceId="evaluation-customer-search"
-                  isClearable={canManage}
-                  isDisabled={!canManage}
-                  placeholder="جست‌وجوی نام مشتری یا شرکت..."
-                  loadOptions={loadCustomerOptions}
-                  value={
-                    selectedCustomerId != null
-                      ? {
-                          value: selectedCustomerId,
-                          label: selectedCustomerLabel || `#${selectedCustomerId}`,
-                        }
-                      : null
-                  }
-                  onChange={(opt) =>
-                    selectCustomer(
-                      opt ? Number(opt.value) : null,
-                      opt?.label ?? ""
-                    )
-                  }
-                />
-              </FormField>
-
-              <button
-                type="button"
-                disabled={!canManage}
-                onClick={() => selectCustomer(null)}
-                className={
-                  selectedCustomerId === null
-                    ? "w-full rounded-xl border-2 border-main-600 bg-main-50 p-4 text-right disabled:cursor-not-allowed"
-                    : "w-full rounded-xl border border-gray-200 p-4 text-right hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-60"
-                }
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-gray-900">
-                    نگه‌داشتن مشتری جدید
-                  </span>
-                  {selectedCustomerId === null && (
-                    <Badge tone="green">انتخاب شده</Badge>
+      {/* sady: تاریخچه یادداشت‌های لید در صفحه جزییات ارزیابی */}
+      <SectionCard title="تاریخچه یادداشت‌ها">
+        {notes.length === 0 ? (
+          <p className="text-sm text-gray-500">یادداشتی ثبت نشده است.</p>
+        ) : (
+          <div className="space-y-3">
+            {[...notes]
+              .sort((a, b) => (b.id ?? 0) - (a.id ?? 0))
+              .map((note) => (
+                <div
+                  key={note.id}
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs"
+                >
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-500">
+                    <span className="font-medium text-gray-600">
+                      {note.author?.full_name ?? "—"}
+                    </span>
+                    <span>{note.created_at ?? ""}</span>
+                  </div>
+                  <p className="whitespace-pre-wrap leading-relaxed text-gray-800">
+                    {note.body}
+                  </p>
+                  {(note.side || note.stage || note.context) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1">
+                      {note.side && (
+                        <Badge tone={note.side === "sale" ? "green" : "blue"}>
+                          {note.side === "sale"
+                            ? "فروش"
+                            : note.side === "crm"
+                              ? "CRM"
+                              : "مارکتینگ"}
+                        </Badge>
+                      )}
+                      {(note.stage || note.context) && (
+                        <Badge tone="gray">
+                          {noteStageLabel(note.stage ?? note.context)}
+                        </Badge>
+                      )}
+                    </div>
                   )}
                 </div>
-                {brief?.new_customer && (
-                  <p className="mt-1 text-xs text-gray-500">
-                    {brief.new_customer.trade_name ??
-                      brief.new_customer.legal_name}
-                  </p>
-                )}
-              </button>
-
-              {(brief?.similar_customers ?? []).length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-gray-500">
-                    مشتریان مشابه (پیشنهادی)
-                  </p>
-                  {(brief?.similar_customers ?? []).map((similar) => {
-                    const selected =
-                      selectedCustomerId === similar.customer.id;
-                    const unit = unitFor(similar);
-                    return (
-                      <div
-                        key={similar.customer.id}
-                        className={
-                          selected
-                            ? "rounded-xl border-2 border-main-600 bg-main-50 p-4"
-                            : "rounded-xl border border-gray-200 p-4"
-                        }
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-semibold text-gray-900">
-                              {similar.customer.trade_name ??
-                                similar.customer.legal_name}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {similar.customer.legal_name}
-                            </p>
-                            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                              <span>
-                                {enumLabel(
-                                  INDUSTRIES,
-                                  similar.customer.industry
-                                )}
-                              </span>
-                              <span>·</span>
-                              <span>{similar.leads_count ?? 0} لید</span>
-                              {similar.last_lead_at && (
-                                <>
-                                  <span>·</span>
-                                  <span>آخرین: {similar.last_lead_at}</span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex flex-col items-end gap-2">
-                            <div className="flex flex-wrap gap-1">
-                              {similar.match.map((field) => (
-                                <Badge key={field} tone="blue">
-                                  {MATCH_LABELS[field] ?? field}
-                                </Badge>
-                              ))}
-                            </div>
-                            <Button
-                              variant={selected ? "primary" : "outline"}
-                              size="sm"
-                              disabled={!canManage}
-                              onClick={() =>
-                                selectCustomer(
-                                  similar.customer.id,
-                                  similar.customer.trade_name ??
-                                    similar.customer.legal_name
-                                )
-                              }
-                            >
-                              {selected ? "انتخاب شده" : "انتخاب این مشتری"}
-                            </Button>
-                          </div>
-                        </div>
-
-                        {unit && !unit.available && (
-                          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                            <span>
-                              واحد «
-                              {unit.organization_unit_label ??
-                                enumLabel(
-                                  ORGANIZATIONAL_UNITS,
-                                  unit.organization_unit
-                                )}
-                              » قابل استفاده نیست
-                              {unit.reason
-                                ? ` (${REASON_LABELS[unit.reason] ?? unit.reason})`
-                                : ""}
-                              .
-                            </span>
-                            {unit.assigned_admin?.full_name && (
-                              <span>
-                                کارشناس: {unit.assigned_admin.full_name}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        <div className="mt-3 space-y-1">
-                          {similar.units.map((u) => (
-                            <div
-                              key={u.organization_unit}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs"
-                            >
-                              <span className="text-gray-700">
-                                {u.organization_unit_label ??
-                                  enumLabel(
-                                    ORGANIZATIONAL_UNITS,
-                                    u.organization_unit
-                                  )}
-                              </span>
-                              {u.available ? (
-                                <Badge tone="green">آزاد</Badge>
-                              ) : (
-                                <span className="flex items-center gap-2">
-                                  <Badge tone="red">
-                                    {REASON_LABELS[u.reason ?? ""] ??
-                                      "غیرقابل استفاده"}
-                                  </Badge>
-                                  {u.assigned_admin?.full_name && (
-                                    <span className="text-gray-500">
-                                      {u.assigned_admin.full_name}
-                                    </span>
-                                  )}
-                                </span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </SectionCard>
+              ))}
+          </div>
+        )}
+      </SectionCard>
 
       {canManage && (
         <>
-          <SectionCard title="تخصیص لید *">
-            <Select
-              instanceId="lead-pool"
-              placeholder="انتخاب گروه..."
-              options={[...LEAD_POOLS]}
-              value={LEAD_POOLS.find((o) => o.value === pool) ?? null}
-              onChange={(opt) => setPool(opt?.value ?? "")}
-              isDisabled
-            />
+          {/* sady: بخش تخصیص لید هاید شد */}
+
+          <SectionCard title="تصمیم ارزیابی">
+            <div className="space-y-3">
+              <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
+                <span className="text-gray-500">کارشناس مارکتینگ متصل: </span>
+                {brief?.marketing_specialist ? (
+                  <span className="font-bold text-gray-800">
+                    {brief.marketing_specialist.full_name ?? `#${brief.marketing_specialist.id}`}
+                  </span>
+                ) : (
+                  <span className="font-bold text-amber-700">ندارد</span>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-gray-500">ارجاع به کارتابل CRM: </span>
+                  {brief?.crm_referral?.eligible ? (
+                    <span className="font-bold text-green-700">
+                      مجاز — کارشناس CRM:{" "}
+                      {brief.crm_referral.crm_specialist?.full_name ??
+                        (brief.crm_referral.crm_specialist?.id
+                          ? `#${brief.crm_referral.crm_specialist.id}`
+                          : "ثبت نشده")}
+                    </span>
+                  ) : (
+                    <span className="font-bold text-amber-700">
+                      غیرمجاز — کارشناس CRM:{" "}
+                      {brief?.crm_referral?.crm_specialist?.full_name ??
+                        (brief?.crm_referral?.crm_specialist?.id
+                          ? `#${brief.crm_referral.crm_specialist.id}`
+                          : "ثبت نشده")}
+                    </span>
+                  )}
+                </div>
+                {!brief?.crm_referral?.eligible &&
+                  (brief?.crm_referral?.messages ?? []).length > 0 && (
+                    <ul className="mt-2 list-inside list-disc space-y-1 text-xs text-amber-700">
+                      {brief?.crm_referral?.messages.map((message, index) => (
+                        <li key={`${message.code}-${index}`}>{message.message}</li>
+                      ))}
+                    </ul>
+                  )}
+              </div>
+            </div>
           </SectionCard>
+
+          {showNegotiator && (
+            <SectionCard title="کارشناس فروش">
+              <FormField
+                label="کارشناس فروش"
+                hint={
+                  <span className="text-[10px] font-normal text-gray-400">
+                    پیش‌فرض کارشناس فروش فعلی مشتری در این واحد سازمانی است و قابل تغییر است.
+                  </span>
+                }
+              >
+                <NegotiatorSelect
+                  instanceId="evaluation-negotiator"
+                  value={negotiatorId}
+                  onChange={setNegotiatorId}
+                  placeholder="انتخاب کارشناس فروش..."
+                />
+              </FormField>
+            </SectionCard>
+          )}
 
           <SectionCard title="توضیحات ارزیابی">
             <Textarea
@@ -411,24 +378,70 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
             />
           </SectionCard>
 
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              className="border border-gray-300"
-              onClick={() => setRejectOpen(true)}
-            >
-              رد لید
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={onApprove}
-              disabled={!pool || approveInputRequest.isPending}
-            >
-              {approveInputRequest.isPending ? "در حال تایید..." : "تایید لید"}
-            </Button>
-          </div>
+          {hasUnresolvedDiscrepancy(lead) ? (
+            <div className="flex justify-end">
+              <DiscrepancyReviewButton lead={lead} />
+            </div>
+          ) : (
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                className="border border-red-200 text-red-600"
+                onClick={() => setRejectOpen(true)}
+                disabled={approveInputRequest.isPending}
+              >
+                رد لید
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => runAction("assign_specialist")}
+                disabled={
+                  !brief?.available_actions?.assign_specialist ||
+                  approveInputRequest.isPending
+                }
+              >
+                تایید و تخصیص به کارشناس
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSelectedTeamLeadId(null);
+                  setTeamLeadOpen(true);
+                }}
+                disabled={
+                  !brief?.available_actions?.team_lead ||
+                  approveInputRequest.isPending
+                }
+              >
+                ارسال به تیم لید
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => runAction("random_pool")}
+                disabled={
+                  !brief?.available_actions?.random_pool ||
+                  approveInputRequest.isPending
+                }
+              >
+                ارسال به استخر برداشت رندم
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => runAction("crm_cartable")}
+                disabled={
+                  !brief?.available_actions?.crm_cartable ||
+                  approveInputRequest.isPending
+                }
+              >
+                ارسال به کارتابل CRM
+              </Button>
+            </div>
+          )}
 
           <RejectionModal
             open={rejectOpen}
@@ -437,9 +450,74 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
             reasons={reasons ?? []}
             onSubmit={onReject}
             isLoading={rejectInputRequest.isPending}
+            destinations={[
+              { value: "cold_pool", label: "استخر سرد" },
+              { value: "death_pool", label: "استخر مرگ" },
+            ]}
+            destinationLabel="مقصد رد *"
           />
+
+          <Modal
+            open={teamLeadOpen}
+            onClose={() => setTeamLeadOpen(false)}
+            title="ارسال به تیم لید مارکتینگ"
+          >
+            <div className="space-y-4">
+              <FormField label="انتخاب تیم لید *">
+                <Select
+                  instanceId="team-lead-select"
+                  placeholder="انتخاب تیم لید..."
+                  options={(brief?.team_leads ?? []).map((teamLead) => ({
+                    value: teamLead.id,
+                    label: teamLead.full_name ?? `#${teamLead.id}`,
+                  }))}
+                  value={
+                    (brief?.team_leads ?? [])
+                      .map((teamLead) => ({
+                        value: teamLead.id,
+                        label: teamLead.full_name ?? `#${teamLead.id}`,
+                      }))
+                      .find((option) => option.value === selectedTeamLeadId) ??
+                    null
+                  }
+                  onChange={(option) =>
+                    setSelectedTeamLeadId(
+                      option ? Number(option.value) : null
+                    )
+                  }
+                  noOptionsMessage="تیم لید فعالی یافت نشد"
+                />
+              </FormField>
+              <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
+                <Button
+                  variant="ghost"
+                  className="border border-zinc-900 bg-white text-zinc-900"
+                  onClick={() => setTeamLeadOpen(false)}
+                >
+                  انصراف
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={!selectedTeamLeadId || approveInputRequest.isPending}
+                  onClick={() =>
+                    selectedTeamLeadId &&
+                    runAction("team_lead", { team_lead_id: selectedTeamLeadId })
+                  }
+                >
+                  {approveInputRequest.isPending
+                    ? "در حال ارسال..."
+                    : "ارسال به تیم لید"}
+                </Button>
+              </div>
+            </div>
+          </Modal>
         </>
       )}
+
+      {/* sady: بخش هشدارهای ارزیابی هاید شد */}
+
+          {/* sady: بخش انتخاب مشتری هاید شد */}
+
     </div>
   );
 }

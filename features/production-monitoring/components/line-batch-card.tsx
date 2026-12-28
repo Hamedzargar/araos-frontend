@@ -37,10 +37,7 @@ export function LineBatchCard({
   const tone = MONITORING_STATUS_TONE[batch.display_status] ?? "gray";
   const lineLabel =
     batch.production_line_label ?? line.production_line_label;
-  const invoiceNumber =
-    batch.invoice?.number ??
-    batch.invoice?.pre_invoice_code ??
-    batch.invoice?.id;
+  const invoiceNumber = batch.invoice?.number ?? batch.invoice?.id;
 
   return (
     <button
@@ -68,7 +65,7 @@ export function LineBatchCard({
           {batch.bundle?.name ?? `بچ #${batch.production_number}`}
         </h3>
         <div className="text-[11px] text-gray-500">
-          {batch.customer?.legal_name ?? "—"} - شماره فاکتور:{" "}
+          {batch.customer?.legal_name ?? "—"} - کد سفارش:{" "}
           <span dir="ltr">{invoiceNumber ?? "—"}</span>
         </div>
       </div>

@@ -13,6 +13,8 @@ import { useCustomerAssignments } from "../hooks/use-customers";
 const ROLE_LABELS: Record<string, string> = {
   prospector: "پرواسپکتور",
   negotiator: "مذاکره‌کننده",
+  crm_specialist: "کارشناس CRM",
+  team_lead: "تیم لید مارکتینگ",
 };
 
 // sady: ترجمه کامل مقادیر released_reason بک‌اند به برچسب مفهوم

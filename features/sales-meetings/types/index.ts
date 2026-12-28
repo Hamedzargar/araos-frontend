@@ -11,11 +11,15 @@ export interface SalesMeeting {
     lead_code?: string | null;
     stage?: string | null;
     stage_label?: string | null;
-    is_second_lead?: boolean;
+    // sady: وضعیت مغایرت برای قفل اقدامات در کارتابل فروش
+    information_discrepancy?: boolean | null;
+    information_discrepancy_status?: string | null;
+    has_unresolved_discrepancy?: boolean;
     // sady: مهلت SLA و دلیل آزادسازی برای شمارش معکوس
     sla_deadline?: string | null;
     sla_released_reason?: string | null;
     sla_minutes?: number | null;
+    sla_expired?: boolean;
   } | null;
   expert?: { id: number; full_name?: string | null } | null;
   /** showroom | fast_track | customer_site */
@@ -47,7 +51,7 @@ export interface SalesMeetingNote {
   stage?: string | null;
   /** Lead row id (`leads.id`, شناسه لید). */
   lead_id?: number | null;
-  /** Pre-invoice code (`leads.lead_code`, کد لید). */
+  /** Pre-invoice code (`leads.lead_code`, کد پیش‌فاکتور). */
   lead_code?: string | null;
   author?: string | null;
   created_at?: string | null;
@@ -65,6 +69,11 @@ export interface SalesMeetingStats {
   total?: number;
   scheduled?: number;
   completed?: number;
+  // sady: شمارش ملاقات‌های لیدهای Funnel 3 و پیش‌فاکتور
+  funnel_3?: number;
+  funnel_4?: number;
+  // sady: تعداد ملاقات‌های لیدهای از Funnel 5 به بعد (فاکتور)
+  invoiced?: number;
   customer_no_show?: number;
   expert_no_show?: number;
   cancelled?: number;

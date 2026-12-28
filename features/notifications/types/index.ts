@@ -180,6 +180,12 @@ export function notificationActionUrl(
   if (url === "/operation-decisions") {
     return "/dashboard/operations/decisions";
   }
+  if (url === "/crm/leads") {
+    return "/dashboard/crm/leads";
+  }
+  if (url === "/crm/happy-calls/manager") {
+    return "/dashboard/crm/happy-calls/manager";
+  }
   if (url.startsWith("/deliveries/")) {
     return `/dashboard/deliveries/${url.slice("/deliveries/".length)}`;
   }

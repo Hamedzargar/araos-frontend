@@ -28,6 +28,11 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
 import {
+  canAccessCrmLeadCartable,
+  canAccessMarketingCartable,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
+import {
   useCities,
   useCustomer,
   useStates,
@@ -42,12 +47,18 @@ import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import {
   useLead,
   useLeadCategories,
+  useLeadItems,
   useLeadMutations,
 } from "../hooks/use-leads";
 import { leadService, type LeadAdvancePayload } from "../services/lead.service";
 import { LeadInfoSection } from "./lead-info-section";
+import { DiscrepancyReviewCard } from "./discrepancy-review-card";
+import { hasUnresolvedDiscrepancy } from "../lib/discrepancy";
 import { LeadNotesFeed } from "./lead-notes-feed";
 import { LeadItemsPanel } from "./lead-items-panel";
+import { SendToColdModal } from "@/features/sales/components/send-to-cold-modal";
+import { useSalesLeadMutations } from "@/features/sales/hooks/use-sales";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 const FLOW = [
   "funnel_1_1",
@@ -63,11 +74,20 @@ const FLOW_STAGE_LABELS: Record<string, string> = {
   funnel_2_1: "Funnel 2-1",
   funnel_2_2: "Funnel 2-2",
   funnel_3: "Funnel 3",
-  funnel_4: "Funnel 4",
-  funnel_5: "Funnel 5",
+  funnel_4: "پیش‌فاکتور",
+  funnel_5: "پیش‌فاکتور رسمی",
 };
 
 const TERMINAL = ["invoiced", "cold_pool", "death_pool", "cancelled"];
+
+// sady: نمایش بج امتیاز/سطح در همه مراحل Funnel (۲-۱ تا ۵)
+const FUNNEL_BADGE_STAGES = [
+  "funnel_2_1",
+  "funnel_2_2",
+  "funnel_3",
+  "funnel_4",
+  "funnel_5",
+];
 
 const MARKETING_STAGES = ["lead", "funnel_1_1", "funnel_2_1", "funnel_2_2"];
 const SALE_STAGES = ["funnel_3", "funnel_4", "funnel_5"];
@@ -122,8 +142,28 @@ export function LeadFunnelWizard({
   mode?: "marketing" | "sales";
 }) {
   const router = useRouter();
+  const { data: permissions } = usePermissions();
+  const canAccessMarketing = canAccessMarketingCartable(permissions);
+  const canAccessCrm = canAccessCrmLeadCartable(permissions);
+  // sady: کارشناس CRM بعد از تحویل به فروش باید به کارتابل CRM خودش برگردد
+  const cartableHref = canAccessMarketing
+    ? "/dashboard/marketing/cartable"
+    : canAccessCrm
+      ? "/dashboard/crm/leads"
+      : "/dashboard/marketing/cartable";
+  const afterColdPoolHref =
+    mode === "sales"
+      ? "/dashboard/sales/meetings"
+      : canAccessCrm && !canAccessMarketing
+        ? "/dashboard/crm/leads"
+        : "/dashboard/marketing/leads";
   const { data: lead, isLoading } = useLead(leadId);
+  const { data: itemsData } = useLeadItems(leadId);
   const { advanceLead, saveInformationGate } = useLeadMutations();
+  const { rejectLead } = useSalesLeadMutations();
+  const [coldModalMode, setColdModalMode] = useState<
+    "cold" | "not_interested" | null
+  >(null);
   const { data: categories } = useLeadCategories();
   const { data: customer } = useCustomer(lead?.customer_id ?? 0);
   const { data: availability } = useShowroomAvailability();
@@ -271,6 +311,7 @@ export function LeadFunnelWizard({
           title={lead.full_name ?? `لید #${lead.id}`}
           description={lead.organization_name ?? "جزئیات لید"}
         />
+        <DiscrepancyReviewCard lead={lead} />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="space-y-4">
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -290,9 +331,80 @@ export function LeadFunnelWizard({
   }
 
   const stage = lead.stage ?? "";
+  const discrepancyLocked = hasUnresolvedDiscrepancy(lead);
   const currentIndex = FLOW.indexOf(stage as (typeof FLOW)[number]);
   const isTerminal = TERMINAL.includes(stage);
   const customerLocked = lead.customer_locked ?? false;
+  const hasItems = (itemsData?.items?.length ?? 0) > 0;
+  const hasCompletedMeeting = lead.has_completed_meeting === true;
+  // sady: فست‌ترک مرحله «حضور یافت» ندارد و مستقیم وارد Funnel 3 می‌شود
+  const funnel3Ready =
+    hasCompletedMeeting || lead.connection_type === "fast_track";
+
+  const isNotInterestedMode = coldModalMode === "not_interested";
+
+  const funnel3Action = (
+    <>
+      {/* sady: در فروش، دکمه لغو و ارسال به استخر سرد فقط بعد از انجام جلسه (یا فست‌ترک) */}
+      {!(mode === "sales" && hasItems && !funnel3Ready) && (
+        <div className="flex justify-end border-t border-gray-200 pt-4">
+          {hasItems ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="border-red-200 text-red-600"
+              onClick={() => setColdModalMode("cold")}
+            >
+              لغو و ارسال به استخر سرد
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="border-red-200 text-red-600"
+              onClick={() => setColdModalMode("not_interested")}
+            >
+              عدم علاقه
+            </Button>
+          )}
+        </div>
+      )}
+
+      <SendToColdModal
+        open={coldModalMode !== null}
+        onClose={() => setColdModalMode(null)}
+        description={lead.full_name ?? undefined}
+        title={
+          isNotInterestedMode
+            ? "عدم علاقه مشتری به کالا/محصولات"
+            : "لغو و ارسال به استخر سرد"
+        }
+        reasonsContext={isNotInterestedMode ? "lead_not_interested" : "lead"}
+        submitLabel={isNotInterestedMode ? "ثبت عدم علاقه" : "تایید"}
+        isLoading={rejectLead.isPending}
+        onSubmit={(payload) =>
+          rejectLead.mutate(
+            { leadId, payload },
+            {
+              onSuccess: () => {
+                toast.success(
+                  isNotInterestedMode
+                    ? "عدم علاقه ثبت و لید به استخر سرد منتقل شد"
+                    : "لید به استخر سرد منتقل شد"
+                );
+                setColdModalMode(null);
+                router.push(afterColdPoolHref);
+              },
+              onError: (error) =>
+                toast.error(
+                  getApiErrorMessage(error, "خطا در ارسال به استخر سرد")
+                ),
+            }
+          )
+        }
+      />
+    </>
+  );
 
   const categoryOptions = (categories ?? []).map((c) => ({
     value: c.id,
@@ -457,7 +569,7 @@ export function LeadFunnelWizard({
         other_values: buildOtherValues() ?? undefined,
       },
       "لید به فروش تحویل داده شد",
-      "/dashboard/marketing/cartable"
+      cartableHref
     );
   };
 
@@ -686,19 +798,16 @@ export function LeadFunnelWizard({
     }
 
     if (stage === "lead") {
-      const assessmentHref = lead.is_second_lead
-        ? "/dashboard/crm/second-leads"
-        : `/dashboard/marketing/leads/${leadId}/assessment`;
       return (
-        <SectionCard title="ارزیابی لید">
+        <SectionCard title="ارزیابی لید و مشتری">
           <p className="mb-4 text-sm text-gray-600">
             این لید در مرحله ارزیابی است. ابتدا آن را ارزیابی و به Funnel وارد کنید.
           </p>
           <Link
-            href={assessmentHref}
+            href={`/dashboard/marketing/input-requests/${leadId}`}
             className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-main-700"
           >
-            {lead.is_second_lead ? "ارزیابی در CRM" : "رفتن به ارزیابی"}
+            رفتن به ارزیابی
           </Link>
         </SectionCard>
       );
@@ -958,13 +1067,14 @@ export function LeadFunnelWizard({
                 label="تعداد کارکنان"
                 error={errors.number_of_employees}
               >
+                {/* sady: تعداد کارکنان فقط رقم؛ ارقام فارسی/عربی به لاتین تبدیل می‌شوند */}
                 <Input
-                  type="number"
                   dir="ltr"
+                  inputMode="numeric"
                   value={numberOfEmployees}
                   disabled={customerLocked}
                   onChange={(e) => {
-                    setNumberOfEmployees(e.target.value);
+                    setNumberOfEmployees(onlyDigits(e.target.value));
                     clearError("number_of_employees");
                   }}
                 />
@@ -1099,6 +1209,12 @@ export function LeadFunnelWizard({
           title={<StepTitle title="تکمیل اطلاعات" stage="Funnel 2-1" />}
         >
           <div className="space-y-4">
+            {lead.order_size && lead.level === "stone" && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                امتیاز این لید در سطح Stone است و امکان ادامه به مرحله بعد
+                (تحویل به فروش و ثبت زمان شوروم) وجود ندارد.
+              </div>
+            )}
               <FormField label="اندازه سفارش *" error={errors.order_size}>
                 <Select
                   instanceId="funnel-order-size"
@@ -1251,11 +1367,13 @@ export function LeadFunnelWizard({
       // sady: گیت اولیه فقط یک بار نمایش داده می‌شود و در سیستم ذخیره می‌شود
       if (!lead.information_gate_completed) {
         return (
-          <SectionCard
-            title={<StepTitle title="بررسی صحت اطلاعات" stage="Funnel 3" />}
-          >
+          <div className="space-y-4">
+            <SectionCard
+              title={<StepTitle title="بررسی صحت اطلاعات" stage="Funnel 3" />}
+            >
             <div className="space-y-3">
               <FormField label="آیا اطلاعاتی که به دست شما رسیده صحیح است؟ *">
+                {/* sady: دکمه‌های بله/خیر کشیده‌تر شدند */}
                 <SegmentedControl
                   options={[
                     { value: "yes", label: "بله" },
@@ -1263,6 +1381,7 @@ export function LeadFunnelWizard({
                   ]}
                   value={infoCorrect}
                   onChange={setInfoCorrect}
+                  className="[&>button]:min-w-20 [&>button]:px-6"
                 />
               </FormField>
               {infoCorrect === "no" && (
@@ -1279,6 +1398,7 @@ export function LeadFunnelWizard({
               <div className="flex justify-end">
                 <Button
                   variant="primary"
+                  className="min-w-28 px-6"
                   onClick={handleGateSubmit}
                   disabled={saveInformationGate.isPending}
                 >
@@ -1286,9 +1406,22 @@ export function LeadFunnelWizard({
                 </Button>
               </div>
             </div>
-          </SectionCard>
+            </SectionCard>
+            {funnel3Action}
+          </div>
         );
       }
+
+      const shopComplete =
+        lead.shop_data_complete ??
+        Boolean(
+          customer?.legal_name &&
+            customer?.national_id &&
+            customer?.economic_code
+        );
+      const defaultAddress =
+        customer?.addresses?.find((a) => a.is_default) ??
+        customer?.addresses?.[0];
 
       return (
         <div className="space-y-4">
@@ -1319,10 +1452,21 @@ export function LeadFunnelWizard({
                 اطلاعات خرید
               </button>
             </div>
-            <span className="rounded-lg bg-gray-50 px-3 py-1.5 text-xs text-gray-700">
-              صحت اطلاعات:{" "}
-              {lead.information_discrepancy ? "مغایرت ثبت شد" : "تایید شد"}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-lg bg-gray-50 px-3 py-1.5 text-xs text-gray-700">
+                صحت اطلاعات:{" "}
+                {lead.information_discrepancy ? "مغایرت ثبت شد" : "تایید شد"}
+              </span>
+              {lead.lead_code && (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
+                  کد پیش‌فاکتور: {lead.lead_code}
+                  <CopyButton
+                    value={lead.lead_code}
+                    label="کپی کد پیش‌فاکتور"
+                  />
+                </span>
+              )}
+            </div>
           </div>
 
           {funnel3Tab === "items" ? (
@@ -1391,22 +1535,65 @@ export function LeadFunnelWizard({
                           purchase_volume: Number(purchaseVolume),
                           total_budget: Number(totalBudget),
                         },
-                        "کد لید صادر شد"
+                        lead.lead_code
+                          ? "تغییرات ذخیره شد"
+                          : "کد پیش‌فاکتور صادر شد"
                       );
                     }}
                     disabled={advanceLead.isPending}
                   >
-                    ذخیره و صدور کد لید
+                    {lead.lead_code
+                      ? "ذخیره تغییرات"
+                      : "ذخیره و صدور کد پیش‌فاکتور"}
                   </Button>
                 </div>
               </div>
             </SectionCard>
           )}
+
+          {lead.lead_code && (
+            <SectionCard
+              title={<StepTitle title="اطلاعات فروشگاه" stage="Funnel 3" />}
+            >
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={shopComplete ? "green" : "amber"}>
+                    {shopComplete
+                      ? "اطلاعات فروشگاه کامل است"
+                      : "اطلاعات مشتری ناقص است"}
+                  </Badge>
+                  <span className="text-xs text-gray-500">
+                    تا زمان مصرف کد پیش‌فاکتور، تغییرات این مرحله قابل ذخیره
+                    است.
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  <InfoRow label="نام حقوقی سازمان" value={customer?.legal_name} />
+                  <InfoRow label="شناسه ملی" value={customer?.national_id} />
+                  <InfoRow label="کد اقتصادی" value={customer?.economic_code} />
+                  <InfoRow label="کد پستی" value={defaultAddress?.postal_code} />
+                </div>
+                <div className="flex justify-end">
+                  <Link
+                    href="/shop"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
+                  >
+                    باز کردن فروشگاه
+                  </Link>
+                </div>
+              </div>
+            </SectionCard>
+          )}
+
+          {funnel3Action}
         </div>
       );
     }
 
-    if (stage === "funnel_4") {
+    if (stage === "funnel_4" || stage === "funnel_5") {
+      const isOfficial = stage === "funnel_5";
       const shopComplete =
         lead.shop_data_complete ??
         Boolean(
@@ -1419,7 +1606,12 @@ export function LeadFunnelWizard({
         customer?.addresses?.[0];
       return (
         <SectionCard
-          title={<StepTitle title="اطلاعات فروشگاه" stage="Funnel 4" />}
+          title={
+            <StepTitle
+              title={isOfficial ? "پیش‌فاکتور رسمی" : "پیش‌فاکتور"}
+              stage={isOfficial ? "Funnel 5" : "Funnel 4"}
+            />
+          }
         >
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -1428,16 +1620,26 @@ export function LeadFunnelWizard({
                   ? "اطلاعات فروشگاه کامل است"
                   : "اطلاعات مشتری ناقص است"}
               </Badge>
-              {lead.lead_code && (
+              {/* sady: کد پیش‌فاکتور فقط در Funnel 4؛ در Funnel 5 کد سفارش (شناسه فاکتور) */}
+              {!isOfficial && lead.lead_code && (
                 <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
-                  کد لید: {lead.lead_code}
-                  <CopyButton value={lead.lead_code} label="کپی کد لید" />
+                  کد پیش‌فاکتور: {lead.lead_code}
+                  <CopyButton
+                    value={lead.lead_code}
+                    label="کپی کد پیش‌فاکتور"
+                  />
+                </span>
+              )}
+              {isOfficial && lead.invoice_id != null && (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
+                  کد سفارش: <span dir="ltr">{lead.invoice_id}</span>
                 </span>
               )}
             </div>
             <p className="text-sm text-gray-600">
-              اطلاعات حقوقی و فروشگاهی این لید هنگام خرید در فروشگاه تکمیل
-              می‌شود.
+              {isOfficial
+                ? "پیش‌فاکتور رسمی صادر شده است؛ مانده پرداخت تا تسویه ادامه دارد."
+                : "پیش‌فاکتور این لید صادر شده است؛ تا تایید مالی و تبدیل به پیش‌فاکتور رسمی در این مرحله می‌ماند."}
             </p>
             <div className="space-y-1">
               <InfoRow label="نام حقوقی سازمان" value={customer?.legal_name} />
@@ -1447,40 +1649,14 @@ export function LeadFunnelWizard({
             </div>
             <div className="flex justify-end">
               <Link
-                href="/shop"
-                target="_blank"
-                rel="noopener noreferrer"
+                href={
+                  isOfficial
+                    ? "/dashboard/invoices"
+                    : "/dashboard/pre-invoices"
+                }
                 className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-main-700"
               >
-                باز کردن فروشگاه
-              </Link>
-            </div>
-          </div>
-        </SectionCard>
-      );
-    }
-
-    if (stage === "funnel_5") {
-      return (
-        <SectionCard
-          title={<StepTitle title="پیش‌فاکتور" stage="Funnel 5" />}
-        >
-          <div className="space-y-4">
-            <p className="text-sm text-gray-600">
-              پیش‌فاکتور این لید ایجاد شده است.
-            </p>
-            {lead.lead_code && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
-                کد لید: {lead.lead_code}
-                <CopyButton value={lead.lead_code} label="کپی کد لید" />
-              </span>
-            )}
-            <div className="flex justify-end">
-              <Link
-                href="/dashboard/pre-invoices"
-                className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-main-700"
-              >
-                مشاهده پیش‌فاکتورها
+                {isOfficial ? "مشاهده فاکتورها" : "مشاهده پیش‌فاکتورها"}
               </Link>
             </div>
           </div>
@@ -1498,7 +1674,12 @@ export function LeadFunnelWizard({
         description={lead.organization_name ?? undefined}
       />
 
-      <LeadInfoSection lead={lead} />
+      <DiscrepancyReviewCard lead={lead} />
+
+      <LeadInfoSection
+        lead={lead}
+        showScore={FUNNEL_BADGE_STAGES.includes(stage)}
+      />
 
       {!isTerminal && stage !== "lead" && (
         <ol className="flex flex-wrap items-center gap-2">
@@ -1532,7 +1713,17 @@ export function LeadFunnelWizard({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
-          {renderStage()}
+          {discrepancyLocked ? (
+            <SectionCard title="لید قفل است">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                این لید مغایرت اطلاعات دارد و تا بررسی و تعیین تکلیف توسط تیم
+                لید مارکتینگ امکان هیچ اقدامی در مراحل Funnel وجود ندارد. فقط
+                ثبت یادداشت آزاد است.
+              </div>
+            </SectionCard>
+          ) : (
+            renderStage()
+          )}
         </div>
         <LeadNotesFeed leadId={leadId} />
       </div>

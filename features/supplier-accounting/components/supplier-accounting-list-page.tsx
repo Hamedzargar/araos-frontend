@@ -3,7 +3,6 @@
 // features/supplier-accounting/components/supplier-accounting-list-page.tsx
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
@@ -14,7 +13,7 @@ import {
   useDataTableParams,
 } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
-import { ActionIcon } from "@/components/ui/action-icon";
+import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/utils";
 import { useSupplierAccountingList } from "../hooks/use-supplier-accounting";
 import type { SupplierAccountingRow } from "../types";
@@ -96,16 +95,19 @@ export function SupplierAccountingListPage() {
           id: "actions",
           header: "عملیات",
           cell: ({ row }) => (
-            <ActionIcon
-              icon={Eye}
-              label="مشاهده"
-              tone="blue"
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              className="min-w-24 px-5"
               onClick={() =>
                 router.push(
                   `/dashboard/supplier-accounting/${row.original.supplier.id}`
                 )
               }
-            />
+            >
+              جزییات
+            </Button>
           ),
         }),
       ]),

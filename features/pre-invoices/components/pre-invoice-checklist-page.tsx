@@ -1,6 +1,7 @@
 "use client";
 
 // features/pre-invoices/components/pre-invoice-checklist-page.tsx
+import { invoiceStatusTone } from "../types";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checklist, type ChecklistStep } from "@/components/ui/checklist";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
+import { SectionCard } from "@/components/ui/section-card";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import {
@@ -216,10 +218,12 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
             <h1 className="mb-1 text-lg font-bold text-gray-900">
               سفارش {invoice.customer?.legal_name ?? ""}
             </h1>
-            <p className="text-xs text-gray-500">شماره سفارش: {invoice.id}</p>
+            <p className="text-xs text-gray-500">کد سفارش: {invoice.id}</p>
           </div>
           <div className="flex items-center gap-2">
-            <Badge tone="gray">{invoice.status_label ?? "پیش‌فاکتور"}</Badge>
+            <Badge tone={invoiceStatusTone(invoice.status)}>
+              {invoice.status_label ?? "پیش‌فاکتور"}
+            </Badge>
             {invoice.cancellation_pending && (
               <Badge tone="amber">در انتظار تایید مالی</Badge>
             )}
@@ -284,7 +288,14 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
         done={doneCount}
         total={total}
         steps={steps}
-        headerAction={
+      />
+
+      {/* sady: دکمه درخواست لغو سفارش به کادر جدا در پایین صفحه منتقل شد */}
+      <SectionCard title="لغو سفارش">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-gray-600">
+            در صورت نیاز می‌توانید درخواست لغو این سفارش را ثبت کنید.
+          </p>
           <Button
             variant="outline"
             size="sm"
@@ -297,8 +308,8 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
           >
             درخواست لغو سفارش
           </Button>
-        }
-      />
+        </div>
+      </SectionCard>
 
       <RejectionModal
         open={cancelOpen}

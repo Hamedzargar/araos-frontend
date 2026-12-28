@@ -11,6 +11,7 @@ import type {
   CustomerActiveLeadsResponse,
   CustomerAssignment,
   CustomerAssignmentQueryParams,
+  CustomerCrmSpecialistBinding,
   CustomerNote,
   CustomerNoteQueryParams,
   CustomerNotesResponse,
@@ -150,6 +151,25 @@ export const customerService = {
       meta?: unknown;
     }>(`${ADMIN_API_PREFIX}/customers/${id}/assignments`, { params });
     return data;
+  },
+
+  /** GET /admin/customers/{id}/crm-specialists — CRM specialist per unit. */
+  async getCrmSpecialists(id: number): Promise<CustomerCrmSpecialistBinding[]> {
+    const { data } = await adminApiClient.get<
+      { data: CustomerCrmSpecialistBinding[] } | CustomerCrmSpecialistBinding[]
+    >(`${ADMIN_API_PREFIX}/customers/${id}/crm-specialists`);
+    return Array.isArray(data) ? data : data.data ?? [];
+  },
+
+  /** PUT /admin/customers/{id}/crm-specialists — bind/unbind a CRM specialist. */
+  async setCrmSpecialist(
+    id: number,
+    payload: { organization_unit: string; admin_id: number | null }
+  ): Promise<CustomerCrmSpecialistBinding[]> {
+    const { data } = await adminApiClient.put<
+      { data: CustomerCrmSpecialistBinding[] } | CustomerCrmSpecialistBinding[]
+    >(`${ADMIN_API_PREFIX}/customers/${id}/crm-specialists`, payload);
+    return Array.isArray(data) ? data : data.data ?? [];
   },
 
   /** GET /admin/customers/{id}/wallet — CRM wallet summary (§8.1). */

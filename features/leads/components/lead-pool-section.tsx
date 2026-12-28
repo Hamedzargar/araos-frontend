@@ -4,13 +4,10 @@ import { useState } from "react";
 import { toast } from "react-toastify";
 import { useDataTableParams } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
-import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
-import { Modal } from "@/components/ui/modal";
 import { StatCard } from "@/components/ui/stat-card";
-import { Textarea } from "@/components/ui/textarea";
+import { getApiErrorMessage } from "@/lib/utils";
 import { useLeadMutations, useLeadPoolStats, useLeads } from "../hooks/use-leads";
+import { ColdLeadActionModal } from "./cold-lead-action-modal";
 import { LeadTable } from "./lead-table";
 import type { Lead, LeadQueryParams } from "../types";
 
@@ -55,40 +52,18 @@ export function LeadPoolSection({
     sort_dir: sortDir,
     stage,
   });
-  const { reviveLead } = useLeadMutations();
+  const { returnToColdPool } = useLeadMutations();
   const { data: statsData } = useLeadPoolStats(statsKey);
 
-  const [reviveTarget, setReviveTarget] = useState<Lead | null>(null);
-  const [contactResult, setContactResult] = useState("");
-  const [newSla, setNewSla] = useState("");
-  const [notes, setNotes] = useState("");
+  // sady: مودال تعیین تکلیف لید سرد (ارزیاب / استخر مرگ)
+  const [coldTarget, setColdTarget] = useState<Lead | null>(null);
 
-  const openRevive = (lead: Lead) => {
-    setReviveTarget(lead);
-    setContactResult("");
-    setNewSla("");
-    setNotes("");
-  };
-
-  const submitRevive = () => {
-    if (!reviveTarget) return;
-    reviveLead.mutate(
-      {
-        id: reviveTarget.id,
-        payload: {
-          contact_result: contactResult.trim() || undefined,
-          new_sla: newSla.trim() || undefined,
-          notes: notes.trim() || undefined,
-        },
-      },
-      {
-        onSuccess: () => {
-          toast.success("لید بازگردانی شد");
-          setReviveTarget(null);
-        },
-        onError: () => toast.error("خطا در بازگردانی لید"),
-      }
-    );
+  const handleReturnToCold = (lead: Lead) => {
+    returnToColdPool.mutate(lead.id, {
+      onSuccess: () => toast.success("لید به استخر سرد بازگشت"),
+      onError: (error) =>
+        toast.error(getApiErrorMessage(error, "خطا در بازگشت به استخر سرد")),
+    });
   };
 
   return (
@@ -113,51 +88,17 @@ export function LeadPoolSection({
         onPaginationChange={handlePaginationChange}
         sorting={sorting}
         onSortingChange={handleSortingChange}
-        onRevive={
-          stage === "cold_pool" || stage === "death_pool"
-            ? openRevive
-            : undefined
-        }
+        onColdAction={stage === "cold_pool" ? setColdTarget : undefined}
+        onReturnToCold={stage === "death_pool" ? handleReturnToCold : undefined}
         isLoading={isLoading}
+        showAssignmentControl={false}
       />
 
-      <Modal
-        open={!!reviveTarget}
-        onClose={() => setReviveTarget(null)}
-        title="بازگردانی لید"
-        description={reviveTarget?.organization_name ?? undefined}
-      >
-        <div className="space-y-4">
-          <FormField label="نتیجه تماس">
-            <Input
-              value={contactResult}
-              onChange={(e) => setContactResult(e.target.value)}
-            />
-          </FormField>
-          <FormField label="SLA جدید">
-            <Input value={newSla} onChange={(e) => setNewSla(e.target.value)} />
-          </FormField>
-          <FormField label="یادداشت">
-            <Textarea
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </FormField>
-          <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
-            <Button variant="ghost" onClick={() => setReviveTarget(null)}>
-              انصراف
-            </Button>
-            <Button
-              variant="primary"
-              onClick={submitRevive}
-              disabled={reviveLead.isPending}
-            >
-              {reviveLead.isPending ? "در حال ثبت..." : "بازگردانی"}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      <ColdLeadActionModal
+        lead={coldTarget}
+        open={coldTarget !== null}
+        onClose={() => setColdTarget(null)}
+      />
     </div>
   );
 }

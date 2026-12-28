@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MediaImage } from "@/components/ui/media-image";
 import { formatPrice } from "@/lib/utils";
-import type { PreInvoiceCard } from "../types";
+import { invoiceStageTone, type PreInvoiceCard } from "../types";
 
 interface PreInvoiceOrderCardProps {
   card: PreInvoiceCard;
@@ -36,7 +36,7 @@ export function PreInvoiceOrderCard({
             {card.customer?.legal_name ?? "—"}
           </div>
           <div className="text-[11px] text-gray-500">
-            شماره سفارش: {card.order_number}
+            کد سفارش: {card.order_number}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -48,7 +48,7 @@ export function PreInvoiceOrderCard({
               جزییات پروژه
             </Button>
           )}
-          <Badge tone="gray">{card.stage_label}</Badge>
+          <Badge tone={invoiceStageTone(card.stage)}>{card.stage_label}</Badge>
           {card.status !== "cancelled" && (
             <Badge tone={card.remaining_amount > 0 ? "amber" : "green"}>
               {card.remaining_amount > 0 ? "در انتظار تسویه" : "تسویه شده"}

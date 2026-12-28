@@ -92,6 +92,32 @@ export function useCustomerAssignments(
   });
 }
 
+export function useCustomerCrmSpecialists(id: number) {
+  return useQuery({
+    queryKey: ["customers", id, "crm-specialists"],
+    queryFn: () => customerService.getCrmSpecialists(id),
+    enabled: !!id,
+  });
+}
+
+export function useCustomerCrmSpecialistMutations(id: number) {
+  const queryClient = useQueryClient();
+
+  const setCrmSpecialist = useMutation({
+    mutationFn: (payload: {
+      organization_unit: string;
+      admin_id: number | null;
+    }) => customerService.setCrmSpecialist(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["customers", id, "crm-specialists"],
+      });
+    },
+  });
+
+  return { setCrmSpecialist };
+}
+
 export function useCustomerRejectionReasons() {
   return useQuery({
     queryKey: ["customer-rejection-reasons"],

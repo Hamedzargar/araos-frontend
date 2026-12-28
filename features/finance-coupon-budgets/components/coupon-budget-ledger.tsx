@@ -159,7 +159,7 @@ export function CouponBudgetLedger({
           <Input
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="جستجوی کد تخفیف، شماره سفارش یا مشتری..."
+            placeholder="جستجوی کد تخفیف، کد سفارش یا مشتری..."
             leftIcon={<Search className="h-4 w-4" />}
           />
         </div>

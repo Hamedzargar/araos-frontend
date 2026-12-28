@@ -2,7 +2,6 @@
 
 import { toast } from "react-toastify";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import {
   ExcelImportModal,
   type ExcelImportResultView,
@@ -42,11 +41,7 @@ function errorText(errors?: Record<string, string[] | string>): string {
 
 function rowDetail(row: LeadImportRow) {
   if (row.status === "created") {
-    return row.is_second_lead ? (
-      <Badge tone="blue">لید دوم (CRM)</Badge>
-    ) : (
-      "—"
-    );
+    return "—";
   }
   if (row.status === "skipped") {
     return row.reason === "duplicate" ? "تکراری" : row.reason ?? "—";
@@ -55,10 +50,6 @@ function rowDetail(row: LeadImportRow) {
 }
 
 function toView(result: LeadImportResult): ExcelImportResultView {
-  const secondLeads = result.rows.filter(
-    (row) => row.status === "created" && row.is_second_lead
-  ).length;
-
   return {
     summary: result,
     rows: result.rows.map((row) => ({
@@ -67,13 +58,6 @@ function toView(result: LeadImportResult): ExcelImportResultView {
       name: row.trade_name,
       detail: rowDetail(row),
     })),
-    extra:
-      secondLeads > 0 ? (
-        <Alert tone="info">
-          {secondLeads} ردیف به صف «لید دوم» CRM منتقل شد و از ارزیابی مارکتینگ
-          عبور نمی‌کند.
-        </Alert>
-      ) : undefined,
   };
 }
 

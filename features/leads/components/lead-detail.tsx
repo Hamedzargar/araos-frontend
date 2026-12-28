@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Loader2, PackageSearch } from "lucide-react";
+import { toast } from "react-toastify";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -14,12 +15,18 @@ import {
   PURCHASE_INTENTS,
   enumLabel,
 } from "@/lib/enums";
-import { useLead, useCustomerAssignments } from "../hooks/use-leads";
+import { useLead, useCustomerAssignments, useLeadMutations } from "../hooks/use-leads";
 import { LeadAssignmentControl } from "./lead-assignment-control";
+import { ColdLeadActionModal } from "./cold-lead-action-modal";
+import { LeadItemsViewModal } from "./lead-items-view-modal";
+import { Button } from "@/components/ui/button";
+import { getApiErrorMessage } from "@/lib/utils";
 import { LeadInfoSection } from "./lead-info-section";
 import { LeadPoolBadge, LeadStageBadge } from "./lead-status-badge";
 import { LeadNotesTimeline } from "./lead-notes-timeline";
 import { LeadSlaCountdown } from "./lead-sla-countdown";
+import { DiscrepancyReviewCard } from "./discrepancy-review-card";
+import { hasUnresolvedDiscrepancy } from "../lib/discrepancy";
 
 const ASSIGNMENT_ROLE_LABELS: Record<string, string> = {
   prospector: "مارکتینگ",
@@ -42,6 +49,11 @@ export function LeadDetail({ leadId }: { leadId: number }) {
     lead?.customer_id ?? 0,
     { per_page: 100 }
   );
+  // sady: اقدامات لید سرد/مرگ در صفحه جزییات
+  const [coldActionOpen, setColdActionOpen] = useState(false);
+  // sady: مودال مشاهده اقلام انتخاب‌شده
+  const [itemsOpen, setItemsOpen] = useState(false);
+  const { returnToColdPool } = useLeadMutations();
   // sady: نمایش اولیه ۷ مورد آخر تاریخچه و دکمه «بیشتر» برای موارد قدیمی‌تر
   const [showAllAssignments, setShowAllAssignments] = useState(false);
   useEffect(() => {
@@ -59,6 +71,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
 
   if (!lead) return null;
 
+  const discrepancyLocked = hasUnresolvedDiscrepancy(lead);
   const nextAction = lead.next_action;
   // sady: مرتب‌سازی تاریخچه از جدید به قدیم
   const assignments = (assignmentsData?.data ?? [])
@@ -75,7 +88,8 @@ export function LeadDetail({ leadId }: { leadId: number }) {
     (lead.stage === "cold_pool" ? slaAssignment : undefined);
 
   const renderPrimaryAction = () => {
-    if (!nextAction || lead.can_manage === false) return null;
+    if (!nextAction || lead.can_manage === false || discrepancyLocked)
+      return null;
     if (
       nextAction.key === "complete_shop_data" ||
       nextAction.key === "copy_lead_code"
@@ -90,10 +104,17 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         </Link>
       );
     }
-    if (nextAction.key === "create_pre_invoice") {
+    if (
+      nextAction.key === "create_pre_invoice" ||
+      nextAction.key === "view_pre_invoice"
+    ) {
       return (
         <Link
-          href={`/dashboard/pre-invoices`}
+          href={
+            lead.stage === "funnel_5"
+              ? "/dashboard/invoices"
+              : "/dashboard/pre-invoices"
+          }
           className="inline-flex items-center gap-2 rounded-lg bg-main-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-main-700"
         >
           {nextAction.label}
@@ -109,24 +130,73 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         title={lead.full_name ?? `لید #${lead.id}`}
         description={lead.organization_name ?? "جزئیات لید"}
       >
+        {lead.can_manage !== false &&
+          !discrepancyLocked &&
+          !lead.death_pool_permanent &&
+          (lead.stage === "cold_pool" || lead.stage === "death_pool") && (
+            // sady: دکمه تعیین تکلیف/بازگشت به استخر سرد در سمت چپ هدر، روبه‌روی عنوان
+            lead.stage === "cold_pool" ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="default"
+                className="px-5"
+                onClick={() => setColdActionOpen(true)}
+              >
+                تعیین تکلیف لید سرد
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="default"
+                className="px-5"
+                onClick={() =>
+                  returnToColdPool.mutate(lead.id, {
+                    onSuccess: () => toast.success("لید به استخر سرد بازگشت"),
+                    onError: (error) =>
+                      toast.error(
+                        getApiErrorMessage(error, "خطا در بازگشت به استخر سرد")
+                      ),
+                  })
+                }
+                disabled={returnToColdPool.isPending}
+              >
+                بازگشت به استخر سرد
+              </Button>
+            )
+          )}
         {renderPrimaryAction()}
       </PageHeader>
+
+      <DiscrepancyReviewCard lead={lead} />
 
       <div className="flex flex-wrap items-center gap-2">
         <LeadStageBadge stage={lead.stage} />
         <LeadPoolBadge pool={lead.pool} />
         {lead.information_discrepancy && (
-          <Badge tone="amber">مغایرت</Badge>
+          <Badge
+            tone={
+              lead.information_discrepancy_status === "confirmed"
+                ? "red"
+                : "amber"
+            }
+          >
+            {lead.information_discrepancy_status === "confirmed"
+              ? "مغایرت تأیید شد"
+              : "مغایرت"}
+          </Badge>
         )}
-        {lead.lead_code && (
-          <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
-            کد لید: {lead.lead_code}
-            <CopyButton value={lead.lead_code} label="کپی کد لید" />
-          </span>
-        )}
+        {lead.death_pool_permanent && <Badge tone="red">غیر قابل بازگشت</Badge>}
       </div>
 
-      <LeadInfoSection lead={lead} />
+      <ColdLeadActionModal
+        lead={lead}
+        open={coldActionOpen}
+        onClose={() => setColdActionOpen(false)}
+      />
+
+      <LeadInfoSection lead={lead} showScore />
 
       {(lead.rejection_reason_title || lead.rejection_notes) && (
         <SectionCard title="دلیل رد">
@@ -183,20 +253,26 @@ export function LeadDetail({ leadId }: { leadId: number }) {
       </SectionCard>
 
       {/* sady: بخش کالاها/محصولات مرتب شد و لینک مشاهده به دکمه تبدیل شد */}
+      <LeadItemsViewModal
+        leadId={leadId}
+        open={itemsOpen}
+        onClose={() => setItemsOpen(false)}
+      />
+
       <SectionCard title="کالاها/محصولات">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-gray-600">
             مدیریت کالاها/محصولات درخواستی در مرحله Funnel 3.
           </p>
-          {lead.can_manage !== false && (
-            <Link
-              href={`/dashboard/marketing/leads/${leadId}/funnel`}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-main-600 bg-white px-4 py-2 text-sm font-semibold text-main-600 transition hover:bg-main-50"
-            >
-              <PackageSearch className="h-4 w-4" />
-              مشاهده کالاها/محصولات
-            </Link>
-          )}
+          <Button
+            type="button"
+            variant="outline"
+            className="shrink-0 border-main-600 text-main-600 hover:bg-main-50"
+            onClick={() => setItemsOpen(true)}
+          >
+            <PackageSearch className="h-4 w-4" />
+            مشاهده کالاها/محصولات
+          </Button>
         </div>
       </SectionCard>
 
@@ -219,7 +295,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
               />
             )}
           </div>
-          <LeadAssignmentControl lead={lead} />
+          {!discrepancyLocked && <LeadAssignmentControl lead={lead} />}
         </div>
       </SectionCard>
 

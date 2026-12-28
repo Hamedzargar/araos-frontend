@@ -39,6 +39,7 @@ function orderStatusTone(
 ): "green" | "amber" | "red" | "gray" | "blue" {
   switch (status) {
     case "completed":
+    case "ready_for_delivery":
       return "green";
     case "cancelled":
       return "red";
@@ -273,13 +274,7 @@ export function CustomerDebtsPage() {
                     <thead>
                       <tr className="border-b border-gray-200 bg-white">
                         <th className="whitespace-nowrap p-3 font-bold text-gray-900">
-                          سفارش
-                        </th>
-                        <th className="whitespace-nowrap p-3 font-bold text-gray-900">
-                          شماره سفارش
-                        </th>
-                        <th className="whitespace-nowrap p-3 font-bold text-gray-900">
-                          کد پیش‌فاکتور
+                          کد سفارش
                         </th>
                         <th className="whitespace-nowrap p-3 font-bold text-gray-900">
                           وضعیت
@@ -310,18 +305,6 @@ export function CustomerDebtsPage() {
                               dir="ltr"
                             >
                               {order.order_id}
-                            </td>
-                            <td
-                              className="p-3 font-mono text-gray-600"
-                              dir="ltr"
-                            >
-                              {order.order_number}
-                            </td>
-                            <td
-                              className="p-3 font-mono text-gray-500"
-                              dir="ltr"
-                            >
-                              {order.pre_invoice_code ?? "—"}
                             </td>
                             <td className="p-3">
                               <Badge tone={orderStatusTone(order.status)}>

@@ -44,7 +44,6 @@ function exportCreditsCsv(credits: Credit[]) {
     credit.invoice?.type_label ??
       (credit.invoice?.is_invoice ? "فاکتور" : "پیش‌فاکتور"),
     credit.invoice?.number ??
-      credit.invoice?.pre_invoice_code ??
       credit.invoice?.id ??
       "",
     credit.requested_amount,
@@ -204,7 +203,7 @@ export function FinanceCreditListingPage() {
                     نوع فاکتور
                   </th>
                   <th className="whitespace-nowrap p-4 font-bold text-gray-900">
-                    شماره فاکتور
+                    کد سفارش
                   </th>
                   <th className="whitespace-nowrap p-4 font-bold text-gray-900">
                     مبلغ اعتبار درخواستی
@@ -240,7 +239,6 @@ export function FinanceCreditListingPage() {
                       dir="ltr"
                     >
                       {credit.invoice?.number ??
-                        credit.invoice?.pre_invoice_code ??
                         credit.invoice?.id ??
                         "—"}
                     </td>

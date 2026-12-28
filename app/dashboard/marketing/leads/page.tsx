@@ -10,6 +10,9 @@ export default function LeadsPage() {
         "marketing.leads.prospector",
         "marketing.leads.prospector-head",
         "marketing.leads.prospector-manager",
+        "crm.leads.cartable.view",
+        "crm.leads.cartable.manage",
+        "crm.leads.cartable.manage.own",
       ]}
     >
       <LeadSection />

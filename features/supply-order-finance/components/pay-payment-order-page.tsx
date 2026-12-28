@@ -215,7 +215,7 @@ export function PayPaymentOrderPage({
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <InfoTile
-            label="شماره فاکتور"
+            label="کد سفارش"
             value={
               <span className="font-mono" dir="ltr">
                 {order.supply_order?.invoice_number ?? "—"}

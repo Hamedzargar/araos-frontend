@@ -1,14 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
+
 import type { PaginationState, SortingState } from "@tanstack/react-table";
-import { Pencil } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
-import { ActionIcon } from "@/components/ui/action-icon";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { SalePricingProductRow } from "../types";
 import { MoneyText } from "./money-text";
@@ -117,13 +117,17 @@ export function SalePricingProductsTable({
             const hasSupplyPrice =
               supply.rial != null || supply.dollar != null;
             return (
-              <ActionIcon
-                icon={Pencil}
-                label="ثبت قیمت فروش"
-                tone="blue"
+              // sady: در بخش کالاها دکمه «اعمال قیمت»
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                className="min-w-28 px-5"
                 disabled={!hasSupplyPrice || !canEdit}
                 onClick={() => onEdit(row.original)}
-              />
+              >
+                اعمال قیمت
+              </Button>
             );
           },
         }),

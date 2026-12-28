@@ -73,7 +73,7 @@ export function DeliveryDetailPage({ invoiceId }: { invoiceId: number }) {
             </Button>
             <div className="text-right">
               <h1 className="text-base font-bold text-gray-900">
-                تحویل سفارش {order.pre_invoice_code ?? `#${order.id}`}
+                تحویل سفارش #{order.id}
               </h1>
               <p className="text-xs text-gray-500">
                 {order.customer?.legal_name ?? "—"}

@@ -15,6 +15,7 @@ export interface SimilarCustomerUnit {
   available: boolean;
   reason?: "active_admin" | "reserved" | null;
   assigned_admin?: { id: number; full_name?: string | null } | null;
+  negotiator?: EvaluationMarketingSpecialist | null;
 }
 
 export interface SimilarCustomer {
@@ -45,6 +46,30 @@ export interface EvaluationBriefLead {
   input_source?: { id: number; name: string } | null;
 }
 
+export interface EvaluationMarketingSpecialist {
+  id: number;
+  full_name?: string | null;
+}
+
+export interface CrmReferralMessage {
+  code: string;
+  message: string;
+}
+
+export interface CrmReferralState {
+  eligible: boolean;
+  crm_specialist: EvaluationMarketingSpecialist | null;
+  has_successful_purchase: boolean;
+  messages: CrmReferralMessage[];
+}
+
+export interface EvaluationAvailableActions {
+  assign_specialist: boolean;
+  team_lead: boolean;
+  random_pool: boolean;
+  crm_cartable: boolean;
+}
+
 export interface EvaluationBrief {
   lead: EvaluationBriefLead;
   /** Full lead resource (GET /admin/input-requests/{lead}). */
@@ -54,6 +79,11 @@ export interface EvaluationBrief {
   new_customer: EvaluationCustomerRef | null;
   similar_customers: SimilarCustomer[];
   messages: EvaluationMessage[];
+  marketing_specialist?: EvaluationMarketingSpecialist | null;
+  negotiator?: EvaluationMarketingSpecialist | null;
+  team_leads?: EvaluationMarketingSpecialist[];
+  crm_referral?: CrmReferralState;
+  available_actions?: EvaluationAvailableActions;
 }
 
 export interface InputRequest {
@@ -71,6 +101,11 @@ export interface InputRequest {
   new_customer?: EvaluationCustomerRef | null;
   similar_customers?: SimilarCustomer[];
   messages?: EvaluationMessage[];
+  marketing_specialist?: EvaluationMarketingSpecialist | null;
+  negotiator?: EvaluationMarketingSpecialist | null;
+  team_leads?: EvaluationMarketingSpecialist[];
+  crm_referral?: CrmReferralState;
+  available_actions?: EvaluationAvailableActions;
 }
 
 export interface InputRequestQueryParams extends DataTableQueryParams {

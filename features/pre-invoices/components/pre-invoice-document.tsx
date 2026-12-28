@@ -36,6 +36,7 @@ function statusTone(
 ): "green" | "amber" | "red" | "gray" | "blue" {
   switch (status) {
     case "completed":
+    case "ready_for_delivery":
       return "green";
     case "cancelled":
       return "red";
@@ -92,7 +93,7 @@ export function PreInvoiceDocument({ id }: { id: number }) {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title={`پیش‌فاکتور ${invoice.pre_invoice_code}`}
+        title="پیش‌فاکتور"
         description={invoice.is_invoice ? "فاکتور" : "پیش‌فاکتور"}
       >
         {invoice.customer_approved && <Badge tone="green">تایید مشتری</Badge>}
@@ -105,8 +106,8 @@ export function PreInvoiceDocument({ id }: { id: number }) {
           onClick={() =>
             downloadPdf.mutate(
               invoice.is_invoice
-                ? `invoice-${invoice.pre_invoice_code ?? id}.pdf`
-                : `pre-invoice-${invoice.pre_invoice_code ?? id}.pdf`
+                ? `invoice-${id}.pdf`
+                : `pre-invoice-${id}.pdf`
             )
           }
           disabled={downloadPdf.isPending}

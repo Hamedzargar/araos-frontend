@@ -4,7 +4,11 @@ import { PermissionGuard } from "@/features/admin-auth/components/permission-gua
 export default function OrderQualificationsPage() {
   return (
     <PermissionGuard
-      permission={["production.deliveries.view", "production.deliveries.manage"]}
+      permission={[
+        "production.deliveries.view",
+        "production.deliveries.manage",
+        "crm.happy-calls.evaluate",
+      ]}
     >
       <OrderQualificationListPage />
     </PermissionGuard>

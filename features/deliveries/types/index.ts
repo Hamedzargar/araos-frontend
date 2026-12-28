@@ -32,6 +32,8 @@ export interface DeliveryReadyBatch {
 
 export interface DeliveryOrder {
   id: number;
+  // sady: شناسه لید مربوط به فاکتور برای مودال تاریخچه لید
+  lead_id?: number | null;
   pre_invoice_code?: string | null;
   status: DeliveryStatus;
   status_label?: string;
@@ -61,12 +63,23 @@ export interface DeliveryOrder {
   delivery?: DeliveryRecord | null;
   qualification_average?: number | null;
   qualification_completed_at?: string | null;
+  qualification_status?: "pending" | "completed";
+  has_assigned_crm_specialist?: boolean;
+  crm_specialist?: { id: number; full_name?: string | null } | null;
   created_at?: string;
 }
 
 export interface DeliveryQueryParams extends DataTableQueryParams {
   status?: DeliveryStatus;
   search?: string;
+  only_assigned?: boolean;
+  qualification_status?: "pending" | "completed";
+}
+
+export interface QualificationStats {
+  pending: number;
+  completed: number;
+  total: number;
 }
 
 export type DeliveryListResponse = PaginatedResponse<DeliveryOrder>;

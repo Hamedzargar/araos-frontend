@@ -61,7 +61,7 @@ export function LeadSlaCountdown({
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
         isWarning
           ? "border-amber-200 bg-amber-50 text-amber-700"
-          : "border-blue-200 bg-blue-50 text-blue-700"
+          : "border-green-200 bg-green-50 text-green-700"
       )}
     >
       <Clock className="h-3.5 w-3.5" />

@@ -3,13 +3,12 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
-import { Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
-import { ActionIcon } from "@/components/ui/action-icon";
+import { LinkButton } from "@/components/ui/link-button";
 import type { Bundle } from "@/features/bundles/types/bundle.types";
 import { MIN_PROFIT_MARGIN } from "../types";
 import { MoneyText } from "./money-text";
@@ -100,12 +99,15 @@ export function SalePricingBundlesTable({
           id: "actions",
           header: "عملیات",
           cell: ({ row }) => (
-            <ActionIcon
-              icon={Eye}
-              label="مشاهده"
-              tone="blue"
+            // sady: در بخش محصولات دکمه «جزییات»
+            <LinkButton
               href={`/dashboard/sale-pricing/bundles/${row.original.id}`}
-            />
+              variant="primary"
+              size="sm"
+              className="min-w-24 px-5"
+            >
+              جزییات
+            </LinkButton>
           ),
         }),
       ]),

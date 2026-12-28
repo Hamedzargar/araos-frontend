@@ -8,14 +8,26 @@ import type {
 import type { InputRequest, EvaluationBrief } from "../types";
 import type { Lead } from "@/features/leads/types";
 
+export type EvaluationAction =
+  | "assign_specialist"
+  | "team_lead"
+  | "random_pool"
+  | "crm_cartable";
+
+export type RejectDestination = "cold_pool" | "death_pool";
+
 export interface InputRequestRejectPayload {
   rejection_reason_id: number;
   rejection_notes?: string;
+  destination?: RejectDestination;
 }
 
 export interface InputRequestApprovePayload {
-  pool: string;
+  action?: EvaluationAction;
+  pool?: string;
   existing_customer_id?: number | null;
+  team_lead_id?: number;
+  negotiator_id?: number;
 }
 
 export const inputRequestService = {

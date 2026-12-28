@@ -254,8 +254,8 @@ export function SaleCreditCustomerConfirmationPage({
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <InfoTile
-            label="شماره پیش‌فاکتور"
-            value={invoice.pre_invoice_code}
+            label="کد سفارش"
+            value={invoice.id}
             className="rounded-lg border border-gray-200 bg-white p-3"
           />
           <InfoTile

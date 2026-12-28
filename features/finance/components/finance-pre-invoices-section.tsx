@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { enumLabel } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
-import { INVOICE_STATUSES } from "@/features/pre-invoices/types";
+import { INVOICE_STATUSES, invoiceStatusTone } from "@/features/pre-invoices/types";
 import { useFinancePreInvoices } from "../hooks/use-finance-pre-invoices";
 import {
   FINANCE_PAYMENT_STATUSES,
@@ -60,12 +60,9 @@ export function FinancePreInvoicesSection() {
   const columns = useMemo(
     () =>
       columnHelper.columns([
+        // sady: تنها کد نمایشی = کد سفارش (شناسه فاکتور)
         columnHelper.accessor("order_number", {
-          header: "شماره سفارش",
-          cell: (info) => info.getValue(),
-        }),
-        columnHelper.accessor("pre_invoice_code", {
-          header: "کد پیش‌فاکتور",
+          header: "کد سفارش",
           cell: (info) => info.getValue(),
         }),
         columnHelper.display({
@@ -92,7 +89,14 @@ export function FinancePreInvoicesSection() {
         }),
         columnHelper.accessor("invoice_status_label", {
           header: "وضعیت فاکتور",
-          cell: (info) => info.getValue() ?? "—",
+          cell: (info) =>
+            info.getValue() ? (
+              <Badge tone={invoiceStatusTone(info.row.original.invoice_status)}>
+                {info.getValue()}
+              </Badge>
+            ) : (
+              "—"
+            ),
         }),
         columnHelper.accessor("created_at", {
           header: "تاریخ",

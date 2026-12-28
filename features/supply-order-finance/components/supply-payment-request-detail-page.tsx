@@ -198,7 +198,7 @@ export function SupplyPaymentRequestDetailPage({ id }: { id: number }) {
         </h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <InfoTile
-            label="شماره فاکتور"
+            label="کد سفارش"
             value={
               <span className="font-mono" dir="ltr">
                 {order?.invoice_number ?? "—"}

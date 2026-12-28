@@ -27,6 +27,7 @@ import { resolveMediaUrl } from "@/features/media/services/media.service";
 import { RejectionModal } from "@/features/approval-requests/components/rejection-modal";
 import { useRejectionReasons } from "@/features/approval-requests/hooks/use-approval-requests";
 import {
+  invoiceStatusTone,
   PAYMENT_METHODS,
   PAYMENT_MODES,
   type InvoicePayment,
@@ -189,7 +190,7 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
         title={`سفارش ${invoice.id} – ${invoice.order_name ?? ""}`}
         description={invoice.customer?.legal_name ?? undefined}
       >
-        <Badge tone={isPreInvoice ? "gray" : "blue"}>
+        <Badge tone={invoiceStatusTone(invoice.status)}>
           {invoice.status_label ?? (isPreInvoice ? "در انتظار تایید" : "تایید شده")}
         </Badge>
       </PageHeader>
@@ -197,13 +198,12 @@ export function FinancePreInvoiceDetailPage({ id }: { id: number }) {
       <SectionCard title="اطلاعات سفارش" headerStyle="bar">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <InfoTile label="مشتری" value={invoice.customer?.legal_name} />
-          <InfoTile label="شماره سفارش" value={invoice.id} />
+          <InfoTile label="کد سفارش" value={invoice.id} />
           <InfoTile label="نام سفارش" value={invoice.order_name} />
           <InfoTile
             label="مدل فروش"
             value={invoice.sale_method_label ?? invoice.sale_method}
           />
-          <InfoTile label="شماره پیش‌فاکتور" value={invoice.pre_invoice_code} />
           <InfoTile label="تاریخ ثبت" value={invoice.created_at} />
           <InfoTile label="تاریخ تحویل" value={deliveryDate} />
         </div>

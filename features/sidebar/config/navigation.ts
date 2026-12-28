@@ -16,8 +16,8 @@ import {
   FileBarChart,
   FileSearch,
   FileText,
+  Gift,
   HandCoins,
-  History,
   Inbox,
   Layers,
   LayoutDashboard,
@@ -56,7 +56,7 @@ export const navigationData: MenuGroup[] = [
     ],
   },
   {
-    groupLabel: 'واحد کالا',
+    groupLabel: 'واحد محصول',
     items: [
       {
         title: 'کالاها',
@@ -76,7 +76,8 @@ export const navigationData: MenuGroup[] = [
       },
       {
         title: 'محصولات',
-        icon: Package,
+        // sady: آیکون Gift برای منوی محصولات
+        icon: Gift,
         subItems: [
           {
             title: 'کاتالوگ محصولات',
@@ -130,14 +131,15 @@ export const navigationData: MenuGroup[] = [
             icon: HandCoins,
           },
           {
+            title: 'تایید تأمین‌کنندگان',
+            href: '/dashboard/approval-requests',
+            // sady: برگشت به آیکون قبلی (ShieldCheck)
+            icon: ShieldCheck,
+          },
+          {
             title: 'تنظیمات تامین',
             href: '/dashboard/suppliers/settings',
             icon: Settings2,
-          },
-          {
-            title: 'درخواست‌های تایید',
-            href: '/dashboard/approval-requests',
-            icon: ShieldCheck,
           },
         ],
       },
@@ -228,6 +230,58 @@ export const navigationData: MenuGroup[] = [
     ],
   },
   {
+    groupLabel: 'واحد فروش',
+    items: [
+      {
+        title: 'فروش',
+        icon: Store,
+        subItems: [
+          {
+            title: 'کارتابل فروش',
+            href: '/dashboard/sales/meetings',
+            icon: CalendarDays,
+          },
+          {
+            title: 'سفارش‌ها',
+            href: '/dashboard/invoices',
+            icon: ClipboardList,
+          },
+          {
+            title: 'پیش‌فاکتورها/فاکتورها',
+            href: '/dashboard/pre-invoices',
+            icon: ReceiptText,
+          },
+          {
+            title: 'فروشگاه',
+            href: '/shop',
+            icon: Store,
+          },
+        ],
+      },
+      {
+        title: 'قیمت‌گذاری و تخفیف',
+        icon: Tags,
+        subItems: [
+          {
+            title: 'قیمت‌گذاری فروش',
+            href: '/dashboard/sale-pricing',
+            icon: Tags,
+          },
+          {
+            title: 'تخفیف‌ها',
+            href: '/dashboard/sales/coupons',
+            icon: BadgePercent,
+          },
+          {
+            title: 'اعتبارات سفارش',
+            href: '/dashboard/sales/credits',
+            icon: CreditCard,
+          },
+        ],
+      },
+    ],
+  },
+  {
     groupLabel: 'واحد مارکتینگ',
     items: [
       {
@@ -238,6 +292,13 @@ export const navigationData: MenuGroup[] = [
             title: 'مدیریت لیدها',
             href: '/dashboard/marketing/leads',
             icon: UserPlus,
+            permission: [
+              'marketing.leads.view',
+              'marketing.leads.pools.view',
+              'marketing.leads.prospector',
+              'marketing.leads.prospector-head',
+              'marketing.leads.prospector-manager',
+            ],
           },
           {
             title: 'کارتابل مارکتینگ',
@@ -245,7 +306,7 @@ export const navigationData: MenuGroup[] = [
             icon: Inbox,
           },
           {
-            title: 'ارزیابی لیدها',
+            title: 'ارزیابی لید و مشتری',
             href: '/dashboard/marketing/input-requests',
             icon: ClipboardCheck,
           },
@@ -290,52 +351,46 @@ export const navigationData: MenuGroup[] = [
     ],
   },
   {
-    groupLabel: 'واحد فروش',
+    groupLabel: 'واحد CRM',
     items: [
       {
-        title: 'فروش',
-        icon: Store,
+        title: 'CRM',
+        icon: Users,
         subItems: [
           {
-            title: 'فروشگاه',
-            href: '/shop',
-            icon: Store,
+            title: 'همه مشتریان',
+            href: '/dashboard/crm/customers',
+            icon: Users,
           },
           {
-            title: 'پیش‌فاکتورها/فاکتورها',
-            href: '/dashboard/pre-invoices',
-            icon: ReceiptText,
-          },
-          {
-            title: 'سفارش‌ها',
-            href: '/dashboard/invoices',
+            title: 'کارتابل لیدهای CRM',
+            href: '/dashboard/crm/leads',
             icon: ClipboardList,
           },
           {
-            title: 'ملاقات با مشتری',
-            href: '/dashboard/sales/meetings',
-            icon: CalendarDays,
-          },
-        ],
-      },
-      {
-        title: 'قیمت‌گذاری و تخفیف',
-        icon: Tags,
-        subItems: [
-          {
-            title: 'قیمت‌گذاری فروش',
-            href: '/dashboard/sale-pricing',
-            icon: Tags,
+            title: 'مرکز کنترل لیدها',
+            href: '/dashboard/marketing/leads',
+            icon: UserPlus,
+            permission: [
+              'crm.leads.cartable.view',
+              'crm.leads.cartable.manage',
+              'crm.leads.cartable.manage.own',
+            ],
           },
           {
-            title: 'تخفیف‌ها',
-            href: '/dashboard/sales/coupons',
-            icon: BadgePercent,
+            title: 'لیست مدیر CRM',
+            href: '/dashboard/crm/happy-calls/manager',
+            icon: ClipboardCheck,
           },
           {
-            title: 'اعتبارات سفارش',
-            href: '/dashboard/sales/credits',
-            icon: CreditCard,
+            title: 'ارزیابی سفارش‌ها',
+            href: '/dashboard/deliveries/qualifications',
+            icon: ClipboardCheck,
+          },
+          {
+            title: 'CRM تنظیمات',
+            href: '/dashboard/crm/settings',
+            icon: Settings2,
           },
         ],
       },
@@ -400,42 +455,6 @@ export const navigationData: MenuGroup[] = [
     ],
   },
   {
-    groupLabel: 'واحد CRM',
-    items: [
-      {
-        title: 'CRM',
-        icon: Users,
-        subItems: [
-          {
-            title: 'همه مشتریان',
-            href: '/dashboard/crm/customers',
-            icon: Users,
-          },
-          {
-            title: 'ارزیابی لیدهای دوم',
-            href: '/dashboard/crm/second-leads',
-            icon: ClipboardCheck,
-          },
-          {
-            title: 'کارتابل لیدهای CRM',
-            href: '/dashboard/crm/leads',
-            icon: ClipboardList,
-          },
-          {
-            title: 'ارزیابی سفارش‌ها',
-            href: '/dashboard/deliveries/qualifications',
-            icon: ClipboardCheck,
-          },
-          {
-            title: 'CRM تنظیمات',
-            href: '/dashboard/crm/settings',
-            icon: Settings2,
-          },
-        ],
-      },
-    ],
-  },
-  {
     groupLabel: 'واحد منابع انسانی',
     items: [
       {
@@ -451,16 +470,6 @@ export const navigationData: MenuGroup[] = [
             title: 'نقش‌ها و مجوزها',
             href: '/dashboard/admins/roles',
             icon: ShieldCheck,
-          },
-          {
-            title: 'دپارتمان‌ها',
-            href: '/dashboard/admins/departments',
-            icon: Building2,
-          },
-          {
-            title: 'تاریخچه دسترسی',
-            href: '/dashboard/admins/history',
-            icon: History,
           },
         ],
       },
@@ -541,8 +550,8 @@ export const ROUTE_MODULES: Record<string, string> = {
   '/dashboard/finance/supply-order-payment-requests': 'finance',
   '/dashboard/finance/supply-order-payment-orders': 'finance',
   '/dashboard/crm/customers': 'crm',
-  '/dashboard/crm/second-leads': 'crm',
   '/dashboard/crm/leads': 'crm',
+  '/dashboard/crm/happy-calls/manager': 'crm',
   '/dashboard/deliveries/qualifications': 'crm',
   '/dashboard/crm/settings': 'crm',
   '/dashboard/admins': 'admins',
@@ -618,7 +627,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
     'crm.customers.manage',
     'crm.leads.manage',
   ],
-  '/dashboard/crm/second-leads': ['crm.leads.view', 'crm.leads.manage'],
+  '/dashboard/crm/happy-calls/manager': ['crm.happy-calls.manage'],
   '/dashboard/crm/settings': ['crm.settings.view', 'crm.settings.manage'],
   '/dashboard/admins/roles': ['admins.roles.view', 'admins.roles.assign'],
   '/dashboard/notifications/settings': 'notifications.view',
@@ -659,6 +668,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   '/dashboard/deliveries/qualifications': [
     'production.deliveries.view',
     'production.deliveries.manage',
+    'crm.happy-calls.evaluate',
   ],
   '/dashboard/finance/pre-invoices': [
     'finance.pre-invoices.view',

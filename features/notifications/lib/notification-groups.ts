@@ -70,7 +70,7 @@ export function notificationGroupKey(key: string): NotificationGroupKey {
   }
   if (
     key.startsWith("lead_") ||
-    key.startsWith("second_lead_") ||
+    key.startsWith("happy_call_") ||
     key === "customer_changed"
   ) {
     return "crm-leads";

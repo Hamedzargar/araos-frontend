@@ -3,17 +3,22 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
-import { Eye, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
 import { ActionIcon } from "@/components/ui/action-icon";
+import { LinkButton } from "@/components/ui/link-button";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { sanitizeEmail } from "@/lib/utils";
 import type { Lead } from "../types";
+import { hasUnresolvedDiscrepancy } from "../lib/discrepancy";
+import { DiscrepancyReviewButton } from "./discrepancy-review-button";
+import { LeadAssignmentControl } from "./lead-assignment-control";
 import { LeadStageBadge } from "./lead-status-badge";
 
 const columnHelper = createServerColumnHelper<Lead>();
@@ -26,7 +31,12 @@ interface LeadTableProps {
   sorting: SortingState;
   onSortingChange: (sorting: SortingState) => void;
   onRevive?: (lead: Lead) => void;
+  // sady: اقدامات استخر سرد و مرگ
+  onColdAction?: (lead: Lead) => void;
+  onReturnToCold?: (lead: Lead) => void;
   isLoading?: boolean;
+  // sady: نمایش/عدم نمایش کنترل انتخاب مسئول در ستون عملیات
+  showAssignmentControl?: boolean;
 }
 
 export function LeadTable({
@@ -37,14 +47,25 @@ export function LeadTable({
   sorting,
   onSortingChange,
   onRevive,
+  onColdAction,
+  onReturnToCold,
   isLoading = false,
+  showAssignmentControl = true,
 }: LeadTableProps) {
   const columns = useMemo(
     () =>
       columnHelper.columns([
+        // sady: ستون مجزای شناسه لید به‌عنوان اولین ستون
+        columnHelper.display({
+          id: "lead_id",
+          header: "شناسه لید",
+          cell: ({ row }) => (
+            <span className="font-medium text-gray-700">{row.original.id}</span>
+          ),
+        }),
         columnHelper.display({
           id: "lead",
-          header: "لید/شرکت",
+          header: "شرکت/لید",
           cell: ({ row }) => (
             <div>
               <div className="flex items-center gap-2">
@@ -55,14 +76,21 @@ export function LeadTable({
                   {row.original.full_name ?? `لید #${row.original.id}`}
                 </Link>
                 {row.original.information_discrepancy && (
-                  <Badge tone="amber">مغایرت</Badge>
+                  <Badge
+                    tone={
+                      row.original.information_discrepancy_status === "confirmed"
+                        ? "red"
+                        : "amber"
+                    }
+                  >
+                    {row.original.information_discrepancy_status === "confirmed"
+                      ? "مغایرت تأیید شد"
+                      : "مغایرت"}
+                  </Badge>
                 )}
               </div>
               <p className="text-xs text-gray-500">
                 {row.original.organization_name ?? "—"}
-              </p>
-              <p className="text-[10px] text-gray-400">
-                شناسه لید: {row.original.id}
               </p>
             </div>
           ),
@@ -103,27 +131,68 @@ export function LeadTable({
         columnHelper.display({
           id: "actions",
           header: "عملیات",
-          cell: ({ row }) => (
-            <div className="flex flex-wrap items-center gap-1">
-              <ActionIcon
-                icon={Eye}
-                label="مشاهده"
-                tone="blue"
-                href={`/dashboard/marketing/leads/${row.original.id}`}
-              />
-              {onRevive && (
-                <ActionIcon
-                  icon={RotateCcw}
-                  label="بازگرداندن به Funnel"
-                  tone="green"
-                  onClick={() => onRevive(row.original)}
+          cell: ({ row }) => {
+            // sady: لید دارای مغایرتِ حل‌نشده فقط دکمه زرد «بررسی» دارد
+            if (hasUnresolvedDiscrepancy(row.original)) {
+              return (
+                <DiscrepancyReviewButton
+                  lead={row.original}
+                  className="min-w-24 px-6"
                 />
-              )}
-            </div>
-          ),
+              );
+            }
+            // sady: در استخر مرگ فقط دکمه بازگشت به استخر سرد (یا بج غیرقابل بازگشت)
+            if (onReturnToCold) {
+              if (row.original.death_pool_permanent) {
+                return <Badge tone="red">غیر قابل بازگشت</Badge>;
+              }
+              return (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onReturnToCold(row.original)}
+                >
+                  بازگشت به استخر سرد
+                </Button>
+              );
+            }
+            return (
+              <div className="flex flex-wrap items-center gap-1">
+                <LinkButton
+                  href={`/dashboard/marketing/leads/${row.original.id}`}
+                  variant="primary"
+                  size="sm"
+                  className="min-w-24 px-6"
+                >
+                  جزییات
+                </LinkButton>
+                {onColdAction && (
+                  <ActionIcon
+                    icon={RotateCcw}
+                    label="بازگردانی لید سرد"
+                    tone="green"
+                    onClick={() => onColdAction(row.original)}
+                  />
+                )}
+                {onRevive && (
+                  <ActionIcon
+                    icon={RotateCcw}
+                    label="بازگرداندن به Funnel"
+                    tone="green"
+                    onClick={() => onRevive(row.original)}
+                  />
+                )}
+                {showAssignmentControl &&
+                  (row.original.can_take || row.original.can_assign) && (
+                    <LeadAssignmentControl lead={row.original} compact />
+                  )}
+              </div>
+            );
+          },
         }),
       ]),
-    [onRevive]
+    [onRevive, onColdAction, onReturnToCold, showAssignmentControl]
   );
 
   const table = useServerTable({

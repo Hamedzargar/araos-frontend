@@ -6,6 +6,7 @@ import { downloadBlob } from "@/lib/download-blob";
 import type { PaginatedResponse } from "@/features/data-table/types";
 import type { RejectionReason } from "@/features/approval-requests/types/approval-request.types";
 import type {
+  CrmCartableStats,
   CustomerLeadCreatePayload,
   DataEntryRequest,
   Lead,
@@ -19,8 +20,6 @@ import type {
   LeadNote,
   LeadQueryParams,
   LeadStats,
-  SecondLeadBriefResponse,
-  SecondLeadEvaluatePayload,
   UnitWithNegotiator,
 } from "../types";
 import type { LeadCreateFormValues } from "../schemas/lead.schema";
@@ -81,6 +80,26 @@ export interface LeadRevivePayload {
   notes?: string;
 }
 
+// sady: ارسال لید سرد به ارزیاب با جزییات قابل ویرایش و یادداشت اجباری
+export interface SendColdLeadToEvaluationPayload {
+  full_name?: string | null;
+  phone?: string | null;
+  phone_type?: "phone" | "fixed";
+  phone_extension?: string | null;
+  phones?: Array<{ type: "phone" | "fixed"; number: string; extension?: string | null }>;
+  trade_name?: string | null;
+  organizational_unit?: string | null;
+  organizational_position?: string | null;
+  lead_type?: string | null;
+  interaction_type?: string | null;
+  input_source_id?: number | null;
+  referrer_name?: string | null;
+  referrer_phone?: string | null;
+  other_channel_name?: string | null;
+  other_values?: Record<string, string> | null;
+  notes: string;
+}
+
 /** Stage-specific body for POST /admin/leads/{lead}/advance. */
 export interface LeadAdvancePayload {
   order_size?: string | null;
@@ -120,6 +139,45 @@ export interface LeadAdvancePayload {
   // 3-1 information discrepancy gate
   information_discrepancy?: boolean;
   information_discrepancy_notes?: string | null;
+}
+
+/** PUT /admin/leads/{lead}/discrepancy-customer — اصلاح اطلاعات Funnel 1 تا 2 پس از تأیید مغایرت */
+export interface LeadDiscrepancyCustomerPayload {
+  full_name: string;
+  phone: string;
+  phone_type?: "phone" | "fixed";
+  phone_extension?: string | null;
+  organizational_position: string;
+  contact_email?: string | null;
+  phones?: Array<{
+    type: "phone" | "fixed";
+    number: string;
+    extension?: string | null;
+  }>;
+  industry: string;
+  other_industry?: string | null;
+  number_of_employees?: number | null;
+  organization_email?: string | null;
+  city_id: number;
+  address_detail: string;
+  address_name?: string | null;
+  postal_code?: string | null;
+  input_source_id?: number | null;
+  lead_type?: string | null;
+  interaction_type?: string | null;
+  referrer_name?: string | null;
+  referrer_phone?: string | null;
+  other_channel_name?: string | null;
+  other_values?: Record<string, string> | null;
+  order_size: string;
+  purchase_intent?: string | null;
+  request_category_id?: number | null;
+  request_title: string;
+  connection_type?: string | null;
+  customer_site_suggested_date?: string | null;
+  customer_site_suggested_time?: string | null;
+  customer_site_address?: string | null;
+  showroom_slot_id?: number | null;
 }
 
 export interface LeadItemPayload {
@@ -205,7 +263,7 @@ export const leadService = {
     return data;
   },
 
-  // ---- Second lead (existing customer + org unit) ----
+  // ---- Existing customer + org unit (CRM add-lead) ----
 
   /** GET /admin/customers/{customer}/units-with-negotiator */
   async getUnitsWithNegotiator(
@@ -217,7 +275,7 @@ export const leadService = {
     return unwrap<UnitWithNegotiator[]>(data) ?? [];
   },
 
-  /** POST /admin/customers/{customer}/leads — CRM add-lead (second lead). */
+  /** POST /admin/customers/{customer}/leads — CRM add-lead for an existing customer. */
   async createCustomerLead(
     customerId: number,
     payload: CustomerLeadCreatePayload
@@ -229,38 +287,7 @@ export const leadService = {
     return unwrap<Lead>(data);
   },
 
-  /** GET /admin/crm/second-leads — queue of unevaluated second leads. */
-  async getSecondLeads(
-    params?: LeadQueryParams
-  ): Promise<PaginatedResponse<Lead>> {
-    const { data } = await adminApiClient.get<PaginatedResponse<Lead>>(
-      `${ADMIN_API_PREFIX}/crm/second-leads`,
-      { params }
-    );
-    return data;
-  },
-
-  /** GET /admin/crm/second-leads/{lead}/brief */
-  async getSecondLeadBrief(leadId: number): Promise<SecondLeadBriefResponse> {
-    const { data } = await adminApiClient.get(
-      `${ADMIN_API_PREFIX}/crm/second-leads/${leadId}/brief`
-    );
-    return unwrap<SecondLeadBriefResponse>(data);
-  },
-
-  /** POST /admin/crm/second-leads/{lead}/evaluate */
-  async evaluateSecondLead(
-    leadId: number,
-    payload: SecondLeadEvaluatePayload
-  ): Promise<Lead> {
-    const { data } = await adminApiClient.post(
-      `${ADMIN_API_PREFIX}/crm/second-leads/${leadId}/evaluate`,
-      payload
-    );
-    return unwrap<Lead>(data);
-  },
-
-  /** GET /admin/crm/leads/my — second leads assigned to the acting prospector. */
+  /** GET /admin/crm/leads/my — CRM cartable leads assigned to the acting specialist. */
   async getCrmMyLeads(
     params?: LeadQueryParams
   ): Promise<PaginatedResponse<Lead>> {
@@ -269,6 +296,14 @@ export const leadService = {
       { params }
     );
     return data;
+  },
+
+  /** GET /admin/crm/leads/stats — CRM cartable status counts. */
+  async getCrmCartableStats(): Promise<CrmCartableStats> {
+    const { data } = await adminApiClient.get<{ data: CrmCartableStats }>(
+      `${ADMIN_API_PREFIX}/crm/leads/stats`
+    );
+    return data.data;
   },
 
   /** POST /admin/leads/request — claim an unassigned marketing lead. */
@@ -328,6 +363,27 @@ export const leadService = {
     return unwrap<Lead>(data);
   },
 
+  /** POST /admin/leads/{id}/discrepancy-review — تأیید/رد مغایرت توسط تیم لید مارکتینگ */
+  async reviewDiscrepancy(id: number, confirmed: boolean): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${id}/discrepancy-review`,
+      { confirmed }
+    );
+    return unwrap<Lead>(data);
+  },
+
+  /** PUT /admin/leads/{id}/discrepancy-customer — اصلاح اطلاعات مشتری پس از تأیید مغایرت */
+  async updateDiscrepancyCustomer(
+    id: number,
+    payload: LeadDiscrepancyCustomerPayload
+  ): Promise<Lead> {
+    const { data } = await adminApiClient.put(
+      `${ADMIN_API_PREFIX}/leads/${id}/discrepancy-customer`,
+      payload
+    );
+    return unwrap<Lead>(data);
+  },
+
   /** POST /admin/leads/{id}/reject — reject with a lead rejection reason. */
   async reject(id: number, payload: LeadRejectPayload): Promise<void> {
     await adminApiClient.post(
@@ -343,6 +399,34 @@ export const leadService = {
       { params: { context, is_active: true, per_page: 100 } }
     );
     return (data as { data?: RejectionReason[] }).data ?? [];
+  },
+
+  /** POST /admin/leads/{id}/send-to-evaluation — ارسال لید سرد به صف ارزیابی */
+  async sendToEvaluation(
+    id: number,
+    payload: SendColdLeadToEvaluationPayload
+  ): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${id}/send-to-evaluation`,
+      payload
+    );
+    return unwrap<Lead>(data);
+  },
+
+  /** POST /admin/leads/{id}/send-to-death-pool — انتقال لید سرد به استخر مرگ */
+  async sendToDeathPool(id: number): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${id}/send-to-death-pool`
+    );
+    return unwrap<Lead>(data);
+  },
+
+  /** POST /admin/leads/{id}/return-to-cold-pool — بازگشت از استخر مرگ به استخر سرد */
+  async returnToColdPool(id: number): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${id}/return-to-cold-pool`
+    );
+    return unwrap<Lead>(data);
   },
 
   /** POST /admin/leads/{id}/revive — bring a pooled/cold lead back to the funnel. */

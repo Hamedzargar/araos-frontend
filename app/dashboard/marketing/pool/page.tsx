@@ -6,16 +6,13 @@ export default function PoolLeadPage() {
     <PermissionGuard
       permission={["marketing.leads.pools.view", "marketing.leads.view"]}
     >
+      {/* sady: فقط کارت «کل لیدهای استخر» نمایش داده شود */}
       <LeadPoolSection
         title="Pool Lead"
         description="لیدهای متوقف‌شده در استخر — قابل بازگردانی به Funnel فروش"
         stage="funnel_1_1"
         statsKey="pool"
-        stats={[
-          { key: "total", label: "کل لیدهای استخر" },
-          { key: "negotiation", label: "در مذاکره", tone: "blue" },
-          { key: "revivable", label: "قابل بازگردانی", tone: "green" },
-        ]}
+        stats={[{ key: "total", label: "کل لیدهای استخر" }]}
       />
     </PermissionGuard>
   );

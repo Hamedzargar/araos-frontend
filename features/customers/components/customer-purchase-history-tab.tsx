@@ -1,5 +1,6 @@
 "use client";
 
+import { invoiceStatusTone } from "@/features/pre-invoices/types";
 import { useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
@@ -80,7 +81,7 @@ export function CustomerPurchaseHistoryTab({
             <thead>
               <tr className="border-b border-gray-200 bg-white">
                 <th className="whitespace-nowrap p-4 font-bold text-gray-900">
-                  شماره فاکتور
+                  کد سفارش
                 </th>
                 <th className="whitespace-nowrap p-4 font-bold text-gray-900">
                   شرح سفارش
@@ -149,8 +150,8 @@ export function CustomerPurchaseHistoryTab({
                     </td>
                     <td className="p-4">
                       <Badge
-                        tone="gray"
-                        className="whitespace-nowrap border border-gray-300 bg-white px-4 py-1.5 text-[10px] text-gray-600"
+                        tone={invoiceStatusTone(purchase.status)}
+                        className="whitespace-nowrap px-4 py-1.5 text-[10px]"
                       >
                         {purchase.status_label ?? purchase.status}
                       </Badge>

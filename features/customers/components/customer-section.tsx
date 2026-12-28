@@ -6,6 +6,7 @@ import { useDataTableParams, DataTableSearch } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
 import {
   canManageCustomers,
+  canRequestCustomerLead,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useCustomers } from "../hooks/use-customers";
@@ -29,6 +30,8 @@ export function CustomerSection() {
 
   const { data: permissions } = usePermissions();
   const canManage = canManageCustomers(permissions);
+  const scopedCrmSpecialist =
+    canRequestCustomerLead(permissions) && !canManage;
 
   const { data, isLoading } = useCustomers({
     page,
@@ -41,8 +44,12 @@ export function CustomerSection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="همه مشتریان"
-        description="فهرست یکپارچه مشتریان سازمان"
+        title={scopedCrmSpecialist ? "مشتریان تخصیص‌یافته به من" : "همه مشتریان"}
+        description={
+          scopedCrmSpecialist
+            ? "مشتریانی که واحد سازمانی آن‌ها به شما به‌عنوان کارشناس CRM تخصیص یافته است"
+            : "فهرست یکپارچه مشتریان سازمان"
+        }
       >
         {canManage && (
           <Link
