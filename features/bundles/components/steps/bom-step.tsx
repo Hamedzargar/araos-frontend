@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MoreVertical, PackagePlus, Pencil, Trash2, Eye, Plus } from "lucide-react";
-import { UseFormReturn } from "react-hook-form";
+import { Controller, UseFormReturn } from "react-hook-form";
 import { BundleFormValues } from "../../schemas/bundle.schema";
 import { BomItem } from "../../types/bundle.types";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Modal } from "@/components/ui/modal";
 import { DropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { BomItemModal, ProductOption } from "../bom-item-modal";
+import { toEnglishDigits } from "@/lib/utils";
 
 interface BomStepProps {
   formMethods: UseFormReturn<BundleFormValues>;
@@ -191,11 +192,32 @@ export function BomStep({ formMethods, productOptions, bundleName }: BomStepProp
                       className="cursor-not-allowed bg-gray-50 text-gray-500"
                     />
                   ) : (
-                    <Input
-                      id={`moq-${lv.key}`}
-                      type="number"
-                      min={1}
-                      {...formMethods.register(`moq.${lv.key}`, { valueAsNumber: true })}
+                    <Controller
+                      control={formMethods.control}
+                      name={`moq.${lv.key}`}
+                      render={({ field }) => (
+                        <Input
+                          id={`moq-${lv.key}`}
+                          type="text"
+                          inputMode="numeric"
+                          title="فقط عدد"
+                          dir="ltr"
+                          value={
+                            field.value != null && !Number.isNaN(field.value)
+                              ? String(field.value)
+                              : ""
+                          }
+                          onChange={(e) => {
+                            const digits = toEnglishDigits(
+                              e.target.value
+                            ).replace(/\D/g, "");
+                            field.onChange(
+                              digits === "" ? undefined : Number(digits)
+                            );
+                          }}
+                          onBlur={field.onBlur}
+                        />
+                      )}
                     />
                   )}
                 </FormField>

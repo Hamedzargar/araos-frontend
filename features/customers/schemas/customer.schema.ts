@@ -1,5 +1,6 @@
 // features/customers/schemas/customer.schema.ts
 import { z } from "zod";
+import { PHONE_PATTERN, POSTAL_CODE_PATTERN } from "@/lib/utils";
 
 export const customerAddressSchema = z.object({
   id: z.number().optional(),
@@ -7,15 +8,30 @@ export const customerAddressSchema = z.object({
   state_id: z.number().min(1, "استان الزامی است"),
   city_id: z.number().min(1, "شهر الزامی است"),
   address_detail: z.string().min(1, "نشانی کامل الزامی است"),
-  postal_code: z.string().min(1, "کد پستی الزامی است"),
-  phone_number: z.string().optional(),
+  postal_code: z
+    .string()
+    .min(1, "کد پستی الزامی است")
+    .regex(POSTAL_CODE_PATTERN, "کد پستی باید دقیقاً ۱۰ رقم باشد"),
+  phone_number: z
+    .string()
+    .optional()
+    .refine(
+      (value) => !value || PHONE_PATTERN.test(value),
+      "شماره تماس معتبر نیست (همراه ۱۱ رقمی یا ثابت ۱۰ تا ۱۱ رقمی)"
+    ),
   is_default: z.boolean(),
 });
 
 export const customerRelationSchema = z.object({
   id: z.number().optional(),
   full_name: z.string().min(1, "نام و نام خانوادگی الزامی است"),
-  phone: z.string().min(1, "تلفن الزامی است"),
+  phone: z
+    .string()
+    .min(1, "تلفن الزامی است")
+    .regex(
+      PHONE_PATTERN,
+      "شماره تماس معتبر نیست (همراه ۱۱ رقمی یا ثابت ۱۰ تا ۱۱ رقمی)"
+    ),
   email: z
     .string()
     .email("فرمت ایمیل نامعتبر است")
@@ -40,9 +56,18 @@ export const customerFormSchema = z.object({
     .email("فرمت ایمیل نامعتبر است")
     .optional()
     .or(z.literal("")),
-  national_id: z.string().min(1, "شناسه ملی الزامی است"),
+  national_id: z
+    .string()
+    .min(1, "شناسه ملی الزامی است")
+    .regex(/^\d{11}$/, "شناسه ملی باید دقیقاً ۱۱ رقم باشد"),
   sepidar_code: z.string().min(1, "کد سپیدار الزامی است"),
-  economic_code: z.string().optional(),
+  economic_code: z
+    .string()
+    .optional()
+    .refine(
+      (value) => !value || (/^\d+$/.test(value) && value.length <= 14),
+      "کد اقتصادی باید فقط رقم و حداکثر ۱۴ رقم باشد"
+    ),
   number_of_employees: z.number().nullable().optional(),
   is_active: z.boolean(),
   addresses: z.array(customerAddressSchema).min(1, "حداقل یک آدرس الزامی است"),

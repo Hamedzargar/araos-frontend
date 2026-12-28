@@ -5,7 +5,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Toggle } from "@/components/ui/toggle";
-import { toEnglishDigits } from "@/lib/utils";
+import { FIELD_LIMITS, onlyDigits } from "@/lib/utils";
 import { useLeadOptionChoices } from "@/features/lead-options/hooks/use-lead-options";
 import type {
   CustomerBasicValues,
@@ -29,7 +29,13 @@ export function CustomerBasicFields({
     name: "national_id" | "sepidar_code" | "economic_code",
     raw: string
   ) => {
-    setValue(name, toEnglishDigits(raw).replace(/\D/g, ""), {
+    const maxLength =
+      name === "national_id"
+        ? FIELD_LIMITS.nationalId
+        : name === "economic_code"
+          ? FIELD_LIMITS.economicCode
+          : undefined;
+    setValue(name, onlyDigits(raw, maxLength), {
       shouldDirty: true,
       shouldValidate: true,
     });
@@ -143,6 +149,7 @@ export function CustomerBasicFields({
             id="customer-national-id"
             dir="ltr"
             inputMode="numeric"
+            maxLength={FIELD_LIMITS.nationalId}
             {...register("national_id")}
             value={watch("national_id") ?? ""}
             onChange={(e) => setDigits("national_id", e.target.value)}
@@ -169,6 +176,7 @@ export function CustomerBasicFields({
             id="customer-economic-code"
             dir="ltr"
             inputMode="numeric"
+            maxLength={FIELD_LIMITS.economicCode}
             {...register("economic_code")}
             value={watch("economic_code") ?? ""}
             onChange={(e) => setDigits("economic_code", e.target.value)}
@@ -183,7 +191,7 @@ export function CustomerBasicFields({
             inputMode="numeric"
             value={watch("number_of_employees") ?? ""}
             onChange={(e) => {
-              const digits = toEnglishDigits(e.target.value).replace(/\D/g, "");
+              const digits = onlyDigits(e.target.value);
               setValue(
                 "number_of_employees",
                 digits === "" ? undefined : Number(digits),

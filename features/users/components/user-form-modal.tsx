@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { sanitizeEmail } from "@/lib/utils";
+import { FIELD_LIMITS, onlyDigits, sanitizeEmail } from "@/lib/utils";
 import {
   adminFormSchema,
   AdminFormValues,
@@ -171,8 +171,14 @@ export function UserFormModal({
           >
             <Input
               id="admin-phone"
+              dir="ltr"
+              inputMode="numeric"
+              maxLength={FIELD_LIMITS.landline}
               placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-              {...register("phone")}
+              {...register("phone", {
+                setValueAs: (value) =>
+                  onlyDigits(String(value ?? ""), FIELD_LIMITS.landline),
+              })}
             />
           </FormField>
         </div>

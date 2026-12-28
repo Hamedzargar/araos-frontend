@@ -88,3 +88,48 @@ export function sanitizeEmail(email?: string | null) {
   if (!email) return ""
   return email.trim().toLowerCase().endsWith(CRM_EMAIL_SUFFIX) ? "" : email
 }
+
+/** sady: محدودیت‌های کاراکتر فیلدهای هویتی/تماس */
+export const FIELD_LIMITS = {
+  mobile: 11,
+  landline: 11,
+  extension: 5,
+  nationalCode: 10,
+  nationalId: 11,
+  economicCode: 14,
+  postalCode: 10,
+} as const;
+
+export const MOBILE_PATTERN = /^09\d{9}$/;
+export const LANDLINE_PATTERN = /^0\d{9,10}$/;
+export const PHONE_PATTERN = /^(09\d{9}|0\d{9,10})$/;
+export const NATIONAL_CODE_PATTERN = /^\d{10}$/;
+export const NATIONAL_ID_PATTERN = /^\d{11}$/;
+export const POSTAL_CODE_PATTERN = /^\d{10}$/;
+
+/** sady: فقط رقم (تبدیل ارقام فارسی/عربی به لاتین) با محدودیت طول اختیاری */
+export function onlyDigits(value: string, maxLength?: number) {
+  const digits = toEnglishDigits(value).replace(/\D/g, "");
+  return maxLength ? digits.slice(0, maxLength) : digits;
+}
+
+/** sady: محدودیت‌های فیلدهای بانکی */
+export const BANK_ACCOUNT_PATTERN = /^\d{1,16}$/;
+export const CARD_NUMBER_PATTERN = /^\d{16}$/;
+export const SHEBA_DIGITS_PATTERN = /^\d{24}$/;
+export const SHEBA_PATTERN = /^IR\d{24}$/;
+
+/** sady: فقط ۲۴ رقم شبا (بدون IR) */
+export function shebaDigits(value: string | null | undefined) {
+  const raw = toEnglishDigits(String(value ?? ""))
+    .toUpperCase()
+    .replace(/\s+/g, "")
+    .replace(/^IR/, "");
+  return raw.replace(/\D/g, "").slice(0, 24);
+}
+
+/** sady: مقدار کامل شبای قابل ذخیره/کپی با پیشوند ثابت IR */
+export function normalizeSheba(value: string | null | undefined) {
+  const digits = shebaDigits(value);
+  return digits ? `IR${digits}` : "";
+}

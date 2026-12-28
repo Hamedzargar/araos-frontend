@@ -68,7 +68,7 @@ const supplierFields: ReferenceField[] = [
   { name: "name", label: "نام تأمین‌کننده", placeholder: "نام شرکت یا فرد" },
   { name: "legal_name", label: "نام حقوقی", optional: true },
   { name: "supplier_sepidar_code", label: "کد سپیدار", dir: "ltr", optional: true },
-  { name: "contact_mobile", label: "تلفن همراه", dir: "ltr", placeholder: "۰۹۱۲...", optional: true },
+  { name: "contact_mobile", label: "تلفن همراه", dir: "ltr", placeholder: "۰۹۱۲...", optional: true, maxLength: 11, inputMode: "numeric", digitsOnly: true },
 ];
 
 const unitOfMeasureFields: ReferenceField[] = [
@@ -338,9 +338,12 @@ export function SupplierSection() {
       <Input
         placeholder="شماره تماس (مثلاً 0912...)"
         inputMode="numeric"
+        maxLength={11}
         value={mobileFilter}
         onChange={(e) =>
-          setMobileFilter(toEnglishDigits(e.target.value).replace(/\D/g, ""))
+          setMobileFilter(
+            toEnglishDigits(e.target.value).replace(/\D/g, "").slice(0, 11)
+          )
         }
       />
       <Select

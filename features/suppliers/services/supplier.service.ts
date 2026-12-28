@@ -1,4 +1,5 @@
 // features/suppliers/services/supplier.service.ts
+import { normalizeSheba, onlyDigits } from "@/lib/utils";
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
 import { downloadBlob } from "@/lib/download-blob";
@@ -118,9 +119,9 @@ export function supplierPayload(
     .map((account) => ({
       bank_name: account.bank_name.trim(),
       account_holder: account.account_holder.trim(),
-      account_number: account.account_number.trim(),
-      card_number: account.card_number.trim(),
-      sheba_number: account.sheba_number.trim(),
+      account_number: onlyDigits(account.account_number, 16),
+      card_number: onlyDigits(account.card_number, 16),
+      sheba_number: normalizeSheba(account.sheba_number),
       is_default: account.is_default,
     }));
 

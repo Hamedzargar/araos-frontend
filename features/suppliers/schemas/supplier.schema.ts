@@ -1,5 +1,15 @@
 // features/suppliers/schemas/supplier.schema.ts
 import { z } from "zod";
+import {
+  BANK_ACCOUNT_PATTERN,
+  CARD_NUMBER_PATTERN,
+  FIELD_LIMITS,
+  LANDLINE_PATTERN,
+  MOBILE_PATTERN,
+  NATIONAL_CODE_PATTERN,
+  NATIONAL_ID_PATTERN,
+  SHEBA_PATTERN,
+} from "@/lib/utils";
 
 export const supplierConnectedGoodsSchema = z.object({
   id: z.number().min(1, "کالا نامعتبر است"),
@@ -108,6 +118,26 @@ function buildSupplierFormSchema(mode: SupplierFormMode) {
       });
     }
 
+    // sady: محدودیت طول و الگوی فیلدهای هویتی و تماس تامین‌کننده
+    if (val.national_id.trim() && !NATIONAL_ID_PATTERN.test(val.national_id.trim())) {
+      ctx.addIssue({ code: "custom", path: ["national_id"], message: "شناسه ملی باید دقیقاً ۱۱ رقم باشد" });
+    }
+    if (val.national_code.trim() && !NATIONAL_CODE_PATTERN.test(val.national_code.trim())) {
+      ctx.addIssue({ code: "custom", path: ["national_code"], message: "کد ملی باید دقیقاً ۱۰ رقم باشد" });
+    }
+    if (val.economic_code.trim() && (!/^\d+$/.test(val.economic_code.trim()) || val.economic_code.trim().length > FIELD_LIMITS.economicCode)) {
+      ctx.addIssue({ code: "custom", path: ["economic_code"], message: "کد اقتصادی باید فقط رقم و حداکثر ۱۴ رقم باشد" });
+    }
+    if (val.contact_mobile.trim() && !MOBILE_PATTERN.test(val.contact_mobile.trim())) {
+      ctx.addIssue({ code: "custom", path: ["contact_mobile"], message: "شماره همراه باید ۱۱ رقم و با ۰۹ شروع شود" });
+    }
+    if (val.landline.trim() && !LANDLINE_PATTERN.test(val.landline.trim())) {
+      ctx.addIssue({ code: "custom", path: ["landline"], message: "تلفن ثابت باید ۱۰ تا ۱۱ رقم و با ۰ شروع شود" });
+    }
+    if (val.financial_manager_mobile.trim() && !MOBILE_PATTERN.test(val.financial_manager_mobile.trim())) {
+      ctx.addIssue({ code: "custom", path: ["financial_manager_mobile"], message: "شماره همراه باید ۱۱ رقم و با ۰۹ شروع شود" });
+    }
+
     if (val.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.email.trim())) {
       ctx.addIssue({
         code: "custom",
@@ -117,11 +147,31 @@ function buildSupplierFormSchema(mode: SupplierFormMode) {
     }
 
     val.phones.forEach((phone, index) => {
-      if (!phone.number.trim()) {
+      const number = phone.number.trim();
+      if (!number) {
         ctx.addIssue({
           code: "custom",
           path: ["phones", index, "number"],
           message: "شماره تماس الزامی است",
+        });
+      } else if (phone.type === "phone" && !MOBILE_PATTERN.test(number)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["phones", index, "number"],
+          message: "شماره همراه باید ۱۱ رقم و با ۰۹ شروع شود",
+        });
+      } else if (phone.type === "fixed" && !LANDLINE_PATTERN.test(number)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["phones", index, "number"],
+          message: "تلفن ثابت باید ۱۰ تا ۱۱ رقم و با ۰ شروع شود",
+        });
+      }
+      if ((phone.extension ?? "").trim() && !/^\d{1,5}$/.test((phone.extension ?? "").trim())) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["phones", index, "extension"],
+          message: "داخلی باید حداکثر ۵ رقم باشد",
         });
       }
     });
@@ -145,6 +195,15 @@ function buildSupplierFormSchema(mode: SupplierFormMode) {
           });
         }
       });
+      if (account.account_number.trim() && !BANK_ACCOUNT_PATTERN.test(account.account_number.trim())) {
+        ctx.addIssue({ code: "custom", path: ["bank_accounts", index, "account_number"], message: "شماره حساب باید حداکثر ۱۶ رقم باشد" });
+      }
+      if (account.card_number.trim() && !CARD_NUMBER_PATTERN.test(account.card_number.trim())) {
+        ctx.addIssue({ code: "custom", path: ["bank_accounts", index, "card_number"], message: "شماره کارت باید دقیقاً ۱۶ رقم باشد" });
+      }
+      if (account.sheba_number.trim() && !SHEBA_PATTERN.test(account.sheba_number.trim())) {
+        ctx.addIssue({ code: "custom", path: ["bank_accounts", index, "sheba_number"], message: "شماره شبا باید IR به‌همراه ۲۴ رقم باشد" });
+      }
     });
 
     // Profile-completion form: every completion field is required so the

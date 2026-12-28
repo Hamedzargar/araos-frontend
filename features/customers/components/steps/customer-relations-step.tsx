@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
 import { useLeadOptionChoices } from "@/features/lead-options/hooks/use-lead-options";
+import { FIELD_LIMITS, onlyDigits } from "@/lib/utils";
 import type { CustomerFormValues } from "../../schemas/customer.schema";
 
 function RelationRow({
@@ -33,7 +34,22 @@ function RelationRow({
         </FormField>
 
         <FormField label="تلفن *" error={errors?.phone?.message}>
-          <Input dir="ltr" {...register(`relations.${index}.phone`)} />
+          <Controller
+            control={control}
+            name={`relations.${index}.phone`}
+            render={({ field }) => (
+              <Input
+                dir="ltr"
+                inputMode="numeric"
+                maxLength={FIELD_LIMITS.landline}
+                value={field.value ?? ""}
+                onChange={(e) =>
+                  field.onChange(onlyDigits(e.target.value, FIELD_LIMITS.landline))
+                }
+                onBlur={field.onBlur}
+              />
+            )}
+          />
         </FormField>
 
         <FormField label="ایمیل" error={errors?.email?.message}>

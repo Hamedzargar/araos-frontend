@@ -1,12 +1,19 @@
 // features/users/schemas/user.schema.ts
 import { z } from "zod";
 import { DepartmentRoleName } from "@/features/department/types/department.types";
+import { PHONE_PATTERN } from "@/lib/utils";
 
 export const adminFormSchema = z.object({
   first_name: z.string().min(1, "نام الزامی است"),
   last_name: z.string().min(1, "نام خانوادگی الزامی است"),
   email: z.string().email("ایمیل معتبر نیست"),
-  phone: z.string().optional(),
+  phone: z
+    .string()
+    .optional()
+    .refine(
+      (value) => !value || PHONE_PATTERN.test(value),
+      "شماره تماس معتبر نیست (همراه ۱۱ رقمی یا ثابت ۱۰ تا ۱۱ رقمی)"
+    ),
   status: z.enum(["active", "suspended"]),
   // Empty string keeps the current password on edit; non-empty must be >= 8.
   password: z

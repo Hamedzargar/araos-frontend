@@ -5,6 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Select from "react-select";
 import { z } from "zod";
+import { onlyDigits } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
@@ -28,6 +29,10 @@ export interface ReferenceField {
   hidden?: boolean;
   /** Default value for `type: "boolean"` fields when creating. */
   defaultValue?: boolean;
+  // sady: محدودیت طول/عدد برای فیلدهای متنی
+  maxLength?: number;
+  inputMode?: "numeric" | "text";
+  digitsOnly?: boolean;
 }
 
 interface ReferenceFormProps {
@@ -139,10 +144,20 @@ export function ReferenceForm({
           ) : (
             <Input
               id={`reference-${f.name}`}
-              type={f.type ?? "text"}
+              type={f.type === "number" ? "number" : "text"}
               dir={f.dir}
+              inputMode={f.inputMode}
+              maxLength={f.maxLength}
               placeholder={f.placeholder}
-              {...form.register(f.name)}
+              {...form.register(f.name, {
+                setValueAs: (value) =>
+                  f.digitsOnly
+                    ? onlyDigits(
+                        String(value ?? ""),
+                        f.maxLength
+                      )
+                    : value,
+              })}
             />
           )}
         </FormField>

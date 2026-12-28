@@ -4,7 +4,7 @@ import { UseFormReturn } from "react-hook-form";
 import { SupplierFormValues } from "../../schemas/supplier.schema";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { toEnglishDigits } from "@/lib/utils";
+import { FIELD_LIMITS, onlyDigits } from "@/lib/utils";
 import { BankAccountsEditor } from "../bank-accounts-editor";
 
 interface FinancialStepProps {
@@ -24,10 +24,26 @@ export function FinancialStep({
 
   // sady: فقط رقم (با تبدیل ارقام فارسی/عربی به لاتین) برای شماره‌های تلفن
   const setDigits = (
-    name: "landline" | "financial_manager_mobile" | "supplier_sepidar_code",
+    name:
+      | "national_id"
+      | "national_code"
+      | "economic_code"
+      | "landline"
+      | "financial_manager_mobile"
+      | "supplier_sepidar_code",
     raw: string
   ) => {
-    setValue(name, toEnglishDigits(raw).replace(/\D/g, ""), {
+    const maxLength =
+      name === "national_id"
+        ? FIELD_LIMITS.nationalId
+        : name === "national_code"
+          ? FIELD_LIMITS.nationalCode
+          : name === "economic_code"
+            ? FIELD_LIMITS.economicCode
+            : name === "supplier_sepidar_code"
+              ? undefined
+              : FIELD_LIMITS.landline;
+    setValue(name, onlyDigits(raw, maxLength), {
       shouldDirty: true,
       shouldValidate: true,
     });
@@ -58,15 +74,42 @@ export function FinancialStep({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {isLegal ? (
           <FormField label="شناسه ملی" htmlFor="supplier-national-id" error={errors.national_id?.message}>
-            <Input id="supplier-national-id" dir="ltr" placeholder="شناسه ملی شرکت" {...register("national_id")} />
+            <Input
+              id="supplier-national-id"
+              dir="ltr"
+              inputMode="numeric"
+              maxLength={FIELD_LIMITS.nationalId}
+              placeholder="شناسه ملی شرکت"
+              {...register("national_id")}
+              value={watch("national_id") ?? ""}
+              onChange={(e) => setDigits("national_id", e.target.value)}
+            />
           </FormField>
         ) : (
           <FormField label="کد ملی" htmlFor="supplier-national-code" error={errors.national_code?.message}>
-            <Input id="supplier-national-code" dir="ltr" placeholder="مثال: ۳۳۴۴۵۵۶۶۷۷" {...register("national_code")} />
+            <Input
+              id="supplier-national-code"
+              dir="ltr"
+              inputMode="numeric"
+              maxLength={FIELD_LIMITS.nationalCode}
+              placeholder="مثال: ۳۳۴۴۵۵۶۶۷۷"
+              {...register("national_code")}
+              value={watch("national_code") ?? ""}
+              onChange={(e) => setDigits("national_code", e.target.value)}
+            />
           </FormField>
         )}
         <FormField label="کد اقتصادی" htmlFor="supplier-economic-code" error={errors.economic_code?.message}>
-          <Input id="supplier-economic-code" dir="ltr" placeholder="کد اقتصادی" {...register("economic_code")} />
+          <Input
+            id="supplier-economic-code"
+            dir="ltr"
+            inputMode="numeric"
+            maxLength={FIELD_LIMITS.economicCode}
+            placeholder="کد اقتصادی"
+            {...register("economic_code")}
+            value={watch("economic_code") ?? ""}
+            onChange={(e) => setDigits("economic_code", e.target.value)}
+          />
         </FormField>
       </div>
 
@@ -76,6 +119,7 @@ export function FinancialStep({
             id="supplier-landline"
             dir="ltr"
             inputMode="numeric"
+            maxLength={FIELD_LIMITS.landline}
             placeholder="۰۲۱..."
             {...register("landline")}
             value={watch("landline") ?? ""}
@@ -104,6 +148,7 @@ export function FinancialStep({
             id="supplier-financial-mobile"
             dir="ltr"
             inputMode="numeric"
+            maxLength={FIELD_LIMITS.mobile}
             placeholder="۰۹..."
             {...register("financial_manager_mobile")}
             value={watch("financial_manager_mobile") ?? ""}

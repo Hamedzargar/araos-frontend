@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { cn, toEnglishDigits } from "@/lib/utils";
+import { cn, FIELD_LIMITS, onlyDigits } from "@/lib/utils";
 import { SUPPLIER_PHONE_TYPE_OPTIONS } from "../schemas/supplier.schema";
 import type { SupplierPhone, SupplierPhoneType } from "../types/supplier.types";
 
@@ -101,12 +101,18 @@ export function PhonesEditor({
                   <Input
                     dir="ltr"
                     inputMode="numeric"
+                    maxLength={FIELD_LIMITS.landline}
                     disabled={disabled}
                     placeholder="۰۹... یا ۰۲۱..."
                     value={phone.number}
                     onChange={(e) =>
                       update(index, {
-                        number: toEnglishDigits(e.target.value).replace(/\D/g, ""),
+                        number: onlyDigits(
+                          e.target.value,
+                          phone.type === "phone"
+                            ? FIELD_LIMITS.mobile
+                            : FIELD_LIMITS.landline
+                        ),
                       })
                     }
                   />
@@ -119,12 +125,16 @@ export function PhonesEditor({
                     <Input
                       dir="ltr"
                       inputMode="numeric"
+                      maxLength={FIELD_LIMITS.extension}
                       disabled={disabled}
                       placeholder="۱۰۱"
                       value={phone.extension ?? ""}
                       onChange={(e) =>
                         update(index, {
-                          extension: toEnglishDigits(e.target.value).replace(/\D/g, ""),
+                          extension: onlyDigits(
+                            e.target.value,
+                            FIELD_LIMITS.extension
+                          ),
                         })
                       }
                     />

@@ -24,6 +24,7 @@ import {
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { treeOptionLabel, treeToOptions } from "@/lib/tree-options";
+import { toEnglishDigits } from "@/lib/utils";
 import type { Product, ProductQueryParams } from "../types/product.types";
 import {
   formatApiError,
@@ -224,13 +225,14 @@ export function ProductSection() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+          {/* sady: شناسه کالا همه کاراکترها را قبول می‌کند و با ارقام فارسی هم سازگار است */}
           <Input
-            type="number"
+            type="text"
             dir="ltr"
             placeholder="شناسه کالا"
             value={idFilter}
             onChange={(event) => {
-              setIdFilter(event.target.value);
+              setIdFilter(toEnglishDigits(event.target.value));
               resetToFirstPage();
             }}
           />

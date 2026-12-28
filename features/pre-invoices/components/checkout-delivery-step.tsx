@@ -31,7 +31,7 @@ import {
   ORGANIZATIONAL_UNITS,
   SENIORITY_LEVELS,
 } from "@/lib/enums";
-import { cn, toEnglishDigits } from "@/lib/utils";
+import { cn, FIELD_LIMITS, onlyDigits, toEnglishDigits } from "@/lib/utils";
 import { useCart } from "../hooks/use-cart";
 import { useCheckout } from "../hooks/use-checkout";
 import {
@@ -328,10 +328,14 @@ export function CheckoutDeliveryStep() {
                     <Input
                       dir="ltr"
                       inputMode="numeric"
+                      maxLength={FIELD_LIMITS.nationalId}
                       value={draft.nationalId}
                       onChange={(e) =>
                         updateDraft({
-                          nationalId: toEnglishDigits(e.target.value).replace(/\D/g, ""),
+                          nationalId: onlyDigits(
+                            e.target.value,
+                            FIELD_LIMITS.nationalId
+                          ),
                         })
                       }
                     />
@@ -344,10 +348,14 @@ export function CheckoutDeliveryStep() {
                     <Input
                       dir="ltr"
                       inputMode="numeric"
+                      maxLength={FIELD_LIMITS.economicCode}
                       value={draft.economicCode}
                       onChange={(e) =>
                         updateDraft({
-                          economicCode: toEnglishDigits(e.target.value).replace(/\D/g, ""),
+                          economicCode: onlyDigits(
+                            e.target.value,
+                            FIELD_LIMITS.economicCode
+                          ),
                         })
                       }
                     />
@@ -360,10 +368,14 @@ export function CheckoutDeliveryStep() {
                     <Input
                       dir="ltr"
                       inputMode="numeric"
+                      maxLength={FIELD_LIMITS.postalCode}
                       value={draft.postalCode}
                       onChange={(e) =>
                         updateDraft({
-                          postalCode: toEnglishDigits(e.target.value).replace(/\D/g, ""),
+                          postalCode: onlyDigits(
+                            e.target.value,
+                            FIELD_LIMITS.postalCode
+                          ),
                         })
                       }
                     />

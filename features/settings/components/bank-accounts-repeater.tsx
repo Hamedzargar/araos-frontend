@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import type { BankAccountRow } from "../types";
+import { onlyDigits } from "@/lib/utils";
 
 interface BankAccountsRepeaterProps {
   value: BankAccountRow[];
@@ -69,9 +70,13 @@ export function BankAccountsRepeater({
               <FormField label="شماره حساب">
                 <Input
                   dir="ltr"
+                  inputMode="numeric"
+                  maxLength={16}
                   disabled={disabled}
                   value={row.number}
-                  onChange={(e) => update(index, { number: e.target.value })}
+                  onChange={(e) =>
+                    update(index, { number: onlyDigits(e.target.value, 16) })
+                  }
                 />
               </FormField>
             </div>
