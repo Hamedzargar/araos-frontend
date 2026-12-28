@@ -53,12 +53,27 @@ export function CustomerTable({
           id: "customer",
           header: "مشتری/شرکت",
           cell: ({ row }) => (
-            <Link
-              href={`/dashboard/crm/customers/${row.original.id}`}
-              className="font-medium text-main-600 hover:underline"
-            >
-              {row.original.trade_name ?? row.original.legal_name}
-            </Link>
+            <div>
+              <Link
+                href={`/dashboard/crm/customers/${row.original.id}`}
+                className="font-medium text-main-600 hover:underline"
+              >
+                {row.original.trade_name ?? row.original.legal_name}
+              </Link>
+              {row.original.crm_assigned_units &&
+                row.original.crm_assigned_units.length > 0 && (
+                  <p className="mt-1 text-[11px] text-gray-500">
+                    واحد تخصیص‌یافته:{" "}
+                    {row.original.crm_assigned_units
+                      .map(
+                        (unit) =>
+                          unit.organization_unit_label ??
+                          unit.organization_unit
+                      )
+                      .join("، ")}
+                  </p>
+                )}
+            </div>
           ),
         }),
         columnHelper.accessor("legal_name", {

@@ -26,8 +26,8 @@ export function InputRequestSection() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="ارزیابی لیدها"
-        description="بررسی و ارزیابی لیدهای ثبت‌شده و تایید یا رد آن‌ها"
+        title="ارزیابی لید و مشتری"
+        description="بررسی و ارزیابی لیدها و مشتریان ثبت‌شده و تصمیم‌گیری دربارهٔ آن‌ها"
       />
 
       <InputRequestTable

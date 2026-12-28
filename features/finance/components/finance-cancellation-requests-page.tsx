@@ -176,7 +176,7 @@ export function FinanceCancellationRequestsPage() {
         <DataTableSearch
           value={searchTerm}
           onChange={setSearchTerm}
-          placeholder="جستجوی مشتری، شماره سفارش یا شناسه درخواست..."
+          placeholder="جستجوی مشتری، کد سفارش یا شناسه درخواست..."
         />
       </div>
 
@@ -227,8 +227,7 @@ export function FinanceCancellationRequestsPage() {
                   >
                     <td className="p-4 text-gray-600">{request.id}</td>
                     <td className="p-4 font-mono text-gray-800" dir="ltr">
-                      {request.invoice?.pre_invoice_code ??
-                        request.invoice_id}
+                      {request.invoice_id}
                     </td>
                     <td className="p-4 text-gray-800">
                       {request.invoice?.customer?.legal_name ?? "—"}

@@ -30,7 +30,7 @@ import {
   enumLabel,
 } from "@/lib/enums";
 import { formatPrice } from "@/lib/utils";
-import { useLeadItemMutations, useLeadItems, useLeadMutations, useLeadRejectionReasons } from "../hooks/use-leads";
+import { useLeadItemMutations, useLeadItems } from "../hooks/use-leads";
 import type { LeadItem } from "../types";
 
 const STATUS_TONES: Record<
@@ -147,11 +147,6 @@ export function LeadItemsPanel({
   const { data, isLoading } = useLeadItems(leadId);
   const { createItem, updateItem, deleteItem, syncItem } =
     useLeadItemMutations(leadId);
-  const { advanceLead } = useLeadMutations();
-  const { data: reasons } = useLeadRejectionReasons("lead_not_interested");
-
-  const [rejectReasonId, setRejectReasonId] = useState<number | null>(null);
-  const [rejectNotes, setRejectNotes] = useState("");
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerTab, setPickerTab] = useState<"product" | "bundle">("product");
@@ -479,75 +474,6 @@ export function LeadItemsPanel({
           </Button>
         </div>
       </SectionCard>
-
-      {items.length === 0 && (
-        <SectionCard title="عدم علاقه مشتری به کالا/محصولات">
-          <div className="space-y-3">
-            <p className="text-xs text-gray-500">
-              اگر مشتری به کالا/محصولات علاقه‌ای ندارد، دلیل آن را انتخاب کنید.
-            </p>
-            <FormField label="دلیل عدم علاقه">
-              <Select
-                instanceId="lead-not-interested-reason"
-                isClearable
-                placeholder="انتخاب دلیل..."
-                options={(reasons ?? []).map((r) => ({
-                  value: r.id,
-                  label: r.title,
-                }))}
-                value={
-                  (reasons ?? [])
-                    .map((r) => ({ value: r.id, label: r.title }))
-                    .find((o) => o.value === rejectReasonId) ?? null
-                }
-                onChange={(opt) => setRejectReasonId(opt?.value ?? null)}
-              />
-            </FormField>
-            <FormField label="توضیحات *">
-              <Textarea
-                rows={2}
-                value={rejectNotes}
-                onChange={(e) => setRejectNotes(e.target.value)}
-              />
-            </FormField>
-            <div className="flex justify-end">
-              <Button
-                variant="danger"
-                onClick={() => {
-                  if (!rejectReasonId) {
-                    toast.error("دلیل عدم علاقه الزامی است");
-                    return;
-                  }
-                  if (!rejectNotes.trim()) {
-                    toast.error("توضیحات الزامی است");
-                    return;
-                  }
-                  advanceLead.mutate(
-                    {
-                      id: leadId,
-                      payload: {
-                        not_interested_reason_id: rejectReasonId,
-                        not_interested_notes: rejectNotes.trim(),
-                        information_discrepancy: informationDiscrepancy,
-                        information_discrepancy_notes: informationDiscrepancy
-                          ? informationDiscrepancyNotes
-                          : null,
-                      },
-                    },
-                    {
-                      onSuccess: () => toast.success("عدم علاقه مشتری به کالا/محصولات ثبت شد"),
-                      onError: () => toast.error("خطا در ثبت عدم علاقه"),
-                    }
-                  );
-                }}
-                disabled={advanceLead.isPending}
-              >
-                ثبت عدم علاقه
-              </Button>
-            </div>
-          </div>
-        </SectionCard>
-      )}
 
       <FormField label="یادداشت *">
         <Textarea

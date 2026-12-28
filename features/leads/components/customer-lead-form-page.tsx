@@ -19,7 +19,7 @@ import {
   type CustomerLeadCreateFormValues,
 } from "../schemas/customer-lead.schema";
 import { PHONE_TYPES } from "../schemas/lead.schema";
-import { useSecondLeadMutations } from "../hooks/use-leads";
+import { useCustomerLeadMutations } from "../hooks/use-leads";
 import { FIELD_LIMITS, onlyDigits } from "@/lib/utils";
 
 const PHONE_TYPE_OPTIONS = [
@@ -39,7 +39,7 @@ export function CustomerLeadFormPage({
   contact?: CustomerRelation | null;
 }) {
   const router = useRouter();
-  const { createCustomerLead } = useSecondLeadMutations();
+  const { createCustomerLead } = useCustomerLeadMutations();
   const { data: sourcesData } = useInputSources({ per_page: 100 });
   const sourceOptions = (sourcesData?.data ?? []).map((s) => ({
     value: s.id,
@@ -124,7 +124,7 @@ export function CustomerLeadFormPage({
       },
       {
         onSuccess: () => {
-          toast.success("لید دوم ثبت شد");
+          toast.success("لید ثبت شد و به صف ارزیابی رفت");
           router.push("/dashboard/crm/customers");
         },
         onError: () => toast.error("خطا در ثبت لید"),
@@ -136,7 +136,7 @@ export function CustomerLeadFormPage({
     <div className="w-full space-y-6">
       <PageHeader
         title="افزودن لید"
-        description="ثبت لید دوم برای مشتری موجود"
+        description="ثبت لید برای مشتری موجود"
       />
 
       <form onSubmit={onSubmit} className="space-y-6">

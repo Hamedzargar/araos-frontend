@@ -65,14 +65,11 @@ export function DeliveryListPage() {
   const columns = useMemo(
     () =>
       columnHelper.columns([
+        // sady: تنها کد نمایشی = کد سفارش (شناسه فاکتور)
         columnHelper.accessor("id", {
-          header: "شناسه",
-          cell: (info) => info.getValue(),
-        }),
-        columnHelper.accessor("pre_invoice_code", {
           header: "کد سفارش",
           cell: (info) => (
-            <span dir="ltr">{info.getValue() ?? "—"}</span>
+            <span dir="ltr">{info.getValue()}</span>
           ),
         }),
         columnHelper.display({

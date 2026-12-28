@@ -41,6 +41,49 @@ export type InvoiceStatus =
   | "completed"
   | "cancelled";
 
+/** sady: رنگ بج مرحله کارت سفارش/فاکتور؛ «آماده تحویل» همیشه سبز */
+export function invoiceStageTone(
+  stage?: string | null
+): "green" | "amber" | "red" | "gray" | "blue" {
+  switch (stage) {
+    case "ready_for_delivery":
+    case "completed":
+      return "green";
+    case "cancelled":
+    case "payment_rejected":
+      return "red";
+    case "finance_approved":
+    case "supply":
+    case "production":
+      return "blue";
+    case "pre_invoice":
+    case "customer_approved":
+    case "receipt_registered":
+      return "amber";
+    default:
+      return "gray";
+  }
+}
+
+/** sady: رنگ بج وضعیت فاکتور/سفارش؛ «آماده تحویل» همیشه سبز */
+export function invoiceStatusTone(
+  status?: string | null
+): "green" | "amber" | "red" | "gray" | "blue" {
+  switch (status) {
+    case "completed":
+    case "ready_for_delivery":
+      return "green";
+    case "cancelled":
+      return "red";
+    case "pre_invoice":
+      return "amber";
+    case "finance_approved":
+      return "blue";
+    default:
+      return "gray";
+  }
+}
+
 export const DELIVERY_METHODS: readonly EnumOption<DeliveryMethod>[] = [
   { value: "ship_to_address", label: "ارسال به آدرس" },
   { value: "customer_pickup", label: "تحویل حضوری" },
@@ -336,7 +379,7 @@ export interface CheckoutDraft {
   walletMode: "max" | "custom";
   walletAmount: number | null;
   notes: string;
-  /** Funnel 4 shop data completed at checkout (empty when already on the customer). */
+  /** Funnel 3 shop data completed at checkout (empty when already on the customer). */
   legalName: string;
   nationalId: string;
   economicCode: string;
@@ -373,7 +416,7 @@ export interface CreatePreInvoicePayload {
   coupon_codes?: string[];
   wallet_amount?: number;
   notes?: string | null;
-  /** Funnel 4 shop data completed at checkout. */
+  /** Funnel 3 shop data completed at checkout. */
   legal_name?: string | null;
   national_id?: string | null;
   economic_code?: string | null;

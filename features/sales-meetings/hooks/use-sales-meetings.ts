@@ -42,6 +42,8 @@ export function useSalesMeetingMutations() {
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: SALES_MEETING_QUERY_KEYS });
     queryClient.invalidateQueries({ queryKey: SALES_MEETING_STATS_KEY });
+    // sady: تخصیص/برداشتن جلسه مالک و SLA لید را هم عوض می‌کند
+    queryClient.invalidateQueries({ queryKey: ["leads"] });
   };
 
   const fetchBrief = useMutation({
@@ -72,10 +74,7 @@ export function useSalesMeetingMutations() {
   // sady: ثبت حضور یافت و فعال‌سازی تایمر SLA
   const attend = useMutation({
     mutationFn: (id: number) => salesMeetingService.attend(id),
-    onSuccess: () => {
-      invalidate();
-      queryClient.invalidateQueries({ queryKey: ["leads"] });
-    },
+    onSuccess: invalidate,
   });
 
   const noShow = useMutation({
@@ -87,12 +86,10 @@ export function useSalesMeetingMutations() {
       payload: {
         who?: "customer" | "expert";
         reason?: string;
-        notes?: string;
       };
     }) => salesMeetingService.noShow(id, payload),
     onSuccess: () => {
       invalidate();
-      queryClient.invalidateQueries({ queryKey: ["leads"] });
       queryClient.invalidateQueries({ queryKey: ["crm"] });
     },
   });

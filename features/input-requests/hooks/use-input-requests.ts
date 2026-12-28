@@ -33,13 +33,25 @@ export function useInputRequestBrief(leadId: number) {
 
 export function useInputRequestMutations() {
   const queryClient = useQueryClient();
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: INPUT_REQUEST_QUERY_KEYS });
+
+  const onActionSuccess = (id: number) => {
+    // The detail brief is no longer valid after the action and the page is
+    // navigating back to the queue; drop it instead of refetching (which
+    // returns 404 and triggers retries).
+    queryClient.removeQueries({
+      queryKey: [...INPUT_REQUEST_QUERY_KEYS, "brief", id],
+    });
+    queryClient.invalidateQueries({
+      queryKey: [...INPUT_REQUEST_QUERY_KEYS, "list"],
+    });
+  };
 
   const approve = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: InputRequestApprovePayload }) =>
       inputRequestService.approve(id, payload),
-    onSuccess: invalidate,
+    onSuccess: (_, variables) => {
+      onActionSuccess(variables.id);
+    },
   });
 
   const reject = useMutation({
@@ -50,7 +62,9 @@ export function useInputRequestMutations() {
       id: number;
       payload: InputRequestRejectPayload;
     }) => inputRequestService.reject(id, payload),
-    onSuccess: invalidate,
+    onSuccess: (_, variables) => {
+      onActionSuccess(variables.id);
+    },
   });
 
   return { approveInputRequest: approve, rejectInputRequest: reject };

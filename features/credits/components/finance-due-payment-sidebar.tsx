@@ -46,7 +46,7 @@ export function FinanceDuePaymentSidebar({
       .filter(Boolean)
       .join("، ") ??
     payment.invoice?.number ??
-    payment.invoice?.pre_invoice_code ??
+    payment.invoice?.id ??
     "—";
 
   return (
@@ -229,7 +229,7 @@ export function FinanceDuePaymentSidebar({
                   dir="ltr"
                 >
                   {payment.invoice?.number ??
-                    payment.invoice?.pre_invoice_code ??
+                    payment.invoice?.id ??
                     "—"}
                 </span>
               </div>

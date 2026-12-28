@@ -16,6 +16,8 @@ import type { Lead } from "../types";
 interface LeadInfoSectionProps {
   lead: Lead;
   title?: string;
+  /** Show the lead score + level badge (Funnel stages). Hidden elsewhere. */
+  showScore?: boolean;
 }
 
 const LEVEL_TONES: Record<string, "blue" | "amber" | "gray"> = {
@@ -26,7 +28,11 @@ const LEVEL_TONES: Record<string, "blue" | "amber" | "gray"> = {
 };
 
 /** Canonical lead summary — shared across every lead detail/workflow screen. */
-export function LeadInfoSection({ lead, title = "اطلاعات لید" }: LeadInfoSectionProps) {
+export function LeadInfoSection({
+  lead,
+  title = "اطلاعات لید",
+  showScore = false,
+}: LeadInfoSectionProps) {
   const levelLabel = lead.level_label ?? lead.level;
   const levelTone = LEVEL_TONES[lead.level ?? ""] ?? "gray";
 
@@ -35,15 +41,17 @@ export function LeadInfoSection({ lead, title = "اطلاعات لید" }: LeadI
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-base font-semibold text-gray-900">{title}</h3>
-          <div className="flex items-center gap-3 rounded-xl border border-main-200 bg-gradient-to-l from-main-50 via-white to-white px-4 py-2 shadow-sm">
-            <div className="flex flex-col items-end">
-              <span className="text-[10px] text-gray-500">امتیاز لید</span>
-              <span className="text-xl font-bold leading-none text-main-700">
-                {lead.score ?? 0}
-              </span>
+          {showScore && (
+            <div className="flex items-center gap-3 rounded-xl border border-main-200 bg-gradient-to-l from-main-50 via-white to-white px-4 py-2 shadow-sm">
+              <div className="flex flex-col items-end">
+                <span className="text-[10px] text-gray-500">امتیاز لید</span>
+                <span className="text-xl font-bold leading-none text-main-700">
+                  {lead.score ?? 0}
+                </span>
+              </div>
+              {levelLabel && <Badge tone={levelTone}>{levelLabel}</Badge>}
             </div>
-            {levelLabel && <Badge tone={levelTone}>{levelLabel}</Badge>}
-          </div>
+          )}
         </div>
 
         <Field label="شناسه لید" value={lead.id} />

@@ -13,7 +13,9 @@ import {
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useCustomer, useCustomerMutations } from "../hooks/use-customers";
 import { CustomerActiveLeadsTab } from "./customer-active-leads-tab";
+import { CustomerAddLeadButton } from "./customer-add-lead-button";
 import { CustomerAssignmentsTab } from "./customer-assignments-tab";
+import { CustomerCrmSpecialistsTab } from "./customer-crm-specialists-tab";
 import { CustomerNotesHistoryTab } from "./customer-notes-history-tab";
 import { CustomerOrganizationTab } from "./customer-organization-tab";
 import { CustomerProfileSummary } from "./customer-profile-summary";
@@ -26,6 +28,7 @@ type CustomerProfileTab =
   | "purchases"
   | "leads"
   | "organization"
+  | "crm"
   | "assignments"
   | "scores"
   | "notes"
@@ -35,6 +38,7 @@ const TABS: readonly TabItem<CustomerProfileTab>[] = [
   { key: "purchases", label: "تاریخچه خرید" },
   { key: "leads", label: "لیدهای فعال" },
   { key: "organization", label: "اطلاعات سازمان" },
+  { key: "crm", label: "کارشناسان CRM" },
   { key: "assignments", label: "تاریخچه تخصیص" },
   { key: "scores", label: "تاریخچه امتیازها" },
   { key: "notes", label: "تاریخچه یادداشت‌ها" },
@@ -112,6 +116,7 @@ export function CustomerDetail({ customerId }: { customerId: number }) {
               ویرایش پروفایل
             </Button>
           )}
+          <CustomerAddLeadButton customerId={customerId} />
         </PageHeader>
 
         <CustomerProfileSummary customer={customer} />
@@ -132,6 +137,7 @@ export function CustomerDetail({ customerId }: { customerId: number }) {
         {tab === "organization" && (
           <CustomerOrganizationTab customer={customer} />
         )}
+        {tab === "crm" && <CustomerCrmSpecialistsTab customer={customer} />}
         {tab === "assignments" && (
           <CustomerAssignmentsTab customerId={customerId} />
         )}

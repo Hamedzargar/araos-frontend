@@ -155,6 +155,7 @@ export interface Lead {
   sla_deadline?: string | null;
   sla_released_reason?: string | null;
   sla_minutes?: number | null;
+  sla_expired?: boolean;
   pool?: string | null;
   pool_label?: string | null;
   score?: number | null;
@@ -176,6 +177,8 @@ export interface Lead {
   referrer_phone?: string | null;
   other_channel_name?: string | null;
   lead_code?: string | null;
+  /** sady: شناسه فاکتور/سفارش (کد سفارش بعد از صدور پیش‌فاکتور) */
+  invoice_id?: number | null;
   created_by?: number | null;
 
   // Qualification
@@ -213,15 +216,28 @@ export interface Lead {
   not_interested_reason_title?: string | null;
   not_interested_notes?: string | null;
 
-  // Second lead (existing customer + org unit)
-  is_second_lead?: boolean;
+  // Existing-customer lead / CRM cartable referral
   customer_locked?: boolean;
-  second_lead_evaluated_at?: string | null;
+  // CRM cartable referral
+  crm_referred_at?: string | null;
+  crm_specialist_id?: number | null;
+  crm_specialist?: { id: number; full_name?: string | null } | null;
 
   // Information discrepancy (3-1 gate)
   information_discrepancy?: boolean;
   information_discrepancy_notes?: string | null;
   information_gate_completed?: boolean;
+  /** sady: آیا جلسهٔ فروش این لید انجام شده است؟ */
+  has_completed_meeting?: boolean;
+  // sady: بررسی مغایرت توسط تیم لید مارکتینگ
+  information_discrepancy_status?: "confirmed" | "rejected" | null;
+  information_discrepancy_reviewed_at?: string | null;
+  information_discrepancy_reviewed_by?: number | null;
+  information_discrepancy_corrected_at?: string | null;
+  has_unresolved_discrepancy?: boolean;
+  death_pool_permanent?: boolean;
+  can_review_discrepancy?: boolean;
+  can_edit_discrepancy_customer?: boolean;
 
   items?: LeadItem[];
   assignments?: LeadAssignment[];
@@ -236,8 +252,6 @@ export interface LeadImportRow {
   status: LeadImportRowStatus;
   lead_id?: number;
   trade_name?: string | null;
-  /** Present on `created` rows — true when the row went to the CRM queue. */
-  is_second_lead?: boolean;
   /** Present on `skipped` rows — currently always `duplicate`. */
   reason?: string;
   /** Present on `failed` rows, keyed by field (or `row`). */
@@ -254,11 +268,22 @@ export interface LeadImportResult {
 
 export interface LeadQueryParams extends DataTableQueryParams {
   stage?: string;
+  /** sady: فیلتر لیدهای دارای مغایرت اطلاعات */
+  discrepancy?: boolean;
   exclude_stage?: string;
   pool?: string;
   input_source_id?: number;
   admin_id?: number;
+  /** CRM cartable: restrict to leads assigned to the acting admin. */
+  mine?: boolean;
   sort_by?: "id" | "created_at" | "score";
+}
+
+export interface CrmCartableStats {
+  total: number;
+  pending_evaluation: number;
+  funnel_2_1: number;
+  funnel_2_2: number;
 }
 
 export interface LeadStats {
@@ -274,6 +299,8 @@ export interface LeadStats {
   death_pool?: number;
   cancelled?: number;
   total?: number;
+  /** sady: تعداد لیدهای دارای مغایرت اطلاعات */
+  discrepancy?: number;
 }
 
 /** Append-only note on a lead (shared `notes` table). */
@@ -289,7 +316,7 @@ export interface LeadNote {
   stage?: string | null;
   /** Lead row id (`leads.id`, شناسه لید). */
   lead_id?: number | null;
-  /** Pre-invoice code (`leads.lead_code`, کد لید). */
+  /** Pre-invoice code (`leads.lead_code`, کد پیش‌فاکتور). */
   lead_code?: string | null;
   noted_by?: number | null;
   author?: { id: number; full_name?: string | null } | null;
@@ -305,7 +332,7 @@ export interface LeadFeedNote {
   stage?: string | null;
   /** Lead row id (`leads.id`, شناسه لید). */
   lead_id?: number | null;
-  /** Pre-invoice code (`leads.lead_code`, کد لید). */
+  /** Pre-invoice code (`leads.lead_code`, کد پیش‌فاکتور). */
   lead_code?: string | null;
   author?: { id: number; full_name?: string | null } | null;
   created_at?: string;
@@ -323,49 +350,6 @@ export interface LeadFeedNote {
 export interface UnitWithNegotiator {
   organization_unit: string;
   admin: { id: number; full_name?: string | null };
-}
-
-/** Customer-scoped history for one admin in the second-lead brief. */
-export interface SecondLeadBriefCustomerHistory {
-  leads?: number;
-  completed_leads?: number;
-  meetings?: number;
-  pre_invoices?: number;
-  sales?: number;
-  last_activity_at?: string | null;
-}
-
-/**
- * One admin row in the second-lead brief.
- * Global statistics + history scoped to the current customer.
- */
-export interface SecondLeadBriefAdmin {
-  id: number;
-  full_name?: string | null;
-  /** Global: completed leads (prospectors). */
-  completed_leads?: number;
-  /** Global: meetings / pre-invoices / sales (negotiators). */
-  meetings?: number;
-  pre_invoices?: number;
-  sales?: number;
-  /** History scoped to the current customer. */
-  customer_history?: SecondLeadBriefCustomerHistory | null;
-}
-
-export interface SecondLeadBrief {
-  prospectors: SecondLeadBriefAdmin[];
-  negotiators: SecondLeadBriefAdmin[];
-}
-
-export interface SecondLeadBriefResponse {
-  lead: Lead;
-  brief: SecondLeadBrief;
-  notes?: LeadNote[];
-}
-
-export interface SecondLeadEvaluatePayload {
-  prospector_id: number;
-  negotiator_id: number;
 }
 
 /** Body of POST /admin/customers/{customer}/leads (CRM add-lead). */

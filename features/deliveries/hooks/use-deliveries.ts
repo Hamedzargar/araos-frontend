@@ -21,7 +21,15 @@ export const DELIVERY_QUERY_KEYS =
 export const QUALIFICATION_QUERY_KEYS = {
   detail: (invoiceId: number) =>
     ["delivery-qualification", invoiceId] as const,
+  stats: ["delivery-qualification-stats"] as const,
 };
+
+export function useQualificationStats() {
+  return useQuery({
+    queryKey: QUALIFICATION_QUERY_KEYS.stats,
+    queryFn: () => deliveryService.getQualificationStats(),
+  });
+}
 
 export function useDeliveries(params?: DeliveryQueryParams) {
   return useQuery({
@@ -63,11 +71,20 @@ export function useDeliveryMutations() {
   return { deliver };
 }
 
-export function useOrderQualification(invoiceId: number) {
+export function useOrderQualification(invoiceId: number, enabled = true) {
   return useQuery({
     queryKey: QUALIFICATION_QUERY_KEYS.detail(invoiceId),
     queryFn: () => deliveryService.getQualification(invoiceId),
-    enabled: !!invoiceId,
+    enabled: !!invoiceId && enabled,
+  });
+}
+
+// sady: تاریخچه کامل لید برای مودال صفحه ارزیابی سفارش
+export function useDeliveryLeadHistory(invoiceId: number, enabled = true) {
+  return useQuery({
+    queryKey: ["delivery-lead-history", invoiceId],
+    queryFn: () => deliveryService.getLeadHistory(invoiceId),
+    enabled: !!invoiceId && enabled,
   });
 }
 
@@ -85,6 +102,7 @@ export function useSaveOrderQualification() {
       queryClient.invalidateQueries({
         queryKey: QUALIFICATION_QUERY_KEYS.detail(variables.invoiceId),
       });
+      queryClient.invalidateQueries({ queryKey: QUALIFICATION_QUERY_KEYS.stats });
       queryClient.invalidateQueries({ queryKey: DELIVERY_QUERY_KEYS.all });
     },
   });

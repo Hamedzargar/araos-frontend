@@ -230,7 +230,8 @@ export function CheckoutDeliveryStep() {
         </div>
 
         <div className="flex flex-col gap-6 p-6">
-          {/* One-time code */}
+          {/* One-time code — sady: بعد از پیدا شدن لید مخفی می‌شود */}
+          {!resolved && (
           <div className="flex flex-col gap-2">
             <label className="text-right text-sm font-medium text-gray-900">
               وارد کردن کد یک بار مصرف لید
@@ -250,12 +251,13 @@ export function CheckoutDeliveryStep() {
                 {resolve.isPending ? "..." : "بررسی"}
               </Button>
             </div>
-            {resolved?.already_invoiced && (
-              <p className="text-xs text-amber-700">
-                برای این لید قبلاً پیش‌فاکتور/فاکتور ثبت شده است.
-              </p>
-            )}
           </div>
+          )}
+          {resolved?.already_invoiced && (
+            <p className="text-xs text-amber-700">
+              برای این لید قبلاً پیش‌فاکتور/فاکتور ثبت شده است.
+            </p>
+          )}
 
           {/* Company info */}
           {resolved && (

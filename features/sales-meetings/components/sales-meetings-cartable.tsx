@@ -20,6 +20,10 @@ import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import { getApiFieldErrors, getApiErrorMessage } from "@/lib/api-error";
 import { LeadStageBadge } from "@/features/leads/components/lead-status-badge";
 import { LeadSlaCountdown } from "@/features/leads/components/lead-sla-countdown";
+import { DiscrepancyReviewButton } from "@/features/leads/components/discrepancy-review-button";
+import { hasUnresolvedDiscrepancy } from "@/features/leads/lib/discrepancy";
+import { SendToColdModal } from "@/features/sales/components/send-to-cold-modal";
+import { useSalesLeadMutations } from "@/features/sales/hooks/use-sales";
 import {
   canAccessSalesMeetingsList,
   usePermissions,
@@ -105,12 +109,13 @@ export function SalesMeetingsCartable() {
     attendMeeting,
     noShowMeeting,
   } = useSalesMeetingMutations();
+  const { rejectLead } = useSalesLeadMutations();
 
   const [preview, setPreview] = useState<SalesRequestPreview | null>(null);
   const [noShowTarget, setNoShowTarget] = useState<SalesMeeting | null>(null);
+  const [coldTarget, setColdTarget] = useState<SalesMeeting | null>(null);
   const [who, setWho] = useState<"customer" | "expert">("customer");
   const [reason, setReason] = useState("");
-  const [notes, setNotes] = useState("");
 
   const meetings = data?.data ?? [];
 
@@ -123,11 +128,13 @@ export function SalesMeetingsCartable() {
 
   const handleStatusChange = (next: string) => {
     setStatusFilter(next);
+    setStageFilter("");
     resetPage();
   };
 
   const handleStageChange = (next: string) => {
     setStageFilter(next);
+    setStatusFilter("");
     resetPage();
   };
 
@@ -188,7 +195,6 @@ export function SalesMeetingsCartable() {
     setNoShowTarget(meeting);
     setWho("customer");
     setReason("");
-    setNotes("");
   };
 
   const submitNoShow = () => {
@@ -199,7 +205,6 @@ export function SalesMeetingsCartable() {
         payload: {
           who,
           reason: reason.trim() || undefined,
-          notes: notes.trim() || undefined,
         },
       },
       {
@@ -219,41 +224,45 @@ export function SalesMeetingsCartable() {
         description="مدیریت ملاقات‌های مشتری"
       />
 
-      {/* sady: کارت‌های وضعیت ملاقات‌های من — کلیک روی هر کارت فیلتر را تغییر می‌دهد */}
+      {/* sady: کارت‌های وضعیت و فانل ملاقات‌های من — کلیک روی هر کارت فیلتر را تغییر می‌دهد */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         <StatCard
           label="کل"
           value={stats?.total ?? 0}
-          onClick={() => handleStatusChange("")}
-          active={statusFilter === ""}
+          onClick={() => {
+            setStatusFilter("");
+            setStageFilter("");
+            resetPage();
+          }}
+          active={statusFilter === "" && stageFilter === ""}
         />
         <StatCard
-          label="زمان‌بندی شده"
+          label="در انتظار ملاقات"
           value={stats?.scheduled ?? 0}
           tone="blue"
           onClick={() => handleStatusChange("scheduled")}
           active={statusFilter === "scheduled"}
         />
         <StatCard
-          label="انجام شده"
-          value={stats?.completed ?? 0}
+          label="فانل ۳"
+          value={stats?.funnel_3 ?? 0}
+          tone="blue"
+          onClick={() => handleStageChange("funnel_3")}
+          active={stageFilter === "funnel_3"}
+        />
+        <StatCard
+          label="فانل ۴"
+          value={stats?.funnel_4 ?? 0}
+          tone="blue"
+          onClick={() => handleStageChange("funnel_4")}
+          active={stageFilter === "funnel_4"}
+        />
+        <StatCard
+          label="فاکتور"
+          value={stats?.invoiced ?? 0}
           tone="green"
-          onClick={() => handleStatusChange("completed")}
-          active={statusFilter === "completed"}
-        />
-        <StatCard
-          label="عدم حضور مشتری"
-          value={stats?.customer_no_show ?? 0}
-          tone="amber"
-          onClick={() => handleStatusChange("customer_no_show")}
-          active={statusFilter === "customer_no_show"}
-        />
-        <StatCard
-          label="عدم حضور کارشناس"
-          value={stats?.expert_no_show ?? 0}
-          tone="purple"
-          onClick={() => handleStatusChange("expert_no_show")}
-          active={statusFilter === "expert_no_show"}
+          onClick={() => handleStageChange("invoiced_group")}
+          active={stageFilter === "invoiced_group"}
         />
         <StatCard
           label="لغو شده"
@@ -321,15 +330,30 @@ export function SalesMeetingsCartable() {
             const stageIndex = LEAD_STAGE_ORDER.indexOf(stage);
             const beforeFunnel4 =
               stageIndex >= 0 && stageIndex < FUNNEL_4_INDEX;
+            // sady: فست‌ترک مرحله «حضور یافت» ندارد و مستقیم وارد Funnel 3 می‌شود
+            const isFastTrack = meeting.route === "fast_track";
             const canAct =
               meeting.can_manage !== false &&
               meeting.status === "scheduled" &&
-              beforeFunnel4;
-            // sady: بعد از ثبت حضور یافت، دکمه به «تکمیل اطلاعات» تبدیل می‌شود
+              beforeFunnel4 &&
+              !isFastTrack;
+            // sady: بعد از ثبت حضور یافت (یا برای فست‌ترک) دکمه «تکمیل اطلاعات» نمایش داده می‌شود
+            // در ملاقات‌های completed مقدار can_manage از بک‌اند false است
             const canCompleteInfo =
-              meeting.can_manage !== false &&
-              meeting.status === "completed" &&
-              beforeFunnel4;
+              beforeFunnel4 &&
+              (meeting.status === "completed" ||
+                (isFastTrack && meeting.status === "scheduled"));
+            const isExpired =
+              meeting.lead?.sla_expired === true ||
+              meeting.lead?.sla_released_reason === "sla" ||
+              (meeting.lead?.sla_deadline != null &&
+                new Date(meeting.lead.sla_deadline).getTime() <= Date.now());
+            const isCancelled = meeting.lead?.stage === "cancelled";
+            // sady: در پیش‌فاکتور دکمه ارسال به استخر سرد حذف می‌شود
+            const isColdCandidate =
+              isCancelled ||
+              (isExpired && stage === "funnel_3" && meeting.status === "completed");
+            const discrepancyLocked = hasUnresolvedDiscrepancy(meeting.lead);
             return (
               <div
                 key={meeting.id}
@@ -346,31 +370,53 @@ export function SalesMeetingsCartable() {
                   </div>
                   {/* sady: شمارش معکوس کنار بج فانل در همان ردیف */}
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    <LeadStageBadge stage={meeting.lead?.stage} />
+                    {/* sady: تا ثبت حضور یافت، بج فانل ۳ نمایش داده نشود (به‌جز فست‌ترک) */}
+                    {!(
+                      meeting.status === "scheduled" &&
+                      stage === "funnel_3" &&
+                      meeting.route !== "fast_track"
+                    ) && <LeadStageBadge stage={meeting.lead?.stage} />}
+                    {meeting.lead?.information_discrepancy && (
+                      <Badge
+                        tone={
+                          meeting.lead.information_discrepancy_status ===
+                          "confirmed"
+                            ? "red"
+                            : "amber"
+                        }
+                      >
+                        {meeting.lead.information_discrepancy_status ===
+                        "confirmed"
+                          ? "مغایرت تأیید شد"
+                          : "مغایرت"}
+                      </Badge>
+                    )}
                     <LeadSlaCountdown
                       deadline={meeting.lead?.sla_deadline}
                       releasedReason={meeting.lead?.sla_released_reason}
                       slaMinutes={meeting.lead?.sla_minutes}
                     />
+                    {isColdCandidate && <Badge tone="blue">کولد</Badge>}
                   </div>
                 </div>
 
+                {/* sady: جداکننده اطلاعات ملاقات با خط عمودی */}
                 <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
                   {meeting.schedule_label ? (
                     <span>{meeting.schedule_label}</span>
                   ) : (
                     <>
                       <span>{meeting.date ?? "—"}</span>
-                      <span>·</span>
-                      <span>{meeting.time ?? "—"}</span>
+                      <span className="h-3 w-px bg-gray-300" />
+                      <span>ساعت {meeting.time ?? "—"}</span>
                     </>
                   )}
-                  <span>·</span>
+                  <span className="h-3 w-px bg-gray-300" />
                   <span>{meeting.expert?.full_name ?? "—"}</span>
                   {meeting.route_label &&
                     meeting.route_label !== meeting.schedule_label && (
                       <>
-                        <span>·</span>
+                        <span className="h-3 w-px bg-gray-300" />
                         <span>{meeting.route_label}</span>
                       </>
                     )}
@@ -405,7 +451,7 @@ export function SalesMeetingsCartable() {
                           )}
                           {note.lead_code && (
                             <span className="font-mono text-[10px] text-gray-500">
-                              کد لید: {note.lead_code}
+                              کد پیش‌فاکتور: {note.lead_code}
                             </span>
                           )}
                           <span className="text-gray-500">
@@ -421,10 +467,10 @@ export function SalesMeetingsCartable() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {meeting.lead?.lead_code ? (
                     <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
-                      کد لید: {meeting.lead.lead_code}
+                      کد پیش‌فاکتور: {meeting.lead.lead_code}
                       <CopyButton
                         value={meeting.lead.lead_code}
-                        label="کپی کد لید"
+                        label="کپی کد پیش‌فاکتور"
                       />
                     </span>
                   ) : (
@@ -432,48 +478,68 @@ export function SalesMeetingsCartable() {
                   )}
                   {/* sady: ترتیب دکمه‌ها — نتایج استعلام کالا، جزییات، تکمیل اطلاعات/حضور یافت */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <MeetingPriceInquiryButton leadId={meeting.lead_id} />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="border border-gray-300"
-                      onClick={() =>
-                        router.push(`/dashboard/sales/leads/${meeting.lead_id}`)
-                      }
-                    >
-                      جزئیات
-                    </Button>
-                    {canAct ? (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        disabled={attendMeeting.isPending}
-                        onClick={() => handleAttend(meeting)}
-                      >
-                        حضور یافت
-                      </Button>
-                    ) : canCompleteInfo ? (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() =>
-                          router.push(
-                            `/dashboard/sales/leads/${meeting.lead_id}/finalize`
-                          )
-                        }
-                      >
-                        تکمیل اطلاعات
-                      </Button>
-                    ) : null}
-                    {canAct && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="border border-red-200 text-red-600"
-                        onClick={() => openNoShow(meeting)}
-                      >
-                        عدم ملاقات
-                      </Button>
+                    {discrepancyLocked ? (
+                      <DiscrepancyReviewButton
+                        leadId={meeting.lead_id}
+                        href={`/dashboard/sales/leads/${meeting.lead_id}`}
+                        className="min-w-28 px-6"
+                      />
+                    ) : (
+                      <>
+                        <MeetingPriceInquiryButton leadId={meeting.lead_id} />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="min-w-28 border border-gray-300 px-6"
+                          onClick={() =>
+                            router.push(`/dashboard/sales/leads/${meeting.lead_id}`)
+                          }
+                        >
+                          جزئیات
+                        </Button>
+                        {canAct ? (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            disabled={attendMeeting.isPending}
+                            onClick={() => handleAttend(meeting)}
+                          >
+                            حضور یافت
+                          </Button>
+                        ) : canCompleteInfo ? (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() =>
+                              router.push(
+                                `/dashboard/sales/leads/${meeting.lead_id}/finalize`
+                              )
+                            }
+                          >
+                            تکمیل اطلاعات
+                          </Button>
+                        ) : null}
+                        {canAct && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="border border-red-200 text-red-600"
+                            onClick={() => openNoShow(meeting)}
+                          >
+                            عدم ملاقات
+                          </Button>
+                        )}
+                        {isColdCandidate && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="border border-red-200 text-red-600"
+                            onClick={() => setColdTarget(meeting)}
+                          >
+                            لغو و ارسال به استخر سرد
+                          </Button>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -546,6 +612,29 @@ export function SalesMeetingsCartable() {
         )}
       </Modal>
 
+      <SendToColdModal
+        open={!!coldTarget}
+        onClose={() => setColdTarget(null)}
+        description={coldTarget?.lead?.full_name ?? undefined}
+        isLoading={rejectLead.isPending}
+        onSubmit={(payload) => {
+          if (!coldTarget) return;
+          rejectLead.mutate(
+            { leadId: coldTarget.lead_id, payload },
+            {
+              onSuccess: () => {
+                toast.success("لید به استخر سرد منتقل شد");
+                setColdTarget(null);
+              },
+              onError: (error) =>
+                toast.error(
+                  getApiErrorMessage(error, "خطا در ارسال به استخر سرد")
+                ),
+            }
+          );
+        }}
+      />
+
       <Modal
         open={!!noShowTarget}
         onClose={() => setNoShowTarget(null)}
@@ -563,18 +652,11 @@ export function SalesMeetingsCartable() {
               }
             />
           </FormField>
-          <FormField label="دلیل">
-            <Textarea
-              rows={2}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </FormField>
-          <FormField label="یادداشت">
+          <FormField label="دلیل / توضیحات عدم حضور">
             <Textarea
               rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
             />
           </FormField>
           <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">

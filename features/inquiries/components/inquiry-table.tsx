@@ -2,13 +2,12 @@
 
 import { useMemo } from "react";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
-import { Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
-import { ActionIcon } from "@/components/ui/action-icon";
+import { LinkButton } from "@/components/ui/link-button";
 import { Inquiry } from "../types";
 import { InquiryStatusBadge } from "./inquiry-status-badge";
 
@@ -105,12 +104,14 @@ export function InquiryTable({
           id: "actions",
           header: "عملیات",
           cell: ({ row }) => (
-            <ActionIcon
-              icon={Eye}
-              label="مشاهده"
-              tone="blue"
+            <LinkButton
               href={`/dashboard/inquiries/${row.original.id}`}
-            />
+              variant="primary"
+              size="sm"
+              className="min-w-24 px-5"
+            >
+              جزییات
+            </LinkButton>
           ),
         }),
       ]),

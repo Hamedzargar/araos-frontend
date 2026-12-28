@@ -71,9 +71,15 @@ export function usePreviewCart() {
 }
 
 export function useCreatePreInvoice() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreatePreInvoicePayload) =>
       preInvoiceService.create(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: PRE_INVOICE_QUERY_KEYS.all });
+      // sady: ایجاد پیش‌فاکتور مرحلهٔ لید را به Funnel 4 تغییر می‌دهد
+      queryClient.invalidateQueries({ queryKey: ["leads"] });
+    },
   });
 }
 
@@ -150,10 +156,13 @@ export function useCancelPreInvoice(invoiceId: number) {
   return useMutation({
     mutationFn: (payload: CancelPreInvoicePayload) =>
       preInvoiceService.cancel(invoiceId, payload),
-    onSuccess: () =>
+    onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: PRE_INVOICE_QUERY_KEYS.all,
-      }),
+      });
+      // sady: لغو پیش‌فاکتور لید را به Funnel 3 برمی‌گرداند
+      queryClient.invalidateQueries({ queryKey: ["leads"] });
+    },
   });
 }
 

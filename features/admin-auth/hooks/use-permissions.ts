@@ -653,6 +653,16 @@ export function canManageCustomers(
   return can(payload, "crm.customers.manage");
 }
 
+/** CRM add-lead access (full customer management or assigned-unit lead request). */
+export function canRequestCustomerLead(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return canAny(payload, [
+    "crm.customers.manage",
+    "crm.customers.request-lead",
+  ]);
+}
+
 /** CRM customer update access (`crm.customers.manage` or `crm.leads.manage`). */
 export function canUpdateCustomer(
   payload: AdminPermissionsPayload | undefined
@@ -660,18 +670,25 @@ export function canUpdateCustomer(
   return canAny(payload, ["crm.customers.manage", "crm.leads.manage"]);
 }
 
-/** CRM second-lead queue / brief access. */
-export function canViewSecondLeads(
+/** Happy-call list access (`crm.happy-calls.view` or manage). */
+export function canViewHappyCalls(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
-  return canAny(payload, ["crm.leads.view", "crm.leads.manage"]);
+  return canAny(payload, ["crm.happy-calls.view", "crm.happy-calls.manage"]);
 }
 
-/** CRM second-lead evaluation access (`crm.leads.manage`). */
-export function canManageSecondLeads(
+/** Happy-call manager assignment access (`crm.happy-calls.manage`). */
+export function canManageHappyCalls(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
-  return can(payload, "crm.leads.manage");
+  return can(payload, "crm.happy-calls.manage");
+}
+
+/** Happy-call evaluation submit access (`crm.happy-calls.evaluate`). */
+export function canEvaluateHappyCalls(
+  payload: AdminPermissionsPayload | undefined
+): boolean {
+  return can(payload, "crm.happy-calls.evaluate");
 }
 
 /** CRM lead cartable access. */

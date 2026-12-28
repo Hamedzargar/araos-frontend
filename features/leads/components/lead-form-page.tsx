@@ -124,14 +124,10 @@ export function LeadFormPage() {
         })),
       },
       {
-        onSuccess: (lead) => {
+        onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.all });
           toast.success("لید ثبت شد");
-          router.push(
-            lead?.is_second_lead
-              ? "/dashboard/crm/leads"
-              : "/dashboard/marketing/leads"
-          );
+          router.push("/dashboard/marketing/leads");
         },
         onError: () => toast.error("خطا در ثبت لید"),
       }

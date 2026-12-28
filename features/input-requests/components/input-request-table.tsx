@@ -2,13 +2,12 @@
 
 import { useMemo } from "react";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
-import { Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
 import { DataTable } from "@/features/data-table";
-import { ActionIcon } from "@/components/ui/action-icon";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { InputRequest } from "../types";
 
@@ -17,7 +16,7 @@ const columnHelper = createServerColumnHelper<InputRequest>();
 function statusBadge(status: string) {
   if (status === "approved") return <Badge tone="green">تایید شده</Badge>;
   if (status === "rejected") return <Badge tone="red">رد شده</Badge>;
-  return <Badge tone="amber">در انتظار تایید</Badge>;
+  return <Badge tone="amber">در انتظار بررسی لید</Badge>;
 }
 
 interface InputRequestTableProps {
@@ -53,29 +52,11 @@ export function InputRequestTable({
           cell: (info) => info.getValue() ?? "—",
         }),
         columnHelper.display({
-          id: "similar",
-          header: "مشتریان مشابه",
-          cell: ({ row }) => {
-            const count = row.original.similar_customers?.length ?? 0;
-            return (
-              <Badge tone={count > 0 ? "amber" : "gray"}>{count}</Badge>
-            );
-          },
-        }),
-        columnHelper.display({
           id: "organizational_unit",
           header: "واحد سازمانی",
           cell: ({ row }) =>
             row.original.organizational_unit_label ??
             row.original.organizational_unit ??
-            "—",
-        }),
-        columnHelper.display({
-          id: "organizational_role",
-          header: "سمت",
-          cell: ({ row }) =>
-            row.original.organizational_role_label ??
-            row.original.organizational_role ??
             "—",
         }),
         columnHelper.display({
@@ -91,12 +72,15 @@ export function InputRequestTable({
           id: "actions",
           header: "عملیات",
           cell: ({ row }) => (
-            <ActionIcon
-              icon={Eye}
-              label="بررسی"
-              tone="blue"
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              className="min-w-24 px-6"
               onClick={() => onReview(row.original)}
-            />
+            >
+              بررسی
+            </Button>
           ),
         }),
       ]),

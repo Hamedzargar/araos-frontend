@@ -59,6 +59,11 @@ export interface Customer {
   wallet?: { balance: number };
   /** Aggregated profile metrics (show/profile endpoints). */
   profile_stats?: CustomerProfileStats;
+  /** Organizational units assigned to the acting CRM specialist. */
+  crm_assigned_units?: {
+    organization_unit: string;
+    organization_unit_label?: string | null;
+  }[];
   addresses?: CustomerAddress[];
   /** Read shape returned by the API. */
   customer_users?: CustomerRelation[];
@@ -74,6 +79,18 @@ export interface CustomerQueryParams extends DataTableQueryParams {
   sort_by?: "id" | "legal_name" | "created_at";
   /** Omit this customer id from the list + meta.total (lead-evaluation search). */
   exclude_id?: number;
+}
+
+/** CRM specialist bound to a customer + organizational unit. */
+export interface CustomerCrmSpecialistBinding {
+  id: number;
+  customer_id: number;
+  organization_unit: string;
+  organization_unit_label?: string | null;
+  admin_id: number;
+  admin?: { id: number; full_name?: string | null } | null;
+  assigned_by?: { id: number; full_name?: string | null } | null;
+  assigned_at?: string | null;
 }
 
 /** One assignment-history row (GET /admin/customers/{customer}/assignments). */
@@ -208,7 +225,7 @@ export interface CustomerNote {
   stage?: string | null;
   /** Lead row id (`leads.id`, شناسه لید) for lead notes; null for customer notes. */
   lead_id?: number | null;
-  /** Pre-invoice code (`leads.lead_code`, کد لید) for lead notes; null for customer notes. */
+  /** Pre-invoice code (`leads.lead_code`, کد پیش‌فاکتور) for lead notes; null for customer notes. */
   lead_code?: string | null;
   author?: string | null;
   created_at: string;

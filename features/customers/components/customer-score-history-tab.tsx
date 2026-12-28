@@ -52,7 +52,7 @@ export function CustomerScoreHistoryTab({
             <thead>
               <tr className="border-b border-gray-200 bg-white">
                 <th className="whitespace-nowrap p-4 font-bold text-gray-900">
-                  شماره فاکتور
+                  کد سفارش
                 </th>
                 <th className="whitespace-nowrap p-4 font-bold text-gray-900">
                   شرح سفارش

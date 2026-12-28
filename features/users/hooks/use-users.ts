@@ -13,6 +13,8 @@ export interface AdminPickerQueryParams {
   design_permission?: "manage";
   lead_permission?: "prospector";
   negotiator_permission?: "negotiator";
+  crm_permission?: "specialist";
+  crm_role?: "specialist";
 }
 
 /** Minimal admin picker (`GET /admin/admins/picker`, any authenticated admin). */

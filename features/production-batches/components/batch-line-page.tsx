@@ -124,7 +124,7 @@ export function BatchLinePage({ batchId }: { batchId: number }) {
               </h2>
               <div className="flex items-center justify-end gap-2 text-xs text-gray-500">
                 <span>
-                  {batch.customer?.legal_name ?? "—"} - شماره فاکتور:{" "}
+                  {batch.customer?.legal_name ?? "—"} - کد سفارش:{" "}
                   <span dir="ltr">{batch.invoice_number ?? "—"}</span>
                 </span>
               </div>

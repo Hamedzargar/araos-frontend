@@ -1,7 +1,7 @@
 "use client";
 
 // features/deliveries/components/order-qualification-list-page.tsx
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ClipboardCheck } from "lucide-react";
 import {
@@ -15,11 +15,19 @@ import {
 } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { ActionIcon } from "@/components/ui/action-icon";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { useDeliveries } from "../hooks/use-deliveries";
+import { StatCard } from "@/components/ui/stat-card";
+import { getApiErrorMessage } from "@/lib/utils";
+import {
+  useDeliveries,
+  useQualificationStats,
+} from "../hooks/use-deliveries";
 import type { DeliveryOrder } from "../types";
 
 const columnHelper = createServerColumnHelper<DeliveryOrder>();
+
+type QualificationStatusFilter = "pending" | "completed";
 
 export function OrderQualificationListPage() {
   const router = useRouter();
@@ -35,19 +43,35 @@ export function OrderQualificationListPage() {
     handleSortingChange,
   } = useDataTableParams({ defaultSortBy: "id" });
 
-  const { data, isLoading } = useDeliveries({
+  const [qualificationStatus, setQualificationStatus] =
+    useState<QualificationStatusFilter>("pending");
+
+  const { data: stats } = useQualificationStats();
+
+  const handleStatusChange = (next: QualificationStatusFilter) => {
+    setQualificationStatus(next);
+    if (pagination.pageIndex !== 0) {
+      handlePaginationChange({ ...pagination, pageIndex: 0 });
+    }
+  };
+
+  const { data, isLoading, isError, error } = useDeliveries({
     page,
     per_page: perPage,
     search: searchQuery,
     status: "delivered",
+    only_assigned: true,
+    qualification_status: qualificationStatus,
   });
 
   const columns = useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.accessor("pre_invoice_code", {
+        columnHelper.accessor("id", {
           header: "کد سفارش",
-          cell: (info) => <span dir="ltr">{info.getValue() ?? "—"}</span>,
+          cell: (info) => (
+            <span dir="ltr">#{info.getValue()}</span>
+          ),
         }),
         columnHelper.display({
           id: "customer",
@@ -83,21 +107,25 @@ export function OrderQualificationListPage() {
               order.qualification_completed_at ||
               order.qualification_average != null
             ) {
-              return (
-                <div className="flex items-center gap-2">
-                  <Badge tone="green">تکمیل شده</Badge>
-                  {order.qualification_average != null && (
-                    <span
-                      className="font-mono text-xs font-bold text-gray-700"
-                      dir="ltr"
-                    >
-                      {order.qualification_average.toFixed(1)}
-                    </span>
-                  )}
-                </div>
-              );
+              return <Badge tone="green">تکمیل شده</Badge>;
             }
             return <Badge tone="amber">در انتظار ارزیابی</Badge>;
+          },
+        }),
+        columnHelper.display({
+          id: "score",
+          header: "نمره",
+          cell: ({ row }) => {
+            const average = row.original.qualification_average;
+            if (average == null) return "—";
+            return (
+              <span
+                className="font-mono text-sm font-bold text-gray-700"
+                dir="ltr"
+              >
+                {average.toFixed(1)}
+              </span>
+            );
           },
         }),
         columnHelper.display({
@@ -134,8 +162,25 @@ export function OrderQualificationListPage() {
     <div className="w-full space-y-6">
       <PageHeader
         title="ارزیابی سفارش‌ها"
-        description="نظرسنجی پس از تسویه برای سفارش‌های تحویل‌شده به مشتری"
+        description="نظرسنجی پس از تسویه برای سفارش‌های تحویل‌شده دارای کارشناس CRM"
       />
+
+      <div className="grid grid-cols-2 gap-3 sm:max-w-xl">
+        <StatCard
+          label="در انتظار ارزیابی"
+          value={stats?.pending ?? 0}
+          tone="amber"
+          onClick={() => handleStatusChange("pending")}
+          active={qualificationStatus === "pending"}
+        />
+        <StatCard
+          label="تکمیل‌شده"
+          value={stats?.completed ?? 0}
+          tone="green"
+          onClick={() => handleStatusChange("completed")}
+          active={qualificationStatus === "completed"}
+        />
+      </div>
 
       <DataTableSearch
         value={searchTerm}
@@ -143,12 +188,18 @@ export function OrderQualificationListPage() {
         placeholder="جست‌وجوی کد سفارش یا مشتری..."
       />
 
-      <DataTable
-        table={table}
-        isLoading={isLoading}
-        loadingMessage="در حال دریافت سفارش‌های تحویل‌شده..."
-        emptyMessage="سفارش تحویل‌شده‌ای برای ارزیابی یافت نشد."
-      />
+      {isError ? (
+        <Alert tone="warning" title="دریافت لیست ارزیابی ناموفق بود">
+          {getApiErrorMessage(error, "خطا در دریافت سفارش‌های تحویل‌شده.")}
+        </Alert>
+      ) : (
+        <DataTable
+          table={table}
+          isLoading={isLoading}
+          loadingMessage="در حال دریافت سفارش‌های تحویل‌شده..."
+          emptyMessage="سفارش تحویل‌شده‌ای برای ارزیابی یافت نشد."
+        />
+      )}
     </div>
   );
 }

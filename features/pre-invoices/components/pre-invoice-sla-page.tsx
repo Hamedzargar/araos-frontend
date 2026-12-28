@@ -91,7 +91,7 @@ export function PreInvoiceSlaPage({ id }: { id: number }) {
           <h1 className="mb-1 text-base font-bold text-gray-900">
             سفارش {invoice.customer?.legal_name ?? ""}
           </h1>
-          <p className="text-xs text-gray-500">شماره سفارش: {invoice.id}</p>
+          <p className="text-xs text-gray-500">کد سفارش: {invoice.id}</p>
         </div>
       </div>
 

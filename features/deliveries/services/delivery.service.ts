@@ -8,6 +8,7 @@ import type {
   DeliveryOrder,
   DeliveryQueryParams,
   OrderQualification,
+  QualificationStats,
   SaveQualificationPayload,
 } from "../types";
 
@@ -20,6 +21,14 @@ export const deliveryService = {
       params,
     });
     return data;
+  },
+
+  /** GET /admin/deliveries/qualification-stats — evaluation status counts. */
+  async getQualificationStats(): Promise<QualificationStats> {
+    const { data } = await adminApiClient.get<{ data: QualificationStats }>(
+      `${BASE}/qualification-stats`
+    );
+    return data.data;
   },
 
   /** GET /admin/deliveries/{invoice} — delivery order detail. */
@@ -47,6 +56,20 @@ export const deliveryService = {
       data: { qualification: OrderQualification };
     }>(`${BASE}/${invoiceId}/qualification`);
     return data.data.qualification;
+  },
+
+  /** GET /admin/deliveries/{invoice}/lead-history — تاریخچه کامل لید سفارش */
+  async getLeadHistory(invoiceId: number): Promise<{
+    lead: import("@/features/leads/types").Lead;
+    notes: import("@/features/leads/types").LeadFeedNote[];
+  }> {
+    const { data } = await adminApiClient.get<{
+      data: {
+        lead: import("@/features/leads/types").Lead;
+        notes: import("@/features/leads/types").LeadFeedNote[];
+      };
+    }>(`${BASE}/${invoiceId}/lead-history`);
+    return data.data;
   },
 
   /** POST /admin/deliveries/{invoice}/qualification — save answers. */

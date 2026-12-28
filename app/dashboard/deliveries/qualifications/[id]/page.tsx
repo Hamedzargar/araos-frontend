@@ -10,7 +10,11 @@ export default function OrderQualificationRoute() {
   if (Number.isNaN(invoiceId)) return null;
   return (
     <PermissionGuard
-      permission={["production.deliveries.view", "production.deliveries.manage"]}
+      permission={[
+        "production.deliveries.view",
+        "production.deliveries.manage",
+        "crm.happy-calls.evaluate",
+      ]}
     >
       <OrderQualificationPage invoiceId={invoiceId} />
     </PermissionGuard>

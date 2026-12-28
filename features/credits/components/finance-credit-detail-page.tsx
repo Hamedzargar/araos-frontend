@@ -271,7 +271,7 @@ export function FinanceCreditDetailPage({ creditId }: { creditId: number }) {
               </span>
               <span className="font-mono text-[10px] text-gray-500" dir="ltr">
                 {credit.invoice?.number ??
-                  credit.invoice?.pre_invoice_code ??
+                  credit.invoice?.id ??
                   "—"}
               </span>
             </div>

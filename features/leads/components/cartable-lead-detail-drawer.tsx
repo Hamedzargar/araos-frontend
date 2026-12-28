@@ -13,6 +13,7 @@ import {
   enumLabel,
 } from "@/lib/enums";
 import { useLead } from "../hooks/use-leads";
+import { DiscrepancyReviewCard } from "./discrepancy-review-card";
 import { LeadInfoSection } from "./lead-info-section";
 import { LeadSlaCountdown } from "./lead-sla-countdown";
 
@@ -44,6 +45,7 @@ export function CartableLeadDetailDrawer({
             releasedReason={lead.sla_released_reason}
             slaMinutes={lead.sla_minutes}
           />
+          <DiscrepancyReviewCard lead={lead} />
           <LeadInfoSection lead={lead} />
 
           <SectionCard title="ارزیابی و نیاز">

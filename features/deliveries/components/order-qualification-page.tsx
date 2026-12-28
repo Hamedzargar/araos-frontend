@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  History,
   Loader2,
 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -18,6 +19,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, getApiErrorMessage } from "@/lib/utils";
 import {
+  can,
   canManageDeliveries,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
@@ -30,6 +32,7 @@ import type {
   DeliveryOrder,
   QualificationQuestion,
 } from "../types";
+import { OrderLeadHistoryModal } from "./order-lead-history-modal";
 
 interface AnswerState {
   answer_text: string;
@@ -38,24 +41,41 @@ interface AnswerState {
 
 const LIST_HREF = "/dashboard/deliveries/qualifications";
 
-function OrderInfoCard({ order }: { order: DeliveryOrder }) {
+function OrderInfoCard({
+  order,
+  onShowHistory,
+}: {
+  order: DeliveryOrder;
+  onShowHistory: () => void;
+}) {
   return (
     <SectionCard contentClassName="flex flex-col gap-4 p-5">
-      <h2 className="border-b border-gray-100 pb-3 text-right text-sm font-bold text-gray-900">
-        اطلاعات سفارش
-      </h2>
+      <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+        <h2 className="text-right text-sm font-bold text-gray-900">
+          اطلاعات سفارش
+        </h2>
+        {/* sady: دکمه تاریخچه کامل لید */}
+        {order.lead_id && (
+          <button
+            type="button"
+            onClick={onShowHistory}
+            title="تاریخچه لید"
+            aria-label="تاریخچه لید"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-main-200 bg-main-50 px-4 py-2 text-sm font-medium text-main-700 transition hover:bg-main-100"
+          >
+            <History className="h-4 w-4" />
+            تاریخچه لید
+          </button>
+        )}
+      </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <InfoTile
           label="مشتری"
           value={order.customer?.legal_name ?? "—"}
         />
         <InfoTile
-          label="شماره فاکتور"
-          value={
-            <span dir="ltr">
-              {order.pre_invoice_code ?? `#${order.id}`}
-            </span>
-          }
+          label="کد سفارش"
+          value={<span dir="ltr">{order.id}</span>}
         />
         <InfoTile
           label="وضعیت سفارش"
@@ -102,15 +122,22 @@ function satisfactionLabel(average: number | null | undefined) {
 export function OrderQualificationPage({ invoiceId }: { invoiceId: number }) {
   const router = useRouter();
   const { data: order, isLoading: orderLoading } = useDelivery(invoiceId);
-  const { data: qualification, isLoading: qualificationLoading } =
-    useOrderQualification(invoiceId);
+  const qualificationQuery = useOrderQualification(
+    invoiceId,
+    !!order && !!order.delivery && order.has_assigned_crm_specialist !== false
+  );
+  const qualification = qualificationQuery.data;
   const save = useSaveOrderQualification();
   const { data: permissions } = usePermissions();
-  const canManage = canManageDeliveries(permissions);
+  const canManage =
+    canManageDeliveries(permissions) ||
+    can(permissions, "crm.happy-calls.evaluate");
+  const listHref = LIST_HREF;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, AnswerState>>({});
+  const [historyOpen, setHistoryOpen] = useState(false);
 
-  if (orderLoading || qualificationLoading) {
+  if (orderLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-main-500" />
@@ -118,10 +145,9 @@ export function OrderQualificationPage({ invoiceId }: { invoiceId: number }) {
     );
   }
 
-  if (!order || !qualification) return null;
+  if (!order) return null;
 
-  const back = () => router.push(LIST_HREF);
-  const questions = qualification.questions ?? [];
+  const back = () => router.push(listHref);
 
   if (!order.delivery) {
     return (
@@ -137,6 +163,49 @@ export function OrderQualificationPage({ invoiceId }: { invoiceId: number }) {
     );
   }
 
+  if (order.has_assigned_crm_specialist === false) {
+    return (
+      <div className="flex w-full flex-col gap-4">
+        <Button variant="ghost" size="sm" className="self-start" onClick={back}>
+          <ArrowRight className="h-4 w-4" />
+          بازگشت
+        </Button>
+        <Alert tone="warning" title="در انتظار تخصیص کارشناس CRM">
+          تا زمانی که کارشناس CRM به این سفارش تخصیص نیابد، ارزیابی امکان‌پذیر نیست.
+        </Alert>
+      </div>
+    );
+  }
+
+  if (qualificationQuery.isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-main-500" />
+      </div>
+    );
+  }
+
+  if (qualificationQuery.isError) {
+    return (
+      <div className="flex w-full flex-col gap-4">
+        <Button variant="ghost" size="sm" className="self-start" onClick={back}>
+          <ArrowRight className="h-4 w-4" />
+          بازگشت
+        </Button>
+        <Alert tone="warning" title="ارزیابی امکان‌پذیر نیست">
+          {getApiErrorMessage(
+            qualificationQuery.error,
+            "دریافت اطلاعات ارزیابی ناموفق بود."
+          )}
+        </Alert>
+      </div>
+    );
+  }
+
+  if (!qualification) return null;
+
+  const questions = qualification.questions ?? [];
+
   if (qualification.completed) {
     return (
       <div className="flex w-full flex-col gap-6">
@@ -150,7 +219,12 @@ export function OrderQualificationPage({ invoiceId }: { invoiceId: number }) {
           </Button>
         </div>
 
-        <OrderInfoCard order={order} />
+        <OrderInfoCard order={order} onShowHistory={() => setHistoryOpen(true)} />
+        <OrderLeadHistoryModal
+          invoiceId={invoiceId}
+          open={historyOpen}
+          onClose={() => setHistoryOpen(false)}
+        />
 
         <SectionCard contentClassName="flex flex-col items-center gap-2 p-6 text-center">
           <div className="rounded-2xl bg-amber-100 px-8 py-3 text-4xl font-bold text-amber-800">
@@ -307,7 +381,12 @@ export function OrderQualificationPage({ invoiceId }: { invoiceId: number }) {
         </Button>
       </div>
 
-      <OrderInfoCard order={order} />
+      <OrderInfoCard order={order} onShowHistory={() => setHistoryOpen(true)} />
+      <OrderLeadHistoryModal
+        invoiceId={invoiceId}
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+      />
 
       {!canManage && (
         <Alert tone="info" title="دسترسی ثبت پاسخ">

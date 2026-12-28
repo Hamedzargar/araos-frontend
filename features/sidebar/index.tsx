@@ -38,11 +38,16 @@ export function Sidebar() {
 
   const visibleNavigation = useMemo(() => {
     const supplyAccess = getSupplyAccess(permissions);
-    const allowed = (href?: string) => {
+    const allowed = (href?: string, itemPermission?: string | string[]) => {
       if (!href) return true;
       // While the access payload is loading, keep items visible; the backend
       // still enforces access on every route.
       if (!permissions) return true;
+      if (itemPermission) {
+        return Array.isArray(itemPermission)
+          ? canAny(permissions, itemPermission)
+          : can(permissions, itemPermission);
+      }
       if (href === '/dashboard/approval-requests') {
         if (can(permissions, 'approvals.view')) return true;
         if (supplyAccess.hasAny) return supplyAccess.isManager;
@@ -73,11 +78,13 @@ export function Sidebar() {
         items: group.items
           .map((item) => {
             if (item.subItems) {
-              const subItems = item.subItems.filter((sub) => allowed(sub.href));
+              const subItems = item.subItems.filter((sub) =>
+                allowed(sub.href, sub.permission)
+              );
               if (subItems.length === 0) return null;
               return { ...item, subItems };
             }
-            return allowed(item.href) ? item : null;
+            return allowed(item.href, item.permission) ? item : null;
           })
           .filter((item): item is MenuItem => item != null),
       }))

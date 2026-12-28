@@ -43,10 +43,7 @@ export function CurrentOrderCard({ batch }: CurrentOrderCardProps) {
   }
 
   const image = batch.brief?.image ?? batch.bundle?.featured_image;
-  const invoiceNumber =
-    batch.invoice?.number ??
-    batch.invoice?.pre_invoice_code ??
-    batch.invoice?.id;
+  const invoiceNumber = batch.invoice?.number ?? batch.invoice?.id;
   const tone = MONITORING_STATUS_TONE[batch.display_status] ?? "gray";
 
   return (
@@ -64,7 +61,7 @@ export function CurrentOrderCard({ batch }: CurrentOrderCardProps) {
             {batch.bundle?.name ?? `بچ #${batch.id}`}
           </h4>
           <div className="text-[11px] text-gray-600">
-            {batch.customer?.legal_name ?? "—"} - شماره فاکتور:{" "}
+            {batch.customer?.legal_name ?? "—"} - کد سفارش:{" "}
             <span dir="ltr">{invoiceNumber ?? "—"}</span>
           </div>
           <div className="mt-1 text-[11px] text-gray-600">

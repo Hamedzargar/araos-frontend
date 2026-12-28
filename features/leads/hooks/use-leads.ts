@@ -12,16 +12,17 @@ import {
   type LeadAdvancePayload,
   type LeadAssignmentQueryParams,
   type LeadCategoryPayload,
+  type LeadDiscrepancyCustomerPayload,
   type LeadItemPayload,
   type LeadItemUpdatePayload,
   type LeadRejectPayload,
   type LeadRevivePayload,
+  type SendColdLeadToEvaluationPayload,
 } from "../services/lead.service";
 import type {
   CustomerLeadCreatePayload,
   LeadItemType,
   LeadQueryParams,
-  SecondLeadEvaluatePayload,
 } from "../types";
 
 export const LEAD_QUERY_KEYS = createResourceKeys<LeadQueryParams>("leads");
@@ -50,29 +51,13 @@ export function useLead(id: number) {
   return leadHooks.useDetail(id);
 }
 
-// ---- Second lead (existing customer + org unit) ----
+// ---- Existing customer + org unit (CRM add-lead) ----
 
 export function useUnitsWithNegotiator(customerId: number, enabled = true) {
   return useQuery({
     queryKey: ["customers", customerId, "units-with-negotiator"],
     queryFn: () => leadService.getUnitsWithNegotiator(customerId),
     enabled: !!customerId && enabled,
-  });
-}
-
-export function useSecondLeadQueue(params?: LeadQueryParams) {
-  return useQuery({
-    queryKey: ["crm", "second-leads", params ?? {}],
-    queryFn: () => leadService.getSecondLeads(params),
-    placeholderData: keepPreviousData,
-  });
-}
-
-export function useSecondLeadBrief(leadId: number) {
-  return useQuery({
-    queryKey: ["crm", "second-leads", leadId, "brief"],
-    queryFn: () => leadService.getSecondLeadBrief(leadId),
-    enabled: !!leadId,
   });
 }
 
@@ -84,24 +69,20 @@ export function useCrmMyLeads(params?: LeadQueryParams) {
   });
 }
 
-export function useSecondLeadMutations() {
+export function useCrmCartableStats() {
+  return useQuery({
+    queryKey: ["crm", "leads", "stats"],
+    queryFn: () => leadService.getCrmCartableStats(),
+  });
+}
+
+export function useCustomerLeadMutations() {
   const queryClient = useQueryClient();
   const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ["crm", "second-leads"] });
     queryClient.invalidateQueries({ queryKey: ["crm", "leads"] });
     queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.all });
+    queryClient.invalidateQueries({ queryKey: ["input-requests"] });
   };
-
-  const evaluate = useMutation({
-    mutationFn: ({
-      id,
-      payload,
-    }: {
-      id: number;
-      payload: SecondLeadEvaluatePayload;
-    }) => leadService.evaluateSecondLead(id, payload),
-    onSuccess: invalidate,
-  });
 
   const createCustomerLead = useMutation({
     mutationFn: ({
@@ -114,7 +95,7 @@ export function useSecondLeadMutations() {
     onSuccess: invalidate,
   });
 
-  return { evaluateSecondLead: evaluate, createCustomerLead };
+  return { createCustomerLead };
 }
 
 export function useLeadStats() {
@@ -140,8 +121,8 @@ export function useLeadImportMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.all });
       queryClient.invalidateQueries({ queryKey: LEAD_STATS_QUERY_KEY });
-      queryClient.invalidateQueries({ queryKey: ["crm", "second-leads"] });
       queryClient.invalidateQueries({ queryKey: ["crm", "leads"] });
+      queryClient.invalidateQueries({ queryKey: ["input-requests"] });
     },
   });
 }
@@ -265,6 +246,13 @@ export function useLeadMutations() {
       });
       invalidate();
     },
+    // sady: اگر گارد Stone در ۲-۱ جلوی ادامه را گرفت، داده‌ها ذخیره شده‌اند؛
+    // لید دوباره واکشی شود تا بج امتیاز/سطح جدید را نشان دهد.
+    onError: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+    },
   });
 
   const saveInformationGate = useMutation({
@@ -286,6 +274,46 @@ export function useLeadMutations() {
     },
   });
 
+  // sady: بررسی مغایرت اطلاعات Funnel 3 توسط تیم لید مارکتینگ
+  const reviewDiscrepancy = useMutation({
+    mutationFn: ({
+      id,
+      confirmed,
+    }: {
+      id: number;
+      confirmed: boolean;
+    }) => leadService.reviewDiscrepancy(id, confirmed),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["leads", variables.id, "notes-feed"],
+      });
+      invalidate();
+    },
+  });
+
+  const updateDiscrepancyCustomer = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: LeadDiscrepancyCustomerPayload;
+    }) => leadService.updateDiscrepancyCustomer(id, payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["leads", variables.id, "notes-feed"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
+      invalidate();
+    },
+  });
+
   const reject = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: LeadRejectPayload }) =>
       leadService.reject(id, payload),
@@ -298,6 +326,36 @@ export function useLeadMutations() {
     onSuccess: invalidate,
   });
 
+  const sendToEvaluation = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: SendColdLeadToEvaluationPayload;
+    }) => leadService.sendToEvaluation(id, payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.detail(variables.id) });
+      invalidate();
+    },
+  });
+
+  const sendToDeathPool = useMutation({
+    mutationFn: (id: number) => leadService.sendToDeathPool(id),
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.detail(id) });
+      invalidate();
+    },
+  });
+
+  const returnToColdPool = useMutation({
+    mutationFn: (id: number) => leadService.returnToColdPool(id),
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.detail(id) });
+      invalidate();
+    },
+  });
+
   return {
     ...base,
     requestLead: request,
@@ -305,7 +363,12 @@ export function useLeadMutations() {
     assignLead: assign,
     returnLeadToPool: returnToPool,
     advanceLead: advance,
+    sendToEvaluation,
+    sendToDeathPool,
+    returnToColdPool,
     saveInformationGate,
+    reviewDiscrepancy,
+    updateDiscrepancyCustomer,
     rejectLead: reject,
     reviveLead: revive,
   };

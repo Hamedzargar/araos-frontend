@@ -87,7 +87,7 @@ export function SignedDocumentUploadModal({
               value={
                 credit.invoice?.items?.[0]?.bundle?.name ??
                 credit.invoice?.number ??
-                credit.invoice?.pre_invoice_code ??
+                credit.invoice?.id ??
                 "—"
               }
             />

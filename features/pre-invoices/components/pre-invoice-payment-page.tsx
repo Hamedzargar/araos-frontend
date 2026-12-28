@@ -271,7 +271,7 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
           <h1 className="mb-1 text-base font-bold text-gray-900">
             سفارش {invoice.customer?.legal_name ?? ""}
           </h1>
-          <p className="text-xs text-gray-500">شماره سفارش: {invoice.id}</p>
+          <p className="text-xs text-gray-500">کد سفارش: {invoice.id}</p>
         </div>
       </div>
 
@@ -301,7 +301,7 @@ export function PreInvoicePaymentPage({ id }: { id: number }) {
                 پیش‌فاکتور سفارش
               </h3>
               <p className="text-[10px] text-gray-500">
-                شماره {invoice.pre_invoice_code} صادرشده برای{" "}
+                کد سفارش {invoice.id} صادرشده برای{" "}
                 {invoice.customer?.legal_name ?? "—"}
               </p>
             </div>
