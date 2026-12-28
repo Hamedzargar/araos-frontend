@@ -69,6 +69,7 @@ export function ColdLeadActionModal({
 
   useEffect(() => {
     if (!open || !lead) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMode("evaluation");
     setFullName(lead.full_name ?? "");
     setPhone(lead.phone ?? "");

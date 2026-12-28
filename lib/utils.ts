@@ -45,6 +45,13 @@ export function formatQuantity(value: string | number | null | undefined) {
   return Number.isNaN(parsed) ? String(value) : String(parsed)
 }
 
+/** True when a server-provided deadline timestamp is in the past. */
+export function isSlaDeadlinePassed(deadline?: string | null) {
+  if (!deadline) return false;
+  const time = new Date(deadline).getTime();
+  return !Number.isNaN(time) && time <= Date.now();
+}
+
 /** Formats a second count as `HH:MM:SS`. */
 export function formatDuration(totalSeconds: number) {
   const seconds = Math.max(0, Math.floor(totalSeconds))

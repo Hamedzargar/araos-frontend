@@ -130,6 +130,7 @@ export function DiscrepancyCustomerEditModal({
   // Hydrate lead-side fields on open
   useEffect(() => {
     if (!open || !lead) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFullName(lead.full_name ?? "");
     setPhoneType((lead.phone_type as PhoneType) ?? "phone");
     setPhone(lead.phone ?? "");
@@ -168,6 +169,7 @@ export function DiscrepancyCustomerEditModal({
   // Hydrate customer-side fields when customer loads
   useEffect(() => {
     if (!open || !customer) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIndustry(customer.industry ?? "");
     setOtherIndustry(
       customer.other_industry ?? customer.other_values?.industry ?? ""

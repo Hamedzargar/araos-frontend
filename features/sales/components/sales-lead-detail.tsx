@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { InfoRow } from "@/components/ui/info-row";
 import { SectionCard } from "@/components/ui/section-card";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { isSlaDeadlinePassed } from "@/lib/utils";
 import {
   CONNECTION_TYPES,
   ORDER_SIZES,
@@ -72,8 +73,7 @@ export function SalesLeadDetail({ leadId }: { leadId: number }) {
   const isExpired =
     lead.sla_expired === true ||
     lead.sla_released_reason === "sla" ||
-    (lead.sla_deadline != null &&
-      new Date(lead.sla_deadline).getTime() <= Date.now());
+    isSlaDeadlinePassed(lead.sla_deadline);
   const isCancelled = lead.stage === "cancelled";
   const isColdCandidate = isExpired || isCancelled;
   // sady: لغو و ارسال به استخر سرد فقط در Funnel 3 بعد از انجام جلسه (یا فست‌ترک) یا برای لید لغو‌شده

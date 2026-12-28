@@ -18,6 +18,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Textarea } from "@/components/ui/textarea";
 import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import { getApiFieldErrors, getApiErrorMessage } from "@/lib/api-error";
+import { isSlaDeadlinePassed } from "@/lib/utils";
 import { LeadStageBadge } from "@/features/leads/components/lead-status-badge";
 import { LeadSlaCountdown } from "@/features/leads/components/lead-sla-countdown";
 import { DiscrepancyReviewButton } from "@/features/leads/components/discrepancy-review-button";
@@ -346,8 +347,7 @@ export function SalesMeetingsCartable() {
             const isExpired =
               meeting.lead?.sla_expired === true ||
               meeting.lead?.sla_released_reason === "sla" ||
-              (meeting.lead?.sla_deadline != null &&
-                new Date(meeting.lead.sla_deadline).getTime() <= Date.now());
+              isSlaDeadlinePassed(meeting.lead?.sla_deadline);
             const isCancelled = meeting.lead?.stage === "cancelled";
             // sady: در پیش‌فاکتور دکمه ارسال به استخر سرد حذف می‌شود
             const isColdCandidate =
