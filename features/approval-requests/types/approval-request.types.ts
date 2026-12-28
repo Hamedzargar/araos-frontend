@@ -5,6 +5,7 @@ export interface RejectionReason {
   context: string;
   title: string;
   is_active: boolean;
+  sort_order?: number;
   created_at?: string;
   updated_at?: string;
 }

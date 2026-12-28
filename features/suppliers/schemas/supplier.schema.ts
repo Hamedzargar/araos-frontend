@@ -45,42 +45,45 @@ const BANK_FIELDS = [
   "sheba_number",
 ] as const;
 
-export const supplierFormSchema = z
-  .object({
-    nature: z.enum(["legal", "natural"]),
+export type SupplierFormMode = "create" | "edit" | "complete";
 
-    legal_name: z.string(),
-    national_id: z.string(),
-    economic_code: z.string(),
-    supplier_name: z.string(),
-    national_code: z.string(),
-    supplier_sepidar_code: z.string().max(255, "حداکثر ۲۵۵ کاراکتر"),
+const supplierFormBaseSchema = z.object({
+  nature: z.enum(["legal", "natural"]),
 
-    contact_name: z.string(),
-    contact_mobile: z.string(),
-    head_office_address: z.string(),
-    warehouse_address: z.string(),
-    landline: z.string(),
+  legal_name: z.string(),
+  national_id: z.string(),
+  economic_code: z.string(),
+  supplier_name: z.string(),
+  national_code: z.string(),
+  supplier_sepidar_code: z.string().max(255, "حداکثر ۲۵۵ کاراکتر"),
 
-    financial_manager_name: z.string(),
-    financial_manager_mobile: z.string(),
+  contact_name: z.string(),
+  contact_mobile: z.string(),
+  head_office_address: z.string(),
+  warehouse_address: z.string(),
+  landline: z.string(),
 
-    category_ids: z.array(z.number()),
-    work_area_ids: z.array(z.number()),
+  financial_manager_name: z.string(),
+  financial_manager_mobile: z.string(),
 
-    is_printed_only: z.boolean(),
-    assigned_admin_id: z.number().nullable(),
+  category_ids: z.array(z.number()),
+  work_area_ids: z.array(z.number()),
 
-    bank_accounts: z.array(supplierBankAccountSchema),
+  is_printed_only: z.boolean(),
+  assigned_admin_id: z.number().nullable(),
 
-    // Profile optional fields (full edit)
-    email: z.string(),
-    registration_number: z.string(),
-    documents: z.array(supplierDocumentSchema),
-    is_active: z.boolean(),
-    phones: z.array(supplierPhoneSchema),
-  })
-  .superRefine((val, ctx) => {
+  bank_accounts: z.array(supplierBankAccountSchema),
+
+  // Profile optional fields (full edit)
+  email: z.string(),
+  registration_number: z.string(),
+  documents: z.array(supplierDocumentSchema),
+  is_active: z.boolean(),
+  phones: z.array(supplierPhoneSchema),
+});
+
+function buildSupplierFormSchema(mode: SupplierFormMode) {
+  return supplierFormBaseSchema.superRefine((val, ctx) => {
     const require = (field: keyof SupplierFormValues, message: string) => {
       if (!String(val[field] ?? "").trim()) {
         ctx.addIssue({ code: "custom", path: [field], message });
@@ -143,7 +146,52 @@ export const supplierFormSchema = z
         }
       });
     });
+
+    // Profile-completion form: every completion field is required so the
+    // backend derives `is_profile_completed = true` (docs/flows/11-suppliers.md).
+    if (mode === "complete") {
+      if (val.nature === "legal") {
+        require("national_id", "شناسه ملی الزامی است");
+      } else {
+        require("national_code", "کد ملی الزامی است");
+      }
+      require("supplier_sepidar_code", "کد سپیدار الزامی است");
+      require("economic_code", "کد اقتصادی الزامی است");
+      require("landline", "تلفن ثابت الزامی است");
+      require("warehouse_address", "آدرس انبار یا کارگاه الزامی است");
+      require("financial_manager_name", "نام مسئول حسابداری الزامی است");
+      require("financial_manager_mobile", "شماره مسئول حسابداری الزامی است");
+
+      if (val.category_ids.length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["category_ids"],
+          message: "حداقل یک دسته‌بندی انتخاب کنید",
+        });
+      }
+      if (val.work_area_ids.length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["work_area_ids"],
+          message: "حداقل یک حوزه کاری انتخاب کنید",
+        });
+      }
+      const hasCompleteBankAccount = val.bank_accounts.some((account) =>
+        BANK_FIELDS.every((field) => account[field].trim() !== "")
+      );
+      if (!hasCompleteBankAccount) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["bank_accounts"],
+          message: "حداقل یک حساب بانکی کامل وارد کنید",
+        });
+      }
+    }
   });
+}
+
+export const supplierFormSchema = buildSupplierFormSchema("edit");
+export const createSupplierFormSchema = buildSupplierFormSchema;
 
 export type SupplierFormValues = z.infer<typeof supplierFormSchema>;
 

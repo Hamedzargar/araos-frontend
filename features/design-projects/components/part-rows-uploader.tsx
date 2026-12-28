@@ -123,6 +123,11 @@ export function PartRowsUploader({
         const files = row.snapshots?.files ?? [];
         const slots: Array<DesignComponentFile | null> =
           files.length > 0 ? files : [null];
+        const rejectionTitle =
+          row.rejection_reason_title ??
+          (row.rejection_reason_id != null
+            ? rejectionReasonMap?.get(row.rejection_reason_id)
+            : undefined);
 
         return (
           <div
@@ -153,19 +158,11 @@ export function PartRowsUploader({
 
             {row.supplier_design_approved === false && (
               <Alert tone="danger" title="فایل رد شده توسط تامین">
-                {row.rejection_reason_id != null &&
-                  rejectionReasonMap?.get(row.rejection_reason_id) && (
-                    <p>
-                      دلیل:{" "}
-                      {rejectionReasonMap.get(row.rejection_reason_id)}
-                    </p>
-                  )}
+                {rejectionTitle && <p>دلیل: {rejectionTitle}</p>}
                 {row.rejection_notes && <p>{row.rejection_notes}</p>}
-                {!row.rejection_notes &&
-                  (row.rejection_reason_id == null ||
-                    !rejectionReasonMap?.get(row.rejection_reason_id)) && (
-                    <p>فایل جدید را بارگذاری کنید.</p>
-                  )}
+                {!row.rejection_notes && !rejectionTitle && (
+                  <p>فایل جدید را بارگذاری کنید.</p>
+                )}
               </Alert>
             )}
 

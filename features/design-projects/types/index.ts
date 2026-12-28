@@ -216,6 +216,8 @@ export interface DesignProjectItem {
   approved?: boolean;
   approved_at?: string | null;
   rejection_reason_id?: number | null;
+  /** Snapshot title saved when the row was rejected. */
+  rejection_reason_title?: string | null;
   rejection_notes?: string | null;
   rejection_context?: string | null;
   /** Design media attached to the row. */

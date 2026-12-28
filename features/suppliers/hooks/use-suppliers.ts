@@ -9,6 +9,7 @@ import type {
   SupplierBankAccount,
   SupplierCategory,
   SupplierPhone,
+  SupplierUpdateMode,
 } from "../types/supplier.types";
 
 export const SUPPLIER_WIZARD_QUERY_KEYS = ["suppliers"] as const;
@@ -106,13 +107,28 @@ export function useSupplierWizardMutations() {
     queryClient.invalidateQueries({ queryKey: SUPPLIER_WIZARD_QUERY_KEYS });
 
   const create = useMutation({
-    mutationFn: (values: SupplierFormValues) => supplierWizardService.create(values),
+    mutationFn: ({
+      values,
+      omitAssignedAdmin,
+    }: {
+      values: SupplierFormValues;
+      omitAssignedAdmin?: boolean;
+    }) => supplierWizardService.create(values, { omitAssignedAdmin }),
     onSuccess: invalidate,
   });
 
   const update = useMutation({
-    mutationFn: ({ id, values }: { id: number; values: SupplierFormValues }) =>
-      supplierWizardService.update(id, values),
+    mutationFn: ({
+      id,
+      values,
+      mode,
+      omitAssignedAdmin,
+    }: {
+      id: number;
+      values: SupplierFormValues;
+      mode?: SupplierUpdateMode;
+      omitAssignedAdmin?: boolean;
+    }) => supplierWizardService.update(id, values, mode, { omitAssignedAdmin }),
     onSuccess: invalidate,
   });
 

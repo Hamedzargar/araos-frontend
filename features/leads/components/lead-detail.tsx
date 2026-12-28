@@ -135,6 +135,21 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         </SectionCard>
       )}
 
+      {(lead.not_interested_reason_title ||
+        lead.not_interested_reason?.title ||
+        lead.not_interested_notes) && (
+        <SectionCard title="عدم علاقه مشتری به کالا/محصولات">
+          <InfoRow
+            label="دلیل"
+            value={
+              lead.not_interested_reason_title ??
+              lead.not_interested_reason?.title
+            }
+          />
+          <InfoRow label="توضیحات" value={lead.not_interested_notes} />
+        </SectionCard>
+      )}
+
       {lead.information_discrepancy && (
         <SectionCard title="مغایرت اطلاعات">
           <p className="text-sm text-gray-700">

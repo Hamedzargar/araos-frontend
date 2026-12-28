@@ -15,11 +15,8 @@ import {
   useNotificationMutations,
   useUnreadCount,
 } from "../hooks/use-notifications";
-import {
-  NotificationItem,
-  NotificationQueryParams,
-  notificationActionUrl,
-} from "../types";
+import { useNotificationActionUrl } from "../hooks/use-notification-action-url";
+import { NotificationItem, NotificationQueryParams } from "../types";
 import { NotificationTable } from "./notification-table";
 
 export function NotificationSection() {
@@ -42,6 +39,7 @@ export function NotificationSection() {
   const { markRead, markAllRead, deleteNotification } = useNotificationMutations();
   const { data: unreadCount = 0 } = useUnreadCount();
   const { data: permissions } = usePermissions();
+  const resolveNotificationActionUrl = useNotificationActionUrl();
   const canViewSettings = hasPermission(permissions, "notifications.view");
 
   const params: NotificationQueryParams = {
@@ -54,7 +52,7 @@ export function NotificationSection() {
 
   const handleOpen = (notification: NotificationItem) => {
     if (!notification.read_at) markRead.mutate(notification.id);
-    const actionUrl = notificationActionUrl(notification);
+    const actionUrl = resolveNotificationActionUrl(notification);
     if (actionUrl) router.push(actionUrl);
   };
 
@@ -69,7 +67,7 @@ export function NotificationSection() {
       <PageHeader title="اعلان‌ها" description="مشاهده و مدیریت تمام اعلان‌های سیستم">
         {canViewSettings && (
           <LinkButton
-            href="/dashboard/notifications/settings"
+            href="/dashboard/settings?tab=notifications"
             variant="outline"
             size="sm"
           >

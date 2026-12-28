@@ -453,6 +453,8 @@ export interface InvoiceItemComponent {
   design_sync_needed: boolean;
   design_review_needed: boolean;
   design_control_status?: string | null;
+  /** Snapshot title saved when the component was rejected. */
+  rejection_reason_title?: string | null;
 }
 
 export interface InvoiceItem {

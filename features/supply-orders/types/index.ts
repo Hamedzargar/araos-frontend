@@ -288,6 +288,8 @@ export interface SupplyOrderItem {
   snapshots?: SupplyOrderItemSnapshots | null;
   files?: SupplyOrderFile[];
   rejection_reason_id?: number | null;
+  /** Snapshot title saved when the line was rejected. */
+  rejection_reason_title?: string | null;
   rejection_notes?: string | null;
   rejection_context?: string | null;
 }

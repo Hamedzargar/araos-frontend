@@ -30,6 +30,7 @@ function unwrapList<T>(payload: unknown, key: string): T[] {
   if (payload && typeof payload === "object") {
     const record = payload as Record<string, unknown>;
     if (Array.isArray(record[key])) return record[key] as T[];
+    if (Array.isArray(record.data)) return record.data as T[];
     const data = record.data as Record<string, unknown> | undefined;
     if (data && Array.isArray(data[key])) return data[key] as T[];
   }

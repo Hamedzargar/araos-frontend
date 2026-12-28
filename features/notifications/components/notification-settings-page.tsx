@@ -20,7 +20,14 @@ import {
 import type { NotificationSetting } from "../types";
 import { NotificationSettingCard } from "./notification-setting-card";
 
-export function NotificationSettingsPage() {
+interface NotificationSettingsPageProps {
+  /** Renders without its own page header when hosted inside the settings panel. */
+  embedded?: boolean;
+}
+
+export function NotificationSettingsPage({
+  embedded = false,
+}: NotificationSettingsPageProps = {}) {
   const { data: permissions, isLoading: permissionsLoading } = usePermissions();
   const canView = hasPermission(permissions, "notifications.view");
   const canManage = hasPermission(permissions, "notifications.manage");
@@ -69,10 +76,12 @@ export function NotificationSettingsPage() {
   if (!canView) {
     return (
       <div className="w-full space-y-6">
-        <PageHeader
-          title="تنظیمات اعلان‌ها"
-          description="مدیریت فعال‌بودن و مخاطبان اعلان‌های سیستم"
-        />
+        {!embedded && (
+          <PageHeader
+            title="تنظیمات اعلان‌ها"
+            description="مدیریت فعال‌بودن و مخاطبان اعلان‌های سیستم"
+          />
+        )}
         <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           شما مجاز به مشاهده این بخش نیستید.
         </p>
@@ -98,15 +107,17 @@ export function NotificationSettingsPage() {
 
   return (
     <div className="w-full space-y-6">
-      <PageHeader
-        title="تنظیمات اعلان‌ها"
-        description="مدیریت فعال‌بودن و مخاطبان اعلان‌های سیستم"
-      >
-        <LinkButton href="/dashboard/notifications" variant="outline" size="sm">
-          <Bell className="h-4 w-4" />
-          اعلان‌ها
-        </LinkButton>
-      </PageHeader>
+      {!embedded && (
+        <PageHeader
+          title="تنظیمات اعلان‌ها"
+          description="مدیریت فعال‌بودن و مخاطبان اعلان‌های سیستم"
+        >
+          <LinkButton href="/dashboard/notifications" variant="outline" size="sm">
+            <Bell className="h-4 w-4" />
+            اعلان‌ها
+          </LinkButton>
+        </PageHeader>
+      )}
 
       <Alert tone="info">
         در حالت فعال، اعلان ذخیره می‌شود؛ در حالت غیرفعال، اعلان برای هیچ‌کس

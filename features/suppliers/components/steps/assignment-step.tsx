@@ -11,6 +11,8 @@ interface AssignmentStepProps {
   formMethods: UseFormReturn<SupplierFormValues>;
   canEditAssignment: boolean;
   canEditPrinted: boolean;
+  /** Hide the assigned-admin selector (officers cannot choose it). */
+  showAssignedAdmin?: boolean;
   /** Printed-only roles can only create printed suppliers. */
   forcePrintedOnly?: boolean;
 }
@@ -20,6 +22,7 @@ export function AssignmentStep({
   formMethods,
   canEditAssignment,
   canEditPrinted,
+  showAssignedAdmin = true,
   forcePrintedOnly = false,
 }: AssignmentStepProps) {
   const { watch, setValue } = formMethods;
@@ -53,17 +56,19 @@ export function AssignmentStep({
         />
       </div>
 
-      <FormField label="کارشناس تأمین">
-        <AssignedAdminSelect
-          instanceId="supplier-assigned-admin"
-          value={assignedAdminId ?? null}
-          onChange={(next) =>
-            setValue("assigned_admin_id", next, { shouldDirty: true })
-          }
-          isPrintedOnly={isPrintedOnly}
-          disabled={!canEditAssignment}
-        />
-      </FormField>
+      {showAssignedAdmin && (
+        <FormField label="کارشناس تأمین">
+          <AssignedAdminSelect
+            instanceId="supplier-assigned-admin"
+            value={assignedAdminId ?? null}
+            onChange={(next) =>
+              setValue("assigned_admin_id", next, { shouldDirty: true })
+            }
+            isPrintedOnly={isPrintedOnly}
+            disabled={!canEditAssignment}
+          />
+        </FormField>
+      )}
     </div>
   );
 }

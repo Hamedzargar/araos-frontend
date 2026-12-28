@@ -5,11 +5,13 @@ import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/section-card";
 import { SupplierFormValues } from "../schemas/supplier.schema";
+import type { SupplierPhone } from "../types/supplier.types";
 import { IdentityStep } from "./steps/identity-step";
 import { FinancialStep } from "./steps/financial-step";
 import { GoodsStep } from "./steps/goods-step";
 import { AssignmentStep } from "./steps/assignment-step";
 import { ProfileStep } from "./steps/profile-step";
+import { PhonesEditor } from "./phones-editor";
 
 interface SupplierFormBodyProps {
   formMethods: UseFormReturn<SupplierFormValues>;
@@ -19,6 +21,7 @@ interface SupplierFormBodyProps {
   locked?: boolean;
   canEditAssignment?: boolean;
   canEditPrinted?: boolean;
+  showAssignedAdmin?: boolean;
   forcePrintedOnly?: boolean;
   onPublish: () => void;
 }
@@ -35,9 +38,32 @@ export function SupplierFormBody({
   locked = false,
   canEditAssignment = true,
   canEditPrinted = true,
+  showAssignedAdmin = true,
   forcePrintedOnly = false,
   onPublish,
 }: SupplierFormBodyProps) {
+  const phones = formMethods.watch("phones") ?? [];
+  const phonesError =
+    formMethods.formState.errors.phones?.message ??
+    (
+      formMethods.formState.errors.phones as
+        | { root?: { message?: string } }
+        | undefined
+    )?.root?.message;
+
+  const handlePhonesChange = (next: SupplierPhone[]) => {
+    formMethods.setValue("phones", next, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    const defaultPhone = next.find((phone) => phone.is_default) ?? next[0];
+    if (defaultPhone) {
+      formMethods.setValue("contact_mobile", defaultPhone.number, {
+        shouldDirty: true,
+      });
+    }
+  };
+
   const handleSubmit = async () => {
     const ok = await formMethods.trigger();
     if (!ok) {
@@ -50,23 +76,39 @@ export function SupplierFormBody({
   return (
     <fieldset disabled={locked} className="space-y-6">
       {mode !== "complete" && (
-        <>
-          <SectionCard title="اطلاعات هویتی و تماس">
-            <IdentityStep
-              formMethods={formMethods}
-              showContactMobile={mode !== "edit"}
-            />
-          </SectionCard>
+        <SectionCard title="اطلاعات هویتی و تماس">
+          <IdentityStep
+            formMethods={formMethods}
+            showContactMobile={mode !== "edit"}
+          />
+        </SectionCard>
+      )}
 
-          <SectionCard title="دسته‌بندی و حوزه کاری">
-            <GoodsStep formMethods={formMethods} />
-          </SectionCard>
-        </>
+      <SectionCard title="دسته‌بندی و حوزه کاری">
+        <GoodsStep formMethods={formMethods} />
+      </SectionCard>
+
+      {mode === "complete" && (
+        <SectionCard title="شماره‌های تماس">
+          <div className="space-y-3">
+            <p className="text-xs text-gray-500">
+              برای تکمیل پروفایل، حداقل یک شماره تماس لازم است.
+            </p>
+            <PhonesEditor
+              value={phones}
+              onChange={handlePhonesChange}
+              error={phonesError}
+            />
+          </div>
+        </SectionCard>
       )}
 
       {mode !== "create" && (
         <SectionCard title="تکمیل پروفایل">
-          <FinancialStep formMethods={formMethods} />
+          <FinancialStep
+            formMethods={formMethods}
+            showSepidarCode={mode === "complete"}
+          />
         </SectionCard>
       )}
 
@@ -81,6 +123,7 @@ export function SupplierFormBody({
           formMethods={formMethods}
           canEditAssignment={canEditAssignment}
           canEditPrinted={canEditPrinted}
+          showAssignedAdmin={showAssignedAdmin}
           forcePrintedOnly={forcePrintedOnly}
         />
       </SectionCard>

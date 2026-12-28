@@ -1,5 +1,5 @@
-import { NotificationSettingsPage } from "@/features/notifications/components/notification-settings-page";
+import { redirect } from "next/navigation";
 
 export default function NotificationSettingsRoute() {
-  return <NotificationSettingsPage />;
+  redirect("/dashboard/settings?tab=notifications");
 }

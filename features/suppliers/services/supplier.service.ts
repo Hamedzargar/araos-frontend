@@ -13,6 +13,7 @@ import type {
   SupplierImportResult,
   SupplierPhone,
   SupplierStats,
+  SupplierUpdateMode,
 } from "../types/supplier.types";
 
 const BASE = `${ADMIN_API_PREFIX}/suppliers`;
@@ -74,7 +75,11 @@ function unwrapImportResult(payload: unknown): SupplierImportResult {
 }
 
 /** Maps the single-page form into the backend create/update payload. */
-export function supplierPayload(values: SupplierFormValues) {
+export function supplierPayload(
+  values: SupplierFormValues,
+  mode?: SupplierUpdateMode,
+  options?: { omitAssignedAdmin?: boolean }
+) {
   const isLegal = values.nature === "legal";
 
   const phones = values.phones
@@ -142,7 +147,9 @@ export function supplierPayload(values: SupplierFormValues) {
     work_area_ids: values.work_area_ids,
 
     is_printed_only: values.is_printed_only,
-    assigned_admin_id: num(values.assigned_admin_id),
+    ...(options?.omitAssignedAdmin
+      ? {}
+      : { assigned_admin_id: num(values.assigned_admin_id) }),
 
     email: str(values.email),
     registration_number: str(values.registration_number),
@@ -155,22 +162,32 @@ export function supplierPayload(values: SupplierFormValues) {
 
     phones: finalPhones,
     bank_accounts: bankAccounts,
+
+    ...(mode ? { mode } : {}),
   };
 }
 
 export const supplierWizardService = {
-  async create(values: SupplierFormValues): Promise<Supplier> {
+  async create(
+    values: SupplierFormValues,
+    options?: { omitAssignedAdmin?: boolean }
+  ): Promise<Supplier> {
     const { data } = await adminApiClient.post<unknown>(
       BASE,
-      supplierPayload(values)
+      supplierPayload(values, undefined, options)
     );
     return unwrapSupplier(data);
   },
 
-  async update(id: number, values: SupplierFormValues): Promise<Supplier> {
+  async update(
+    id: number,
+    values: SupplierFormValues,
+    mode?: SupplierUpdateMode,
+    options?: { omitAssignedAdmin?: boolean }
+  ): Promise<Supplier> {
     const { data } = await adminApiClient.put<unknown>(
       `${BASE}/${id}`,
-      supplierPayload(values)
+      supplierPayload(values, mode, options)
     );
     return unwrapSupplier(data);
   },

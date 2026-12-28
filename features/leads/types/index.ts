@@ -209,6 +209,8 @@ export interface Lead {
 
   // 3-1 informational "not interested" reason
   not_interested_reason?: { id: number; title: string } | null;
+  /** Snapshot title saved when the not-interested reason was recorded. */
+  not_interested_reason_title?: string | null;
   not_interested_notes?: string | null;
 
   // Second lead (existing customer + org unit)

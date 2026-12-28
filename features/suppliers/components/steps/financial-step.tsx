@@ -9,16 +9,24 @@ import { BankAccountsEditor } from "../bank-accounts-editor";
 
 interface FinancialStepProps {
   formMethods: UseFormReturn<SupplierFormValues>;
+  /** Show the Sepidar code here when the identity section is hidden (completion form). */
+  showSepidarCode?: boolean;
 }
 
 /** Completion fields only (section 2). */
-export function FinancialStep({ formMethods }: FinancialStepProps) {
+export function FinancialStep({
+  formMethods,
+  showSepidarCode = false,
+}: FinancialStepProps) {
   const { register, watch, setValue, formState: { errors } } = formMethods;
   const isLegal = watch("nature") === "legal";
   const bankAccounts = watch("bank_accounts") ?? [];
 
   // sady: فقط رقم (با تبدیل ارقام فارسی/عربی به لاتین) برای شماره‌های تلفن
-  const setDigits = (name: "landline" | "financial_manager_mobile", raw: string) => {
+  const setDigits = (
+    name: "landline" | "financial_manager_mobile" | "supplier_sepidar_code",
+    raw: string
+  ) => {
     setValue(name, toEnglishDigits(raw).replace(/\D/g, ""), {
       shouldDirty: true,
       shouldValidate: true,
@@ -27,6 +35,26 @@ export function FinancialStep({ formMethods }: FinancialStepProps) {
 
   return (
     <div className="space-y-6">
+      {showSepidarCode && (
+        <FormField
+          label="کد سپیدار"
+          htmlFor="supplier-sepidar-code-complete"
+          error={errors.supplier_sepidar_code?.message}
+        >
+          <Input
+            id="supplier-sepidar-code-complete"
+            dir="ltr"
+            inputMode="numeric"
+            placeholder="مثلاً: 1001"
+            {...register("supplier_sepidar_code")}
+            value={watch("supplier_sepidar_code") ?? ""}
+            onChange={(e) =>
+              setDigits("supplier_sepidar_code", e.target.value)
+            }
+          />
+        </FormField>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {isLegal ? (
           <FormField label="شناسه ملی" htmlFor="supplier-national-id" error={errors.national_id?.message}>

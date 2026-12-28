@@ -9,6 +9,9 @@ export type SupplierStatus = "pending_approval" | "approved" | "rejected";
 
 export type SupplierPhoneType = "phone" | "fixed";
 
+/** Update request `mode` (docs/flows/11-suppliers.md §4). */
+export type SupplierUpdateMode = "completion";
+
 /** Flat supplier approval payloads (docs/flows/11-suppliers.md §13). */
 export interface ApproveSupplierPayload {
   /** Required when the supplier has no assigned admin yet. */

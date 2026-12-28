@@ -8,9 +8,9 @@ import {
   useUnreadCount,
   useNotificationMutations,
 } from "../hooks/use-notifications";
+import { useNotificationActionUrl } from "../hooks/use-notification-action-url";
 import {
   formatNotificationDate,
-  notificationActionUrl,
   notificationMessage,
   severityIcon,
   NotificationItem,
@@ -32,6 +32,7 @@ export function NotificationBell() {
   const { data, isLoading } = useNotifications(open, { unread: 1, per_page: 20 });
   const { data: unreadCount = 0 } = useUnreadCount();
   const { markSeen, markRead, markAllRead, deleteNotification } = useNotificationMutations();
+  const resolveNotificationActionUrl = useNotificationActionUrl();
 
   const notifications = useMemo<NotificationItem[]>(() => data?.data ?? [], [data]);
 
@@ -113,7 +114,7 @@ export function NotificationBell() {
               notifications.map((notification) => {
                 const Icon = severityIcon(notification.data?.severity);
                 const isUnread = !notification.read_at;
-                const actionUrl = notificationActionUrl(notification);
+                const actionUrl = resolveNotificationActionUrl(notification);
                 const itemClassName =
                   "flex w-full items-start gap-2 px-3 py-3 text-left transition-colors hover:bg-slate-800";
                 const itemContent = (

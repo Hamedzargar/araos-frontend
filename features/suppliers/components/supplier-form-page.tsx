@@ -12,6 +12,8 @@ import {
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { useSupplierDetail, useSupplierWizardMutations, SUPPLIER_WIZARD_QUERY_KEYS } from "../hooks/use-suppliers";
+import { SUPPLY_ORDER_QUERY_KEYS } from "@/features/supply-orders/hooks/use-supply-orders";
+import { SUPPLY_PAYMENT_REQUEST_QUERY_KEYS } from "@/features/supply-order-finance/hooks/use-supply-order-finance";
 import { SupplierForm } from "./supplier-form";
 import { SupplierCompletionSummary } from "./supplier-completion-summary";
 import { SupplierFormValues } from "../schemas/supplier.schema";
@@ -37,6 +39,9 @@ export function SupplierFormPage({
   const { data: permissions } = usePermissions();
   const { admin } = useAdminAuth();
   const access = getSupplyAccess(permissions);
+  const isOfficer = access.hasAny && !access.isManager && !access.isSuperAdmin;
+  const assignedAdminRequired =
+    isEdit && (access.isManager || access.isSuperAdmin);
 
   const { data: detail, isLoading: loadingDetail } = useSupplierDetail(editId ?? 0);
 
@@ -47,6 +52,12 @@ export function SupplierFormPage({
 
   const afterSaved = () => {
     queryClient.invalidateQueries({ queryKey: SUPPLIER_WIZARD_QUERY_KEYS });
+    // The completion form is reached from supply orders; refresh the order and
+    // payment-request data so `supplier.is_profile_completed` is up to date.
+    queryClient.invalidateQueries({ queryKey: SUPPLY_ORDER_QUERY_KEYS.all });
+    queryClient.invalidateQueries({
+      queryKey: SUPPLY_PAYMENT_REQUEST_QUERY_KEYS.all,
+    });
     router.push(
       mode === "edit" && editId
         ? `/dashboard/suppliers/${editId}`
@@ -55,13 +66,18 @@ export function SupplierFormPage({
   };
 
   const handleSubmit = (values: SupplierFormValues) => {
-    if (isEdit && access.hasAny && !values.assigned_admin_id) {
+    if (assignedAdminRequired && !values.assigned_admin_id) {
       toast.error("انتخاب کارشناس تأمین الزامی است");
       return;
     }
     if (isEdit) {
       update.mutate(
-        { id: editId, values },
+        {
+          id: editId,
+          values,
+          mode: mode === "complete" ? "completion" : undefined,
+          omitAssignedAdmin: isOfficer,
+        },
         {
           onSuccess: () => {
             toast.success(
@@ -75,7 +91,7 @@ export function SupplierFormPage({
         }
       );
     } else {
-      create.mutate(values, {
+      create.mutate({ values, omitAssignedAdmin: isOfficer }, {
         onSuccess: () => {
           toast.success("تأمین‌کننده با موفقیت ایجاد شد");
           afterSaved();

@@ -5,10 +5,11 @@ import type { UpdateGroupPayload, UpdateSettingPayload } from "../types";
 
 export const SETTINGS_QUERY_KEYS = ["settings"] as const;
 
-export function useSettingsGroups() {
+export function useSettingsGroups(enabled = true) {
   return useQuery({
     queryKey: [...SETTINGS_QUERY_KEYS, "groups"],
     queryFn: () => settingsService.getGroups(),
+    enabled,
   });
 }
 

@@ -12,7 +12,7 @@ interface GoodsStepProps {
 }
 
 export function GoodsStep({ formMethods }: GoodsStepProps) {
-  const { setValue, watch } = formMethods;
+  const { setValue, watch, formState: { errors } } = formMethods;
 
   const { data: workAreasData, isLoading: workAreasLoading } = useWorkAreas({ per_page: 1000 });
   const workAreaOptions = (workAreasData?.data ?? []).map((area) => ({
@@ -36,7 +36,7 @@ export function GoodsStep({ formMethods }: GoodsStepProps) {
         </p>
       </div>
 
-      <FormField label="دسته‌بندی">
+      <FormField label="دسته‌بندی" error={errors.category_ids?.message}>
         <MultiSelect
           instanceId="supplier-categories"
           placeholder="انتخاب دسته‌بندی..."
@@ -52,7 +52,7 @@ export function GoodsStep({ formMethods }: GoodsStepProps) {
         />
       </FormField>
 
-      <FormField label="حوزه کاری">
+      <FormField label="حوزه کاری" error={errors.work_area_ids?.message}>
         <MultiSelect
           instanceId="supplier-work-areas"
           placeholder="انتخاب حوزه کاری..."

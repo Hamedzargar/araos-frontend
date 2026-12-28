@@ -101,6 +101,12 @@ export function Sidebar() {
     if (href === '/dashboard') {
       return pathname === href;
     }
+
+    // App settings has its own sub-pages (e.g. rejection reasons); keep the
+    // parent item active only on the exact settings route.
+    if (href === '/dashboard/settings') {
+      return pathname === href;
+    }
     
     if (pathname === href) return true;
     if (pathname.startsWith(`${href}/`)) {

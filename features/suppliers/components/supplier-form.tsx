@@ -27,11 +27,14 @@ export function SupplierForm({
 }: SupplierFormProps) {
   // Mounted only after the detail has loaded, so defaultValues are the real
   // supplier record (same pattern as the product form).
-  const { formMethods } = useSupplierFormState(initialData ?? null);
+  const { formMethods } = useSupplierFormState(initialData ?? null, mode);
   const { data: permissions } = usePermissions();
   const access = getSupplyAccess(permissions);
   const isCreate = mode === "create";
   const canManage = access.isSuperAdmin || !access.hasAny || access.isManager;
+  // Non-manager officers cannot choose the assigned admin; the backend derives
+  // it from the acting officer (docs/flows/11-suppliers.md).
+  const isOfficer = access.hasAny && !access.isManager && !access.isSuperAdmin;
 
   const handlePublish = () => onSubmit(formMethods.getValues());
 
@@ -41,8 +44,9 @@ export function SupplierForm({
       mode={mode}
       isLoading={isLoading}
       locked={locked}
-      canEditAssignment={isCreate || canManage}
-      canEditPrinted={isCreate ? !access.isPrintedOnly : canManage}
+      canEditAssignment={canManage}
+      canEditPrinted={canManage}
+      showAssignedAdmin={!isOfficer}
       forcePrintedOnly={isCreate && access.isPrintedOnly}
       onPublish={handlePublish}
     />

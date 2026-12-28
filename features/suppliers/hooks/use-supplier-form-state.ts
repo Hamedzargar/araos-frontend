@@ -2,7 +2,8 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  supplierFormSchema,
+  createSupplierFormSchema,
+  SupplierFormMode,
   SupplierFormValues,
 } from "../schemas/supplier.schema";
 import type {
@@ -56,7 +57,10 @@ function normalizePhones(phones: SupplierPhone[]): SupplierPhone[] {
 }
 
 /** Creation + completion + full edit form. */
-export function useSupplierFormState(initialData?: Supplier | null) {
+export function useSupplierFormState(
+  initialData?: Supplier | null,
+  mode: SupplierFormMode = "edit"
+) {
   const initialPhones = normalizePhones(
     (initialData?.phones ?? []).map(toPhone)
   );
@@ -64,7 +68,7 @@ export function useSupplierFormState(initialData?: Supplier | null) {
     initialPhones.find((phone) => phone.is_default) ?? initialPhones[0];
 
   const formMethods = useForm<SupplierFormValues>({
-    resolver: zodResolver(supplierFormSchema),
+    resolver: zodResolver(createSupplierFormSchema(mode)),
     defaultValues: initialData
       ? {
           nature: initialData.nature ?? "legal",

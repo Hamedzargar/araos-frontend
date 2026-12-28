@@ -114,8 +114,9 @@ export const productionOperationService = {
   async getStopReasons(): Promise<ProductionStopReason[]> {
     const { data } = await adminApiClient.get<{
       stop_reasons?: ProductionStopReason[];
-      data?: { stop_reasons?: ProductionStopReason[] };
+      data?: { stop_reasons?: ProductionStopReason[] } | ProductionStopReason[];
     }>(`${PRODUCTION}/stop-reasons`);
+    if (Array.isArray(data.data)) return data.data;
     return data.stop_reasons ?? data.data?.stop_reasons ?? [];
   },
 

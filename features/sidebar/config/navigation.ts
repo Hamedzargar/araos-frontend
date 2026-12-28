@@ -4,7 +4,6 @@ import {
   BadgeCheck,
   BadgePercent,
   Banknote,
-  Bell,
   Boxes,
   Building2,
   CalendarClock,
@@ -470,11 +469,6 @@ export const navigationData: MenuGroup[] = [
     groupLabel: 'تنظیمات',
     items: [
       {
-        title: 'تنظیمات اعلان‌ها',
-        href: '/dashboard/notifications/settings',
-        icon: Bell,
-      },
-      {
         title: 'تنظیمات برنامه',
         href: '/dashboard/settings',
         icon: Settings2,
@@ -551,6 +545,7 @@ export const ROUTE_MODULES: Record<string, string> = {
   '/dashboard/admins/roles': 'admins',
   '/dashboard/notifications/settings': 'notifications',
   '/dashboard/settings': 'settings',
+  '/dashboard/settings/rejection-reasons': 'settings',
   '/dashboard/audit-logs': 'settings',
 };
 
