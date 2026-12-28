@@ -7,6 +7,7 @@ import {
   Bell,
   Factory,
   Landmark,
+  LayoutDashboard,
   Loader2,
   Megaphone,
   Percent,
@@ -24,6 +25,7 @@ import {
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { NotificationSettingsPage } from "@/features/notifications/components/notification-settings-page";
+import { DashboardSettingsTab } from "@/features/dashboard/components/dashboard-settings-tab";
 import { RejectionReasonsPage } from "@/features/rejection-reasons/components/rejection-reasons-page";
 import { cn } from "@/lib/utils";
 import { useSettingsGroups } from "../hooks/use-settings";
@@ -45,7 +47,7 @@ interface SettingsSection {
   label: string;
   groupLabel: string;
   icon: LucideIcon;
-  kind: "app" | "notifications" | "rejection-reasons";
+  kind: "app" | "notifications" | "rejection-reasons" | "dashboard-settings";
   settingGroup?: SettingGroup;
 }
 
@@ -61,6 +63,10 @@ export function SettingsPage() {
   const canViewNotifications = hasPermission(permissions, "notifications.view");
   // Reads are open to any authenticated admin; writes are gated in the page.
   const canViewRejectionReasons = Boolean(permissions);
+  // Dashboard layout config: read = roles.view/assign, write = roles.assign.
+  const canManageRoles = can(permissions, "admins.roles.assign");
+  const canViewDashboardSettings =
+    can(permissions, "admins.roles.view") || canManageRoles;
 
   const { data: groups, isLoading: groupsLoading } = useSettingsGroups(
     canViewAppSettings
@@ -102,11 +108,22 @@ export function SettingsPage() {
       });
     }
 
+    if (canViewDashboardSettings) {
+      list.push({
+        key: "dashboard-settings",
+        label: "تنظیمات داشبورد",
+        groupLabel: "دسترسی‌ها و نقش‌ها",
+        icon: LayoutDashboard,
+        kind: "dashboard-settings",
+      });
+    }
+
     return list;
   }, [
     canViewAppSettings,
     canViewNotifications,
     canViewRejectionReasons,
+    canViewDashboardSettings,
     groups,
   ]);
 
@@ -241,6 +258,9 @@ export function SettingsPage() {
           )}
           {activeSection.kind === "rejection-reasons" && (
             <RejectionReasonsPage embedded />
+          )}
+          {activeSection.kind === "dashboard-settings" && (
+            <DashboardSettingsTab canEdit={canManageRoles} />
           )}
         </div>
       </div>

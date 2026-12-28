@@ -25,6 +25,7 @@
     "react-multi-date-picker": "^4.5.2",
     "react-select": "^5.10.2",
     "react-toastify": "^11.1.0",
+    "recharts": "^3.11.3",
     "swiper": "^14.3.0",
     "tailwind-merge": "^3.6.0",
     "zod": "^4.4.3"

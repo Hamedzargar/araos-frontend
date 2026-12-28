@@ -191,6 +191,12 @@ export interface FinanceDuePayment {
   last_payment_date?: string | null;
   credit_code?: string | null;
   credit_id?: number | null;
+  decision_required?: boolean;
+  decision_type?: string | null;
+  decision_date?: string | null;
+  check_due_date?: string | null;
+  check_number?: string | null;
+  notes?: string | null;
   invoice?: {
     id: number;
     pre_invoice_code?: string | null;
@@ -210,6 +216,10 @@ export interface FinancePaymentMetrics {
   paid_amount: number;
   overdue: number;
   overdue_amount: number;
+  bounced: number;
+  bounced_amount: number;
+  decision_required: number;
+  decision_required_amount: number;
   total: number;
   total_amount: number;
   invoice_remaining_count: number;
