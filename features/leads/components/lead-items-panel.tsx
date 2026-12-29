@@ -14,7 +14,6 @@ import { SectionCard } from "@/components/ui/section-card";
 import { Select } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
 import { Tabs } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { MediaUploader } from "@/features/media/components/MediaUploader";
 import { useBundle } from "@/features/bundles/hooks/use-bundles";
 import type { BomItem } from "@/features/bundles/types/bundle.types";
@@ -131,6 +130,15 @@ const PICKER_TABS = [
   { key: "bundle", label: "محصول" },
 ] as const;
 
+// sady: آیتم دارای قیمت = قیمت فروش یا قیمت تامین دارد
+const hasAnyPrice = (item: LeadItem) =>
+  item.sale_unit_price != null || item.approved_unit_price != null;
+
+// sady: در انتظار قیمت تامین = هنوز هیچ قیمتی ندارد و وضعیتش در انتظار قیمت است
+const isWaitingSupplyPrice = (item: LeadItem) =>
+  !hasAnyPrice(item) &&
+  (item.status === "pending_price" || item.status === "awaiting_supply_price");
+
 export function LeadItemsPanel({
   leadId,
   informationDiscrepancy = false,
@@ -232,15 +240,6 @@ export function LeadItemsPanel({
   ]);
 
   const items = useMemo(() => data?.items ?? [], [data?.items]);
-  // sady: آیتم دارای قیمت = قیمت فروش یا قیمت تامین دارد
-  const hasAnyPrice = (item: LeadItem) =>
-    item.sale_unit_price != null || item.approved_unit_price != null;
-
-  // sady: در انتظار قیمت تامین = هنوز هیچ قیمتی ندارد و وضعیتش در انتظار قیمت است
-  const isWaitingSupplyPrice = (item: LeadItem) =>
-    !hasAnyPrice(item) &&
-    (item.status === "pending_price" || item.status === "awaiting_supply_price");
-
   const filteredItems = useMemo(() => {
     if (!itemFilter) return items;
     if (itemFilter === "priced") {
