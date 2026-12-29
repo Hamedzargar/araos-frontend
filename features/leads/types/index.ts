@@ -57,10 +57,13 @@ export interface LeadItem {
   quantity: number;
   status: string;
   price_status?: string | null;
-  // sady: قیمت تاییدشده و تاریخ اعتبار آن
+  // sady: قیمت تاییدشده (تامین) و تاریخ اعتبار آن
   approved_unit_price?: number | null;
   approved_total_price?: number | null;
   approved_price_expires_at?: string | null;
+  // sady: قیمت فروش
+  sale_unit_price?: number | null;
+  sale_total_price?: number | null;
   components?: LeadItemComponent[];
   data_entry_request?: DataEntryRequest | null;
 }

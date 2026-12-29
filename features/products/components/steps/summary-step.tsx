@@ -11,6 +11,7 @@ interface SummaryStepProps {
   brands: ProductCategorySelectOption[];
   unitOfMeasures: ProductCategorySelectOption[];
   colors: ColorSelectOption[];
+  depotWarehouses: ProductCategorySelectOption[];
 }
 
 function Row({ label, value }: { label: string; value?: React.ReactNode }) {
@@ -28,6 +29,7 @@ export function SummaryStep({
   brands,
   unitOfMeasures,
   colors,
+  depotWarehouses,
 }: SummaryStepProps) {
   const v = formMethods.watch();
   const isPrinted = v.product_type === "printed";
@@ -35,6 +37,9 @@ export function SummaryStep({
   const categoryLabel = categories.find((c) => c.value === v.category_id)?.label;
   const brandLabel = brands.find((b) => b.value === v.brand_id)?.label;
   const uomLabel = unitOfMeasures.find((u) => u.value === v.unit_of_measure_id)?.label;
+  const warehouseLabel = v.warehouse_id
+    ? depotWarehouses.find((w) => w.value === v.warehouse_id)?.label ?? "—"
+    : "انبار اصلی (پیش‌فرض)";
   const colorLabel = (colorId?: number) =>
     colors.find((c) => c.value === colorId)?.label ?? "—";
 
@@ -94,6 +99,7 @@ export function SummaryStep({
           </>
         )}
 
+        <Row label="انبار پیش‌فرض کالا" value={warehouseLabel} />
         <Row label="اطلاعات انبارداری" value={v.storage_info ? `${v.storage_info.slice(0, 60)}${v.storage_info.length > 60 ? "…" : ""}` : undefined} />
         <Row label="دارای انقضا" value={v.has_expiration ? "بله" : "خیر"} />
         {v.has_expiration && (

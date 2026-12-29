@@ -19,6 +19,7 @@ interface ProductFormProps {
   brands: ProductCategorySelectOption[];
   unitOfMeasures: ProductCategorySelectOption[];
   colors: ColorSelectOption[];
+  depotWarehouses: ProductCategorySelectOption[];
   onSubmit: (values: ProductFormValues) => void;
   isLoading?: boolean;
   readOnly?: boolean;
@@ -31,6 +32,7 @@ export function ProductForm({
   brands,
   unitOfMeasures,
   colors,
+  depotWarehouses,
   onSubmit,
   isLoading,
   readOnly = false,
@@ -119,6 +121,7 @@ export function ProductForm({
         brands={brands}
         unitOfMeasures={unitOfMeasures}
         colors={colors}
+        depotWarehouses={depotWarehouses}
         featuredImageValue={featuredImageValue}
         galleryValues={galleryValues}
         uploadedMediaMap={uploadedMediaMap}

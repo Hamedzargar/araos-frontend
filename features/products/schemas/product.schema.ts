@@ -59,6 +59,8 @@ export const productFormSchema = z.object({
 
   // Additional info (both types)
   storage_info: z.string().optional(),
+  /** Default (depot) warehouse; null/empty means the main warehouse. */
+  warehouse_id: z.number().nullable().optional(),
   has_expiration: z.boolean(),
   expiration_date: z.string().nullable().optional(),
   needs_serial: z.boolean(),

@@ -2,16 +2,22 @@
 
 import { Controller, UseFormReturn } from "react-hook-form";
 import { ProductFormValues } from "../../schemas/product.schema";
+import { ProductCategorySelectOption } from "../../types/product.types";
 import { DateField } from "@/components/ui/date-field";
 import { FormField } from "@/components/ui/form-field";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
 
 interface AdditionalInfoStepProps {
   formMethods: UseFormReturn<ProductFormValues>;
+  depotWarehouses: ProductCategorySelectOption[];
 }
 
-export function AdditionalInfoStep({ formMethods }: AdditionalInfoStepProps) {
+export function AdditionalInfoStep({
+  formMethods,
+  depotWarehouses,
+}: AdditionalInfoStepProps) {
   const { control, register, setValue, watch } = formMethods;
   const hasExpiration = watch("has_expiration");
 
@@ -40,6 +46,34 @@ export function AdditionalInfoStep({ formMethods }: AdditionalInfoStepProps) {
 
   return (
     <div className="space-y-6">
+      <FormField
+        label="انبار پیش‌فرض کالا"
+        htmlFor="product-warehouse"
+        hint={
+          <span className="text-[11px] text-gray-400">
+            پیش‌فرض: انبار اصلی. اگر انبار دپو انتخاب شود، ورود و مصرف موجودی
+            این کالا از همان انبار انجام می‌شود.
+          </span>
+        }
+      >
+        <Controller
+          control={control}
+          name="warehouse_id"
+          render={({ field: { onChange, value } }) => (
+            <Select
+              instanceId="product-warehouse"
+              isClearable
+              placeholder="انبار اصلی (پیش‌فرض)"
+              options={depotWarehouses}
+              value={
+                depotWarehouses.find((option) => option.value === value) ?? null
+              }
+              onChange={(option) => onChange(option ? Number(option.value) : null)}
+            />
+          )}
+        />
+      </FormField>
+
       <FormField
         label="اطلاعات انبارداری (اختیاری)"
         htmlFor="product-storage-info"
