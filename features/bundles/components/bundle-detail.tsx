@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -35,13 +35,8 @@ function getErrorMessage(error: unknown) {
 }
 
 function typeLabel(p?: { product_type?: string | null } | null | undefined) {
-  return p?.product_type === "printed" ? "چاپی" : "غیر چاپی";
+  return p?.product_type === "printed" ? "چاپی" : "کالای عمومی";
 }
-
-// sady: برچسب فارسی دلیل تغییر قیمت برای نمایش مرتب‌تر در تاریخچه
-const PRICE_REASON_LABELS: Record<string, string> = {
-  recalculation: "محاسبه مجدد",
-};
 
 function countBomItems(items: BomItem[]): number {
   return items.reduce(
@@ -168,6 +163,8 @@ function ReadOnlyBom({
 }
 
 export function BundleDetailContent({ bundle }: { bundle: Bundle }) {
+  // sady: نمایش اولیه ۷ ردیف تاریخچه قیمت و دکمه «بیشتر» برای بقیه
+  const [showAllPriceHistory, setShowAllPriceHistory] = useState(false);
   const isSellable = bundle.is_sellable === true;
   const moq = bundle.minimum_order_quantity ?? bundle.moq?.level_one ?? null;
   const bomCount = bundle.products_count ?? countBomItems(bundle.bom ?? []);
@@ -184,6 +181,10 @@ export function BundleDetailContent({ bundle }: { bundle: Bundle }) {
   const salePriceLookup = buildSalePriceLookup(bundle.nodes);
 
   const statusLabel = bundle.is_archived ? "بایگانی‌شده" : "فعال";
+  // sady: فقط ردیف‌های دارای قیمت نهایی در تاریخچه نمایش داده شوند
+  const priceHistory = (bundle.price_history ?? []).filter(
+    (entry) => entry.price != null
+  );
 
   // sady: فقط توضیحات سایت و فروش (short_description و long_description حذف شدند)
   const descriptions = [
@@ -518,47 +519,56 @@ export function BundleDetailContent({ bundle }: { bundle: Bundle }) {
 
       {/* sady: تاریخچه قیمت */}
       <SectionCard title="تاریخچه قیمت">
-        {!bundle.price_history?.length ? (
+        {!priceHistory.length ? (
           <p className="text-sm text-gray-500">تاریخچه‌ای ثبت نشده است.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-right text-sm">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="whitespace-nowrap p-3 text-right font-bold text-gray-900">
-                    قیمت
-                  </th>
-                  <th className="whitespace-nowrap p-3 text-right font-bold text-gray-900">
-                    تاریخ
-                  </th>
-                  <th className="whitespace-nowrap p-3 text-right font-bold text-gray-900">
-                    دلیل
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="text-gray-600">
-                {bundle.price_history.map((entry, index) => (
-                  <tr
-                    key={entry.id ?? index}
-                    className="border-b border-gray-100 last:border-0"
-                  >
-                    {/* sady: قیمت null به‌جای 0 باید — نمایش داده شود */}
-                    <td className="p-3 font-medium text-gray-900">
-                      {entry.price != null
-                        ? `${formatPrice(entry.price)} ریال`
-                        : "—"}
-                    </td>
-                    <td className="p-3">{entry.created_at || "—"}</td>
-                    <td className="p-3">
-                      {entry.reason
-                        ? PRICE_REASON_LABELS[entry.reason] ?? entry.reason
-                        : "—"}
-                    </td>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-right text-sm">
+                <thead>
+                  <tr className="border-b border-gray-200">
+                    <th className="whitespace-nowrap p-3 text-right font-bold text-gray-900">
+                      قیمت
+                    </th>
+                    <th className="whitespace-nowrap p-3 text-right font-bold text-gray-900">
+                      تاریخ
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="text-gray-600">
+                  {(showAllPriceHistory
+                    ? priceHistory
+                    : priceHistory.slice(0, 7)
+                  ).map((entry, index) => (
+                    <tr
+                      key={entry.id ?? index}
+                      className="border-b border-gray-100 last:border-0"
+                    >
+                      {/* sady: قیمت null به‌جای 0 باید — نمایش داده شود */}
+                      <td className="p-3 font-medium text-gray-900">
+                        {entry.price != null
+                          ? `${formatPrice(entry.price)} ریال`
+                          : "—"}
+                      </td>
+                      <td className="p-3">{entry.created_at || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {/* sady: دکمه بیشتر/کمتر برای باز و بسته کردن تاریخچه قیمت */}
+            {priceHistory.length > 7 && (
+              <div className="mt-3 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setShowAllPriceHistory((v) => !v)}
+                  className="rounded-lg border border-gray-300 px-4 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                >
+                  {showAllPriceHistory ? "کمتر" : "بیشتر"}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </SectionCard>
     </div>

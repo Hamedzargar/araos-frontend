@@ -39,6 +39,7 @@ import {
   Truck,
   UserCog,
   UserPlus,
+  UserSearch,
   Users,
   Warehouse,
   Wrench,
@@ -255,6 +256,13 @@ export const navigationData: MenuGroup[] = [
             href: '/shop',
             icon: Store,
           },
+          {
+            // sady: مدیر فروش کولدهای آمده از Funnel 3 را در همان Cold pool می‌بیند
+            title: 'Cold pool',
+            href: '/dashboard/marketing/cold-pool',
+            icon: Archive,
+            permission: 'sales.leads.super-negotiator',
+          },
         ],
       },
       {
@@ -290,7 +298,8 @@ export const navigationData: MenuGroup[] = [
           {
             title: 'مدیریت لیدها',
             href: '/dashboard/marketing/leads',
-            icon: UserPlus,
+            // sady: آیکون مناسب‌تر برای مدیریت لیدها
+            icon: UserSearch,
             permission: [
               'marketing.leads.view',
               'marketing.leads.pools.view',
@@ -318,6 +327,10 @@ export const navigationData: MenuGroup[] = [
             title: 'Cold pool',
             href: '/dashboard/marketing/cold-pool',
             icon: Archive,
+            permission: [
+              'marketing.leads.pools.view',
+              'marketing.leads.view',
+            ],
           },
           {
             title: 'Death pool',
@@ -545,9 +558,13 @@ export const ROUTE_MODULES: Record<string, string> = {
   '/dashboard/finance/supply-order-payment-orders': 'finance',
   '/dashboard/crm/customers': 'crm',
   '/dashboard/crm/leads': 'crm',
+  '/dashboard/crm/happy-calls/my': 'crm',
   '/dashboard/crm/happy-calls/manager': 'crm',
   '/dashboard/deliveries/qualifications': 'crm',
   '/dashboard/crm/settings': 'crm',
+  '/dashboard/sales/leads': 'sales',
+  '/dashboard/sales/customer-info': 'sales',
+  '/dashboard/sales/scheduling': 'sales',
   '/dashboard/admins': 'admins',
   '/dashboard/admins/departments': 'admins',
   '/dashboard/admins/history': 'admins',
@@ -593,7 +610,23 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
     'marketing.leads.prospector',
     'marketing.leads.prospector-head',
     'marketing.leads.prospector-manager',
+    'crm.leads.cartable.view',
+    'crm.leads.cartable.manage',
+    'crm.leads.cartable.manage.own',
   ],
+  '/dashboard/sales/leads': [
+    'sales.leads.negotiate',
+    'sales.leads.super-negotiator',
+  ],
+  '/dashboard/sales/customer-info': [
+    'sales.leads.negotiate',
+    'sales.leads.super-negotiator',
+  ],
+  '/dashboard/sales/scheduling': [
+    'sales.leads.negotiate',
+    'sales.leads.super-negotiator',
+  ],
+  '/dashboard/crm/happy-calls/my': 'crm.happy-calls.view',
   '/dashboard/marketing/cartable': [
     'marketing.leads.view',
     'marketing.leads.prospector',
@@ -604,6 +637,7 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   '/dashboard/marketing/cold-pool': [
     'marketing.leads.pools.view',
     'marketing.leads.view',
+    'sales.leads.super-negotiator',
   ],
   '/dashboard/marketing/death-pool': ['marketing.leads.pools.view', 'marketing.leads.view'],
   '/dashboard/marketing/input-sources': 'marketing.settings.view',

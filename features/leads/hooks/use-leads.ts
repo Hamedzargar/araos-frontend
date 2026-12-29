@@ -348,6 +348,23 @@ export function useLeadMutations() {
     },
   });
 
+  // sady: ارجاع کولد Funnel 3 به کارشناس فروش دیگر توسط مدیر فروش
+  const assignColdLeadToSales = useMutation({
+    mutationFn: ({
+      id,
+      assignedAdminId,
+    }: {
+      id: number;
+      assignedAdminId: number;
+    }) => leadService.assignColdLeadToSales(id, assignedAdminId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
   const returnToColdPool = useMutation({
     mutationFn: (id: number) => leadService.returnToColdPool(id),
     onSuccess: (_, id) => {
@@ -365,6 +382,7 @@ export function useLeadMutations() {
     advanceLead: advance,
     sendToEvaluation,
     sendToDeathPool,
+    assignColdLeadToSales,
     returnToColdPool,
     saveInformationGate,
     reviewDiscrepancy,

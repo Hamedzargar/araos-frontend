@@ -21,8 +21,6 @@ import { getApiFieldErrors, getApiErrorMessage } from "@/lib/api-error";
 import { isSlaDeadlinePassed } from "@/lib/utils";
 import { LeadStageBadge } from "@/features/leads/components/lead-status-badge";
 import { LeadSlaCountdown } from "@/features/leads/components/lead-sla-countdown";
-import { DiscrepancyReviewButton } from "@/features/leads/components/discrepancy-review-button";
-import { hasUnresolvedDiscrepancy } from "@/features/leads/lib/discrepancy";
 import { SendToColdModal } from "@/features/sales/components/send-to-cold-modal";
 import { useSalesLeadMutations } from "@/features/sales/hooks/use-sales";
 import {
@@ -353,7 +351,6 @@ export function SalesMeetingsCartable() {
             const isColdCandidate =
               isCancelled ||
               (isExpired && stage === "funnel_3" && meeting.status === "completed");
-            const discrepancyLocked = hasUnresolvedDiscrepancy(meeting.lead);
             return (
               <div
                 key={meeting.id}
@@ -478,68 +475,58 @@ export function SalesMeetingsCartable() {
                   )}
                   {/* sady: ترتیب دکمه‌ها — نتایج استعلام کالا، جزییات، تکمیل اطلاعات/حضور یافت */}
                   <div className="flex flex-wrap items-center gap-2">
-                    {discrepancyLocked ? (
-                      <DiscrepancyReviewButton
-                        leadId={meeting.lead_id}
-                        href={`/dashboard/sales/leads/${meeting.lead_id}`}
-                        className="min-w-28 px-6"
-                      />
-                    ) : (
-                      <>
-                        <MeetingPriceInquiryButton leadId={meeting.lead_id} />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="min-w-28 border border-gray-300 px-6"
-                          onClick={() =>
-                            router.push(`/dashboard/sales/leads/${meeting.lead_id}`)
-                          }
-                        >
-                          جزئیات
-                        </Button>
-                        {canAct ? (
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            disabled={attendMeeting.isPending}
-                            onClick={() => handleAttend(meeting)}
-                          >
-                            حضور یافت
-                          </Button>
-                        ) : canCompleteInfo ? (
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            onClick={() =>
-                              router.push(
-                                `/dashboard/sales/leads/${meeting.lead_id}/finalize`
-                              )
-                            }
-                          >
-                            تکمیل اطلاعات
-                          </Button>
-                        ) : null}
-                        {canAct && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="border border-red-200 text-red-600"
-                            onClick={() => openNoShow(meeting)}
-                          >
-                            عدم ملاقات
-                          </Button>
-                        )}
-                        {isColdCandidate && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="border border-red-200 text-red-600"
-                            onClick={() => setColdTarget(meeting)}
-                          >
-                            لغو و ارسال به استخر سرد
-                          </Button>
-                        )}
-                      </>
+                    <MeetingPriceInquiryButton leadId={meeting.lead_id} />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="min-w-28 border border-gray-300 px-6"
+                      onClick={() =>
+                        router.push(`/dashboard/sales/leads/${meeting.lead_id}`)
+                      }
+                    >
+                      جزئیات
+                    </Button>
+                    {canAct ? (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={attendMeeting.isPending}
+                        onClick={() => handleAttend(meeting)}
+                      >
+                        حضور یافت
+                      </Button>
+                    ) : canCompleteInfo ? (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() =>
+                          router.push(
+                            `/dashboard/sales/leads/${meeting.lead_id}/finalize`
+                          )
+                        }
+                      >
+                        تکمیل اطلاعات
+                      </Button>
+                    ) : null}
+                    {canAct && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="border border-red-200 text-red-600"
+                        onClick={() => openNoShow(meeting)}
+                      >
+                        عدم ملاقات
+                      </Button>
+                    )}
+                    {isColdCandidate && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="border border-red-200 text-red-600"
+                        onClick={() => setColdTarget(meeting)}
+                      >
+                        لغو و ارسال به استخر سرد
+                      </Button>
                     )}
                   </div>
                 </div>

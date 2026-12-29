@@ -30,6 +30,15 @@ export function useProduct(id: number) {
   return productHooks.useDetail(id);
 }
 
+/** sady: گزینه‌های انبار دپو برای فرم کالا (endpoint سبک بدون دسترسی ماژول انبار). */
+export function useDepotWarehouses(enabled = true) {
+  return useQuery({
+    queryKey: [...PRODUCT_QUERY_KEYS.all, "depot-warehouses"],
+    queryFn: () => productService.getDepotWarehouses(),
+    enabled,
+  });
+}
+
 /** Bundles that use a product (for the archive confirmation modal). */
 export function useProductBundleUsage(productId: number, enabled = true) {
   return useQuery({

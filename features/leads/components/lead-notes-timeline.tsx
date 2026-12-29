@@ -178,22 +178,7 @@ export function LeadNotesTimeline({
                 <>
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm text-gray-800">{note.body}</p>
-                    {!readOnly && (
-                      <div className="flex items-center gap-1">
-                        <ActionIcon
-                          icon={Pencil}
-                          label="ویرایش"
-                          tone="blue"
-                          onClick={() => startEdit(note)}
-                        />
-                        <ActionIcon
-                          icon={Trash2}
-                          label="حذف"
-                          tone="red"
-                          onClick={() => handleDelete(note.id)}
-                        />
-                      </div>
-                    )}
+
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                     {note.side && (

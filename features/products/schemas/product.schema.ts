@@ -165,7 +165,7 @@ export type ProductFormValues = z.infer<typeof productFormSchema>;
 
 /** Product types supported by the backend enum. */
 export const PRODUCT_TYPES = [
-  { value: "general", label: "غیرچاپی" },
+  { value: "general", label: "کالای عمومی" },
   { value: "printed", label: "چاپی" },
 ] as const;
 

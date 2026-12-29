@@ -2,22 +2,21 @@
 
 // features/admin-auth/hooks/use-permissions.ts
 import { useQuery } from "@tanstack/react-query";
-import Cookies from "js-cookie";
-import { ADMIN_AUTH_COOKIE } from "@/lib/auth-cookie";
 import {
   adminAuthService,
   type AdminPermissionsPayload,
 } from "../services/admin-auth.service";
+import { useHasToken } from "./use-has-token";
 
 export const ADMIN_PERMISSIONS_QUERY_KEY = ["admin-permissions"] as const;
 
 /** Effective access for the logged-in admin (roles-permissions.md §4). */
 export function usePermissions() {
-  const hasToken = !!Cookies.get(ADMIN_AUTH_COOKIE);
+  const hasToken = useHasToken();
   return useQuery<AdminPermissionsPayload>({
     queryKey: ADMIN_PERMISSIONS_QUERY_KEY,
     queryFn: adminAuthService.getPermissions,
-    enabled: hasToken,
+    enabled: hasToken === true,
     staleTime: 0,
     retry: false,
   });

@@ -18,10 +18,14 @@ const STAGE_TONES: Record<string, BadgeTone> = {
 };
 
 export function LeadStageBadge({ stage }: { stage?: string | null }) {
-  const label = enumLabel(LEAD_STAGES, stage);
+  // sady: بج مرحله «لید» به‌صورت «در انتظار ارزیابی» نمایش داده می‌شود
+  const label =
+    stage === "lead" ? "در انتظار ارزیابی" : enumLabel(LEAD_STAGES, stage);
+  const tone =
+    stage === "lead" ? "amber" : STAGE_TONES[stage ?? ""] ?? "gray";
   const isFunnel = stage?.startsWith("funnel_") ?? false;
   return (
-    <Badge tone={STAGE_TONES[stage ?? ""] ?? "gray"}>
+    <Badge tone={tone}>
       <span dir={isFunnel ? "ltr" : undefined}>{label}</span>
     </Badge>
   );

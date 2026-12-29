@@ -5,7 +5,7 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn, formatPrice, onlyDigits } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
@@ -156,6 +156,11 @@ export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
   const approved =
     inquirySupplier.status === "approved" ||
     inquirySupplier.is_primary === true;
+  // sady: تگ تایید فقط بعد از ثبت قیمت نمایش داده می‌شود
+  const hasRecordedPrice =
+    pricing?.offered_price != null &&
+    String(pricing.offered_price).trim() !== "";
+  const showApprovalBadge = approved || hasRecordedPrice;
 
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
@@ -180,9 +185,11 @@ export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
         {rating && <span className="text-xs text-gray-600">{rating}</span>}
 
         <div className="flex items-center gap-3">
-          <Badge tone={approved ? "green" : "red"}>
-            {approved ? "تایید شده" : "تایید نشده"}
-          </Badge>
+          {showApprovalBadge && (
+            <Badge tone={approved ? "green" : "red"}>
+              {approved ? "تایید شده" : "تایید نشده"}
+            </Badge>
+          )}
           <span className="text-xs text-gray-700">قیمت ادعایی: {offeredPrice}</span>
           <span className="text-xs text-gray-500">
             اعتبار قیمت (Price TTL): {priceTtl}
@@ -311,13 +318,16 @@ export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
                               ?.message
                           }
                         >
+                          {/* sady: فقط عدد + پشتیبانی ارقام فارسی/عربی */}
                           <Input
+                            dir="ltr"
+                            inputMode="numeric"
                             placeholder="۱۰۰"
                             value={watch(`lead_time_ranges.${index}.max_quantity`)}
                             onChange={(e) =>
                               setValue(
                                 `lead_time_ranges.${index}.max_quantity`,
-                                e.target.value,
+                                onlyDigits(e.target.value),
                                 { shouldDirty: true }
                               )
                             }
@@ -332,12 +342,14 @@ export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
                           }
                         >
                           <Input
+                            dir="ltr"
+                            inputMode="numeric"
                             placeholder="۳ روز"
                             value={watch(`lead_time_ranges.${index}.normal_days`)}
                             onChange={(e) =>
                               setValue(
                                 `lead_time_ranges.${index}.normal_days`,
-                                e.target.value,
+                                onlyDigits(e.target.value),
                                 { shouldDirty: true }
                               )
                             }
@@ -352,12 +364,14 @@ export const PricingCard = forwardRef<PricingCardHandle, PricingCardProps>(
                           }
                         >
                           <Input
+                            dir="ltr"
+                            inputMode="numeric"
                             placeholder="۲ روز"
                             value={watch(`lead_time_ranges.${index}.vip_days`)}
                             onChange={(e) =>
                               setValue(
                                 `lead_time_ranges.${index}.vip_days`,
-                                e.target.value,
+                                onlyDigits(e.target.value),
                                 { shouldDirty: true }
                               )
                             }

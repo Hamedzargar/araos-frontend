@@ -79,6 +79,8 @@ export interface EvaluationBrief {
   new_customer: EvaluationCustomerRef | null;
   similar_customers: SimilarCustomer[];
   messages: EvaluationMessage[];
+  /** sady: لید از سمت CRM ثبت شده است */
+  crm_originated?: boolean;
   marketing_specialist?: EvaluationMarketingSpecialist | null;
   negotiator?: EvaluationMarketingSpecialist | null;
   team_leads?: EvaluationMarketingSpecialist[];

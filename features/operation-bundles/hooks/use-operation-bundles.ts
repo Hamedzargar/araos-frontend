@@ -17,6 +17,7 @@ export const OPERATION_BUNDLE_QUERY_KEYS = {
   list: (params?: OperationBundleQueryParams) =>
     ["operation-bundles", "list", params ?? {}] as const,
   detail: (id: number) => ["operation-bundles", "detail", id] as const,
+  stats: ["operation-bundles", "stats"] as const,
 };
 
 export function useOperationBundles(params?: OperationBundleQueryParams) {
@@ -24,6 +25,14 @@ export function useOperationBundles(params?: OperationBundleQueryParams) {
     queryKey: OPERATION_BUNDLE_QUERY_KEYS.list(params),
     queryFn: () => operationBundleService.getList(params),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** sady: آمار وضعیت‌ها برای کارت‌های صفحه عملیات محصولات. */
+export function useOperationBundleStats() {
+  return useQuery({
+    queryKey: OPERATION_BUNDLE_QUERY_KEYS.stats,
+    queryFn: () => operationBundleService.getStats(),
   });
 }
 

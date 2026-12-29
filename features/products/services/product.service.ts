@@ -2,7 +2,7 @@
 import { createResourceService } from "@/features/data-table";
 import { adminApiClient } from "@/lib/admin-api-client";
 import { ADMIN_API_PREFIX } from "@/lib/api-paths";
-import { Product, ProductBundleUsage } from "../types/product.types";
+import { DepotWarehouseOption, Product, ProductBundleUsage } from "../types/product.types";
 import { ProductFormValues } from "../schemas/product.schema";
 
 function transformPayload(payload: ProductFormValues) {
@@ -106,6 +106,14 @@ export const productService = {
   /** POST /admin/products/{id}/unarchive — unarchive a product + variations. */
   async unarchive(id: number): Promise<void> {
     await adminApiClient.post(`${ADMIN_API_PREFIX}/products/${id}/unarchive`);
+  },
+
+  /** sady: GET /admin/products/warehouse-options — گزینه‌های انبار دپو برای فرم کالا. */
+  async getDepotWarehouses(): Promise<DepotWarehouseOption[]> {
+    const { data } = await adminApiClient.get<{ data: DepotWarehouseOption[] }>(
+      `${ADMIN_API_PREFIX}/products/warehouse-options`
+    );
+    return data.data ?? [];
   },
 
   /** GET /admin/products/{id}/bundle-usage — bundles using this product. */

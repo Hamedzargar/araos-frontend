@@ -11,7 +11,7 @@ import type { Product } from "@/features/products/types/product.types";
 
 function typeLabel(product: Product) {
   if (product.product_type_label) return product.product_type_label;
-  return product.product_type === "printed" ? "چاپی" : "غیر چاپی";
+  return product.product_type === "printed" ? "چاپی" : "کالای عمومی";
 }
 
 function dimensions(product: Product) {

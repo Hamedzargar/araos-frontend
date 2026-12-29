@@ -12,6 +12,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { formatPrice } from "@/lib/utils";
 import { formatBundleLeadTime } from "@/features/bundles/types/bundle.types";
 import type { OperationBundleListItem } from "../types";
+import { OperationBundleStatusBadge } from "./operation-bundle-status-badge";
 
 const columnHelper = createServerColumnHelper<OperationBundleListItem>();
 
@@ -58,6 +59,11 @@ export function OperationBundleTable({
             const rial = info.getValue()?.rial ?? null;
             return rial != null ? `${formatPrice(rial)} ریال` : "—";
           },
+        }),
+        // sady: ستون وضعیت عملیات
+        columnHelper.accessor("status", {
+          header: "وضعیت",
+          cell: (info) => <OperationBundleStatusBadge status={info.getValue()} />,
         }),
         columnHelper.accessor("bundle_sepidar_code", {
           header: "کد سپیدار",

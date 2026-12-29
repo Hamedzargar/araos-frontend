@@ -41,7 +41,7 @@ function removeItem(list: BomItem[], id: number): BomItem[] {
 }
 
 function typeLabel(p?: { product_type?: string | null } | null | undefined) {
-  return p?.product_type === "printed" ? "چاپی" : "غیر چاپی";
+  return p?.product_type === "printed" ? "چاپی" : "کالای عمومی";
 }
 
 export function BomStep({ formMethods, productOptions, bundleName }: BomStepProps) {

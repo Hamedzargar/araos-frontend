@@ -1,6 +1,7 @@
 // features/bundles/hooks/use-bundles.ts
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
@@ -28,6 +29,24 @@ const bundleHooks = createResourceHooks({
 export function useBundles(params?: BundleQueryParams) {
   const departmentParams = useDepartmentQueryParams();
   return bundleHooks.useList({ ...departmentParams, ...params });
+}
+
+/** sady: لود تدریجی محصولات فروشگاه (۶ تایی با اسکرول) */
+export function useInfiniteBundles(params?: BundleQueryParams, enabled = true) {
+  const departmentParams = useDepartmentQueryParams();
+  const mergedParams = { ...departmentParams, ...params };
+  return useInfiniteQuery({
+    queryKey: [...BUNDLE_QUERY_KEYS.list(mergedParams), "infinite"],
+    queryFn: ({ pageParam }) =>
+      bundleService.getList({ ...mergedParams, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => {
+      const meta = last.meta;
+      if (!meta || meta.current_page >= meta.last_page) return undefined;
+      return meta.current_page + 1;
+    },
+    enabled,
+  });
 }
 
 /** Variation-only product picker for the BOM/branding selects. */

@@ -14,7 +14,6 @@ import { StatCard } from "@/components/ui/stat-card";
 import { LEAD_STAGES } from "@/lib/enums";
 import { useLeadMutations, useMyLeads } from "../hooks/use-leads";
 import type { LeadQueryParams } from "../types";
-import { hasUnresolvedDiscrepancy } from "../lib/discrepancy";
 import { CartableLeadDetailDrawer } from "./cartable-lead-detail-drawer";
 import { DiscrepancyReviewButton } from "./discrepancy-review-button";
 import { LeadSlaCountdown } from "./lead-sla-countdown";
@@ -164,28 +163,25 @@ export function MarketingCartable() {
               </div>
 
               <div className="flex justify-end gap-2">
-                {hasUnresolvedDiscrepancy(lead) ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="border border-gray-300"
+                  onClick={() => setDetailLeadId(lead.id)}
+                >
+                  جزئیات
+                </Button>
+                {lead.can_manage !== false && (
+                  <LinkButton
+                    href={`/dashboard/marketing/leads/${lead.id}/funnel`}
+                    variant="primary"
+                    size="sm"
+                  >
+                    {lead.next_action?.label ?? "تکمیل اطلاعات"}
+                  </LinkButton>
+                )}
+                {lead.can_review_discrepancy && (
                   <DiscrepancyReviewButton lead={lead} />
-                ) : (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="border border-gray-300"
-                      onClick={() => setDetailLeadId(lead.id)}
-                    >
-                      جزئیات
-                    </Button>
-                    {lead.can_manage !== false && (
-                      <LinkButton
-                        href={`/dashboard/marketing/leads/${lead.id}/funnel`}
-                        variant="primary"
-                        size="sm"
-                      >
-                        {lead.next_action?.label ?? "تکمیل اطلاعات"}
-                      </LinkButton>
-                    )}
-                  </>
                 )}
               </div>
             </div>

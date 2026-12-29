@@ -47,11 +47,14 @@ export function useLeadOptionChoices(type: LeadOptionType): EnumOption[] {
         .filter((option) => option.key !== "other")
         .map((option) => ({ value: option.key, label: option.label }))
     : [...LEAD_OPTION_FALLBACKS[type]];
-  const allowsOther = types?.find((item) => item.type === type)?.allows_other;
+  // sady: گزینه «سایر» برای صنعت در همه فرم‌ها حذف شد
+  const allowsOther =
+    type !== "industry" &&
+    types?.find((item) => item.type === type)?.allows_other;
   if (allowsOther && !base.some((option) => option.value === "other")) {
     return [...base, { value: "other", label: "سایر" }];
   }
-  return base;
+  return base.filter((option) => type !== "industry" || option.value !== "other");
 }
 
 /** Scoring/other config for a dropdown type (from GET /lead-options/types). */

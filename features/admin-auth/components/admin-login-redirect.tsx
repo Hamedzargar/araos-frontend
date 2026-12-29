@@ -16,19 +16,34 @@ import { adminAuthService } from "@/features/admin-auth/services/admin-auth.serv
  * exists we validate it against /me:
  *   - valid   -> redirect to /dashboard
  *   - invalid -> the 401 interceptor clears the cookie, we show the form
+ *
+ * The cookie is checked in an effect (not in the initial state) so the first
+ * client render matches the server HTML and does not trigger hydration errors.
  */
 export function AdminLoginRedirect({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [checking, setChecking] = useState(() => !!Cookies.get(ADMIN_AUTH_COOKIE));
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
-    if (!checking) return;
+    if (!Cookies.get(ADMIN_AUTH_COOKIE)) return;
+
+    let cancelled = false;
+    setChecking(true);
+
     adminAuthService
       .getCurrentAdmin()
-      .then(() => router.replace("/dashboard"))
+      .then(() => {
+        if (!cancelled) router.replace("/dashboard");
+      })
       .catch(() => undefined)
-      .finally(() => setChecking(false));
-  }, [checking, router]);
+      .finally(() => {
+        if (!cancelled) setChecking(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   if (checking) {
     return (

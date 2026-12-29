@@ -21,7 +21,6 @@ import {
 import { useLead } from "@/features/leads/hooks/use-leads";
 import { LeadInfoSection } from "@/features/leads/components/lead-info-section";
 import { DiscrepancyReviewCard } from "@/features/leads/components/discrepancy-review-card";
-import { hasUnresolvedDiscrepancy } from "@/features/leads/lib/discrepancy";
 import {
   LeadPoolBadge,
   LeadStageBadge,
@@ -47,7 +46,6 @@ export function SalesLeadDetail({ leadId }: { leadId: number }) {
 
   if (!lead) return null;
 
-  const discrepancyLocked = hasUnresolvedDiscrepancy(lead);
   const nextAction = lead.next_action;
   const isFunnel3 = lead.stage === "funnel_3";
   const hasCompletedMeeting = lead.has_completed_meeting === true;
@@ -56,13 +54,9 @@ export function SalesLeadDetail({ leadId }: { leadId: number }) {
     hasCompletedMeeting || lead.connection_type === "fast_track";
   // sady: در Funnel 3 ویرایش اطلاعات فقط بعد از انجام جلسه (یا برای فست‌ترک) فعال است
   const canEditFunnel =
-    isFunnel3 &&
-    funnel3Ready &&
-    lead.can_manage !== false &&
-    !discrepancyLocked;
+    isFunnel3 && funnel3Ready && lead.can_manage !== false;
   const showAction =
     lead.can_manage !== false &&
-    !discrepancyLocked &&
     !isFunnel3 &&
     nextAction != null &&
     nextAction.key !== "complete_shop_data" &&
@@ -77,9 +71,7 @@ export function SalesLeadDetail({ leadId }: { leadId: number }) {
   const isCancelled = lead.stage === "cancelled";
   const isColdCandidate = isExpired || isCancelled;
   // sady: لغو و ارسال به استخر سرد فقط در Funnel 3 بعد از انجام جلسه (یا فست‌ترک) یا برای لید لغو‌شده
-  const canSendToCold =
-    !discrepancyLocked &&
-    (isCancelled || (isFunnel3 && funnel3Ready));
+  const canSendToCold = isCancelled || (isFunnel3 && funnel3Ready);
 
   return (
     <div className="w-full space-y-6">

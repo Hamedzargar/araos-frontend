@@ -7,15 +7,18 @@ import { toast } from "react-toastify";
 import { cn, getApiErrorMessage } from "@/lib/utils";
 import { useAdminAuth, useSwitchableUsers } from "../hooks/use-admin-auth";
 import { useAdminSwitch } from "../hooks/use-admin-auth-mutations";
+import { usePermissions } from "../hooks/use-permissions";
 
 /**
  * Local user switcher (roles-permissions.md §10, development only).
- * Hidden when `/admin/auth/switchable-users` is unavailable (404 on servers
- * without IMPERSONATION_ENABLED=true).
+ * Hidden (and not requested at all) unless the API reports
+ * `impersonation_enabled = true` (IMPERSONATION_ENABLED=true).
  */
 export function AdminSwitcher() {
   const { admin } = useAdminAuth();
-  const { data, isError } = useSwitchableUsers();
+  const { data: permissions } = usePermissions();
+  const enabled = permissions?.impersonation_enabled === true;
+  const { data, isError } = useSwitchableUsers(enabled);
   const switchMutation = useAdminSwitch();
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -32,7 +35,7 @@ export function AdminSwitcher() {
 
   const admins = data?.admins ?? [];
 
-  if (isError || admins.length === 0) return null;
+  if (!enabled || isError || admins.length === 0) return null;
 
   return (
     <div className="relative" ref={ref}>

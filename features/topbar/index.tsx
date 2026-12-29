@@ -74,9 +74,12 @@ export function Topbar() {
               {sanitizeEmail(admin?.email) ? sanitizeEmail(admin?.email).charAt(0).toUpperCase() : <User size={18} />}
             </div>
 
-            {/* Email Label */}
+            {/* Email Label — sady: فضای کافی برای نمایش کامل ایمیل */}
             <div className="hidden flex-col text-right md:flex">
-              <span className="text-sm font-medium text-slate-200 max-w-[150px] truncate">
+              <span
+                dir="ltr"
+                className="whitespace-nowrap text-sm font-medium text-slate-200"
+              >
                 {sanitizeEmail(admin?.email) || 'مدیر سیستم'}
               </span>
             </div>

@@ -16,7 +16,6 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { sanitizeEmail } from "@/lib/utils";
 import type { Lead } from "../types";
-import { hasUnresolvedDiscrepancy } from "../lib/discrepancy";
 import { DiscrepancyReviewButton } from "./discrepancy-review-button";
 import { LeadAssignmentControl } from "./lead-assignment-control";
 import { LeadStageBadge } from "./lead-status-badge";
@@ -132,19 +131,13 @@ export function LeadTable({
           id: "actions",
           header: "عملیات",
           cell: ({ row }) => {
-            // sady: لید دارای مغایرتِ حل‌نشده فقط دکمه زرد «بررسی» دارد
-            if (hasUnresolvedDiscrepancy(row.original)) {
-              return (
-                <DiscrepancyReviewButton
-                  lead={row.original}
-                  className="min-w-24 px-6"
-                />
-              );
-            }
             // sady: در استخر مرگ فقط دکمه بازگشت به استخر سرد (یا بج غیرقابل بازگشت)
             if (onReturnToCold) {
               if (row.original.death_pool_permanent) {
                 return <Badge tone="red">غیر قابل بازگشت</Badge>;
+              }
+              if (row.original.can_manage === false) {
+                return <span className="text-xs text-gray-400">—</span>;
               }
               return (
                 <Button
@@ -167,7 +160,13 @@ export function LeadTable({
                 >
                   جزییات
                 </LinkButton>
-                {onColdAction && (
+                {row.original.can_review_discrepancy && (
+                  <DiscrepancyReviewButton
+                    lead={row.original}
+                    className="min-w-24 px-6"
+                  />
+                )}
+                {onColdAction && row.original.can_manage !== false && (
                   <ActionIcon
                     icon={RotateCcw}
                     label="بازگردانی لید سرد"

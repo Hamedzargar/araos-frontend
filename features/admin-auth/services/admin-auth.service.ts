@@ -52,6 +52,8 @@ export interface AdminPermissionsPayload {
   permissions: string[];
   /** The admin's departments (grouping only). */
   departments: AdminDepartment[];
+  /** Local user switcher flag (IMPERSONATION_ENABLED on the API). */
+  impersonation_enabled?: boolean;
 }
 
 export interface AdminAuthResponse {
