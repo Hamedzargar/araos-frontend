@@ -12,7 +12,7 @@ interface ProductTypeModalProps {
 const options = [
   {
     type: "general" as const,
-    title: "غیرچاپی",
+    title: "کالای عمومی",
     description: "کالای عمومی با مشخصات فیزیکی (وزن، ابعاد، واحد اندازه‌گیری)",
     icon: Package,
   },

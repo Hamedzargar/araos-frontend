@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Cookies from "js-cookie";
 import { Loader2 } from "lucide-react";
-import { ADMIN_AUTH_COOKIE } from "@/lib/auth-cookie";
 import { adminAuthService } from "@/features/admin-auth/services/admin-auth.service";
+import { useHasToken } from "@/features/admin-auth/hooks/use-has-token";
 
 /**
  * Client-side replacement for the old proxy /login -> /dashboard redirect.
@@ -16,19 +15,35 @@ import { adminAuthService } from "@/features/admin-auth/services/admin-auth.serv
  * exists we validate it against /me:
  *   - valid   -> redirect to /dashboard
  *   - invalid -> the 401 interceptor clears the cookie, we show the form
+ *
+ * The cookie is checked after mount (not in the initial state) so the first
+ * client render matches the server HTML and does not trigger hydration errors.
  */
 export function AdminLoginRedirect({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [checking, setChecking] = useState(() => !!Cookies.get(ADMIN_AUTH_COOKIE));
+  const hasToken = useHasToken();
+  const [resolved, setResolved] = useState(false);
+  const checking = hasToken === true && !resolved;
 
   useEffect(() => {
-    if (!checking) return;
+    if (hasToken !== true) return;
+
+    let cancelled = false;
+
     adminAuthService
       .getCurrentAdmin()
-      .then(() => router.replace("/dashboard"))
+      .then(() => {
+        if (!cancelled) router.replace("/dashboard");
+      })
       .catch(() => undefined)
-      .finally(() => setChecking(false));
-  }, [checking, router]);
+      .finally(() => {
+        if (!cancelled) setResolved(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hasToken, router]);
 
   if (checking) {
     return (

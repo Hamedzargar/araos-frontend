@@ -39,7 +39,7 @@ function categoryName(node: BomItem) {
 function typeLabel(product?: BomProduct | null) {
   if (!product) return undefined;
   if (product.product_type_label) return product.product_type_label;
-  return product.product_type === "printed" ? "چاپی" : "غیر چاپی";
+  return product.product_type === "printed" ? "چاپی" : "کالای عمومی";
 }
 
 // sady: نمایش ابعاد به‌صورت "طول × عرض × ارتفاع" بدون صفرهای اضافی

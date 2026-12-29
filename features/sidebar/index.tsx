@@ -2,33 +2,17 @@
 
 import React, { useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { navigationData, ROUTE_MODULES, ROUTE_PERMISSIONS } from './config/navigation';
+import { navigationData } from './config/navigation';
+import { canAccessRoute } from './lib/route-access';
 import { SidebarHeader } from './components/SidebarHeader';
 import { SidebarToggle } from './components/SidebarToggle';
 import { SidebarNavGroup } from './components/SidebarNavGroup';
 import {
   can,
   canAny,
-  canModule,
-  getSupplyAccess,
   usePermissions,
 } from '@/features/admin-auth/hooks/use-permissions';
 import type { MenuItem } from './types';
-
-/** Routes where supply-role permissions take precedence over module gates. */
-const SUPPLY_ROLE_ROUTES = new Set([
-  '/dashboard/suppliers',
-  '/dashboard/inquiries',
-  '/dashboard/supply-orders',
-  '/dashboard/supplier-accounting',
-]);
-
-/** Lead pool routes are permission-gated even without the marketing module. */
-const LEAD_POOL_ROUTES = new Set([
-  '/dashboard/marketing/pool',
-  '/dashboard/marketing/cold-pool',
-  '/dashboard/marketing/death-pool',
-]);
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -37,7 +21,6 @@ export function Sidebar() {
   const { data: permissions } = usePermissions();
 
   const visibleNavigation = useMemo(() => {
-    const supplyAccess = getSupplyAccess(permissions);
     const allowed = (href?: string, itemPermission?: string | string[]) => {
       if (!href) return true;
       // While the access payload is loading, keep items visible; the backend
@@ -48,29 +31,7 @@ export function Sidebar() {
           ? canAny(permissions, itemPermission)
           : can(permissions, itemPermission);
       }
-      if (href === '/dashboard/approval-requests') {
-        if (can(permissions, 'approvals.view')) return true;
-        if (supplyAccess.hasAny) return supplyAccess.isManager;
-      } else if (href === '/dashboard/marketing/leads') {
-        if (can(permissions, 'marketing.leads.view')) return true;
-      } else if (LEAD_POOL_ROUTES.has(href)) {
-        if (can(permissions, 'marketing.leads.pools.view')) return true;
-      } else if (href === '/dashboard/price-inquiries') {
-        // sady: نمایش «استعلام کالا» برای سوپرادمین هم علاوه بر نقش‌های تامین
-        return supplyAccess.hasAny || supplyAccess.isSuperAdmin;
-      } else if (SUPPLY_ROLE_ROUTES.has(href)) {
-        if (supplyAccess.hasAny) return true;
-      }
-      const moduleKey = ROUTE_MODULES[href];
-      if (moduleKey && !canModule(permissions, moduleKey)) return false;
-      const permission = ROUTE_PERMISSIONS[href];
-      if (permission) {
-        const allowedByPermission = Array.isArray(permission)
-          ? canAny(permissions, permission)
-          : can(permissions, permission);
-        if (!allowedByPermission) return false;
-      }
-      return true;
+      return canAccessRoute(permissions, href);
     };
 
     return navigationData

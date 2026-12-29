@@ -176,22 +176,7 @@ export function CustomerNotesHistoryTab({
                   <span className="font-mono text-[10px] text-gray-500">
                     {note.created_at}
                   </span>
-                  {canManage && note.editable && (
-                    <div className="flex items-center gap-1">
-                      <ActionIcon
-                        icon={Pencil}
-                        label="ویرایش"
-                        tone="blue"
-                        onClick={() => setEditingNote(note)}
-                      />
-                      <ActionIcon
-                        icon={Trash2}
-                        label="حذف"
-                        tone="red"
-                        onClick={() => handleDelete(note)}
-                      />
-                    </div>
-                  )}
+
                 </div>
               </div>
               <p className="text-right text-xs text-gray-600">{note.body}</p>

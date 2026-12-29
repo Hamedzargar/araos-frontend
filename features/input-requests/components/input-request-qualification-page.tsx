@@ -16,8 +16,6 @@ import { RejectionModal } from "@/features/approval-requests/components/rejectio
 import { customerService } from "@/features/customers/services/customer.service";
 import { LeadInfoSection } from "@/features/leads/components/lead-info-section";
 import { DiscrepancyReviewCard } from "@/features/leads/components/discrepancy-review-card";
-import { DiscrepancyReviewButton } from "@/features/leads/components/discrepancy-review-button";
-import { hasUnresolvedDiscrepancy } from "@/features/leads/lib/discrepancy";
 import { useLeadRejectionReasons } from "@/features/leads/hooks/use-leads";
 import { leadService } from "@/features/leads/services/lead.service";
 import { NegotiatorSelect } from "@/features/sales-meetings/components/negotiator-select";
@@ -228,21 +226,17 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
   const messages = (brief?.messages ?? []).filter(
     (message) => message.code !== "new_customer"
   );
+  // sady: فقط هشدار اطلاع‌رسانی لید/شرکت مشابه با کارشناس فعال
+  const similarLeadWarnings = (brief?.messages ?? []).filter(
+    (message) => message.code === "similar_lead_active"
+  );
 
   const unitFor = (similar: SimilarCustomer) =>
     similar.units.find((u) => u.organization_unit === leadUnit);
 
   return (
     <div className="w-full space-y-6">
-      {initialNote && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
-          <div>
-            <p className="text-sm font-semibold text-amber-800">یادداشت اولیه</p>
-            <p className="mt-1 text-sm text-amber-700">{initialNote.body}</p>
-          </div>
-        </div>
-      )}
+      {/* sady: بخش یادداشت اولیه هاید شد */}
 
       <PageHeader
         title="ارزیابی لید و مشتری"
@@ -305,21 +299,40 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
 
           <SectionCard title="تصمیم ارزیابی">
             <div className="space-y-3">
-              <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
-                <span className="text-gray-500">کارشناس مارکتینگ متصل: </span>
-                {brief?.marketing_specialist ? (
-                  <span className="font-bold text-gray-800">
-                    {brief.marketing_specialist.full_name ?? `#${brief.marketing_specialist.id}`}
-                  </span>
-                ) : (
-                  <span className="font-bold text-amber-700">ندارد</span>
-                )}
-              </div>
+              {/* sady: هشدار لید/شرکت مشابه با کارشناس فعال (فقط اطلاع‌رسانی) */}
+              {similarLeadWarnings.length > 0 && (
+                <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                  {similarLeadWarnings.map((message, index) => (
+                    <div
+                      key={`${message.code}-${index}`}
+                      className="flex items-start gap-2"
+                    >
+                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                      <span>{message.message}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
 
-              <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-gray-500">ارجاع به کارتابل CRM: </span>
-                  {brief?.crm_referral?.eligible ? (
+              {/* sady: برای لیدهای CRM بخش کارشناس مارکتینگ نمایش داده نمی‌شود */}
+              {!brief?.crm_originated && (
+                <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
+                  <span className="text-gray-500">کارشناس مارکتینگ متصل: </span>
+                  {brief?.marketing_specialist ? (
+                    <span className="font-bold text-gray-800">
+                      {brief.marketing_specialist.full_name ?? `#${brief.marketing_specialist.id}`}
+                    </span>
+                  ) : (
+                    <span className="font-bold text-amber-700">ندارد</span>
+                  )}
+                </div>
+              )}
+
+              {/* sady: بخش ارجاع CRM فقط در صورت مجاز بودن نمایش داده می‌شود */}
+              {brief?.crm_referral?.eligible && (
+                <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-gray-500">ارجاع به کارتابل CRM: </span>
                     <span className="font-bold text-green-700">
                       مجاز — کارشناس CRM:{" "}
                       {brief.crm_referral.crm_specialist?.full_name ??
@@ -327,25 +340,9 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
                           ? `#${brief.crm_referral.crm_specialist.id}`
                           : "ثبت نشده")}
                     </span>
-                  ) : (
-                    <span className="font-bold text-amber-700">
-                      غیرمجاز — کارشناس CRM:{" "}
-                      {brief?.crm_referral?.crm_specialist?.full_name ??
-                        (brief?.crm_referral?.crm_specialist?.id
-                          ? `#${brief.crm_referral.crm_specialist.id}`
-                          : "ثبت نشده")}
-                    </span>
-                  )}
+                  </div>
                 </div>
-                {!brief?.crm_referral?.eligible &&
-                  (brief?.crm_referral?.messages ?? []).length > 0 && (
-                    <ul className="mt-2 list-inside list-disc space-y-1 text-xs text-amber-700">
-                      {brief?.crm_referral?.messages.map((message, index) => (
-                        <li key={`${message.code}-${index}`}>{message.message}</li>
-                      ))}
-                    </ul>
-                  )}
-              </div>
+              )}
             </div>
           </SectionCard>
 
@@ -378,12 +375,7 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
             />
           </SectionCard>
 
-          {hasUnresolvedDiscrepancy(lead) ? (
-            <div className="flex justify-end">
-              <DiscrepancyReviewButton lead={lead} />
-            </div>
-          ) : (
-            <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
               <Button
                 type="button"
                 variant="ghost"
@@ -441,7 +433,6 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
                 ارسال به کارتابل CRM
               </Button>
             </div>
-          )}
 
           <RejectionModal
             open={rejectOpen}

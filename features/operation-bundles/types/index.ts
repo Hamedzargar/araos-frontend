@@ -6,6 +6,13 @@ export type { PaginatedResponse };
 /** Derived by the backend: completed once assemble_time AND extra_fees are set. */
 export type OperationBundleStatus = "pending" | "completed";
 
+/** sady: آمار وضعیت‌ها برای کارت‌های صفحه عملیات محصولات. */
+export interface OperationBundleStats {
+  total: number;
+  pending: number;
+  completed: number;
+}
+
 export interface MoneyValue {
   dollar: number | null;
   rial: number | null;
@@ -26,6 +33,8 @@ export interface OperationBundleListItem {
   } | null;
   // sady: قیمت فروشگاه (ریال/دلار) برای ستون لیست عملیات
   bundle_price?: MoneyValue;
+  // sady: وضعیت عملیات (در انتظار / تکمیل شده)
+  status: OperationBundleStatus;
   lead_time_normal?: number | null;
   lead_time_vip?: number | null;
   created_at?: string | null;

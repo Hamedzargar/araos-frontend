@@ -161,6 +161,8 @@ export interface Lead {
   sla_expired?: boolean;
   pool?: string | null;
   pool_label?: string | null;
+  /** sady: منبع استخر سرد (sales = از Funnel 3 به بعد) */
+  cold_pool_source?: "sales" | "marketing" | null;
   score?: number | null;
   /** Score-based level: diamond | golden | silver | stone. */
   level?: string | null;

@@ -34,7 +34,7 @@ import {
 import { toast } from "react-toastify";
 
 const PRODUCT_TYPE_OPTIONS = [
-  { value: "general", label: "غیرچاپی" },
+  { value: "general", label: "کالای عمومی" },
   { value: "printed", label: "چاپی" },
 ];
 

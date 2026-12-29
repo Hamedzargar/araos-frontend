@@ -13,8 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useInputSources } from "@/features/input-sources/hooks/use-input-sources";
 import { useLeadOptionChoices } from "@/features/lead-options/hooks/use-lead-options";
 import { FIELD_LIMITS, getApiErrorMessage, onlyDigits } from "@/lib/utils";
+import { NegotiatorSelect } from "@/features/sales-meetings/components/negotiator-select";
 import { useLeadMutations } from "../hooks/use-leads";
-import { hasUnresolvedDiscrepancy } from "../lib/discrepancy";
 import type { Lead } from "../types";
 
 const PHONE_TYPE_OPTIONS = [
@@ -38,7 +38,7 @@ export function ColdLeadActionModal({
   open: boolean;
   onClose: () => void;
 }) {
-  const { sendToEvaluation, sendToDeathPool } = useLeadMutations();
+  const { sendToEvaluation, sendToDeathPool, assignColdLeadToSales } = useLeadMutations();
   const { data: sourcesData } = useInputSources({ per_page: 100 });
   const sourceOptions = (sourcesData?.data ?? []).map((s) => ({
     value: s.id,
@@ -49,7 +49,8 @@ export function ColdLeadActionModal({
   const leadTypeOptions = useLeadOptionChoices("lead_type");
   const interactionTypeOptions = useLeadOptionChoices("interaction_type");
 
-  const [mode, setMode] = useState<"evaluation" | "death">("evaluation");
+  const [mode, setMode] = useState<"evaluation" | "death" | "assign">("evaluation");
+  const [assigneeId, setAssigneeId] = useState<number | null>(null);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneType, setPhoneType] = useState<"phone" | "fixed">("phone");
@@ -70,7 +71,8 @@ export function ColdLeadActionModal({
   useEffect(() => {
     if (!open || !lead) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMode("evaluation");
+    setMode(lead.cold_pool_source === "sales" ? "assign" : "evaluation");
+    setAssigneeId(null);
     setFullName(lead.full_name ?? "");
     setPhone(lead.phone ?? "");
     setPhoneType((lead.phone_type as "phone" | "fixed") ?? "phone");
@@ -98,29 +100,6 @@ export function ColdLeadActionModal({
   }, [open, lead]);
 
   if (!lead) return null;
-
-  if (hasUnresolvedDiscrepancy(lead)) {
-    return (
-      <Modal
-        open={open}
-        onClose={onClose}
-        title="تعیین تکلیف لید سرد"
-        description={lead.organization_name ?? lead.full_name ?? undefined}
-      >
-        <div className="space-y-4">
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            این لید مغایرت اطلاعات دارد؛ ابتدا باید توسط تیم لید مارکتینگ بررسی
-            و تعیین تکلیف شود.
-          </div>
-          <div className="flex justify-end">
-            <Button type="button" variant="ghost" className="border border-gray-300" onClick={onClose}>
-              بستن
-            </Button>
-          </div>
-        </div>
-      </Modal>
-    );
-  }
 
   const selectedSource = (sourcesData?.data ?? []).find(
     (s) => s.id === sourceId
@@ -199,6 +178,26 @@ export function ColdLeadActionModal({
     });
   };
 
+  const submitAssignToSales = () => {
+    if (!assigneeId) {
+      toast.error("کارشناس فروش مقصد را انتخاب کنید");
+      return;
+    }
+    assignColdLeadToSales.mutate(
+      { id: lead.id, assignedAdminId: assigneeId },
+      {
+        onSuccess: () => {
+          toast.success("لید به کارشناس فروش ارجاع شد و به Funnel 3 بازگشت");
+          onClose();
+        },
+        onError: (error) =>
+          toast.error(getApiErrorMessage(error, "خطا در ارجاع به کارشناس فروش")),
+      }
+    );
+  };
+
+  const isSalesColdLead = lead.cold_pool_source === "sales";
+
   const otherInput = (key: string, label: string) => (
     <FormField label={label}>
       <Input
@@ -217,18 +216,33 @@ export function ColdLeadActionModal({
       size="xl"
     >
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setMode("evaluation")}
-            className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
-              mode === "evaluation"
-                ? "border-main-600 bg-main-50 text-main-700"
-                : "border-gray-200 text-gray-600 hover:bg-gray-50"
-            }`}
-          >
-            ارسال به ارزیاب
-          </button>
+        <div className={`grid gap-2 ${isSalesColdLead ? "grid-cols-2" : "grid-cols-2"}`}>
+          {!isSalesColdLead && (
+            <button
+              type="button"
+              onClick={() => setMode("evaluation")}
+              className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                mode === "evaluation"
+                  ? "border-main-600 bg-main-50 text-main-700"
+                  : "border-gray-200 text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              ارسال به ارزیاب
+            </button>
+          )}
+          {isSalesColdLead && (
+            <button
+              type="button"
+              onClick={() => setMode("assign")}
+              className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                mode === "assign"
+                  ? "border-main-600 bg-main-50 text-main-700"
+                  : "border-gray-200 text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              ارجاع به کارشناس فروش دیگر
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setMode("death")}
@@ -242,7 +256,36 @@ export function ColdLeadActionModal({
           </button>
         </div>
 
-        {mode === "evaluation" ? (
+        {mode === "assign" ? (
+          <>
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              این لید سرد از Funnel 3 آمده است؛ کارشناس فروش مقصد را انتخاب کنید.
+              اطلاعات لید تغییر نمی‌کند و لید به Funnel 3 بازمی‌گردد.
+            </p>
+            <FormField label="کارشناس فروش مقصد *">
+              <NegotiatorSelect
+                value={assigneeId}
+                onChange={setAssigneeId}
+                instanceId={`cold-lead-assignee-${lead.id}`}
+                placeholder="انتخاب کارشناس فروش..."
+              />
+            </FormField>
+            <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
+              <Button variant="ghost" onClick={onClose}>
+                انصراف
+              </Button>
+              <Button
+                variant="primary"
+                onClick={submitAssignToSales}
+                disabled={!assigneeId || assignColdLeadToSales.isPending}
+              >
+                {assignColdLeadToSales.isPending
+                  ? "در حال ارجاع..."
+                  : "ارجاع به کارشناس فروش"}
+              </Button>
+            </div>
+          </>
+        ) : mode === "evaluation" ? (
           <>
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
               برای ارسال به ارزیاب، جزییات لید را بررسی/اصلاح کنید و یادداشت

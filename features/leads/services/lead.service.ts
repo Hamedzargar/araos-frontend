@@ -413,6 +413,18 @@ export const leadService = {
     return unwrap<Lead>(data);
   },
 
+  /** sady: POST /admin/leads/{id}/assign-sales-specialist — ارجاع کولد Funnel 3 به کارشناس فروش دیگر */
+  async assignColdLeadToSales(
+    id: number,
+    assigned_admin_id: number
+  ): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${id}/assign-sales-specialist`,
+      { assigned_admin_id }
+    );
+    return unwrap<Lead>(data);
+  },
+
   /** POST /admin/leads/{id}/send-to-death-pool — انتقال لید سرد به استخر مرگ */
   async sendToDeathPool(id: number): Promise<Lead> {
     const { data } = await adminApiClient.post(

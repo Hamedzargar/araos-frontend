@@ -47,7 +47,7 @@ export function SummaryStep({
     <div className="space-y-6">
       <div className="rounded-xl border border-gray-200 p-5">
         <h3 className="mb-3 text-base font-semibold text-gray-900">
-          مرور اطلاعات {isPrinted ? "چاپی" : "غیر چاپی"}
+          مرور اطلاعات {isPrinted ? "چاپی" : "کالای عمومی"}
         </h3>
 
         <Row label="نام کالا" value={v.name} />

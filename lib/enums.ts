@@ -138,7 +138,7 @@ export const SUPPLY_ORDER_STATUSES: readonly EnumOption[] = [
 /** Marketing funnel v2 lead stages. */
 export const LEAD_STAGES: readonly EnumOption[] = [
   { value: "lead", label: "لید" },
-  { value: "funnel_1_1", label: "Funnel 1-1" },
+  { value: "funnel_1_1", label: "Funnel 1" },
   { value: "funnel_2_1", label: "Funnel 2-1" },
   { value: "funnel_2_2", label: "Funnel 2-2" },
   { value: "funnel_3", label: "Funnel 3" },

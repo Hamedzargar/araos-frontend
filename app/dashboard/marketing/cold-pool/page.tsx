@@ -7,6 +7,7 @@ export default function ColdPoolPage() {
       permission={[
         "marketing.leads.pools.view",
         "marketing.leads.view",
+        "sales.leads.super-negotiator",
       ]}
     >
       <LeadPoolSection

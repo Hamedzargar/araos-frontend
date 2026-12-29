@@ -12,6 +12,11 @@ export interface ProductCategorySelectOption {
   depth?: number;
 }
 
+export interface DepotWarehouseOption {
+  id: number;
+  name: string;
+}
+
 export interface ProductDimensions {
   length?: number | null;
   width?: number | null;

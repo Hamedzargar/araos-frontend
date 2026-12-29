@@ -26,7 +26,6 @@ import { LeadPoolBadge, LeadStageBadge } from "./lead-status-badge";
 import { LeadNotesTimeline } from "./lead-notes-timeline";
 import { LeadSlaCountdown } from "./lead-sla-countdown";
 import { DiscrepancyReviewCard } from "./discrepancy-review-card";
-import { hasUnresolvedDiscrepancy } from "../lib/discrepancy";
 
 const ASSIGNMENT_ROLE_LABELS: Record<string, string> = {
   prospector: "مارکتینگ",
@@ -71,7 +70,6 @@ export function LeadDetail({ leadId }: { leadId: number }) {
 
   if (!lead) return null;
 
-  const discrepancyLocked = hasUnresolvedDiscrepancy(lead);
   const nextAction = lead.next_action;
   // sady: مرتب‌سازی تاریخچه از جدید به قدیم
   const assignments = (assignmentsData?.data ?? [])
@@ -88,8 +86,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
     (lead.stage === "cold_pool" ? slaAssignment : undefined);
 
   const renderPrimaryAction = () => {
-    if (!nextAction || lead.can_manage === false || discrepancyLocked)
-      return null;
+    if (!nextAction || lead.can_manage === false) return null;
     if (
       nextAction.key === "complete_shop_data" ||
       nextAction.key === "copy_lead_code"
@@ -131,7 +128,6 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         description={lead.organization_name ?? "جزئیات لید"}
       >
         {lead.can_manage !== false &&
-          !discrepancyLocked &&
           !lead.death_pool_permanent &&
           (lead.stage === "cold_pool" || lead.stage === "death_pool") && (
             // sady: دکمه تعیین تکلیف/بازگشت به استخر سرد در سمت چپ هدر، روبه‌روی عنوان
@@ -310,7 +306,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
               />
             )}
           </div>
-          {!discrepancyLocked && <LeadAssignmentControl lead={lead} />}
+          <LeadAssignmentControl lead={lead} />
         </div>
       </SectionCard>
 

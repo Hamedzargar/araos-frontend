@@ -14,12 +14,11 @@ import {
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useAdminAuth } from "@/features/admin-auth/hooks/use-admin-auth";
 import { useAdminPicker } from "@/features/users/hooks/use-users";
-import { PRODUCT_QUERY_KEYS, useProduct, useProductMutations } from "../hooks/use-products";
+import { PRODUCT_QUERY_KEYS, useDepotWarehouses, useProduct, useProductMutations } from "../hooks/use-products";
 import type { ProductFormValues } from "../schemas/product.schema";
 import { ProductForm } from "./product-form";
 import { ProductTypeModal } from "./product-type-modal";
 import { useProductCategories } from "@/features/product-categories/hooks/use-product-categories";
-import { useWarehouses } from "@/features/warehouses/hooks/use-warehouses";
 import { useColors } from "@/features/colors/hooks/use-colors";
 import type { ColorSelectOption } from "@/features/colors/types";
 import {
@@ -79,7 +78,8 @@ export function ProductFormPage({ productId }: { productId?: number }) {
   // sady: سقف ۱۰۰ به‌جای پیش‌فرض ۱۵ برای واحدهای سنجش
   const { data: uomsData } = useUnitOfMeasures({ per_page: 100 });
   const { data: colorsData } = useColors({ is_active: true, per_page: 1000 });
-  const { data: depotsData } = useWarehouses({ per_page: 100, is_depot: true });
+  // sady: گزینه‌های انبار پیش‌فرض از endpoint سبک فرم کالا خوانده می‌شود
+  const { data: depotWarehousesData } = useDepotWarehouses();
 
   const toOptions = (rows: Array<{ id: number | string; name: string }>) =>
     rows.map((row) => ({ value: Number(row.id), label: row.name }));
@@ -121,14 +121,22 @@ export function ProductFormPage({ productId }: { productId?: number }) {
     }
     return options;
   }, [uomsData, product]);
-  const depotWarehouseOptions = useMemo(
-    () =>
-      (depotsData?.data ?? []).map((warehouse) => ({
-        value: warehouse.id,
-        label: warehouse.name,
-      })),
-    [depotsData]
-  );
+  const depotWarehouseOptions = useMemo(() => {
+    const options = (depotWarehousesData ?? []).map((warehouse) => ({
+      value: warehouse.id,
+      label: warehouse.name,
+    }));
+    if (
+      product?.warehouse &&
+      !options.some((option) => option.value === product.warehouse!.id)
+    ) {
+      options.push({
+        value: product.warehouse.id,
+        label: product.warehouse.name,
+      });
+    }
+    return options;
+  }, [depotWarehousesData, product]);
   const colorOptions: ColorSelectOption[] = useMemo(() => {
     const options = (colorsData?.data ?? []).map((color) => ({
       value: color.id,
@@ -216,7 +224,7 @@ export function ProductFormPage({ productId }: { productId?: number }) {
             ? readOnly
               ? `مشاهده کالا: ${product?.name ?? ""}`
               : `ویرایش کالا: ${product?.name ?? ""}`
-            : `افزودن کالای ${effectiveType === "printed" ? "چاپی" : "غیر چاپی"}`
+            : `افزودن کالای ${effectiveType === "printed" ? "چاپی" : "کالای عمومی"}`
         }
         description={
           isEditMode

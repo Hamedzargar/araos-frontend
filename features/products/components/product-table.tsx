@@ -136,20 +136,20 @@ export function ProductTable({
             const canManage = canManageProduct?.(product) ?? true;
             return (
               <div className="flex items-center gap-1">
-                {canManage ? (
+                {/* sady: دکمه مشاهده جزییات کالا برای همه کاربران مجاز */}
+                <ActionIcon
+                  icon={Eye}
+                  label="مشاهده"
+                  tone="gray"
+                  href={`/dashboard/products/${product.id}/view`}
+                />
+                {canManage && (
                   <ActionIcon
                     icon={Pencil}
                     label="ویرایش"
                     tone="blue"
                     onClick={onEdit ? () => onEdit(product) : undefined}
                     href={onEdit ? undefined : `/dashboard/products/${product.id}`}
-                  />
-                ) : (
-                  <ActionIcon
-                    icon={Eye}
-                    label="مشاهده"
-                    tone="gray"
-                    href={`/dashboard/products/${product.id}`}
                   />
                 )}
                 {canManage && !isArchivedView && onArchive && (

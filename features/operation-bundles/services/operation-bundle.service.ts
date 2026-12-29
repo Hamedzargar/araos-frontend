@@ -6,6 +6,7 @@ import type {
   OperationBundle,
   OperationBundleListItem,
   OperationBundleQueryParams,
+  OperationBundleStats,
   UpdateOperationBundlePayload,
 } from "../types";
 
@@ -18,6 +19,14 @@ export const operationBundleService = {
       PaginatedResponse<OperationBundleListItem>
     >(`${ADMIN_API_PREFIX}/operation/bundles`, { params });
     return data;
+  },
+
+  /** sady: GET /admin/operation/bundles/stats */
+  async getStats(): Promise<OperationBundleStats> {
+    const { data } = await adminApiClient.get<{ data: OperationBundleStats }>(
+      `${ADMIN_API_PREFIX}/operation/bundles/stats`
+    );
+    return data.data;
   },
 
   /** GET /admin/operation/bundles/{bundle} */

@@ -223,9 +223,10 @@ export type InquiryStats = Record<InquiryStatus, number> & { total: number };
 
 export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
   supplier_assignment: "تخصیص تأمین‌کننده",
-  pricing: "قیمت‌گذاری خرید",
+  // sady: تغییر نام وضعیت‌های pricing و review
+  pricing: "در انتظار قیمت تامین",
   pending: "نیازمند اقدام",
-  review: "بازبینی",
+  review: "در انتظار تایید قیمت",
   approved: "تأییدشده",
   rejected: "ردشده",
   cancelled: "لغوشده",

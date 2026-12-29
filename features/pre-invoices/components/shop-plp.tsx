@@ -1,7 +1,7 @@
 "use client";
 
 // features/pre-invoices/components/shop-plp.tsx
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -17,12 +17,13 @@ import { MediaImage } from "@/components/ui/media-image";
 import { Select } from "@/components/ui/select";
 import {
   useBundleShopFilters,
-  useBundles,
+  useInfiniteBundles,
 } from "@/features/bundles/hooks/use-bundles";
 import { cn, formatPrice } from "@/lib/utils";
 import type { Bundle } from "@/features/bundles/types/bundle.types";
 
-const PER_PAGE = 12;
+// sady: لود اولیه ۶ محصول و ۶ تای بعدی فقط با رسیدن به پایین صفحه
+const PER_PAGE = 6;
 
 const SORT_OPTIONS = [
   { value: "newest", label: "جدیدترین" },
@@ -124,10 +125,6 @@ export function ShopPlp() {
     badgeParam ?? "",
   ].join("|");
 
-  // Page is tied to the current filters so any filter change resets to page 1
-  const [paging, setPaging] = useState({ key: filterKey, page: 1 });
-  const page = paging.key === filterKey ? paging.page : 1;
-  const goToPage = (next: number) => setPaging({ key: filterKey, page: next });
 
   const { data: filters } = useBundleShopFilters();
   const categories = filters?.categories ?? [];
@@ -139,8 +136,13 @@ export function ShopPlp() {
   const visibleTags = showAllTags ? tags : tags.slice(0, 6);
   const visibleBadges = showAllBadges ? badges : badges.slice(0, 6);
 
-  const { data, isLoading } = useBundles({
-    page,
+  const {
+    data,
+    isLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteBundles({
     per_page: PER_PAGE,
     search,
     bundle_category_id: categoryId,
@@ -151,10 +153,33 @@ export function ShopPlp() {
     sort,
   });
 
-  const bundles = data?.data ?? [];
-  const meta = data?.meta;
-  const currentPage = meta?.current_page ?? page;
-  const lastPage = meta?.last_page ?? 1;
+  // sady: حذف تکراری‌ها هنگام لود صفحه‌های بعدی
+  const seenIds = new Set<number>();
+  const bundles = (data?.pages ?? [])
+    .flatMap((pageData) => pageData.data)
+    .filter((bundle) => {
+      if (seenIds.has(bundle.id)) return false;
+      seenIds.add(bundle.id);
+      return true;
+    });
+
+  // sady: با تغییر جست‌وجو یا فیلتر، به بالای صفحه برگرد تا صفحه بعد ناخواسته لود نشود
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [filterKey]);
+
+  // sady: صفحه بعد فقط وقتی لود شود که کاربر به پایین صفحه اسکرول کند
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!hasNextPage || isFetchingNextPage || isLoading) return;
+      const nearBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 200;
+      if (nearBottom) fetchNextPage();
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [hasNextPage, isFetchingNextPage, isLoading, fetchNextPage]);
 
   const selectedCategory = categories.find((c) => c.id === categoryId);
 
@@ -356,32 +381,16 @@ export function ShopPlp() {
             </div>
           )}
 
-          {lastPage > 1 && (
-            <div className="flex items-center justify-between border-t border-gray-200 pt-4 text-xs text-gray-600">
-              <span>
-                صفحه{" "}
-                <span className="font-medium text-gray-900">{currentPage}</span>{" "}
-                از <span className="font-medium text-gray-900">{lastPage}</span>
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={currentPage <= 1}
-                  onClick={() => goToPage(Math.max(1, page - 1))}
-                  className="rounded border px-3 py-1 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30"
-                >
-                  قبلی
-                </button>
-                <button
-                  type="button"
-                  disabled={currentPage >= lastPage}
-                  onClick={() => goToPage(page + 1)}
-                  className="rounded border px-3 py-1 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30"
-                >
-                  بعدی
-                </button>
-              </div>
+          {/* sady: لودر پایین صفحه هنگام دریافت ۶ محصول بعدی */}
+          {isFetchingNextPage && (
+            <div className="flex justify-center py-2">
+              <Loader2 className="h-5 w-5 animate-spin text-main-500" />
             </div>
+          )}
+          {!hasNextPage && bundles.length > 0 && (
+            <p className="text-center text-xs text-gray-400">
+              همه محصولات نمایش داده شد.
+            </p>
           )}
         </div>
       </div>

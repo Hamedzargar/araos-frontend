@@ -11,7 +11,6 @@ import { Progress } from "@/components/ui/progress";
 import { StatCard } from "@/components/ui/stat-card";
 import { useCrmCartableStats, useCrmMyLeads } from "../hooks/use-leads";
 import type { LeadQueryParams } from "../types";
-import { hasUnresolvedDiscrepancy } from "../lib/discrepancy";
 import { CartableLeadDetailDrawer } from "./cartable-lead-detail-drawer";
 import { DiscrepancyReviewButton } from "./discrepancy-review-button";
 import { LeadSlaCountdown } from "./lead-sla-countdown";
@@ -164,27 +163,24 @@ export function CrmLeadCartable() {
               </div>
 
               <div className="flex justify-end gap-2">
-                {hasUnresolvedDiscrepancy(lead) ? (
+                <button
+                  type="button"
+                  className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+                  onClick={() => setDetailLeadId(lead.id)}
+                >
+                  جزئیات
+                </button>
+                {lead.can_manage !== false && (
+                  <LinkButton
+                    href={`/dashboard/marketing/leads/${lead.id}/funnel`}
+                    variant="primary"
+                    size="sm"
+                  >
+                    {lead.next_action?.label ?? "ادامه"}
+                  </LinkButton>
+                )}
+                {lead.can_review_discrepancy && (
                   <DiscrepancyReviewButton lead={lead} />
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
-                      onClick={() => setDetailLeadId(lead.id)}
-                    >
-                      جزئیات
-                    </button>
-                    {lead.can_manage !== false && (
-                      <LinkButton
-                        href={`/dashboard/marketing/leads/${lead.id}/funnel`}
-                        variant="primary"
-                        size="sm"
-                      >
-                        {lead.next_action?.label ?? "ادامه"}
-                      </LinkButton>
-                    )}
-                  </>
                 )}
               </div>
             </div>

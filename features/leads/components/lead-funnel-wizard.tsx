@@ -61,7 +61,6 @@ import {
 import { leadService, type LeadAdvancePayload } from "../services/lead.service";
 import { LeadInfoSection } from "./lead-info-section";
 import { DiscrepancyReviewCard } from "./discrepancy-review-card";
-import { hasUnresolvedDiscrepancy } from "../lib/discrepancy";
 import { LeadNotesFeed } from "./lead-notes-feed";
 import { LeadItemsPanel } from "./lead-items-panel";
 import { SendToColdModal } from "@/features/sales/components/send-to-cold-modal";
@@ -78,7 +77,7 @@ const FLOW = [
 ] as const;
 
 const FLOW_STAGE_LABELS: Record<string, string> = {
-  funnel_1_1: "Funnel 1-1",
+  funnel_1_1: "Funnel 1",
   funnel_2_1: "Funnel 2-1",
   funnel_2_2: "Funnel 2-2",
   funnel_3: "Funnel 3",
@@ -339,7 +338,6 @@ export function LeadFunnelWizard({
   }
 
   const stage = lead.stage ?? "";
-  const discrepancyLocked = hasUnresolvedDiscrepancy(lead);
   const currentIndex = FLOW.indexOf(stage as (typeof FLOW)[number]);
   const isTerminal = TERMINAL.includes(stage);
   const customerLocked = lead.customer_locked ?? false;
@@ -576,21 +574,42 @@ export function LeadFunnelWizard({
   };
 
   const deliverToSales = async () => {
+    const next: Record<string, string> = {};
     if (
       connectionType === "customer_site" &&
       suggestedDate &&
       suggestedDate < today
     ) {
-      toast.error("تاریخ پیشنهادی نمی‌تواند قبل از امروز باشد");
-      return;
+      next.customer_site_suggested_date =
+        "تاریخ پیشنهادی نمی‌تواند قبل از امروز باشد";
     }
     if (
       connectionType === "other" &&
       !otherValues.connection_type?.trim()
     ) {
-      toast.error("نوع ارتباط (سایر) را وارد کنید");
+      next.connection_type = "نوع ارتباط (سایر) را وارد کنید";
+    }
+    // sady: انتخاب زمان شوروم یا اطلاعات مراجعه حضوری الزامی است
+    if (connectionType === "showroom" && !showroomSlotId) {
+      next.showroom_slot_id = "انتخاب بازه زمانی شوروم الزامی است";
+    }
+    if (connectionType === "customer_site") {
+      if (!suggestedDate.trim()) {
+        next.customer_site_suggested_date = "تاریخ پیشنهادی الزامی است";
+      }
+      if (!suggestedTime.trim()) {
+        next.customer_site_suggested_time = "ساعت پیشنهادی الزامی است";
+      }
+      if (!siteAddress.trim()) {
+        next.customer_site_address = "آدرس مشتری الزامی است";
+      }
+    }
+    if (Object.keys(next).length > 0) {
+      setErrors(next);
+      toast.error(Object.values(next)[0]);
       return;
     }
+    setErrors({});
     const note = deliveryNote.trim();
     if (note) {
       await leadService
@@ -694,6 +713,7 @@ export function LeadFunnelWizard({
                       onClick={() => {
                         setShowroomDate(day.date);
                         setShowroomSlotId(null);
+                        clearError("showroom_slot_id");
                       }}
                       className={cn(
                         "flex min-w-24 flex-col items-center gap-1 rounded-xl border px-3 py-3 text-center transition-colors",
@@ -723,6 +743,10 @@ export function LeadFunnelWizard({
             </Swiper>
           )}
 
+          {errors.showroom_slot_id && (
+            <p className="text-xs text-red-500">{errors.showroom_slot_id}</p>
+          )}
+
           {selectedDay &&
             (daySlots.length === 0 ? (
               <p className="text-xs text-gray-400">
@@ -749,7 +773,10 @@ export function LeadFunnelWizard({
                         <button
                           type="button"
                           disabled={!selectable}
-                          onClick={() => setShowroomSlotId(slot.id)}
+                          onClick={() => {
+                            setShowroomSlotId(slot.id);
+                            clearError("showroom_slot_id");
+                          }}
                           className={cn(
                             "min-w-20 rounded-xl border px-3 py-3 text-center transition-colors",
                             showroomSlotId === slot.id
@@ -781,31 +808,48 @@ export function LeadFunnelWizard({
 
       {connectionType === "customer_site" && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="تاریخ پیشنهادی *">
+          <FormField
+            label="تاریخ پیشنهادی *"
+            error={errors.customer_site_suggested_date}
+          >
             <DateField
               value={suggestedDate}
-              onChange={setSuggestedDate}
+              onChange={(value) => {
+                setSuggestedDate(value);
+                clearError("customer_site_suggested_date");
+              }}
               minDate={today}
             />
           </FormField>
-          <FormField label="ساعت پیشنهادی *">
+          <FormField
+            label="ساعت پیشنهادی *"
+            error={errors.customer_site_suggested_time}
+          >
             <Input
               dir="ltr"
               inputMode="numeric"
               maxLength={5}
               placeholder="مثال: 14:30"
               value={suggestedTime}
-              onChange={(e) =>
-                setSuggestedTime(formatTimeInput(e.target.value))
-              }
+              onChange={(e) => {
+                setSuggestedTime(formatTimeInput(e.target.value));
+                clearError("customer_site_suggested_time");
+              }}
             />
           </FormField>
-          <FormField label="آدرس مشتری" className="sm:col-span-2">
+          <FormField
+            label="آدرس مشتری *"
+            className="sm:col-span-2"
+            error={errors.customer_site_address}
+          >
             <Textarea
               rows={3}
               placeholder="آدرس کامل محل ملاقات"
               value={siteAddress}
-              onChange={(e) => setSiteAddress(e.target.value)}
+              onChange={(e) => {
+                setSiteAddress(e.target.value);
+                clearError("customer_site_address");
+              }}
             />
           </FormField>
         </div>
@@ -866,7 +910,7 @@ export function LeadFunnelWizard({
     if (stage === "funnel_1_1") {
       return (
         <SectionCard
-          title={<StepTitle title="تکمیل اطلاعات" stage="Funnel 1-1" />}
+          title={<StepTitle title="تکمیل اطلاعات" stage="Funnel 1" />}
         >
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1528,7 +1572,11 @@ export function LeadFunnelWizard({
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-lg bg-gray-50 px-3 py-1.5 text-xs text-gray-700">
                 صحت اطلاعات:{" "}
-                {lead.information_discrepancy ? "مغایرت ثبت شد" : "تایید شد"}
+                {lead.information_discrepancy_status === "confirmed"
+                  ? "مغایرت تأیید شد"
+                  : lead.information_discrepancy
+                    ? "مغایرت ثبت شد"
+                    : "تایید شد"}
               </span>
               {lead.lead_code && (
                 <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
@@ -1801,17 +1849,7 @@ export function LeadFunnelWizard({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
-          {discrepancyLocked ? (
-            <SectionCard title="لید قفل است">
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                این لید مغایرت اطلاعات دارد و تا بررسی و تعیین تکلیف توسط تیم
-                لید مارکتینگ امکان هیچ اقدامی در مراحل Funnel وجود ندارد. فقط
-                ثبت یادداشت آزاد است.
-              </div>
-            </SectionCard>
-          ) : (
-            renderStage()
-          )}
+          {renderStage()}
         </div>
         <LeadNotesFeed leadId={leadId} />
       </div>

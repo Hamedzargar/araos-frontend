@@ -406,6 +406,7 @@ export function DiscrepancyCustomerEditModal({
               <FormField label="نام و نام خانوادگی *" error={errors.full_name}>
                 <Input
                   value={fullName}
+                  disabled
                   onChange={(e) => {
                     setFullName(e.target.value);
                     clearError("full_name");
@@ -440,6 +441,7 @@ export function DiscrepancyCustomerEditModal({
                 <Input
                   dir="ltr"
                   value={contactEmail}
+                  disabled
                   onChange={(e) => setContactEmail(e.target.value)}
                 />
               </FormField>
@@ -448,6 +450,7 @@ export function DiscrepancyCustomerEditModal({
                   <SegmentedControl
                     options={PHONE_TYPE_OPTIONS}
                     value={phoneType}
+                    disabled
                     onChange={(value) => {
                       setPhoneType(value);
                       if (value !== "fixed") setPhoneExtension("");
@@ -457,6 +460,7 @@ export function DiscrepancyCustomerEditModal({
                     dir="ltr"
                     inputMode="numeric"
                     maxLength={FIELD_LIMITS.landline}
+                    disabled
                     value={phone}
                     onChange={(e) => {
                       setPhone(onlyDigits(e.target.value, FIELD_LIMITS.landline));
@@ -469,6 +473,7 @@ export function DiscrepancyCustomerEditModal({
                       inputMode="numeric"
                       maxLength={FIELD_LIMITS.extension}
                       placeholder="داخلی (اختیاری)"
+                      disabled
                       value={phoneExtension}
                       onChange={(e) =>
                         setPhoneExtension(
@@ -488,6 +493,7 @@ export function DiscrepancyCustomerEditModal({
                   type="button"
                   variant="outline"
                   size="sm"
+                  disabled
                   onClick={() =>
                     setAdditionalPhones((rows) => [
                       ...rows,
@@ -503,6 +509,7 @@ export function DiscrepancyCustomerEditModal({
                   <SegmentedControl
                     options={PHONE_TYPE_OPTIONS}
                     value={row.type}
+                    disabled
                     onChange={(value) =>
                       setAdditionalPhones((rows) =>
                         rows.map((r, i) =>
@@ -518,6 +525,7 @@ export function DiscrepancyCustomerEditModal({
                     inputMode="numeric"
                     maxLength={row.type === "fixed" ? FIELD_LIMITS.landline : FIELD_LIMITS.mobile}
                     placeholder={row.type === "fixed" ? "شماره ثابت" : "شماره همراه"}
+                    disabled
                     value={row.number}
                     onChange={(e) =>
                       setAdditionalPhones((rows) =>
@@ -541,6 +549,7 @@ export function DiscrepancyCustomerEditModal({
                       inputMode="numeric"
                       maxLength={FIELD_LIMITS.extension}
                       placeholder="داخلی"
+                      disabled
                       value={row.extension}
                       onChange={(e) =>
                         setAdditionalPhones((rows) =>
@@ -559,6 +568,7 @@ export function DiscrepancyCustomerEditModal({
                     type="button"
                     variant="danger"
                     size="sm"
+                    disabled
                     onClick={() =>
                       setAdditionalPhones((rows) => rows.filter((_, i) => i !== index))
                     }
@@ -607,6 +617,7 @@ export function DiscrepancyCustomerEditModal({
                 <Input
                   dir="ltr"
                   inputMode="numeric"
+                  disabled
                   value={numberOfEmployees}
                   onChange={(e) => setNumberOfEmployees(onlyDigits(e.target.value))}
                 />
@@ -614,6 +625,7 @@ export function DiscrepancyCustomerEditModal({
               <FormField label="ایمیل سازمانی" error={errors.organization_email}>
                 <Input
                   dir="ltr"
+                  disabled
                   value={organizationEmail}
                   onChange={(e) => setOrganizationEmail(e.target.value)}
                 />
@@ -622,6 +634,7 @@ export function DiscrepancyCustomerEditModal({
                 <Select
                   instanceId="discrepancy-state"
                   isClearable
+                  isDisabled
                   placeholder="انتخاب استان..."
                   options={stateOptions}
                   value={stateOptions.find((o) => o.value === stateId) ?? null}
@@ -635,6 +648,7 @@ export function DiscrepancyCustomerEditModal({
                 <Select
                   instanceId="discrepancy-city"
                   isClearable
+                  isDisabled
                   placeholder={stateId ? "انتخاب شهر..." : "ابتدا استان را انتخاب کنید"}
                   options={cityOptions}
                   value={cityOptions.find((o) => o.value === cityId) ?? null}
@@ -649,6 +663,7 @@ export function DiscrepancyCustomerEditModal({
                   dir="ltr"
                   inputMode="numeric"
                   maxLength={10}
+                  disabled
                   value={postalCode}
                   onChange={(e) => setPostalCode(onlyDigits(e.target.value, 10))}
                 />
@@ -656,6 +671,7 @@ export function DiscrepancyCustomerEditModal({
               <FormField label="آدرس *" className="sm:col-span-2" error={errors.address_detail}>
                 <Textarea
                   rows={2}
+                  disabled
                   value={addressDetail}
                   onChange={(e) => {
                     setAddressDetail(e.target.value);
@@ -673,6 +689,7 @@ export function DiscrepancyCustomerEditModal({
                 <Select
                   instanceId="discrepancy-input-source"
                   isClearable
+                  isDisabled
                   placeholder="انتخاب کانال..."
                   options={inputSourceOptions}
                   value={inputSourceOptions.find((o) => o.value === inputSourceId) ?? null}
@@ -683,6 +700,7 @@ export function DiscrepancyCustomerEditModal({
                 <Select
                   instanceId="discrepancy-lead-type"
                   isClearable
+                  isDisabled
                   placeholder="انتخاب کنید..."
                   options={leadTypeOptions}
                   value={leadTypeOptions.find((o) => o.value === leadType) ?? null}
@@ -693,6 +711,7 @@ export function DiscrepancyCustomerEditModal({
                 <Select
                   instanceId="discrepancy-interaction-type"
                   isClearable
+                  isDisabled
                   placeholder="انتخاب کنید..."
                   options={interactionTypeOptions}
                   value={interactionTypeOptions.find((o) => o.value === interactionType) ?? null}
@@ -700,19 +719,20 @@ export function DiscrepancyCustomerEditModal({
                 />
               </FormField>
               <FormField label="نام معرف">
-                <Input value={referrerName} onChange={(e) => setReferrerName(e.target.value)} />
+                <Input value={referrerName} disabled onChange={(e) => setReferrerName(e.target.value)} />
               </FormField>
               <FormField label="تلفن معرف">
                 <Input
                   dir="ltr"
                   inputMode="numeric"
                   maxLength={11}
+                  disabled
                   value={referrerPhone}
                   onChange={(e) => setReferrerPhone(onlyDigits(e.target.value, 11))}
                 />
               </FormField>
               <FormField label="کانال دیگر">
-                <Input value={otherChannelName} onChange={(e) => setOtherChannelName(e.target.value)} />
+                <Input value={otherChannelName} disabled onChange={(e) => setOtherChannelName(e.target.value)} />
               </FormField>
             </div>
           </div>
@@ -768,6 +788,7 @@ export function DiscrepancyCustomerEditModal({
                 <Select
                   instanceId="discrepancy-request-category"
                   isClearable
+                  isDisabled
                   placeholder="انتخاب دسته..."
                   options={categoryOptions}
                   value={categoryOptions.find((o) => o.value === requestCategoryId) ?? null}
@@ -776,6 +797,7 @@ export function DiscrepancyCustomerEditModal({
               </FormField>
               <FormField label="عنوان درخواست *" error={errors.request_title}>
                 <Input
+                  disabled
                   value={requestTitle}
                   onChange={(e) => {
                     setRequestTitle(e.target.value);
@@ -793,6 +815,7 @@ export function DiscrepancyCustomerEditModal({
                 <Select
                   instanceId="discrepancy-connection-type"
                   isClearable
+                  isDisabled
                   placeholder="انتخاب کنید..."
                   options={connectionTypeOptions}
                   value={connectionTypeOptions.find((o) => o.value === connectionType) ?? null}
@@ -818,6 +841,7 @@ export function DiscrepancyCustomerEditModal({
                   <Select
                     instanceId="discrepancy-showroom-slot"
                     isClearable
+                    isDisabled
                     placeholder="انتخاب بازه زمانی..."
                     options={slotOptions}
                     value={slotOptions.find((o) => o.value === showroomSlotId) ?? null}
@@ -832,7 +856,7 @@ export function DiscrepancyCustomerEditModal({
               {connectionType === "customer_site" && (
                 <>
                   <FormField label="تاریخ پیشنهادی *" error={errors.customer_site_suggested_date}>
-                    <DateField value={siteDate} onChange={setSiteDate} />
+                    <DateField value={siteDate} disabled onChange={setSiteDate} />
                   </FormField>
                   <FormField label="ساعت پیشنهادی *" error={errors.customer_site_suggested_time}>
                     <Input
@@ -840,6 +864,7 @@ export function DiscrepancyCustomerEditModal({
                       inputMode="numeric"
                       maxLength={5}
                       placeholder="14:30"
+                      disabled
                       value={siteTime}
                       onChange={(e) => setSiteTime(formatTimeInput(e.target.value))}
                     />
@@ -851,6 +876,7 @@ export function DiscrepancyCustomerEditModal({
                   >
                     <Textarea
                       rows={2}
+                      disabled
                       value={siteAddress}
                       onChange={(e) => setSiteAddress(e.target.value)}
                     />
