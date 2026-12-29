@@ -19,6 +19,7 @@ import type { ProductFormValues } from "../schemas/product.schema";
 import { ProductForm } from "./product-form";
 import { ProductTypeModal } from "./product-type-modal";
 import { useProductCategories } from "@/features/product-categories/hooks/use-product-categories";
+import { useWarehouses } from "@/features/warehouses/hooks/use-warehouses";
 import { useColors } from "@/features/colors/hooks/use-colors";
 import type { ColorSelectOption } from "@/features/colors/types";
 import {
@@ -78,6 +79,7 @@ export function ProductFormPage({ productId }: { productId?: number }) {
   // sady: سقف ۱۰۰ به‌جای پیش‌فرض ۱۵ برای واحدهای سنجش
   const { data: uomsData } = useUnitOfMeasures({ per_page: 100 });
   const { data: colorsData } = useColors({ is_active: true, per_page: 1000 });
+  const { data: depotsData } = useWarehouses({ per_page: 100, is_depot: true });
 
   const toOptions = (rows: Array<{ id: number | string; name: string }>) =>
     rows.map((row) => ({ value: Number(row.id), label: row.name }));
@@ -119,6 +121,14 @@ export function ProductFormPage({ productId }: { productId?: number }) {
     }
     return options;
   }, [uomsData, product]);
+  const depotWarehouseOptions = useMemo(
+    () =>
+      (depotsData?.data ?? []).map((warehouse) => ({
+        value: warehouse.id,
+        label: warehouse.name,
+      })),
+    [depotsData]
+  );
   const colorOptions: ColorSelectOption[] = useMemo(() => {
     const options = (colorsData?.data ?? []).map((color) => ({
       value: color.id,
@@ -285,6 +295,7 @@ export function ProductFormPage({ productId }: { productId?: number }) {
           brands={brandOptions}
           unitOfMeasures={uomOptions}
           colors={colorOptions}
+          depotWarehouses={depotWarehouseOptions}
           onSubmit={handleSubmit}
           isLoading={createMutation.isPending || updateMutation.isPending}
           readOnly={readOnly}

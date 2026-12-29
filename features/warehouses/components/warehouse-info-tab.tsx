@@ -39,6 +39,7 @@ export function WarehouseInfoTab({
       name: warehouse?.name ?? "",
       address: warehouse?.address ?? "",
       is_main: warehouse?.is_main ?? false,
+      is_depot: warehouse?.is_depot ?? false,
       is_active: warehouse?.is_active ?? true,
     },
   });
@@ -49,6 +50,7 @@ export function WarehouseInfoTab({
         name: warehouse.name,
         address: warehouse.address ?? "",
         is_main: warehouse.is_main,
+        is_depot: warehouse.is_depot,
         is_active: warehouse.is_active,
       });
     }
@@ -66,6 +68,7 @@ export function WarehouseInfoTab({
             name: values.name,
             address: values.address,
             is_active: values.is_active,
+            is_depot: values.is_depot,
           },
         },
         {
@@ -115,43 +118,75 @@ export function WarehouseInfoTab({
           />
         </FormField>
 
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-end gap-3">
-            <span className="text-sm font-medium text-gray-800">
-              انبار پیش‌فرض
-            </span>
+        {/* sady: گروه‌بندی هر گزینه با توضیح خودش و خط جداکننده بین گزینه‌ها */}
+        <div className="divide-y divide-gray-200 rounded-lg border border-gray-200">
+          <div className="flex items-start justify-between gap-4 p-3">
+            <div className="space-y-1 text-right">
+              <p className="text-sm font-medium text-gray-800">
+                انبار پیش‌فرض
+              </p>
+              {isEdit && (
+                <p className="text-[11px] text-gray-400">
+                  انبار اصلی فقط هنگام ایجاد قابل تعیین است.
+                </p>
+              )}
+            </div>
             <Controller
               control={form.control}
               name="is_main"
               render={({ field }) => (
                 <Toggle
                   checked={field.value}
-                  onChange={field.onChange}
+                  onChange={(value) => {
+                    field.onChange(value);
+                    if (value) form.setValue("is_depot", false);
+                  }}
                   disabled={isEdit || readOnly}
                 />
               )}
             />
           </div>
-          {isEdit && (
-            <p className="text-right text-[11px] text-gray-400">
-              انبار اصلی فقط هنگام ایجاد قابل تعیین است.
-            </p>
-          )}
-        </div>
 
-        <div className="flex items-center justify-end gap-3">
-          <span className="text-sm font-medium text-gray-800">فعال</span>
-          <Controller
-            control={form.control}
-            name="is_active"
-            render={({ field }) => (
-              <Toggle
-                checked={field.value}
-                onChange={field.onChange}
-                disabled={readOnly}
-              />
-            )}
-          />
+          <div className="flex items-start justify-between gap-4 p-3">
+            <div className="space-y-1 text-right">
+              <p className="text-sm font-medium text-gray-800">
+                انبار دپو
+              </p>
+              <p className="text-[11px] text-gray-400">
+                کالاهایی که در فرم کالا به این انبار وصل شوند، موجودی‌شان در همین
+                انبار دپو می‌شود و تولید از همین انبار می‌خواند.
+              </p>
+            </div>
+            <Controller
+              control={form.control}
+              name="is_depot"
+              render={({ field }) => (
+                <Toggle
+                  checked={field.value}
+                  onChange={(value) => {
+                    field.onChange(value);
+                    if (value) form.setValue("is_main", false);
+                  }}
+                  disabled={readOnly || (isEdit && Boolean(warehouse?.is_main))}
+                />
+              )}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4 p-3">
+            <p className="text-sm font-medium text-gray-800">فعال</p>
+            <Controller
+              control={form.control}
+              name="is_active"
+              render={({ field }) => (
+                <Toggle
+                  checked={field.value}
+                  onChange={field.onChange}
+                  disabled={readOnly}
+                />
+              )}
+            />
+          </div>
         </div>
 
         {!readOnly && (

@@ -23,6 +23,7 @@ interface ProductWizardProps {
   brands: ProductCategorySelectOption[];
   unitOfMeasures: ProductCategorySelectOption[];
   colors: ColorSelectOption[];
+  depotWarehouses: ProductCategorySelectOption[];
   featuredImageValue: MediaItem | null;
   galleryValues: MediaItem[];
   uploadedMediaMap: Record<number, MediaItem>;
@@ -44,6 +45,7 @@ export function ProductWizard({
   brands,
   unitOfMeasures,
   colors,
+  depotWarehouses,
   featuredImageValue,
   galleryValues,
   uploadedMediaMap,
@@ -152,6 +154,7 @@ export function ProductWizard({
     brands,
     unitOfMeasures,
     colors,
+    depotWarehouses,
     featuredImageValue,
     galleryValues,
     uploadedMediaMap,
@@ -219,6 +222,7 @@ export function ProductWizard({
             brands={brands}
             unitOfMeasures={unitOfMeasures}
             colors={colors}
+            depotWarehouses={depotWarehouses}
           />
         )}
       </div>

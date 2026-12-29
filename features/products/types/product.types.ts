@@ -94,6 +94,9 @@ export interface Product {
   box_height?: number | null;
   // Additional info
   storage_info?: string | null;
+  /** Default (depot) warehouse; null means the main warehouse. */
+  warehouse_id?: number | null;
+  warehouse?: { id: number; name: string; is_depot?: boolean } | null;
   has_expiration?: boolean;
   needs_serial?: boolean;
   // Variations (products with parent_id)

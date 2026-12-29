@@ -52,6 +52,7 @@ function transformPayload(payload: ProductFormValues) {
 
     // Additional info
     storage_info: payload.storage_info ?? null,
+    warehouse_id: payload.warehouse_id ?? null,
     has_expiration: payload.has_expiration,
     expiration_date: payload.has_expiration
       ? payload.expiration_date || null

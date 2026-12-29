@@ -111,8 +111,10 @@ export function ShiftCard({
 
       <div className="flex items-center justify-between text-xs">
         <span className="text-gray-600">ساعات کاری</span>
-        <span className="font-medium" dir="ltr">
-          {shift.start} تا {shift.end}
+        {/* sady: ترتیب درست ساعت شروع تا پایان در متن راست‌به‌چپ */}
+        <span className="font-medium">
+          <span dir="ltr">{shift.start}</span> تا{" "}
+          <span dir="ltr">{shift.end}</span>
         </span>
       </div>
 

@@ -194,7 +194,7 @@ export const LEAD_ITEM_TYPES: readonly EnumOption[] = [
 
 export const LEAD_ITEM_STATUSES: readonly EnumOption[] = [
   { value: "draft", label: "پیش‌نویس" },
-  { value: "pending_price", label: "در انتظار قیمت" },
+  { value: "pending_price", label: "قیمت استعلام" },
   { value: "priced", label: "قیمت مورد تایید این است" },
   { value: "awaiting_data_entry", label: "در انتظار ورود اطلاعات" },
   { value: "awaiting_supply_price", label: "در انتظار قیمت تامین" },

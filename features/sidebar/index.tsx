@@ -56,7 +56,8 @@ export function Sidebar() {
       } else if (LEAD_POOL_ROUTES.has(href)) {
         if (can(permissions, 'marketing.leads.pools.view')) return true;
       } else if (href === '/dashboard/price-inquiries') {
-        return supplyAccess.hasAny;
+        // sady: نمایش «استعلام کالا» برای سوپرادمین هم علاوه بر نقش‌های تامین
+        return supplyAccess.hasAny || supplyAccess.isSuperAdmin;
       } else if (SUPPLY_ROLE_ROUTES.has(href)) {
         if (supplyAccess.hasAny) return true;
       }
