@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Cookies from "js-cookie";
 import { ADMIN_AUTH_COOKIE } from "@/lib/auth-cookie";
 
@@ -9,14 +9,13 @@ import { ADMIN_AUTH_COOKIE } from "@/lib/auth-cookie";
  *
  * `js-cookie` cannot see cookies during SSR, so reading it in render makes the
  * server HTML and the first client render disagree (React hydration error
- * #418). This hook starts as `null` on both sides and resolves after mount.
+ * #418). This hook returns `null` on the server and during hydration, then the
+ * real boolean value on the client.
  */
+const subscribe = () => () => {};
+const getSnapshot = () => !!Cookies.get(ADMIN_AUTH_COOKIE);
+const getServerSnapshot = () => null;
+
 export function useHasToken(): boolean | null {
-  const [hasToken, setHasToken] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    setHasToken(!!Cookies.get(ADMIN_AUTH_COOKIE));
-  }, []);
-
-  return hasToken;
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
