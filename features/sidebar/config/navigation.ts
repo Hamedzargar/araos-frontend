@@ -336,6 +336,10 @@ export const navigationData: MenuGroup[] = [
             title: 'Death pool',
             href: '/dashboard/marketing/death-pool',
             icon: Archive,
+            permission: [
+              'marketing.leads.death-pool.view',
+              'marketing.leads.death-pool.manage',
+            ],
           },
         ],
       },
@@ -378,6 +382,15 @@ export const navigationData: MenuGroup[] = [
             title: 'کارتابل لیدهای CRM',
             href: '/dashboard/crm/leads',
             icon: ClipboardList,
+          },
+          {
+            title: 'Cold pool CRM',
+            href: '/dashboard/crm/cold-pool',
+            icon: Archive,
+            permission: [
+              'crm.leads.pools.view',
+              'crm.leads.pools.manage',
+            ],
           },
           {
             title: 'مرکز کنترل لیدها',
@@ -558,6 +571,7 @@ export const ROUTE_MODULES: Record<string, string> = {
   '/dashboard/finance/supply-order-payment-orders': 'finance',
   '/dashboard/crm/customers': 'crm',
   '/dashboard/crm/leads': 'crm',
+  '/dashboard/crm/cold-pool': 'crm',
   '/dashboard/crm/happy-calls/my': 'crm',
   '/dashboard/crm/happy-calls/manager': 'crm',
   '/dashboard/deliveries/qualifications': 'crm',
@@ -639,7 +653,10 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
     'marketing.leads.view',
     'sales.leads.super-negotiator',
   ],
-  '/dashboard/marketing/death-pool': ['marketing.leads.pools.view', 'marketing.leads.view'],
+  '/dashboard/marketing/death-pool': [
+    'marketing.leads.death-pool.view',
+    'marketing.leads.death-pool.manage',
+  ],
   '/dashboard/marketing/input-sources': 'marketing.settings.view',
   '/dashboard/marketing/lead-categories': 'marketing.settings.view',
   '/dashboard/marketing/lead-options': 'marketing.settings.view',
@@ -650,6 +667,10 @@ export const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
     'crm.leads.cartable.view',
     'crm.leads.cartable.manage',
     'crm.leads.cartable.manage.own',
+  ],
+  '/dashboard/crm/cold-pool': [
+    'crm.leads.pools.view',
+    'crm.leads.pools.manage',
   ],
   '/dashboard/crm/customers': [
     'crm.customers.view',

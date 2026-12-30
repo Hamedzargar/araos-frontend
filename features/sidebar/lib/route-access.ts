@@ -22,6 +22,10 @@ export const SUPPLY_ROLE_ROUTES = new Set([
 export const LEAD_POOL_ROUTES = new Set([
   "/dashboard/marketing/pool",
   "/dashboard/marketing/cold-pool",
+]);
+
+/** sady: استخر مرگ فقط با دسترسی مخصوص سرپرست تیم مارکتینگ */
+export const DEATH_POOL_ROUTES = new Set([
   "/dashboard/marketing/death-pool",
 ]);
 
@@ -90,6 +94,23 @@ export function canAccessRoute(
   if (
     LEAD_CONTROL_ROUTES.some((route) => matches(pathname, route)) &&
     canAny(payload, LEAD_CONTROL_PERMISSIONS)
+  ) {
+    return true;
+  }
+
+  if (
+    [...DEATH_POOL_ROUTES].some((route) => matches(pathname, route)) &&
+    canAny(payload, [
+      "marketing.leads.death-pool.view",
+      "marketing.leads.death-pool.manage",
+    ])
+  ) {
+    return true;
+  }
+
+  if (
+    matches(pathname, "/dashboard/crm/cold-pool") &&
+    canAny(payload, ["crm.leads.pools.view", "crm.leads.pools.manage"])
   ) {
     return true;
   }

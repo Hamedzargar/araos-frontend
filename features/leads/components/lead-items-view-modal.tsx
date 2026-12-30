@@ -63,7 +63,11 @@ export function LeadItemsViewModal({
             کالا/محصولی ثبت نشده است.
           </p>
         ) : (
-          items.map((item) => (
+          items.map((item) => {
+            // sady: قیمت فروش یا قیمت تامین برای تشخیص بج وضعیت
+            const hasSale = item.sale_unit_price != null;
+            const hasSupplier = item.approved_unit_price != null;
+            return (
             <div key={item.id} className="space-y-3 rounded-xl border border-gray-200 p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex items-center gap-3">
@@ -98,11 +102,22 @@ export function LeadItemsViewModal({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {item.status !== "draft" &&
+                  {item.status !== "draft" && hasSale && (
+                    <Badge tone="green">قیمت مورد تایید این است</Badge>
+                  )}
+                  {item.status !== "draft" && !hasSale && hasSupplier && (
+                    <Badge tone="blue">قیمت استعلام</Badge>
+                  )}
+                  {item.status !== "draft" && !hasSale && !hasSupplier &&
                     !(item.type === "bundle" && item.status === "pending_price") && (
-                      <Badge tone={STATUS_TONES[item.status] ?? "gray"}>
-                        {enumLabel(LEAD_ITEM_STATUSES, item.status)}
-                      </Badge>
+                      item.status === "pending_price" ? (
+                        // sady: تا وقتی قیمت تامین نیامده، آیتم در انتظار قیمت تامین است
+                        <Badge tone="amber">در انتظار قیمت تامین</Badge>
+                      ) : (
+                        <Badge tone={STATUS_TONES[item.status] ?? "gray"}>
+                          {enumLabel(LEAD_ITEM_STATUSES, item.status)}
+                        </Badge>
+                      )
                     )}
                   {item.status !== "draft" &&
                     item.price_status &&
@@ -179,7 +194,8 @@ export function LeadItemsViewModal({
                 </div>
               )}
             </div>
-          ))
+            );
+          })
         )}
       </div>
     </Modal>

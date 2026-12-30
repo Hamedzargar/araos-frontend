@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Select from "react-select";
-import { useDataTableParams } from "@/features/data-table";
+import { DataTableSearch, useDataTableParams } from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { useInquiries, useInquiryStats } from "../hooks/use-inquiries";
@@ -37,6 +37,9 @@ export function InquirySection() {
     perPage,
     sortBy,
     sortDir,
+    searchQuery,
+    searchTerm,
+    setSearchTerm,
     pagination,
     sorting,
     handlePaginationChange,
@@ -47,6 +50,7 @@ export function InquirySection() {
   const { data: inquiriesData, isLoading } = useInquiries({
     page,
     per_page: perPage,
+    search: searchQuery,
     sort_by: sortBy as "id" | "created_at" | "status",
     sort_dir: sortDir,
     status,
@@ -108,6 +112,12 @@ export function InquirySection() {
       <PageHeader
         title="قیمت‌گذاری خرید"
         description="مدیریت قیمت‌گذاری خرید از تأمین‌کنندگان"
+      />
+
+      <DataTableSearch
+        value={searchTerm}
+        onChange={setSearchTerm}
+        placeholder="جست‌وجوی درخواست‌ها..."
       />
 
       {/* sady: کارت‌های وضعیت درخواست‌ها — کلیک روی هر کارت فیلتر وضعیت را تغییر می‌دهد */}

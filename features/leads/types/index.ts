@@ -162,7 +162,9 @@ export interface Lead {
   pool?: string | null;
   pool_label?: string | null;
   /** sady: منبع استخر سرد (sales = از Funnel 3 به بعد) */
-  cold_pool_source?: "sales" | "marketing" | null;
+  cold_pool_source?: "sales" | "marketing" | "crm" | null;
+  /** sady: لید از کانال CRM است */
+  is_crm_origin?: boolean;
   score?: number | null;
   /** Score-based level: diamond | golden | silver | stone. */
   level?: string | null;
@@ -241,6 +243,17 @@ export interface Lead {
   information_discrepancy_corrected_at?: string | null;
   has_unresolved_discrepancy?: boolean;
   death_pool_permanent?: boolean;
+  /** sady: امکان بازگشت از استخر مرگ به کولد (فقط سرپرست تیم مارکتینگ) */
+  can_return_to_cold?: boolean;
+  /** sady: لید قبلی (گذاشته) که این لید از اصلاح آن ساخته شده است */
+  previous_lead_id?: number | null;
+  previous_lead?: {
+    id: number;
+    full_name?: string | null;
+    lead_code?: string | null;
+    stage?: string | null;
+    stage_label?: string | null;
+  } | null;
   can_review_discrepancy?: boolean;
   can_edit_discrepancy_customer?: boolean;
 
@@ -276,6 +289,8 @@ export interface LeadQueryParams extends DataTableQueryParams {
   /** sady: فیلتر لیدهای دارای مغایرت اطلاعات */
   discrepancy?: boolean;
   exclude_stage?: string;
+  /** sady: فیلتر منبع استخر سرد (marketing / sales / crm) */
+  cold_pool_source?: string;
   pool?: string;
   input_source_id?: number;
   admin_id?: number;
@@ -349,6 +364,39 @@ export interface LeadFeedNote {
     date?: string | null;
     time?: string | null;
   } | null;
+}
+
+/** sady: یادداشت لید گذشته */
+export interface PreviousLeadNote {
+  id: number;
+  title?: string | null;
+  body?: string | null;
+  context?: string | null;
+  side?: string | null;
+  stage?: string | null;
+  author?: { id: number; full_name?: string | null } | null;
+  created_at?: string | null;
+}
+
+/** sady: جلسه فروش لید گذشته */
+export interface PreviousLeadMeeting {
+  id: number;
+  route?: string | null;
+  route_label?: string | null;
+  date?: string | null;
+  time?: string | null;
+  status?: string | null;
+  status_label?: string | null;
+  expert?: string | null;
+  no_show_reason?: string | null;
+  result?: string | null;
+}
+
+/** sady: هر لید گذشته به همراه تمام جزییات (برای کارت «لیدهای گذشته») */
+export interface PreviousLeadEntry {
+  lead: Lead;
+  notes: PreviousLeadNote[];
+  meetings: PreviousLeadMeeting[];
 }
 
 /** Org unit that already has a negotiator binding (CRM add-lead). */

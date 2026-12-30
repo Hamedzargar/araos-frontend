@@ -28,7 +28,7 @@ const PER_PAGE = 15;
 
 const SETTLEMENT_TABS = [
   { key: "cash", label: "نقدی" },
-  { key: "credit", label: "اعتباری/مدت‌دار" },
+  { key: "credit", label: "اعتباری" },
 ] as const;
 
 const STATUS_FILTERS = [

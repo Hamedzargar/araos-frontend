@@ -51,6 +51,24 @@ export function useLead(id: number) {
   return leadHooks.useDetail(id);
 }
 
+/** sady: اطلاعات لید قبلی برای مودال «لید گذاشته» */
+export function usePreviousLead(leadId: number, enabled = true) {
+  return useQuery({
+    queryKey: ["leads", leadId, "previous-lead"],
+    queryFn: () => leadService.getPreviousLead(leadId),
+    enabled: !!leadId && enabled,
+  });
+}
+
+/** sady: کل زنجیره لیدهای گذشته با تمام جزییات (کارت «لیدهای گذشته») */
+export function usePreviousLeads(leadId: number, enabled = true) {
+  return useQuery({
+    queryKey: ["leads", leadId, "previous-leads"],
+    queryFn: () => leadService.getPreviousLeads(leadId),
+    enabled: !!leadId && enabled,
+  });
+}
+
 // ---- Existing customer + org unit (CRM add-lead) ----
 
 export function useUnitsWithNegotiator(customerId: number, enabled = true) {
@@ -365,6 +383,74 @@ export function useLeadMutations() {
     },
   });
 
+  // sady: اصلاح کولد مارکتینگ → ساخت لید جدید در صف ارزیابی و انتقال لید قبلی به استخر مرگ
+  const correctColdLead = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: Record<string, unknown>;
+    }) => leadService.correctColdLead(id, payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  // sady: اصلاح کولد CRM توسط مدیر CRM → لید جدید در صف ارزیابی و لید قبلی به استخر مرگ دائمی
+  const correctCrmColdLead = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: Record<string, unknown>;
+    }) => leadService.correctCrmColdLead(id, payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  // sady: ارجاع کولد مارکتینگ به کارشناس مارکتینگ توسط سرپرست/مدیر مارکتینگ
+  const assignColdLeadToMarketing = useMutation({
+    mutationFn: ({
+      id,
+      assignedAdminId,
+    }: {
+      id: number;
+      assignedAdminId: number;
+    }) => leadService.assignColdLeadToMarketing(id, assignedAdminId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
+  // sady: اتصال کولد CRM به کارشناس CRM توسط مدیر CRM
+  const assignColdLeadToCrm = useMutation({
+    mutationFn: ({
+      id,
+      assignedAdminId,
+    }: {
+      id: number;
+      assignedAdminId: number;
+    }) => leadService.assignColdLeadToCrm(id, assignedAdminId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
+      invalidate();
+    },
+  });
+
   const returnToColdPool = useMutation({
     mutationFn: (id: number) => leadService.returnToColdPool(id),
     onSuccess: (_, id) => {
@@ -382,7 +468,11 @@ export function useLeadMutations() {
     advanceLead: advance,
     sendToEvaluation,
     sendToDeathPool,
+    correctColdLead,
+    correctCrmColdLead,
     assignColdLeadToSales,
+    assignColdLeadToMarketing,
+    assignColdLeadToCrm,
     returnToColdPool,
     saveInformationGate,
     reviewDiscrepancy,

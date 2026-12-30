@@ -575,6 +575,10 @@ export function LeadFunnelWizard({
 
   const deliverToSales = async () => {
     const next: Record<string, string> = {};
+    // sady: بدون انتخاب روش جلسه تحویل به فروش مجاز نیست
+    if (!connectionType.trim()) {
+      next.connection_type = "انتخاب نوع ارتباط الزامی است";
+    }
     if (
       connectionType === "customer_site" &&
       suggestedDate &&
@@ -659,7 +663,7 @@ export function LeadFunnelWizard({
 
   const connectionFields = (
     <div className="space-y-4">
-      <FormField label="نوع ارتباط *">
+      <FormField label="نوع ارتباط *" error={errors.connection_type}>
         <Select
           instanceId="funnel-connection"
           placeholder="انتخاب کنید..."
@@ -670,6 +674,7 @@ export function LeadFunnelWizard({
           onChange={(opt) => {
             const value = opt?.value ?? "";
             setConnectionType(value);
+            clearError("connection_type");
             if (value !== "other") setOtherValue("connection_type", "");
           }}
         />

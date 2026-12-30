@@ -64,7 +64,7 @@ export function SupplierAccountingOrderDrawer({
             {order.settlement_method && (
               <Badge tone="gray">
                 {order.settlement_method === "credit"
-                  ? "اعتباری/مدت‌دار"
+                  ? "اعتباری"
                   : "نقدی"}
               </Badge>
             )}

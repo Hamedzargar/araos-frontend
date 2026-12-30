@@ -16,6 +16,7 @@ import { RejectionModal } from "@/features/approval-requests/components/rejectio
 import { customerService } from "@/features/customers/services/customer.service";
 import { LeadInfoSection } from "@/features/leads/components/lead-info-section";
 import { DiscrepancyReviewCard } from "@/features/leads/components/discrepancy-review-card";
+import { PreviousLeadsCard } from "@/features/leads/components/previous-leads-card";
 import { useLeadRejectionReasons } from "@/features/leads/hooks/use-leads";
 import { leadService } from "@/features/leads/services/lead.service";
 import { NegotiatorSelect } from "@/features/sales-meetings/components/negotiator-select";
@@ -244,6 +245,9 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
       />
 
       <DiscrepancyReviewCard lead={lead} />
+
+      {/* sady: کارت لید های گذشته با لینک باز کردن جزییات کامل */}
+      <PreviousLeadsCard lead={lead} />
 
       <LeadInfoSection lead={lead} />
 

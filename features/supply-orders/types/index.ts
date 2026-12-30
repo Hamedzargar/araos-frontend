@@ -51,32 +51,56 @@ export const SUPPLY_ORDER_OVERALL_STATUS_LABELS: Record<
   cancelled: "لغو شده",
 };
 
+export type SupplyOrderStatusTone =
+  | "green"
+  | "blue"
+  | "amber"
+  | "red"
+  | "gray"
+  | "orange"
+  | "indigo"
+  | "teal"
+  | "purple"
+  | "sky";
+
+const SUPPLY_ORDER_OVERALL_STATUS_TONES: Record<string, SupplyOrderStatusTone> = {
+  pending: "amber",
+  awaiting_design: "purple",
+  awaiting_supplier_design: "indigo",
+  awaiting_feasibility: "amber",
+  awaiting_finance_requirement: "amber",
+  awaiting_payment_request: "amber",
+  awaiting_finance_approval: "amber",
+  awaiting_finance: "amber",
+  buying: "blue",
+  warehouse_decision: "amber",
+  awaiting_payment_order: "orange",
+  awaiting_payment: "orange",
+  awaiting_supplier_approval: "orange",
+  awaiting_delivery_date: "sky",
+  awaiting_warehouse_receipt: "blue",
+  awaiting_warehouse_delivery: "blue",
+  awaiting_warehouse_approval: "blue",
+  awaiting_invoice_upload: "blue",
+  awaiting_final_settlement: "blue",
+  ready_to_complete: "teal",
+  done: "green",
+  completed: "green",
+  cancelled: "gray",
+  rejected: "red",
+  payment_request_rejected: "red",
+  finance_rejected: "red",
+  buying_rejected: "red",
+  delivery_rejected: "red",
+  warehouse_rejected: "red",
+};
+
 export function supplyOrderOverallStatusTone(
   status: string | null | undefined
-): "green" | "blue" | "amber" | "red" | "gray" {
+): SupplyOrderStatusTone {
   if (!status) return "gray";
-  if (status === "completed") return "green";
-  if (status === "cancelled") return "gray";
   if (status.endsWith("_rejected")) return "red";
-  if (
-    status === "awaiting_design" ||
-    status === "awaiting_supplier_design" ||
-    status === "awaiting_finance" ||
-    status === "warehouse_decision"
-  ) {
-    return "amber";
-  }
-  if (
-    status === "buying" ||
-    status === "awaiting_delivery_date" ||
-    status === "awaiting_warehouse_delivery" ||
-    status === "awaiting_warehouse_approval" ||
-    status === "awaiting_invoice_upload" ||
-    status === "awaiting_final_settlement"
-  ) {
-    return "blue";
-  }
-  return "gray";
+  return SUPPLY_ORDER_OVERALL_STATUS_TONES[status] ?? "gray";
 }
 
 export function supplyOrderOverallStatusLabel(
@@ -572,6 +596,12 @@ export interface SupplyOrderQueryParams extends DataTableQueryParams {
   awaiting_warehouse_approval?: 1;
   /** Filter by operation-delay label. */
   label?: "normal" | "delayed" | "complementary";
+  /** Derived workflow status; comma-separated values are OR-ed. */
+  overall_status?: string;
+  warehouse_status?: WarehouseStatus;
+  finance_status?: FinanceStatus;
+  request_status?: SupplyRequestStatus;
+  payment_order_status?: "pending" | "paid" | "rejected" | "cancelled";
 }
 
 /** Cartable metrics (production-warehouse.md §16.4b). */
@@ -581,6 +611,11 @@ export interface SupplyOrderMetrics {
   awaiting_supplier: number;
   awaiting_warehouse_approval: number;
   completed: number;
+  all?: number;
+  pending?: number;
+  awaiting_design?: number;
+  awaiting_warehouse_receipt?: number;
+  cancelled?: number;
 }
 
 export interface SupplyOrderListResponse

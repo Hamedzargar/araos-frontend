@@ -7,7 +7,6 @@ import { ArrowRight, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { InfoTile } from "@/components/ui/info-tile";
 import { ProductSpecsCard } from "@/components/ui/product-specs-card";
 import { Tabs } from "@/components/ui/tabs";
 import {
@@ -21,7 +20,6 @@ import { usePriceInquiryRequest } from "../hooks/use-price-inquiries";
 import { resolvePriceInquiryId } from "../types";
 import { AssignPriceInquirySuppliers } from "./assign-price-inquiry-suppliers";
 import { PriceInquiryPricing } from "./price-inquiry-pricing";
-import { PriceInquiryStatusBadge } from "./price-inquiry-status-badge";
 
 const TABS = [
   { key: "suppliers", label: "تعیین تامین‌کننده" },
@@ -137,31 +135,6 @@ export function SupplyPriceInquiryDetailPage({
       </PageHeader>
 
       <ProductSpecsCard product={request.product ?? null} />
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <InfoTile label="تعداد درخواستی" value={`${request.quantity} عدد`} />
-        <InfoTile label="درخواست‌کننده" value={request.requester?.name} />
-        <InfoTile
-          label="نوع کالا"
-          value={request.product?.product_type_label}
-        />
-        <InfoTile
-          label="وضعیت"
-          value={
-            <PriceInquiryStatusBadge
-              status={request.status}
-              label={request.status_label}
-            />
-          }
-        />
-        <InfoTile label="انقضا" value={request.expires_at} />
-      </div>
-
-      {visibleRequest.can_act === false && (
-        <Alert tone="warning" title="ثبت قیمت غیرفعال">
-          امکان ثبت قیمت برای شما وجود ندارد.
-        </Alert>
-      )}
 
       {request.description && (
         <p className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">

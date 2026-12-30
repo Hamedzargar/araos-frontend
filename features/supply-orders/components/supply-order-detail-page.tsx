@@ -67,10 +67,11 @@ const NEXT_ACTION_LABELS: Record<string, string> = {
   approve_invoice: "تایید فاکتور",
 };
 
-const REQUEST_TONE: Record<string, "gray" | "green" | "red"> = {
-  pending: "gray",
+const REQUEST_TONE: Record<string, "gray" | "green" | "red" | "amber"> = {
+  pending: "amber",
   approved: "green",
   rejected: "red",
+  not_required: "gray",
 };
 
 const PAYMENT_ORDER_STATUS_LABELS: Record<string, string> = {
@@ -332,7 +333,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         ? "red"
         : isCurrent
           ? "blue"
-          : "gray";
+          : "amber";
 
     return {
       key: stage.key,
@@ -400,7 +401,7 @@ export function SupplyOrderDetailPage({ orderId }: { orderId: number }) {
         </Badge>
         {order.settlement_method && (
           <Badge tone="gray">
-            {order.settlement_method === "credit" ? "اعتباری/مدت‌دار" : "نقدی"}
+            {order.settlement_method === "credit" ? "اعتباری" : "نقدی"}
           </Badge>
         )}
         {!rejected && order.is_delayed && <Badge tone="red">تاخیر</Badge>}

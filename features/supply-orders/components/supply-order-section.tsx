@@ -2,100 +2,194 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye } from "lucide-react";
 import {
   createServerColumnHelper,
   useServerTable,
 } from "@/features/data-table/lib/server-table";
-import { DataTable, useDataTableParams } from "@/features/data-table";
+import {
+  DataTable,
+  DataTableSearch,
+  useDataTableParams,
+} from "@/features/data-table";
 import { PageHeader } from "@/components/layout/page-header";
-import { ActionIcon } from "@/components/ui/action-icon";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
 import { SUPPLY_ORDER_STATUSES } from "@/lib/enums";
-import {
-  canViewWarehouses,
-  usePermissions,
-} from "@/features/admin-auth/hooks/use-permissions";
-import { useSuppliers } from "@/features/reference-data/hooks/use-reference-data";
-import { useWarehouses } from "@/features/warehouses/hooks/use-warehouses";
 import { useSupplyOrders } from "../hooks/use-supply-orders";
 import {
   supplyOrderDisplayStatus,
   supplyOrderOverallStatusTone,
+  type FinanceStatus,
   type SupplyOrder,
   type SupplyOrderStatus,
+  type SupplyRequestStatus,
+  type SupplyStageStatus,
+  type WarehouseStatus,
 } from "../types";
 
 const columnHelper = createServerColumnHelper<SupplyOrder>();
 
-const LABEL_OPTIONS = [
-  { value: "normal", label: "عادی" },
-  { value: "delayed", label: "تاخیر" },
-  { value: "complementary", label: "تکمیلی" },
+const OVERALL_STATUS_OPTIONS = [
+  { value: "pending", label: "در انتظار پذیرش" },
+  { value: "awaiting_design", label: "در انتظار تایید طراحی" },
+  { value: "awaiting_supplier_design", label: "در انتظار تایید طراحی توسط تامین‌کننده" },
+  { value: "awaiting_feasibility", label: "در انتظار تایید امکان‌سنجی" },
+  { value: "awaiting_finance_requirement", label: "در انتظار تعیین نیاز مالی" },
+  { value: "ready_to_complete", label: "آماده تکمیل" },
+  { value: "awaiting_payment_request", label: "در انتظار درخواست پرداخت" },
+  { value: "payment_request_rejected", label: "درخواست پرداخت رد شده" },
+  { value: "awaiting_finance_approval", label: "در انتظار تایید مالی" },
+  { value: "awaiting_payment_order", label: "در انتظار دستور پرداخت" },
+  { value: "awaiting_payment", label: "در انتظار پرداخت" },
+  { value: "awaiting_supplier_approval", label: "در انتظار تایید تامین‌کننده" },
+  { value: "awaiting_delivery_date", label: "در انتظار اعلام تاریخ تحویل" },
+  { value: "awaiting_warehouse_receipt", label: "در انتظار تحویل به انبار" },
+  { value: "done", label: "انجام شده" },
+  { value: "rejected", label: "رد شده" },
+  { value: "completed", label: "تکمیل شده" },
+  { value: "cancelled", label: "لغو شده" },
+];
+
+const STAGE_STATUS_OPTIONS = [
+  { value: "pending", label: "در انتظار" },
+  { value: "in_progress", label: "در حال انجام" },
+  { value: "done", label: "انجام شده" },
+  { value: "rejected", label: "رد شده" },
+];
+
+const WAREHOUSE_STATUS_OPTIONS = [
+  { value: "accepted", label: "تایید شده" },
+  { value: "accepted_with_issues", label: "تایید با کسری/آسیب" },
+  { value: "rejected", label: "رد شده" },
+];
+
+const FINANCE_STATUS_OPTIONS = [
+  { value: "pending_requirement", label: "در انتظار تعیین وضعیت مالی" },
+  { value: "pending_payment_request", label: "در انتظار درخواست پرداخت" },
+  { value: "pending_finance", label: "در انتظار تایید مالی" },
+  { value: "pending_payment_orders", label: "در انتظار دستور پرداخت" },
+  { value: "approved", label: "تایید مالی شده" },
+  { value: "rejected", label: "رد شده" },
+];
+
+const REQUEST_STATUS_OPTIONS = [
+  { value: "pending", label: "در انتظار تایید مالی" },
+  { value: "approved", label: "تایید شده" },
+  { value: "rejected", label: "رد شده" },
+  { value: "not_required", label: "بدون نیاز به تایید" },
+];
+
+const PAYMENT_ORDER_STATUS_OPTIONS = [
+  { value: "pending", label: "در انتظار پرداخت" },
+  { value: "paid", label: "پرداخت شده" },
+  { value: "rejected", label: "رد تامین" },
+  { value: "cancelled", label: "لغو شده" },
+];
+
+const STATUS_CARDS: {
+  value: string;
+  label: string;
+  tone: "amber" | "purple" | "blue" | "gray";
+  metric: "pending" | "awaiting_design" | "awaiting_warehouse_receipt" | "cancelled";
+}[] = [
+  { value: "pending", label: "در انتظار پذیرش", tone: "amber", metric: "pending" },
+  {
+    value: "awaiting_design,awaiting_supplier_design",
+    label: "در انتظار تایید طراحی",
+    tone: "purple",
+    metric: "awaiting_design",
+  },
+  {
+    value: "awaiting_warehouse_receipt",
+    label: "در انتظار تحویل به انبار",
+    tone: "blue",
+    metric: "awaiting_warehouse_receipt",
+  },
+  { value: "cancelled", label: "لغو شده", tone: "gray", metric: "cancelled" },
 ];
 
 export function SupplyOrderSection() {
   const router = useRouter();
-  const { data: permissions } = usePermissions();
-  const canViewWarehouseList = canViewWarehouses(permissions);
-  const [status, setStatus] = useState<string>();
-  const [supplierId, setSupplierId] = useState<number>();
-  const [warehouseId, setWarehouseId] = useState<number>();
-  const [label, setLabel] = useState<string>();
+  const [status, setStatus] = useState<SupplyOrderStatus>();
+  const [overallStatus, setOverallStatus] = useState<string>();
+  const [stageStatus, setStageStatus] = useState<SupplyStageStatus>();
+  const [warehouseStatus, setWarehouseStatus] = useState<WarehouseStatus>();
+  const [financeStatus, setFinanceStatus] = useState<FinanceStatus>();
+  const [requestStatus, setRequestStatus] = useState<SupplyRequestStatus>();
+  const [paymentOrderStatus, setPaymentOrderStatus] = useState<
+    "pending" | "paid" | "rejected" | "cancelled"
+  >();
+  const [cardFilter, setCardFilter] = useState<string | null>(null);
 
   const {
     page,
     perPage,
     pagination,
     sorting,
+    searchQuery,
+    searchTerm,
+    setSearchTerm,
     handlePaginationChange,
     handleSortingChange,
+    resetToFirstPage,
   } = useDataTableParams({ defaultSortBy: "id" });
+
+  const clearStatusFilters = () => {
+    setStatus(undefined);
+    setOverallStatus(undefined);
+    setStageStatus(undefined);
+    setWarehouseStatus(undefined);
+    setFinanceStatus(undefined);
+    setRequestStatus(undefined);
+    setPaymentOrderStatus(undefined);
+    setCardFilter(null);
+  };
+
+  const selectStatusFilter = <T,>(
+    setter: (value: T | undefined) => void,
+    value: T | undefined
+  ) => {
+    clearStatusFilters();
+    setter(value);
+    resetToFirstPage();
+  };
+
+  const toggleCard = (value: string) => {
+    const next = cardFilter === value ? null : value;
+    clearStatusFilters();
+    setCardFilter(next);
+    resetToFirstPage();
+  };
+
+  // sady: کارت «همه» وقتی هیچ فیلتر وضعیتی فعال نیست، همیشه فعال است
+  const allActive =
+    !status &&
+    !overallStatus &&
+    !stageStatus &&
+    !warehouseStatus &&
+    !financeStatus &&
+    !requestStatus &&
+    !paymentOrderStatus &&
+    !cardFilter;
 
   const { data, isLoading } = useSupplyOrders({
     page,
     per_page: perPage,
-    status: status as SupplyOrderStatus | undefined,
-    supplier_id: supplierId,
-    warehouse_id: warehouseId,
-    label: label as
-      | "normal"
-      | "delayed"
-      | "complementary"
-      | undefined,
+    search: searchQuery,
+    status,
+    overall_status: cardFilter ?? overallStatus,
+    stage_status: stageStatus,
+    warehouse_status: warehouseStatus,
+    finance_status: financeStatus,
+    request_status: requestStatus,
+    payment_order_status: paymentOrderStatus,
   });
-  const { data: suppliersData } = useSuppliers({ per_page: 100 });
-  const { data: warehousesData } = useWarehouses(
-    { per_page: 100 },
-    canViewWarehouseList
-  );
-
-  const supplierOptions = useMemo(
-    () =>
-      (suppliersData?.data ?? []).map((supplier) => ({
-        value: supplier.id,
-        label: supplier.name,
-      })),
-    [suppliersData]
-  );
-  const warehouseOptions = useMemo(
-    () =>
-      (warehousesData?.data ?? []).map((warehouse) => ({
-        value: warehouse.id,
-        label: warehouse.name,
-      })),
-    [warehousesData]
-  );
 
   const columns = useMemo(
     () =>
       columnHelper.columns([
-        columnHelper.accessor("id", {
-          header: "شناسه",
-          cell: (info) => info.getValue(),
-        }),
         columnHelper.display({
           id: "products",
           header: "کالا",
@@ -122,12 +216,6 @@ export function SupplyOrderSection() {
           },
         }),
         columnHelper.display({
-          id: "warehouse",
-          header: "انبار",
-          cell: ({ row }) =>
-            row.original.warehouse?.name ?? row.original.warehouse_name ?? "—",
-        }),
-        columnHelper.display({
           id: "status",
           header: "وضعیت",
           cell: ({ row }) => {
@@ -151,7 +239,7 @@ export function SupplyOrderSection() {
           header: "نحوه خرید",
           cell: ({ row }) => {
             const method = row.original.settlement_method;
-            if (method === "credit") return "اعتباری/مدت‌دار";
+            if (method === "credit") return "اعتباری";
             if (method === "cash") return "نقدی";
             return "—";
           },
@@ -175,10 +263,6 @@ export function SupplyOrderSection() {
             );
           },
         }),
-        columnHelper.accessor("items_count", {
-          header: "اقلام",
-          cell: (info) => info.getValue() ?? "—",
-        }),
         columnHelper.accessor("ordered_at", {
           header: "تاریخ سفارش",
           cell: (info) => info.getValue() ?? "—",
@@ -187,16 +271,16 @@ export function SupplyOrderSection() {
           id: "actions",
           header: "عملیات",
           cell: ({ row }) => (
-            <div className="flex items-center gap-1">
-              <ActionIcon
-                icon={Eye}
-                label="مشاهده"
-                tone="blue"
-                onClick={() =>
-                  router.push(`/dashboard/supply-orders/${row.original.id}`)
-                }
-              />
-            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="px-4 py-1.5 text-[11px]"
+              onClick={() =>
+                router.push(`/dashboard/supply-orders/${row.original.id}`)
+              }
+            >
+              جزییات
+            </Button>
           ),
         }),
       ]),
@@ -222,83 +306,158 @@ export function SupplyOrderSection() {
         description="مدیریت سفارش‌های خرید کالا از تأمین‌کنندگان"
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="درخواست جدید" value={metrics?.new ?? 0} />
+      <DataTableSearch
+        value={searchTerm}
+        onChange={setSearchTerm}
+        placeholder="جست‌وجوی سفارش‌ها..."
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard
-          label="در حال بررسی"
-          value={metrics?.in_progress ?? 0}
-          tone="blue"
+          label="همه"
+          value={metrics?.all ?? 0}
+          active={allActive}
+          onClick={() => {
+            clearStatusFilters();
+            resetToFirstPage();
+          }}
         />
-        <StatCard
-          label="در انتظار پاسخ تامین‌کننده"
-          value={metrics?.awaiting_supplier ?? 0}
-          tone="amber"
-        />
-        <StatCard
-          label="تکمیل شده"
-          value={metrics?.completed ?? 0}
-          tone="green"
-        />
+        {STATUS_CARDS.map((card) => (
+          <StatCard
+            key={card.value}
+            label={card.label}
+            value={metrics?.[card.metric] ?? 0}
+            tone={card.tone}
+            active={cardFilter === card.value}
+            onClick={() => toggleCard(card.value)}
+          />
+        ))}
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="w-full sm:w-48">
-          <Select
-            instanceId="so-status-filter"
-            isClearable
-            placeholder="وضعیت"
-            options={[...SUPPLY_ORDER_STATUSES]}
-            value={
-              SUPPLY_ORDER_STATUSES.find((option) => option.value === status) ??
-              null
-            }
-            onChange={(option) => setStatus(option?.value as string | undefined)}
-          />
-        </div>
-        <div className="w-full sm:w-56">
-          <Select
-            instanceId="so-supplier-filter"
-            isClearable
-            placeholder="تأمین‌کننده"
-            options={supplierOptions}
-            value={
-              supplierOptions.find((option) => option.value === supplierId) ??
-              null
-            }
-            onChange={(option) =>
-              setSupplierId(option ? Number(option.value) : undefined)
-            }
-          />
-        </div>
-        <div className="w-full sm:w-56">
-          <Select
-            instanceId="so-warehouse-filter"
-            isClearable
-            placeholder="انبار"
-            options={warehouseOptions}
-            value={
-              warehouseOptions.find((option) => option.value === warehouseId) ??
-              null
-            }
-            onChange={(option) =>
-              setWarehouseId(option ? Number(option.value) : undefined)
-            }
-          />
-        </div>
-        <div className="w-full sm:w-48">
-          <Select
-            instanceId="so-label-filter"
-            isClearable
-            placeholder="نوع سفارش"
-            options={LABEL_OPTIONS}
-            value={
-              LABEL_OPTIONS.find((option) => option.value === label) ?? null
-            }
-            onChange={(option) =>
-              setLabel(option?.value as string | undefined)
-            }
-          />
-        </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Select
+          instanceId="so-main-status-filter"
+          isClearable
+          placeholder="وضعیت اصلی"
+          options={[...SUPPLY_ORDER_STATUSES]}
+          value={
+            SUPPLY_ORDER_STATUSES.find((option) => option.value === status) ??
+            null
+          }
+          onChange={(option) =>
+            selectStatusFilter(
+              setStatus,
+              option?.value as SupplyOrderStatus | undefined
+            )
+          }
+        />
+        <Select
+          instanceId="so-overall-status-filter"
+          isClearable
+          placeholder="وضعیت کلی"
+          options={OVERALL_STATUS_OPTIONS}
+          value={
+            OVERALL_STATUS_OPTIONS.find(
+              (option) => option.value === overallStatus
+            ) ?? null
+          }
+          onChange={(option) =>
+            selectStatusFilter(
+              setOverallStatus,
+              option?.value as string | undefined
+            )
+          }
+        />
+        <Select
+          instanceId="so-stage-status-filter"
+          isClearable
+          placeholder="وضعیت مرحله"
+          options={STAGE_STATUS_OPTIONS}
+          value={
+            STAGE_STATUS_OPTIONS.find(
+              (option) => option.value === stageStatus
+            ) ?? null
+          }
+          onChange={(option) =>
+            selectStatusFilter(
+              setStageStatus,
+              option?.value as SupplyStageStatus | undefined
+            )
+          }
+        />
+        <Select
+          instanceId="so-warehouse-status-filter"
+          isClearable
+          placeholder="وضعیت انبار"
+          options={WAREHOUSE_STATUS_OPTIONS}
+          value={
+            WAREHOUSE_STATUS_OPTIONS.find(
+              (option) => option.value === warehouseStatus
+            ) ?? null
+          }
+          onChange={(option) =>
+            selectStatusFilter(
+              setWarehouseStatus,
+              option?.value as WarehouseStatus | undefined
+            )
+          }
+        />
+        <Select
+          instanceId="so-finance-status-filter"
+          isClearable
+          placeholder="وضعیت مالی"
+          options={FINANCE_STATUS_OPTIONS}
+          value={
+            FINANCE_STATUS_OPTIONS.find(
+              (option) => option.value === financeStatus
+            ) ?? null
+          }
+          onChange={(option) =>
+            selectStatusFilter(
+              setFinanceStatus,
+              option?.value as FinanceStatus | undefined
+            )
+          }
+        />
+        <Select
+          instanceId="so-request-status-filter"
+          isClearable
+          placeholder="وضعیت درخواست مالی"
+          options={REQUEST_STATUS_OPTIONS}
+          value={
+            REQUEST_STATUS_OPTIONS.find(
+              (option) => option.value === requestStatus
+            ) ?? null
+          }
+          onChange={(option) =>
+            selectStatusFilter(
+              setRequestStatus,
+              option?.value as SupplyRequestStatus | undefined
+            )
+          }
+        />
+        <Select
+          instanceId="so-payment-order-status-filter"
+          isClearable
+          placeholder="وضعیت دستور پرداخت"
+          options={PAYMENT_ORDER_STATUS_OPTIONS}
+          value={
+            PAYMENT_ORDER_STATUS_OPTIONS.find(
+              (option) => option.value === paymentOrderStatus
+            ) ?? null
+          }
+          onChange={(option) =>
+            selectStatusFilter(
+              setPaymentOrderStatus,
+              option?.value as
+                | "pending"
+                | "paid"
+                | "rejected"
+                | "cancelled"
+                | undefined
+            )
+          }
+        />
       </div>
 
       <DataTable
