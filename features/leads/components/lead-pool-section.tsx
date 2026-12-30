@@ -25,6 +25,8 @@ interface LeadPoolSectionProps {
   /** Key for GET /leads/pool-stats (pool / cold_pool / death_pool). */
   statsKey: string;
   stats: PoolStatDef[];
+  /** sady: فیلتر منبع استخر سرد (marketing / sales / crm) */
+  coldPoolSource?: string;
 }
 
 export function LeadPoolSection({
@@ -33,6 +35,7 @@ export function LeadPoolSection({
   stage,
   statsKey,
   stats,
+  coldPoolSource,
 }: LeadPoolSectionProps) {
   const {
     page,
@@ -51,6 +54,7 @@ export function LeadPoolSection({
     sort_by: sortBy as LeadQueryParams["sort_by"],
     sort_dir: sortDir,
     stage,
+    ...(coldPoolSource ? { cold_pool_source: coldPoolSource } : {}),
   });
   const { returnToColdPool } = useLeadMutations();
   const { data: statsData } = useLeadPoolStats(statsKey);

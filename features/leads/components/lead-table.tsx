@@ -136,7 +136,10 @@ export function LeadTable({
               if (row.original.death_pool_permanent) {
                 return <Badge tone="red">غیر قابل بازگشت</Badge>;
               }
-              if (row.original.can_manage === false) {
+              if (
+                row.original.can_return_to_cold === false ||
+                row.original.can_manage === false
+              ) {
                 return <span className="text-xs text-gray-400">—</span>;
               }
               return (

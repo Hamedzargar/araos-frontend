@@ -452,7 +452,7 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
     { label: "تامین‌کننده", value: supplierName ?? undefined },
     {
       label: "روش تسویه",
-      value: isCredit ? "اعتباری یا مدت‌دار" : "نقدی",
+      value: isCredit ? "اعتباری" : "نقدی",
     },
   ];
   if (!isCredit) {
@@ -637,14 +637,14 @@ export function BuyingFormPage({ orderId }: { orderId: number }) {
                   placeholder="انتخاب کنید..."
                   options={[
                     { value: "cash", label: "نقدی" },
-                    { value: "credit", label: "اعتباری یا مدت‌دار" },
+                    { value: "credit", label: "اعتباری" },
                   ]}
                   value={{
                     value: settlementMethod,
                     label:
                       settlementMethod === "cash"
                         ? "نقدی"
-                        : "اعتباری یا مدت‌دار",
+                        : "اعتباری",
                   }}
                   onChange={(option) =>
                     setSettlement((prev) => ({

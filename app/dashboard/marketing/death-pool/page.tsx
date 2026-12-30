@@ -4,7 +4,10 @@ import { PermissionGuard } from "@/features/admin-auth/components/permission-gua
 export default function DeathPoolPage() {
   return (
     <PermissionGuard
-      permission={["marketing.leads.pools.view", "marketing.leads.view"]}
+      permission={[
+        "marketing.leads.death-pool.view",
+        "marketing.leads.death-pool.manage",
+      ]}
     >
       <LeadPoolSection
         title="Death Pool"

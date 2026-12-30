@@ -20,6 +20,7 @@ import type {
   LeadNote,
   LeadQueryParams,
   LeadStats,
+  PreviousLeadEntry,
   UnitWithNegotiator,
 } from "../types";
 import type { LeadCreateFormValues } from "../schemas/lead.schema";
@@ -420,6 +421,70 @@ export const leadService = {
   ): Promise<Lead> {
     const { data } = await adminApiClient.post(
       `${ADMIN_API_PREFIX}/leads/${id}/assign-sales-specialist`,
+      { assigned_admin_id }
+    );
+    return unwrap<Lead>(data);
+  },
+
+  /** sady: POST /admin/leads/{id}/correct-cold-lead — اصلاح کولد مارکتینگ و ساخت لید جدید در صف ارزیابی */
+  async correctColdLead(
+    id: number,
+    payload: Record<string, unknown>
+  ): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${id}/correct-cold-lead`,
+      payload
+    );
+    return unwrap<Lead>(data);
+  },
+
+  /** sady: POST /admin/leads/{id}/correct-crm-cold-lead — اصلاح لید سرد CRM توسط مدیر CRM */
+  async correctCrmColdLead(
+    id: number,
+    payload: Record<string, unknown>
+  ): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${id}/correct-crm-cold-lead`,
+      payload
+    );
+    return unwrap<Lead>(data);
+  },
+
+  /** sady: GET /admin/leads/{id}/previous-lead — اطلاعات لید قبلی برای مودال «لید گذاشته» */
+  async getPreviousLead(id: number): Promise<Lead> {
+    const { data } = await adminApiClient.get(
+      `${ADMIN_API_PREFIX}/leads/${id}/previous-lead`
+    );
+    return unwrap<Lead>(data);
+  },
+
+  /** sady: GET /admin/leads/{id}/previous-leads — کل زنجیره لیدهای گذشته با تمام جزییات */
+  async getPreviousLeads(id: number): Promise<PreviousLeadEntry[]> {
+    const { data } = await adminApiClient.get(
+      `${ADMIN_API_PREFIX}/leads/${id}/previous-leads`
+    );
+    return unwrap<PreviousLeadEntry[]>(data);
+  },
+
+  /** sady: POST /admin/leads/{id}/assign-marketing-specialist — ارجاع کولد مارکتینگ به کارشناس مارکتینگ */
+  async assignColdLeadToMarketing(
+    id: number,
+    assigned_admin_id: number
+  ): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${id}/assign-marketing-specialist`,
+      { assigned_admin_id }
+    );
+    return unwrap<Lead>(data);
+  },
+
+  /** sady: POST /admin/leads/{id}/assign-crm-specialist — اتصال کولد CRM به کارشناس CRM */
+  async assignColdLeadToCrm(
+    id: number,
+    assigned_admin_id: number
+  ): Promise<Lead> {
+    const { data } = await adminApiClient.post(
+      `${ADMIN_API_PREFIX}/leads/${id}/assign-crm-specialist`,
       { assigned_admin_id }
     );
     return unwrap<Lead>(data);

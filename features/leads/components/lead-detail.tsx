@@ -19,6 +19,7 @@ import { useLead, useCustomerAssignments, useLeadMutations } from "../hooks/use-
 import { LeadAssignmentControl } from "./lead-assignment-control";
 import { ColdLeadActionModal } from "./cold-lead-action-modal";
 import { LeadItemsViewModal } from "./lead-items-view-modal";
+import { PreviousLeadsCard } from "./previous-leads-card";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/utils";
 import { LeadInfoSection } from "./lead-info-section";
@@ -127,45 +128,45 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         title={lead.full_name ?? `لید #${lead.id}`}
         description={lead.organization_name ?? "جزئیات لید"}
       >
-        {lead.can_manage !== false &&
-          !lead.death_pool_permanent &&
-          (lead.stage === "cold_pool" || lead.stage === "death_pool") && (
-            // sady: دکمه تعیین تکلیف/بازگشت به استخر سرد در سمت چپ هدر، روبه‌روی عنوان
-            lead.stage === "cold_pool" ? (
-              <Button
-                type="button"
-                variant="primary"
-                size="default"
-                className="px-5"
-                onClick={() => setColdActionOpen(true)}
-              >
-                تعیین تکلیف لید سرد
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                size="default"
-                className="px-5"
-                onClick={() =>
-                  returnToColdPool.mutate(lead.id, {
-                    onSuccess: () => toast.success("لید به استخر سرد بازگشت"),
-                    onError: (error) =>
-                      toast.error(
-                        getApiErrorMessage(error, "خطا در بازگشت به استخر سرد")
-                      ),
-                  })
-                }
-                disabled={returnToColdPool.isPending}
-              >
-                بازگشت به استخر سرد
-              </Button>
-            )
-          )}
+        {lead.stage === "cold_pool" && lead.can_manage !== false && (
+          // sady: دکمه تعیین تکلیف لید سرد در سمت چپ هدر، روبه‌روی عنوان
+          <Button
+            type="button"
+            variant="primary"
+            size="default"
+            className="px-5"
+            onClick={() => setColdActionOpen(true)}
+          >
+            تعیین تکلیف لید سرد
+          </Button>
+        )}
+        {lead.stage === "death_pool" && lead.can_return_to_cold === true && (
+          <Button
+            type="button"
+            variant="outline"
+            size="default"
+            className="px-5"
+            onClick={() =>
+              returnToColdPool.mutate(lead.id, {
+                onSuccess: () => toast.success("لید به استخر سرد بازگشت"),
+                onError: (error) =>
+                  toast.error(
+                    getApiErrorMessage(error, "خطا در بازگشت به استخر سرد")
+                  ),
+              })
+            }
+            disabled={returnToColdPool.isPending}
+          >
+            بازگشت به استخر سرد
+          </Button>
+        )}
         {renderPrimaryAction()}
       </PageHeader>
 
       <DiscrepancyReviewCard lead={lead} />
+
+      {/* sady: کارت لید های گذشته با لینک باز کردن جزییات کامل */}
+      <PreviousLeadsCard lead={lead} />
 
       <div className="flex flex-wrap items-center gap-2">
         <LeadStageBadge stage={lead.stage} />
@@ -287,28 +288,30 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         </div>
       </SectionCard>
 
-      {/* sady: کارت مستقل تخصیص کاربر بالای تاریخچه */}
-      <SectionCard title="تخصیص کاربر">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-gray-600">
-              مسئول:{" "}
-              <span className="font-medium text-gray-900">
-                {lead.admin?.full_name ?? "بدون مسئول"}
+      {/* sady: کارت تخصیص کاربر؛ برای لیدهای استخر سرد فروش هاید می‌شود */}
+      {!(lead.stage === "cold_pool" && lead.cold_pool_source === "sales") && (
+        <SectionCard title="تخصیص کاربر">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm text-gray-600">
+                مسئول:{" "}
+                <span className="font-medium text-gray-900">
+                  {lead.admin?.full_name ?? "بدون مسئول"}
+                </span>
               </span>
-            </span>
-            {/* sady: شمارش معکوس مهلت SLA و وضعیت انقضا */}
-            {countdownAssignment && (
-              <LeadSlaCountdown
-                deadline={countdownAssignment.deadline}
-                releasedReason={countdownAssignment.released_reason}
-                slaMinutes={countdownAssignment.sla_minutes}
-              />
-            )}
+              {/* sady: شمارش معکوس مهلت SLA و وضعیت انقضا */}
+              {countdownAssignment && (
+                <LeadSlaCountdown
+                  deadline={countdownAssignment.deadline}
+                  releasedReason={countdownAssignment.released_reason}
+                  slaMinutes={countdownAssignment.sla_minutes}
+                />
+              )}
+            </div>
+            <LeadAssignmentControl lead={lead} />
           </div>
-          <LeadAssignmentControl lead={lead} />
-        </div>
-      </SectionCard>
+        </SectionCard>
+      )}
 
       <SectionCard title="تاریخچه تخصیص">
         {assignments.length === 0 ? (

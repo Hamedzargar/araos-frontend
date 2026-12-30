@@ -578,7 +578,12 @@ export function LeadItemsPanel({
                   )}
                   {item.status !== "draft" && !hasSale && !hasSupplier &&
                     !(item.type === "bundle" && item.status === "pending_price") && (
-                      <ItemStatusBadge status={item.status} />
+                      item.status === "pending_price" ? (
+                        // sady: تا وقتی قیمت تامین نیامده، آیتم در انتظار قیمت تامین است
+                        <Badge tone="amber">در انتظار قیمت تامین</Badge>
+                      ) : (
+                        <ItemStatusBadge status={item.status} />
+                      )
                     )}
                   {item.status !== "draft" &&
                     item.price_status &&
