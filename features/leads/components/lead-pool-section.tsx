@@ -59,7 +59,7 @@ export function LeadPoolSection({
   const { returnToColdPool } = useLeadMutations();
   const { data: statsData } = useLeadPoolStats(statsKey);
 
-  // sady: مودال تعیین تکلیف لید سرد (ارزیاب / استخر مرگ)
+  // sady: مودال تعیین تکلیف لید سرد (ارزیاب / استخر خاموش)
   const [coldTarget, setColdTarget] = useState<Lead | null>(null);
 
   const handleReturnToCold = (lead: Lead) => {

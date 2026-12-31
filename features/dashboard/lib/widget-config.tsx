@@ -128,7 +128,7 @@ export const METRIC_CONFIG: Record<string, MetricGroup[]> = {
         { label: "Funnel 5", value: (d) => num(record(d).funnel_5), tone: "blue" },
         { label: "فاکتورشده", value: (d) => num(record(d).invoiced), tone: "green" },
         { label: "استخر سرد", value: (d) => num(record(d).cold_pool), tone: "sky" },
-        { label: "استخر مرگ", value: (d) => num(record(d).death_pool), tone: "gray" },
+        { label: "استخر خاموش", value: (d) => num(record(d).death_pool), tone: "gray" },
         { label: "لغوشده", value: (d) => num(record(d).cancelled), tone: "red" },
         { label: "مغایرت اطلاعات", value: (d) => num(record(d).discrepancy), tone: "amber" },
       ],
@@ -305,7 +305,7 @@ const LEAD_STAGE_ITEMS: { key: keyof LeadStats; label: string }[] = [
   { key: "funnel_5", label: "Funnel 5" },
   { key: "invoiced", label: "فاکتورشده" },
   { key: "cold_pool", label: "استخر سرد" },
-  { key: "death_pool", label: "استخر مرگ" },
+  { key: "death_pool", label: "استخر خاموش" },
   { key: "cancelled", label: "لغوشده" },
 ];
 

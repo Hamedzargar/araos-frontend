@@ -447,7 +447,7 @@ export function InputRequestQualificationPage({ leadId }: { leadId: number }) {
             isLoading={rejectInputRequest.isPending}
             destinations={[
               { value: "cold_pool", label: "استخر سرد" },
-              { value: "death_pool", label: "استخر مرگ" },
+              { value: "death_pool", label: "استخر خاموش" },
             ]}
             destinationLabel="مقصد رد *"
           />

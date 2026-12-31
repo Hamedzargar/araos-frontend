@@ -131,7 +131,7 @@ export function LeadTable({
           id: "actions",
           header: "عملیات",
           cell: ({ row }) => {
-            // sady: در استخر مرگ فقط دکمه بازگشت به استخر سرد (یا بج غیرقابل بازگشت)
+            // sady: در استخر خاموش فقط دکمه بازگشت به استخر سرد (یا بج غیرقابل بازگشت)
             if (onReturnToCold) {
               if (row.original.death_pool_permanent) {
                 return <Badge tone="red">غیر قابل بازگشت</Badge>;

@@ -146,7 +146,7 @@ export const LEAD_STAGES: readonly EnumOption[] = [
   { value: "funnel_5", label: "پیش‌فاکتور رسمی" },
   { value: "invoiced", label: "فاکتور رسمی" },
   { value: "cold_pool", label: "استخر سرد" },
-  { value: "death_pool", label: "استخر مرگ" },
+  { value: "death_pool", label: "استخر خاموش" },
   { value: "cancelled", label: "لغو شده" },
 ];
 

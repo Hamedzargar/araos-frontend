@@ -8,7 +8,7 @@ export default function PoolLeadPage() {
     >
       {/* sady: فقط کارت «کل لیدهای استخر» نمایش داده شود */}
       <LeadPoolSection
-        title="Pool Lead"
+        title="استخر لید"
         description="لیدهای متوقف‌شده در استخر — قابل بازگردانی به Funnel فروش"
         stage="funnel_1_1"
         statsKey="pool"

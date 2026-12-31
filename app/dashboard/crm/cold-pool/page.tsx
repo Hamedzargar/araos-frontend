@@ -7,8 +7,8 @@ export default function CrmColdPoolPage() {
       permission={["crm.leads.pools.view", "crm.leads.pools.manage"]}
     >
       <LeadPoolSection
-        title="Cold Pool CRM"
-        description="لیدهای سرد کانال CRM — قابل اتصال به کارشناس CRM یا انتقال به استخر مرگ"
+        title="استخر سرد CRM"
+        description="لیدهای سرد کانال CRM — قابل اتصال به کارشناس CRM یا انتقال به استخر خاموش"
         stage="cold_pool"
         statsKey="cold_pool"
         coldPoolSource="crm"

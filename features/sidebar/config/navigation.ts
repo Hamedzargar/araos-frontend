@@ -258,7 +258,7 @@ export const navigationData: MenuGroup[] = [
           },
           {
             // sady: مدیر فروش کولدهای آمده از Funnel 3 را در همان Cold pool می‌بیند
-            title: 'Cold pool',
+            title: 'استخر سرد',
             href: '/dashboard/marketing/cold-pool',
             icon: Archive,
             permission: 'sales.leads.super-negotiator',
@@ -319,12 +319,12 @@ export const navigationData: MenuGroup[] = [
             icon: ClipboardCheck,
           },
           {
-            title: 'Pool lead',
+            title: 'استخر لید',
             href: '/dashboard/marketing/pool',
             icon: Layers,
           },
           {
-            title: 'Cold pool',
+            title: 'استخر سرد',
             href: '/dashboard/marketing/cold-pool',
             icon: Archive,
             permission: [
@@ -333,7 +333,7 @@ export const navigationData: MenuGroup[] = [
             ],
           },
           {
-            title: 'Death pool',
+            title: 'استخر خاموش',
             href: '/dashboard/marketing/death-pool',
             icon: Archive,
             permission: [
@@ -384,7 +384,7 @@ export const navigationData: MenuGroup[] = [
             icon: ClipboardList,
           },
           {
-            title: 'Cold pool CRM',
+            title: 'استخر سرد CRM',
             href: '/dashboard/crm/cold-pool',
             icon: Archive,
             permission: [
