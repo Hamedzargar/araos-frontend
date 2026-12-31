@@ -159,7 +159,7 @@ export function LeadSection() {
           active={stageFilter === "cold_pool"}
         />
         <StatCard
-          label="استخر مرگ"
+          label="استخر خاموش"
           value={stats?.death_pool ?? 0}
           tone="red"
           onClick={() => toggleStage("death_pool")}

@@ -10,7 +10,7 @@ export default function DeathPoolPage() {
       ]}
     >
       <LeadPoolSection
-        title="Death Pool"
+        title="استخر خاموش"
         description="رکوردهای خطادار و تکراری — قابل اصلاح"
         stage="death_pool"
         statsKey="death_pool"

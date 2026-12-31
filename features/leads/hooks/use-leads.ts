@@ -383,7 +383,7 @@ export function useLeadMutations() {
     },
   });
 
-  // sady: اصلاح کولد مارکتینگ → ساخت لید جدید در صف ارزیابی و انتقال لید قبلی به استخر مرگ
+  // sady: اصلاح کولد مارکتینگ → ساخت لید جدید در صف ارزیابی و انتقال لید قبلی به استخر خاموش
   const correctColdLead = useMutation({
     mutationFn: ({
       id,
@@ -400,7 +400,7 @@ export function useLeadMutations() {
     },
   });
 
-  // sady: اصلاح کولد CRM توسط مدیر CRM → لید جدید در صف ارزیابی و لید قبلی به استخر مرگ دائمی
+  // sady: اصلاح کولد CRM توسط مدیر CRM → لید جدید در صف ارزیابی و لید قبلی به استخر خاموش دائمی
   const correctCrmColdLead = useMutation({
     mutationFn: ({
       id,

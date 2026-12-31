@@ -360,7 +360,7 @@ export function DiscrepancyCustomerEditModal({
         onSuccess: (updatedLead) => {
           toast.success(
             updatedLead?.stage === "death_pool"
-              ? "اطلاعات مشتری اصلاح شد و لید به استخر مرگ منتقل شد"
+              ? "اطلاعات مشتری اصلاح شد و لید به استخر خاموش منتقل شد"
               : "اطلاعات مشتری اصلاح شد"
           );
           onClose();

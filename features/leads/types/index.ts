@@ -243,7 +243,7 @@ export interface Lead {
   information_discrepancy_corrected_at?: string | null;
   has_unresolved_discrepancy?: boolean;
   death_pool_permanent?: boolean;
-  /** sady: امکان بازگشت از استخر مرگ به کولد (فقط سرپرست تیم مارکتینگ) */
+  /** sady: امکان بازگشت از استخر خاموش به کولد (فقط سرپرست تیم مارکتینگ) */
   can_return_to_cold?: boolean;
   /** sady: لید قبلی (گذاشته) که این لید از اصلاح آن ساخته شده است */
   previous_lead_id?: number | null;

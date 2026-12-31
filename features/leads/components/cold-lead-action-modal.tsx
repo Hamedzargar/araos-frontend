@@ -37,7 +37,7 @@ type Mode = "assign" | "assign_crm" | "assign_marketing" | "correct" | "correct_
 
 /**
  * sady: مودال تعیین تکلیف لید سرد — ارجاع به کارشناس (فروش/CRM/مارکتینگ)،
- * اصلاح لید سرد مارکتینگ (ساخت لید جدید در صف ارزیابی) یا ارسال به استخر مرگ
+ * اصلاح لید سرد مارکتینگ (ساخت لید جدید در صف ارزیابی) یا ارسال به استخر خاموش
  */
 export function ColdLeadActionModal({
   lead,
@@ -242,7 +242,7 @@ export function ColdLeadActionModal({
     lead.information_discrepancy &&
       lead.information_discrepancy_status === "confirmed"
   );
-  // sady: سرپرست تیم مارکتینگ روی کولد غیر CRM دارای مغایرت تأییدشده دو اقدام «اصلاح لید» و «ارسال به استخر مرگ» دارد
+  // sady: سرپرست تیم مارکتینگ روی کولد غیر CRM دارای مغایرت تأییدشده دو اقدام «اصلاح لید» و «ارسال به استخر خاموش» دارد
   const isSupervisorDiscrepancy =
     hasConfirmedDiscrepancy && canManageDeathPool && !isCrmOriginLead;
 
@@ -282,11 +282,11 @@ export function ColdLeadActionModal({
   const submitDeath = () => {
     sendToDeathPool.mutate(lead.id, {
       onSuccess: () => {
-        toast.success("لید به استخر مرگ منتقل شد");
+        toast.success("لید به استخر خاموش منتقل شد");
         onClose();
       },
       onError: (error) =>
-        toast.error(getApiErrorMessage(error, "خطا در انتقال به استخر مرگ")),
+        toast.error(getApiErrorMessage(error, "خطا در انتقال به استخر خاموش")),
     });
   };
 
@@ -501,7 +501,7 @@ export function ColdLeadActionModal({
     <div className="space-y-5">
       <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
         اطلاعات Funnel 1 و 2 را اصلاح کنید. با ثبت، یک مشتری و لید جدید در صف
-        ارزیابی ساخته می‌شود و لید فعلی به استخر مرگ منتقل می‌شود. فیلدهای
+        ارزیابی ساخته می‌شود و لید فعلی به استخر خاموش منتقل می‌شود. فیلدهای
         ستاره‌دار الزامی هستند و بقیه بعد از ارزیابی در Funnel 1 و 2 قابل تکمیل
         هستند.
       </p>
@@ -961,7 +961,7 @@ export function ColdLeadActionModal({
                 : "border-gray-200 text-gray-600 hover:bg-gray-50"
             }`}
           >
-            ارسال به استخر مرگ
+            ارسال به استخر خاموش
           </button>
         </div>
 
@@ -1086,7 +1086,7 @@ export function ColdLeadActionModal({
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
               اصلاح لید سرد CRM: فقط اطلاعات Funnel 2، کارشناس فروش و کارشناس CRM
               قابل تغییر است. با ثبت، لید جدید برای همین مشتری در صف ارزیابی ساخته
-              می‌شود و لید فعلی به استخر مرگ دائمی منتقل می‌شود.
+              می‌شود و لید فعلی به استخر خاموش دائمی منتقل می‌شود.
             </p>
 
             <div className="space-y-3 rounded-lg border border-gray-200 p-3">
@@ -1201,7 +1201,7 @@ export function ColdLeadActionModal({
         ) : (
           <>
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-              آیا مطمئن هستید که این لید به استخر مرگ منتقل شود؟
+              آیا مطمئن هستید که این لید به استخر خاموش منتقل شود؟
             </p>
             <div className="flex justify-end gap-2 border-t border-gray-200 pt-4">
               <Button variant="ghost" onClick={onClose}>
@@ -1214,7 +1214,7 @@ export function ColdLeadActionModal({
               >
                 {sendToDeathPool.isPending
                   ? "در حال انتقال..."
-                  : "ارسال به استخر مرگ"}
+                  : "ارسال به استخر خاموش"}
               </Button>
             </div>
           </>

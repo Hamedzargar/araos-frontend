@@ -24,7 +24,7 @@ export const LEAD_POOL_ROUTES = new Set([
   "/dashboard/marketing/cold-pool",
 ]);
 
-/** sady: استخر مرگ فقط با دسترسی مخصوص سرپرست تیم مارکتینگ */
+/** sady: استخر خاموش فقط با دسترسی مخصوص سرپرست تیم مارکتینگ */
 export const DEATH_POOL_ROUTES = new Set([
   "/dashboard/marketing/death-pool",
 ]);

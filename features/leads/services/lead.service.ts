@@ -490,7 +490,7 @@ export const leadService = {
     return unwrap<Lead>(data);
   },
 
-  /** POST /admin/leads/{id}/send-to-death-pool — انتقال لید سرد به استخر مرگ */
+  /** POST /admin/leads/{id}/send-to-death-pool — انتقال لید سرد به استخر خاموش */
   async sendToDeathPool(id: number): Promise<Lead> {
     const { data } = await adminApiClient.post(
       `${ADMIN_API_PREFIX}/leads/${id}/send-to-death-pool`
@@ -498,7 +498,7 @@ export const leadService = {
     return unwrap<Lead>(data);
   },
 
-  /** POST /admin/leads/{id}/return-to-cold-pool — بازگشت از استخر مرگ به استخر سرد */
+  /** POST /admin/leads/{id}/return-to-cold-pool — بازگشت از استخر خاموش به استخر سرد */
   async returnToColdPool(id: number): Promise<Lead> {
     const { data } = await adminApiClient.post(
       `${ADMIN_API_PREFIX}/leads/${id}/return-to-cold-pool`
