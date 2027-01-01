@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import { useLeadNoteMutations, useLeadNotes } from "../hooks/use-leads";
 import type { LeadNote } from "../types";
+import { LeadNoteBody } from "./lead-note-body";
 
 function formatDate(value?: string) {
   if (!value) return "";
@@ -177,9 +178,10 @@ export function LeadNotesTimeline({
               ) : (
                 <>
                   <div className="flex items-start justify-between gap-2">
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-800">
-                      {note.body}
-                    </p>
+                    <LeadNoteBody
+                      body={note.body}
+                      className="text-sm leading-relaxed text-gray-800"
+                    />
 
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">

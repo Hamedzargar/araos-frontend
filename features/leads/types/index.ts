@@ -257,7 +257,6 @@ export interface Lead {
     stage_label?: string | null;
   } | null;
   can_review_discrepancy?: boolean;
-  can_edit_discrepancy_customer?: boolean;
 
   items?: LeadItem[];
   assignments?: LeadAssignment[];

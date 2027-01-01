@@ -143,47 +143,6 @@ export interface LeadAdvancePayload {
   information_discrepancy_notes?: string | null;
 }
 
-/** PUT /admin/leads/{lead}/discrepancy-customer — اصلاح اطلاعات Funnel 1 تا 2 پس از تأیید مغایرت */
-export interface LeadDiscrepancyCustomerPayload {
-  trade_name: string;
-  organizational_unit: string;
-  full_name: string;
-  phone: string;
-  phone_type?: "phone" | "fixed";
-  phone_extension?: string | null;
-  organizational_position: string;
-  contact_email?: string | null;
-  phones?: Array<{
-    type: "phone" | "fixed";
-    number: string;
-    extension?: string | null;
-  }>;
-  industry: string;
-  other_industry?: string | null;
-  number_of_employees?: number | null;
-  organization_email?: string | null;
-  city_id: number;
-  address_detail: string;
-  address_name?: string | null;
-  postal_code?: string | null;
-  input_source_id?: number | null;
-  lead_type?: string | null;
-  interaction_type?: string | null;
-  referrer_name?: string | null;
-  referrer_phone?: string | null;
-  other_channel_name?: string | null;
-  other_values?: Record<string, string> | null;
-  order_size: string;
-  purchase_intent?: string | null;
-  request_category_id?: number | null;
-  request_title: string;
-  connection_type?: string | null;
-  customer_site_suggested_date?: string | null;
-  customer_site_suggested_time?: string | null;
-  customer_site_address?: string | null;
-  showroom_slot_id?: number | null;
-}
-
 export interface LeadItemPayload {
   type: LeadItemType;
   product_id?: number;
@@ -372,18 +331,6 @@ export const leadService = {
     const { data } = await adminApiClient.post(
       `${ADMIN_API_PREFIX}/leads/${id}/discrepancy-review`,
       { confirmed }
-    );
-    return unwrap<Lead>(data);
-  },
-
-  /** PUT /admin/leads/{id}/discrepancy-customer — اصلاح اطلاعات مشتری پس از تأیید مغایرت */
-  async updateDiscrepancyCustomer(
-    id: number,
-    payload: LeadDiscrepancyCustomerPayload
-  ): Promise<Lead> {
-    const { data } = await adminApiClient.put(
-      `${ADMIN_API_PREFIX}/leads/${id}/discrepancy-customer`,
-      payload
     );
     return unwrap<Lead>(data);
   },
