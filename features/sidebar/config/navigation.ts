@@ -517,6 +517,17 @@ export const navigationData: MenuGroup[] = [
   },
 ];
 
+/**
+ * Pool views hidden from the sidebar for every role, regardless of permissions.
+ * Direct routes/API remain unchanged; this only hides their navigation entries.
+ */
+export const HIDDEN_SIDEBAR_ROUTES = [
+  '/dashboard/marketing/pool',
+  '/dashboard/marketing/cold-pool',
+  '/dashboard/marketing/death-pool',
+  '/dashboard/crm/cold-pool',
+];
+
 /** Module required per route (roles-permissions.md §7). */
 export const ROUTE_MODULES: Record<string, string> = {
   '/dashboard/products': 'products',

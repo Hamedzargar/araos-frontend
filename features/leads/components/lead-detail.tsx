@@ -285,10 +285,10 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         onClose={() => setItemsOpen(false)}
       />
 
-      <SectionCard title="کالاها/محصولات">
+      <SectionCard title="علاقه‌مندی‌ها و استعلام">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-gray-600">
-            مدیریت کالاها/محصولات درخواستی در مرحله Funnel 3.
+            مدیریت علاقه‌مندی‌ها و استعلام کالاها/محصولات درخواستی در مرحله Funnel 3.
           </p>
           <Button
             type="button"
@@ -297,7 +297,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
             onClick={() => setItemsOpen(true)}
           >
             <PackageSearch className="h-4 w-4" />
-            مشاهده کالاها/محصولات
+            مشاهده علاقه‌مندی‌ها و استعلام
           </Button>
         </div>
       </SectionCard>

@@ -429,30 +429,6 @@ export const leadService = {
     return unwrap<Lead>(data);
   },
 
-  /** sady: POST /admin/leads/{id}/correct-cold-lead — اصلاح کولد مارکتینگ و ساخت لید جدید در صف ارزیابی */
-  async correctColdLead(
-    id: number,
-    payload: Record<string, unknown>
-  ): Promise<Lead> {
-    const { data } = await adminApiClient.post(
-      `${ADMIN_API_PREFIX}/leads/${id}/correct-cold-lead`,
-      payload
-    );
-    return unwrap<Lead>(data);
-  },
-
-  /** sady: POST /admin/leads/{id}/correct-crm-cold-lead — اصلاح لید سرد CRM توسط مدیر CRM */
-  async correctCrmColdLead(
-    id: number,
-    payload: Record<string, unknown>
-  ): Promise<Lead> {
-    const { data } = await adminApiClient.post(
-      `${ADMIN_API_PREFIX}/leads/${id}/correct-crm-cold-lead`,
-      payload
-    );
-    return unwrap<Lead>(data);
-  },
-
   /** sady: GET /admin/leads/{id}/previous-lead — اطلاعات لید قبلی برای مودال «لید گذاشته» */
   async getPreviousLead(id: number): Promise<Lead> {
     const { data } = await adminApiClient.get(

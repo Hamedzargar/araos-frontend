@@ -2,7 +2,10 @@
 
 import React, { useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { navigationData } from './config/navigation';
+import {
+  HIDDEN_SIDEBAR_ROUTES,
+  navigationData,
+} from './config/navigation';
 import { canAccessRoute } from './lib/route-access';
 import { SidebarHeader } from './components/SidebarHeader';
 import { SidebarToggle } from './components/SidebarToggle';
@@ -23,6 +26,14 @@ export function Sidebar() {
   const visibleNavigation = useMemo(() => {
     const allowed = (href?: string, itemPermission?: string | string[]) => {
       if (!href) return true;
+      // Pool menu entries are hidden for every role, even before permissions load.
+      if (
+        HIDDEN_SIDEBAR_ROUTES.some(
+          (route) => href === route || href.startsWith(`${route}/`)
+        )
+      ) {
+        return false;
+      }
       // While the access payload is loading, keep items visible; the backend
       // still enforces access on every route.
       if (!permissions) return true;

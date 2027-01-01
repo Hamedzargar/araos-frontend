@@ -401,40 +401,6 @@ export function useLeadMutations() {
     },
   });
 
-  // sady: اصلاح کولد مارکتینگ → ساخت لید جدید در صف ارزیابی و انتقال لید قبلی به استخر خاموش
-  const correctColdLead = useMutation({
-    mutationFn: ({
-      id,
-      payload,
-    }: {
-      id: number;
-      payload: Record<string, unknown>;
-    }) => leadService.correctColdLead(id, payload),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
-      });
-      invalidate();
-    },
-  });
-
-  // sady: اصلاح کولد CRM توسط مدیر CRM → لید جدید در صف ارزیابی و لید قبلی به استخر خاموش دائمی
-  const correctCrmColdLead = useMutation({
-    mutationFn: ({
-      id,
-      payload,
-    }: {
-      id: number;
-      payload: Record<string, unknown>;
-    }) => leadService.correctCrmColdLead(id, payload),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
-      });
-      invalidate();
-    },
-  });
-
   // sady: ارجاع کولد مارکتینگ به کارشناس مارکتینگ توسط سرپرست/مدیر مارکتینگ
   const assignColdLeadToMarketing = useMutation({
     mutationFn: ({
@@ -486,8 +452,6 @@ export function useLeadMutations() {
     advanceLead: advance,
     sendToEvaluation,
     sendToDeathPool,
-    correctColdLead,
-    correctCrmColdLead,
     assignColdLeadToSales,
     assignColdLeadToMarketing,
     assignColdLeadToCrm,

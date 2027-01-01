@@ -35,6 +35,8 @@ export function LeadSection() {
   const [stageFilter, setStageFilter] = useState<string | null>(null);
   // sady: فیلتر جداگانه لیدهای دارای مغایرت
   const [discrepancyFilter, setDiscrepancyFilter] = useState(false);
+  // sady: فیلتر جداگانه لیدهای در انتظار تخصیص کارشناس
+  const [pendingAssignmentFilter, setPendingAssignmentFilter] = useState(false);
 
   const { data, isLoading } = useLeads({
     page,
@@ -44,6 +46,7 @@ export function LeadSection() {
     search: searchQuery,
     stage: stageFilter ?? undefined,
     discrepancy: discrepancyFilter || undefined,
+    pending_assignment: pendingAssignmentFilter || undefined,
   });
   const { data: stats } = useLeadStats();
   const { data: permissions } = usePermissions();
@@ -51,6 +54,7 @@ export function LeadSection() {
 
   const toggleStage = (stage: string) => {
     setDiscrepancyFilter(false);
+    setPendingAssignmentFilter(false);
     setStageFilter((prev) => (prev === stage ? null : stage));
     resetToFirstPage();
   };
@@ -58,13 +62,23 @@ export function LeadSection() {
   // sady: انتخاب/لغو فیلتر مغایرت (فیلتر مرحله را پاک می‌کند)
   const toggleDiscrepancy = () => {
     setStageFilter(null);
+    setPendingAssignmentFilter(false);
     setDiscrepancyFilter((prev) => !prev);
+    resetToFirstPage();
+  };
+
+  // sady: انتخاب/لغو فیلتر در انتظار تخصیص کارشناس (فیلترهای دیگر را پاک می‌کند)
+  const togglePendingAssignment = () => {
+    setStageFilter(null);
+    setDiscrepancyFilter(false);
+    setPendingAssignmentFilter((prev) => !prev);
     resetToFirstPage();
   };
 
   const clearFilter = () => {
     setStageFilter(null);
     setDiscrepancyFilter(false);
+    setPendingAssignmentFilter(false);
     resetToFirstPage();
   };
 
@@ -92,7 +106,11 @@ export function LeadSection() {
           label="همه"
           value={stats?.total ?? 0}
           onClick={clearFilter}
-          active={stageFilter === null && !discrepancyFilter}
+          active={
+            stageFilter === null &&
+            !discrepancyFilter &&
+            !pendingAssignmentFilter
+          }
         />
         <StatCard
           label="لید"
@@ -101,8 +119,16 @@ export function LeadSection() {
           onClick={() => toggleStage("lead")}
           active={stageFilter === "lead"}
         />
+        {/* sady: کارت فیلتر لیدهای در انتظار تخصیص کارشناس */}
         <StatCard
-          label="قیف ۱-۱"
+          label="در انتظار تخصیص کارشناس"
+          value={stats?.pending_assignment ?? 0}
+          tone="amber"
+          onClick={togglePendingAssignment}
+          active={pendingAssignmentFilter}
+        />
+        <StatCard
+          label="Funnel 1"
           value={stats?.funnel_1_1 ?? 0}
           tone="blue"
           onClick={() => toggleStage("funnel_1_1")}
@@ -188,7 +214,7 @@ export function LeadSection() {
           onChange={setSearchTerm}
           placeholder="جست‌وجوی لیدها..."
         />
-        {(stageFilter || discrepancyFilter) && (
+        {(stageFilter || discrepancyFilter || pendingAssignmentFilter) && (
           <Button
             variant="outline"
             size="sm"

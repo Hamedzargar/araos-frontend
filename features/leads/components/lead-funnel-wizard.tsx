@@ -82,7 +82,7 @@ const FLOW = [
 ] as const;
 
 const FLOW_STAGE_LABELS: Record<string, string> = {
-  funnel_1_1: "قیف ۱-۱",
+  funnel_1_1: "Funnel 1",
   funnel_2_1: "Funnel 2-1",
   funnel_2_2: "Funnel 2-2",
   funnel_3: "Funnel 3",
@@ -402,16 +402,19 @@ export function LeadFunnelWizard({
 
   const isNotInterestedMode = coldModalMode === "not_interested";
 
+  // sady: در فروش، دکمه لغو و ارسال به استخر سرد فقط بعد از انجام جلسه (یا فست‌ترک)
+  const showFunnel3ColdAction = !(mode === "sales" && hasItems && !funnel3Ready);
+
   const funnel3Action = (
     <>
-      {/* sady: در فروش، دکمه لغو و ارسال به استخر سرد فقط بعد از انجام جلسه (یا فست‌ترک) */}
-      {!(mode === "sales" && hasItems && !funnel3Ready) && (
-        <div className="flex justify-end border-t border-gray-200 pt-4">
-          {hasItems ? (
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 pt-4">
+        {/* sady: دکمه لغو/استخر سرد اول از سمت راست، سپس تب‌های Funnel 3 با اندازه یکسان */}
+        {showFunnel3ColdAction &&
+          (hasItems ? (
             <Button
               type="button"
-              variant="outline"
-              className="border-red-200 text-red-600"
+              variant="danger"
+              className="w-52 whitespace-nowrap"
               onClick={() => setColdModalMode("cold")}
             >
               لغو و ارسال به استخر سرد
@@ -419,15 +422,32 @@ export function LeadFunnelWizard({
           ) : (
             <Button
               type="button"
-              variant="outline"
-              className="border-red-200 text-red-600"
+              variant="danger"
+              className="w-52 whitespace-nowrap"
               onClick={() => setColdModalMode("not_interested")}
             >
               عدم علاقه
             </Button>
-          )}
-        </div>
-      )}
+          ))}
+        <Button
+          type="button"
+          variant={funnel3Tab === "items" ? "primary" : "outline"}
+          className="w-52 whitespace-nowrap"
+          aria-pressed={funnel3Tab === "items"}
+          onClick={() => setFunnel3Tab("items")}
+        >
+          علاقمندی و استعلام
+        </Button>
+        <Button
+          type="button"
+          variant={funnel3Tab === "purchase" ? "primary" : "outline"}
+          className="w-52 whitespace-nowrap"
+          aria-pressed={funnel3Tab === "purchase"}
+          onClick={() => setFunnel3Tab("purchase")}
+        >
+          اطلاعات خرید
+        </Button>
+      </div>
 
       <SendToColdModal
         open={coldModalMode !== null}
@@ -465,45 +485,48 @@ export function LeadFunnelWizard({
     </>
   );
 
-  const marketingColdAction = (
-    <>
-      <div className="flex justify-end border-t border-gray-200 pt-4">
-        <Button
-          type="button"
-          variant="outline"
-          className="border-red-200 text-red-600"
-          onClick={() => setColdModalMode("cold")}
-        >
-          لغو و ارسال به استخر سرد
-        </Button>
-      </div>
+  // sady: دکمه لغو/استخر سرد مارکتینگ کنار دکمه اصلی هر مرحله نمایش داده می‌شود
+  const showMarketingColdButton =
+    mode === "marketing" &&
+    ["funnel_1_1", "funnel_2_1", "funnel_2_2"].includes(stage);
 
-      <SendToColdModal
-        open={coldModalMode === "cold"}
-        onClose={() => setColdModalMode(null)}
-        description={lead.full_name ?? undefined}
-        title="لغو و ارسال به استخر سرد"
-        reasonsContext="lead"
-        submitLabel="تایید"
-        isLoading={rejectMarketingLead.isPending}
-        onSubmit={(payload) =>
-          rejectMarketingLead.mutate(
-            { id: leadId, payload },
-            {
-              onSuccess: () => {
-                toast.success("لید به استخر سرد منتقل شد");
-                setColdModalMode(null);
-                router.push(afterColdPoolHref);
-              },
-              onError: (error) =>
-                toast.error(
-                  getApiErrorMessage(error, "خطا در ارسال به استخر سرد")
-                ),
-            }
-          )
-        }
-      />
-    </>
+  const marketingColdButton = showMarketingColdButton ? (
+    <Button
+      type="button"
+      variant="outline"
+      className="border-red-200 text-red-600"
+      onClick={() => setColdModalMode("cold")}
+    >
+      لغو و ارسال به استخر سرد
+    </Button>
+  ) : null;
+
+  const marketingColdModal = (
+    <SendToColdModal
+      open={coldModalMode === "cold"}
+      onClose={() => setColdModalMode(null)}
+      description={lead.full_name ?? undefined}
+      title="لغو و ارسال به استخر سرد"
+      reasonsContext="lead"
+      submitLabel="تایید"
+      isLoading={rejectMarketingLead.isPending}
+      onSubmit={(payload) =>
+        rejectMarketingLead.mutate(
+          { id: leadId, payload },
+          {
+            onSuccess: () => {
+              toast.success("لید به استخر سرد منتقل شد");
+              setColdModalMode(null);
+              router.push(afterColdPoolHref);
+            },
+            onError: (error) =>
+              toast.error(
+                getApiErrorMessage(error, "خطا در ارسال به استخر سرد")
+              ),
+          }
+        )
+      }
+    />
   );
 
   const categoryOptions = (categories ?? []).map((c) => ({
@@ -1009,7 +1032,7 @@ export function LeadFunnelWizard({
     if (stage === "funnel_1_1") {
       return (
         <SectionCard
-          title={<StepTitle title="تکمیل اطلاعات" stage="قیف ۱-۱" />}
+          title={<StepTitle title="تکمیل اطلاعات" stage="Funnel 1" />}
         >
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1361,9 +1384,11 @@ export function LeadFunnelWizard({
               </FormField>
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {marketingColdButton}
               <Button
                 variant="primary"
+                className="min-w-52 px-8"
                 onClick={() => {
                   if (!validateFunnel11()) return;
                   const payload: LeadAdvancePayload = {
@@ -1505,9 +1530,11 @@ export function LeadFunnelWizard({
                 }}
               />
             </FormField>
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {marketingColdButton}
               <Button
                 variant="primary"
+                className="min-w-52 px-8"
                 onClick={() => {
                   if (!orderSize) {
                     setErrors((prev) => ({
@@ -1566,7 +1593,8 @@ export function LeadFunnelWizard({
                 onChange={(e) => setDeliveryNote(e.target.value)}
               />
             </FormField>
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {marketingColdButton}
               <Button
                 variant="primary"
                 onClick={deliverToSales}
@@ -1641,33 +1669,7 @@ export function LeadFunnelWizard({
 
       return (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setFunnel3Tab("items")}
-                className={cn(
-                  "rounded-lg border px-3 py-1.5 text-sm font-medium transition",
-                  funnel3Tab === "items"
-                    ? "border-main-600 bg-main-600 text-white"
-                    : "border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
-                )}
-              >
-                علاقمندی و استعلام
-              </button>
-              <button
-                type="button"
-                onClick={() => setFunnel3Tab("purchase")}
-                className={cn(
-                  "rounded-lg border px-3 py-1.5 text-sm font-medium transition",
-                  funnel3Tab === "purchase"
-                    ? "border-main-600 bg-main-600 text-white"
-                    : "border-gray-300 bg-white text-gray-600 hover:bg-gray-50"
-                )}
-              >
-                اطلاعات خرید
-              </button>
-            </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-lg bg-gray-50 px-3 py-1.5 text-xs text-gray-700">
                 صحت اطلاعات:{" "}
@@ -1955,9 +1957,7 @@ export function LeadFunnelWizard({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           {renderStage()}
-          {mode === "marketing" &&
-            ["funnel_1_1", "funnel_2_1", "funnel_2_2"].includes(stage) &&
-            marketingColdAction}
+          {showMarketingColdButton && marketingColdModal}
         </div>
         <LeadNotesFeed leadId={leadId} />
       </div>

@@ -9,7 +9,6 @@ import { ActionBox } from "@/components/ui/action-box";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { Progress } from "@/components/ui/progress";
-import { Select } from "@/components/ui/select";
 import { StatCard } from "@/components/ui/stat-card";
 import { LEAD_STAGES } from "@/lib/enums";
 import { useLeadMutations, useMyLeads } from "../hooks/use-leads";
@@ -18,6 +17,12 @@ import { CartableLeadDetailDrawer } from "./cartable-lead-detail-drawer";
 import { DiscrepancyReviewButton } from "./discrepancy-review-button";
 import { LeadSlaCountdown } from "./lead-sla-countdown";
 import { LeadStageBadge, PendingAssignmentBadge } from "./lead-status-badge";
+
+const FUNNEL_FILTER_STAGES = [
+  "funnel_1_1",
+  "funnel_2_1",
+  "funnel_2_2",
+] as const;
 
 export function MarketingCartable() {
   const {
@@ -45,11 +50,46 @@ export function MarketingCartable() {
     ...(stageFilter ? { stage: stageFilter } : {}),
   });
 
+  // sady: شمارش لیدهای هر فیلتر فانل برای کارت‌های بالای کارتابل
+  const { data: allCountData } = useMyLeads({
+    page: 1,
+    per_page: 1,
+    exclude_stage: "lead",
+  });
+  const { data: funnel1Data } = useMyLeads({
+    page: 1,
+    per_page: 1,
+    exclude_stage: "lead",
+    stage: "funnel_1_1",
+  });
+  const { data: funnel2Data } = useMyLeads({
+    page: 1,
+    per_page: 1,
+    exclude_stage: "lead",
+    stage: "funnel_2_1",
+  });
+  const { data: funnel3Data } = useMyLeads({
+    page: 1,
+    per_page: 1,
+    exclude_stage: "lead",
+    stage: "funnel_2_2",
+  });
+
+  const stageCounts: Record<string, number | undefined> = {
+    funnel_1_1: funnel1Data?.meta?.total,
+    funnel_2_1: funnel2Data?.meta?.total,
+    funnel_2_2: funnel3Data?.meta?.total,
+  };
+
   const handleStageChange = (next: string) => {
     setStageFilter(next);
     if (pagination.pageIndex !== 0) {
       handlePaginationChange({ ...pagination, pageIndex: 0 });
     }
+  };
+
+  const toggleStageFilter = (stage: string) => {
+    handleStageChange(stageFilter === stage ? "" : stage);
   };
   const { requestLead } = useLeadMutations();
   const [detailLeadId, setDetailLeadId] = useState<number | null>(null);
@@ -82,6 +122,30 @@ export function MarketingCartable() {
         <StatCard label="میانگین تکمیل" value={`${avgCompletion}%`} tone="blue" />
       </div>
 
+      {/* sady: فیلترهای کارتی فانل‌های کارتابل */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatCard
+          label="همه"
+          value={allCountData?.meta?.total ?? 0}
+          onClick={() => handleStageChange("")}
+          active={!stageFilter}
+        />
+        {FUNNEL_FILTER_STAGES.map((stage) => {
+          const label =
+            LEAD_STAGES.find((option) => option.value === stage)?.label ?? stage;
+          return (
+            <StatCard
+              key={stage}
+              label={label}
+              value={stageCounts[stage] ?? 0}
+              tone="blue"
+              onClick={() => toggleStageFilter(stage)}
+              active={stageFilter === stage}
+            />
+          );
+        })}
+      </div>
+
       <ActionBox
         title="دریافت لید به‌صورت دستی"
         description="با کلیک روی این دکمه یک لید به‌صورت تصادفی شما اختصاص داده می‌شود."
@@ -96,21 +160,6 @@ export function MarketingCartable() {
             value={searchTerm}
             onChange={setSearchTerm}
             placeholder="جست‌وجوی لیدها..."
-          />
-        </div>
-        {/* sady: فیلتر مرحله فانل — فقط Funnel 1-1، 2-1 و 2-2 */}
-        <div className="w-full sm:w-56">
-          <Select
-            instanceId="marketing-cartable-stage-filter"
-            isClearable
-            placeholder="مرحله فانل"
-            options={LEAD_STAGES.filter((option) =>
-              ["funnel_1_1", "funnel_2_1", "funnel_2_2"].includes(option.value)
-            )}
-            value={
-              LEAD_STAGES.find((option) => option.value === stageFilter) ?? null
-            }
-            onChange={(option) => handleStageChange(option?.value ?? "")}
           />
         </div>
       </div>

@@ -24,6 +24,8 @@ interface RejectionModalProps {
   /** Optional destination selector (e.g. cold_pool / death_pool). */
   destinations?: RejectionDestinationOption[];
   destinationLabel?: string;
+  /** Require a non-empty description (used for cancellation/rejection-of-cancellation flows). */
+  notesRequired?: boolean;
 }
 
 export function RejectionModal({
@@ -35,6 +37,7 @@ export function RejectionModal({
   title = "رد کردن تامین‌کننده",
   destinations,
   destinationLabel = "مقصد رد *",
+  notesRequired = false,
 }: RejectionModalProps) {
   const [reasonId, setReasonId] = useState<number | null>(null);
   const [notes, setNotes] = useState("");
@@ -89,7 +92,10 @@ export function RejectionModal({
           />
         </FormField>
 
-        <FormField label="توضیحات تکمیلی" htmlFor="rejection-notes">
+        <FormField
+          label={notesRequired ? "توضیحات تکمیلی *" : "توضیحات تکمیلی"}
+          htmlFor="rejection-notes"
+        >
           <Textarea
             id="rejection-notes"
             rows={4}
@@ -112,6 +118,7 @@ export function RejectionModal({
             disabled={
               !reasonId ||
               (needsDestination && !destination) ||
+              (notesRequired && !notes.trim()) ||
               isLoading
             }
             onClick={() =>
