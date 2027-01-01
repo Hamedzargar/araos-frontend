@@ -188,8 +188,7 @@ export function LeadTable({
                     onClick={() => onRevive(row.original)}
                   />
                 )}
-                {(showAssignmentControl ||
-                  row.original.is_pending_assignment) &&
+                {showAssignmentControl &&
                   (row.original.can_take || row.original.can_assign) && (
                     <LeadAssignmentControl lead={row.original} compact />
                   )}

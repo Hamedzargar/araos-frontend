@@ -64,7 +64,7 @@ export function SendToColdModal({
             noOptionsMessage="دلیلی یافت نشد"
           />
         </FormField>
-        <FormField label="توضیحات">
+        <FormField label="توضیحات *">
           <Textarea
             rows={3}
             value={notes}
@@ -78,7 +78,7 @@ export function SendToColdModal({
           </Button>
           <Button
             variant="primary"
-            disabled={!reasonId || isLoading}
+            disabled={!reasonId || !notes.trim() || isLoading}
             onClick={() =>
               reasonId &&
               onSubmit({

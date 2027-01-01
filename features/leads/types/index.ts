@@ -291,6 +291,8 @@ export interface LeadQueryParams extends DataTableQueryParams {
   /** sady: فیلتر لیدهای دارای مغایرت اطلاعات */
   discrepancy?: boolean;
   exclude_stage?: string;
+  /** sady: فیلتر لیدهای در انتظار تخصیص کارشناس */
+  pending_assignment?: boolean;
   /** sady: فیلتر منبع استخر سرد (marketing / sales / crm) */
   cold_pool_source?: string;
   pool?: string;
@@ -323,6 +325,8 @@ export interface LeadStats {
   total?: number;
   /** sady: تعداد لیدهای دارای مغایرت اطلاعات */
   discrepancy?: number;
+  /** sady: تعداد لیدهای در انتظار تخصیص کارشناس */
+  pending_assignment?: number;
 }
 
 /** Append-only note on a lead (shared `notes` table). */

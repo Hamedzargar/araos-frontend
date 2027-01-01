@@ -318,6 +318,7 @@ export function PreInvoiceChecklistPage({ id }: { id: number }) {
         reasons={reasons ?? []}
         onSubmit={handleCancel}
         isLoading={cancel.isPending}
+        notesRequired
       />
     </div>
   );

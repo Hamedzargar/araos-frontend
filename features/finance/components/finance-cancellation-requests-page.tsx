@@ -450,6 +450,7 @@ export function FinanceCancellationRequestsPage() {
         onSubmit={handleReject}
         isLoading={reject.isPending}
         title="رد درخواست لغو"
+        notesRequired
       />
     </div>
   );

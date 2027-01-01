@@ -120,7 +120,7 @@ export const METRIC_CONFIG: Record<string, MetricGroup[]> = {
       items: [
         { label: "همه", value: (d) => num(record(d).total), tone: "blue" },
         { label: "لید", value: (d) => num(record(d).lead), tone: "gray" },
-        { label: "قیف ۱-۱", value: (d) => num(record(d).funnel_1_1), tone: "blue" },
+        { label: "Funnel 1", value: (d) => num(record(d).funnel_1_1), tone: "blue" },
         { label: "Funnel 2-1", value: (d) => num(record(d).funnel_2_1), tone: "blue" },
         { label: "Funnel 2-2", value: (d) => num(record(d).funnel_2_2), tone: "blue" },
         { label: "Funnel 3", value: (d) => num(record(d).funnel_3), tone: "blue" },
@@ -297,7 +297,7 @@ export interface ChartDatum {
 
 const LEAD_STAGE_ITEMS: { key: keyof LeadStats; label: string }[] = [
   { key: "lead", label: "لید" },
-  { key: "funnel_1_1", label: "قیف ۱-۱" },
+  { key: "funnel_1_1", label: "Funnel 1" },
   { key: "funnel_2_1", label: "Funnel 2-1" },
   { key: "funnel_2_2", label: "Funnel 2-2" },
   { key: "funnel_3", label: "Funnel 3" },
