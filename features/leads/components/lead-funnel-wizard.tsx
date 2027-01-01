@@ -177,7 +177,11 @@ export function LeadFunnelWizard({
         : "/dashboard/marketing/leads";
   const { data: lead, isLoading } = useLead(leadId);
   const { data: itemsData } = useLeadItems(leadId);
-  const { advanceLead, saveInformationGate } = useLeadMutations();
+  const {
+    advanceLead,
+    saveInformationGate,
+    rejectLead: rejectMarketingLead,
+  } = useLeadMutations();
   const { rejectLead } = useSalesLeadMutations();
   const [coldModalMode, setColdModalMode] = useState<
     "cold" | "not_interested" | null
@@ -447,6 +451,47 @@ export function LeadFunnelWizard({
                     ? "عدم علاقه ثبت و لید به استخر سرد منتقل شد"
                     : "لید به استخر سرد منتقل شد"
                 );
+                setColdModalMode(null);
+                router.push(afterColdPoolHref);
+              },
+              onError: (error) =>
+                toast.error(
+                  getApiErrorMessage(error, "خطا در ارسال به استخر سرد")
+                ),
+            }
+          )
+        }
+      />
+    </>
+  );
+
+  const marketingColdAction = (
+    <>
+      <div className="flex justify-end border-t border-gray-200 pt-4">
+        <Button
+          type="button"
+          variant="outline"
+          className="border-red-200 text-red-600"
+          onClick={() => setColdModalMode("cold")}
+        >
+          لغو و ارسال به استخر سرد
+        </Button>
+      </div>
+
+      <SendToColdModal
+        open={coldModalMode === "cold"}
+        onClose={() => setColdModalMode(null)}
+        description={lead.full_name ?? undefined}
+        title="لغو و ارسال به استخر سرد"
+        reasonsContext="lead"
+        submitLabel="تایید"
+        isLoading={rejectMarketingLead.isPending}
+        onSubmit={(payload) =>
+          rejectMarketingLead.mutate(
+            { id: leadId, payload },
+            {
+              onSuccess: () => {
+                toast.success("لید به استخر سرد منتقل شد");
                 setColdModalMode(null);
                 router.push(afterColdPoolHref);
               },
@@ -1910,6 +1955,9 @@ export function LeadFunnelWizard({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           {renderStage()}
+          {mode === "marketing" &&
+            ["funnel_1_1", "funnel_2_1", "funnel_2_2"].includes(stage) &&
+            marketingColdAction}
         </div>
         <LeadNotesFeed leadId={leadId} />
       </div>
