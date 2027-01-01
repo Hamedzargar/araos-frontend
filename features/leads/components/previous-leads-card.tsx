@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/modal";
 import { SectionCard } from "@/components/ui/section-card";
 import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import { usePreviousLeads } from "../hooks/use-leads";
+import { isDiscrepancyConfirmed } from "../lib/discrepancy";
 import type { Lead, PreviousLeadEntry } from "../types";
 import { LeadInfoSection } from "./lead-info-section";
 
@@ -45,18 +46,8 @@ function PreviousLeadDetails({ entry }: { entry: PreviousLeadEntry }) {
         {lead.death_pool_permanent && (
           <Badge tone="red">غیر قابل بازگشت</Badge>
         )}
-        {lead.information_discrepancy && (
-          <Badge
-            tone={
-              lead.information_discrepancy_status === "confirmed"
-                ? "red"
-                : "amber"
-            }
-          >
-            {lead.information_discrepancy_status === "confirmed"
-              ? "مغایرت تأیید شد"
-              : "مغایرت"}
-          </Badge>
+        {lead.information_discrepancy && !isDiscrepancyConfirmed(lead) && (
+          <Badge tone="amber">مغایرت</Badge>
         )}
       </div>
 
@@ -104,10 +95,12 @@ function PreviousLeadDetails({ entry }: { entry: PreviousLeadEntry }) {
           />
           <InfoRow label="دلیل رد" value={lead.rejection_reason_title} />
           <InfoRow label="توضیحات رد" value={lead.rejection_notes} />
-          <InfoRow
-            label="توضیحات مغایرت"
-            value={lead.information_discrepancy_notes}
-          />
+          {!isDiscrepancyConfirmed(lead) && (
+            <InfoRow
+              label="توضیحات مغایرت"
+              value={lead.information_discrepancy_notes}
+            />
+          )}
         </div>
       </SectionCard>
 

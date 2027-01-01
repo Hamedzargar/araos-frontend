@@ -177,7 +177,9 @@ export function LeadNotesTimeline({
               ) : (
                 <>
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm text-gray-800">{note.body}</p>
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-800">
+                      {note.body}
+                    </p>
 
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">

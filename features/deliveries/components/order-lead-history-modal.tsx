@@ -7,6 +7,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import { LeadInfoSection } from "@/features/leads/components/lead-info-section";
 import { LeadSlaCountdown } from "@/features/leads/components/lead-sla-countdown";
 import { LeadStageBadge } from "@/features/leads/components/lead-status-badge";
+import { isDiscrepancyConfirmed } from "@/features/leads/lib/discrepancy";
 import type { LeadFeedNote } from "@/features/leads/types";
 import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import { cn } from "@/lib/utils";
@@ -87,7 +88,7 @@ export function OrderLeadHistoryModal({
 
           <LeadInfoSection lead={lead} />
 
-          {lead.information_discrepancy && (
+          {lead.information_discrepancy && !isDiscrepancyConfirmed(lead) && (
             <SectionCard title="مغایرت اطلاعات">
               <p className="text-sm text-gray-700">
                 {lead.information_discrepancy_notes || "مغایرت اطلاعات ثبت شده است."}

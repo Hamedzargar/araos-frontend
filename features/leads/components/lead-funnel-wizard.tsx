@@ -66,6 +66,7 @@ import {
 import { leadService, type LeadAdvancePayload } from "../services/lead.service";
 import { LeadInfoSection } from "./lead-info-section";
 import { DiscrepancyReviewCard } from "./discrepancy-review-card";
+import { isDiscrepancyConfirmed } from "../lib/discrepancy";
 import { LeadNotesFeed } from "./lead-notes-feed";
 import { LeadItemsPanel } from "./lead-items-panel";
 import { SendToColdModal } from "@/features/sales/components/send-to-cold-modal";
@@ -1671,14 +1672,12 @@ export function LeadFunnelWizard({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-end gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-gray-50 px-3 py-1.5 text-xs text-gray-700">
-                صحت اطلاعات:{" "}
-                {lead.information_discrepancy_status === "confirmed"
-                  ? "مغایرت تأیید شد"
-                  : lead.information_discrepancy
-                    ? "مغایرت ثبت شد"
-                    : "تایید شد"}
-              </span>
+              {!isDiscrepancyConfirmed(lead) && (
+                <span className="rounded-lg bg-gray-50 px-3 py-1.5 text-xs text-gray-700">
+                  صحت اطلاعات:{" "}
+                  {lead.information_discrepancy ? "مغایرت ثبت شد" : "تایید شد"}
+                </span>
+              )}
               {lead.lead_code && (
                 <span className="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700">
                   کد پیش‌فاکتور: {lead.lead_code}

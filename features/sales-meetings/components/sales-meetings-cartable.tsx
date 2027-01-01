@@ -21,6 +21,7 @@ import { getApiFieldErrors, getApiErrorMessage } from "@/lib/api-error";
 import { isSlaDeadlinePassed } from "@/lib/utils";
 import { LeadStageBadge } from "@/features/leads/components/lead-status-badge";
 import { LeadSlaCountdown } from "@/features/leads/components/lead-sla-countdown";
+import { isDiscrepancyConfirmed } from "@/features/leads/lib/discrepancy";
 import { SendToColdModal } from "@/features/sales/components/send-to-cold-modal";
 import { useSalesLeadMutations } from "@/features/sales/hooks/use-sales";
 import {
@@ -373,21 +374,10 @@ export function SalesMeetingsCartable() {
                       stage === "funnel_3" &&
                       meeting.route !== "fast_track"
                     ) && <LeadStageBadge stage={meeting.lead?.stage} />}
-                    {meeting.lead?.information_discrepancy && (
-                      <Badge
-                        tone={
-                          meeting.lead.information_discrepancy_status ===
-                          "confirmed"
-                            ? "red"
-                            : "amber"
-                        }
-                      >
-                        {meeting.lead.information_discrepancy_status ===
-                        "confirmed"
-                          ? "مغایرت تأیید شد"
-                          : "مغایرت"}
-                      </Badge>
-                    )}
+                    {meeting.lead?.information_discrepancy &&
+                      !isDiscrepancyConfirmed(meeting.lead) && (
+                        <Badge tone="amber">مغایرت</Badge>
+                      )}
                     <LeadSlaCountdown
                       deadline={meeting.lead?.sla_deadline}
                       releasedReason={meeting.lead?.sla_released_reason}

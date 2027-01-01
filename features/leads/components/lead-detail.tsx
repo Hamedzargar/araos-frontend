@@ -27,6 +27,7 @@ import { LeadPoolBadge, LeadStageBadge, PendingAssignmentBadge } from "./lead-st
 import { LeadNotesTimeline } from "./lead-notes-timeline";
 import { LeadSlaCountdown } from "./lead-sla-countdown";
 import { DiscrepancyReviewCard } from "./discrepancy-review-card";
+import { isDiscrepancyConfirmed } from "../lib/discrepancy";
 
 const ASSIGNMENT_ROLE_LABELS: Record<string, string> = {
   prospector: "مارکتینگ",
@@ -185,18 +186,8 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         <LeadStageBadge stage={lead.stage} />
         <LeadPoolBadge pool={lead.pool} />
         {lead.is_pending_assignment && <PendingAssignmentBadge />}
-        {lead.information_discrepancy && (
-          <Badge
-            tone={
-              lead.information_discrepancy_status === "confirmed"
-                ? "red"
-                : "amber"
-            }
-          >
-            {lead.information_discrepancy_status === "confirmed"
-              ? "مغایرت تأیید شد"
-              : "مغایرت"}
-          </Badge>
+        {lead.information_discrepancy && !isDiscrepancyConfirmed(lead) && (
+          <Badge tone="amber">مغایرت</Badge>
         )}
         {lead.death_pool_permanent && <Badge tone="red">غیر قابل بازگشت</Badge>}
       </div>
@@ -231,7 +222,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
         </SectionCard>
       )}
 
-      {lead.information_discrepancy && (
+      {lead.information_discrepancy && !isDiscrepancyConfirmed(lead) && (
         <SectionCard title="مغایرت اطلاعات">
           <p className="text-sm text-gray-700">
             {lead.information_discrepancy_notes || "مغایرت اطلاعات ثبت شده است."}
