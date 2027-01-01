@@ -6,6 +6,7 @@ import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import { cn } from "@/lib/utils";
 import { useLeadNotesFeed } from "../hooks/use-leads";
 import type { LeadFeedNote } from "../types";
+import { LeadNoteBody } from "./lead-note-body";
 
 const SIDE_LABELS: Record<string, string> = {
   marketing: "مارکتینگ",
@@ -80,7 +81,7 @@ export function LeadNotesFeed({ leadId }: { leadId: number }) {
                       : "border-gray-200 bg-white"
                   )}
                 >
-                  <p className="whitespace-pre-wrap">{note.body}</p>
+                  <LeadNoteBody body={note.body} />
                   <div className="mt-2 flex flex-wrap items-center gap-1">
                     <Badge tone={isMeeting ? "amber" : "blue"}>
                       {isMeeting ? "جلسه" : "لید"}

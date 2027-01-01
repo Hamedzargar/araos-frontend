@@ -12,7 +12,6 @@ import {
   type LeadAdvancePayload,
   type LeadAssignmentQueryParams,
   type LeadCategoryPayload,
-  type LeadDiscrepancyCustomerPayload,
   type LeadItemPayload,
   type LeadItemUpdatePayload,
   type LeadRejectPayload,
@@ -324,32 +323,6 @@ export function useLeadMutations() {
     },
   });
 
-  const updateDiscrepancyCustomer = useMutation({
-    mutationFn: ({
-      id,
-      payload,
-    }: {
-      id: number;
-      payload: LeadDiscrepancyCustomerPayload;
-    }) => leadService.updateDiscrepancyCustomer(id, payload),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["leads", variables.id, "notes-feed"],
-      });
-      queryClient.invalidateQueries({ queryKey: ["customers"] });
-      invalidate();
-    },
-    onError: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
-      });
-      invalidate();
-    },
-  });
-
   const reject = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: LeadRejectPayload }) =>
       leadService.reject(id, payload),
@@ -458,7 +431,6 @@ export function useLeadMutations() {
     returnToColdPool,
     saveInformationGate,
     reviewDiscrepancy,
-    updateDiscrepancyCustomer,
     rejectLead: reject,
     reviveLead: revive,
   };
