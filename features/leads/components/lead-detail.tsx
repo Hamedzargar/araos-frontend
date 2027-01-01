@@ -85,6 +85,18 @@ export function LeadDetail({ leadId }: { leadId: number }) {
   const countdownAssignment =
     activeAssignment ??
     (lead.stage === "cold_pool" ? slaAssignment : undefined);
+  // sady: پاسخ‌های advance از قبل SLA و assignments را دارند؛ اولویت با فیلدهای خود لید
+  const leadHasSla =
+    lead.sla_deadline != null ||
+    lead.sla_minutes != null ||
+    lead.sla_released_reason != null;
+  const countdownSla = leadHasSla
+    ? {
+        deadline: lead.sla_deadline,
+        released_reason: lead.sla_released_reason,
+        sla_minutes: lead.sla_minutes,
+      }
+    : countdownAssignment;
 
   const renderPrimaryAction = () => {
     if (!nextAction || lead.can_manage === false) return null;
@@ -300,11 +312,11 @@ export function LeadDetail({ leadId }: { leadId: number }) {
                 </span>
               </span>
               {/* sady: شمارش معکوس مهلت SLA و وضعیت انقضا */}
-              {countdownAssignment && (
+              {countdownSla && (
                 <LeadSlaCountdown
-                  deadline={countdownAssignment.deadline}
-                  releasedReason={countdownAssignment.released_reason}
-                  slaMinutes={countdownAssignment.sla_minutes}
+                  deadline={countdownSla.deadline}
+                  releasedReason={countdownSla.released_reason}
+                  slaMinutes={countdownSla.sla_minutes}
                 />
               )}
             </div>

@@ -75,6 +75,7 @@ export function DiscrepancyCustomerEditModal({
   const connectionTypeOptions = useLeadOptionChoices("connection_type");
   const leadTypeOptions = useLeadOptionChoices("lead_type");
   const interactionTypeOptions = useLeadOptionChoices("interaction_type");
+  const unitOptions = useLeadOptionChoices("organizational_unit");
 
   const industryInfo = useLeadOptionTypeInfo("industry");
   const positionInfo = useLeadOptionTypeInfo("organizational_position");
@@ -92,6 +93,8 @@ export function DiscrepancyCustomerEditModal({
   const [contactEmail, setContactEmail] = useState("");
 
   // Organization + address
+  const [tradeName, setTradeName] = useState("");
+  const [organizationalUnit, setOrganizationalUnit] = useState("");
   const [industry, setIndustry] = useState("");
   const [otherIndustry, setOtherIndustry] = useState("");
   const [numberOfEmployees, setNumberOfEmployees] = useState("");
@@ -144,6 +147,7 @@ export function DiscrepancyCustomerEditModal({
           extension: p.extension ?? "",
         }))
     );
+    setOrganizationalUnit(lead.organizational_unit ?? "");
     setPosition(lead.organizational_position ?? "");
     setContactEmail(lead.email ?? "");
     setInputSourceId(lead.input_source?.id ?? null);
@@ -170,6 +174,7 @@ export function DiscrepancyCustomerEditModal({
   useEffect(() => {
     if (!open || !customer) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTradeName(customer.trade_name ?? customer.legal_name ?? "");
     setIndustry(customer.industry ?? "");
     setOtherIndustry(
       customer.other_industry ?? customer.other_values?.industry ?? ""
@@ -271,6 +276,9 @@ export function DiscrepancyCustomerEditModal({
 
   const validate = () => {
     const next: Record<string, string> = {};
+    if (!tradeName.trim()) next.trade_name = "نام شرکت الزامی است";
+    if (!organizationalUnit)
+      next.organizational_unit = "واحد سازمانی الزامی است";
     if (!fullName.trim()) next.full_name = "نام رابط الزامی است";
     if (!phone.trim()) next.phone = "شماره تماس رابط الزامی است";
     else if (
@@ -310,6 +318,8 @@ export function DiscrepancyCustomerEditModal({
     if (!validate()) return;
 
     const payload: LeadDiscrepancyCustomerPayload = {
+      trade_name: tradeName.trim(),
+      organizational_unit: organizationalUnit,
       full_name: fullName.trim(),
       phone: phone.trim(),
       phone_type: phoneType,
@@ -357,12 +367,8 @@ export function DiscrepancyCustomerEditModal({
     updateDiscrepancyCustomer.mutate(
       { id: lead.id, payload },
       {
-        onSuccess: (updatedLead) => {
-          toast.success(
-            updatedLead?.stage === "death_pool"
-              ? "اطلاعات مشتری اصلاح شد و لید به استخر خاموش منتقل شد"
-              : "اطلاعات مشتری اصلاح شد"
-          );
+        onSuccess: () => {
+          toast.success("اطلاعات مشتری اصلاح شد");
           onClose();
         },
         onError: (error) => {
@@ -379,7 +385,7 @@ export function DiscrepancyCustomerEditModal({
       open={open}
       onClose={onClose}
       title="ویرایش اطلاعات مشتری"
-      description="نام شرکت و واحد سازمانی قابل ویرایش نیستند."
+      description="نام حقوقی و نام سازمان قابل ویرایش نیستند."
       size="xl"
     >
       {!customer ? (
@@ -389,14 +395,28 @@ export function DiscrepancyCustomerEditModal({
       ) : (
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pl-1">
           <div className="grid grid-cols-1 gap-4 rounded-lg border border-gray-200 bg-gray-50 p-4 sm:grid-cols-2">
-            <FormField label="نام شرکت (قفل)">
+            <FormField label="نام شرکت *" error={errors.trade_name}>
               <Input
-                value={customer.trade_name ?? customer.legal_name ?? ""}
-                disabled
+                value={tradeName}
+                onChange={(e) => {
+                  setTradeName(e.target.value);
+                  clearError("trade_name");
+                }}
               />
             </FormField>
-            <FormField label="واحد سازمانی (قفل)">
-              <Input value={lead.organizational_unit_label ?? "—"} disabled />
+            <FormField label="واحد سازمانی *" error={errors.organizational_unit}>
+              <Select
+                instanceId="discrepancy-organizational-unit"
+                placeholder="انتخاب واحد..."
+                options={unitOptions}
+                value={
+                  unitOptions.find((o) => o.value === organizationalUnit) ?? null
+                }
+                onChange={(opt) => {
+                  setOrganizationalUnit(String(opt?.value ?? ""));
+                  clearError("organizational_unit");
+                }}
+              />
             </FormField>
           </div>
 

@@ -26,7 +26,7 @@ export function LeadStageBadge({ stage }: { stage?: string | null }) {
   const isFunnel = stage?.startsWith("funnel_") ?? false;
   return (
     <Badge tone={tone}>
-      <span dir={isFunnel ? "ltr" : undefined}>{label}</span>
+      <span dir={isFunnel ? "auto" : undefined}>{label}</span>
     </Badge>
   );
 }

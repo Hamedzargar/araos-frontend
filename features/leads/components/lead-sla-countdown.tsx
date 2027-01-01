@@ -6,12 +6,20 @@ import { Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-// sady: بدون ثانیه — فقط ساعت و دقیقه
-function formatRemaining(ms: number): string {
-  const totalMinutes = Math.max(0, Math.floor(ms / 60000));
+// sady: بدون ثانیه — فقط ساعت و دقیقه (برای SLAهای کمتر از یک دقیقه ثانیه نمایش داده می‌شود)
+function formatRemaining(ms: number, includeSeconds = false): string {
+  const safeMs = Math.max(0, ms);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  if (includeSeconds) {
+    const totalSeconds = Math.floor(safeMs / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  }
+  const totalMinutes = Math.floor(safeMs / 60000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  const pad = (value: number) => String(value).padStart(2, "0");
   return `${pad(hours)}:${pad(minutes)}`;
 }
 
@@ -67,7 +75,7 @@ export function LeadSlaCountdown({
       <Clock className="h-3.5 w-3.5" />
       زمان باقی‌مانده:
       <span dir="ltr" className="font-mono">
-        {formatRemaining(remainingMs)}
+        {formatRemaining(remainingMs, totalMs != null && totalMs < 60_000)}
       </span>
     </span>
   );

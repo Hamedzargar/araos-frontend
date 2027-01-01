@@ -12,6 +12,7 @@ import {
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import { useCrmSettingsMutations, useSlaStages } from "../hooks/use-crm-settings";
+import { slaStageSchema } from "../schemas/crm-settings.schema";
 import type { SlaStage } from "../types";
 
 const METRIC_OPTIONS = [{ value: "hours", label: "ساعت" }];
@@ -27,13 +28,17 @@ function SlaStageRow({
   const [hours, setHours] = useState(String(stage.deadline_hours));
 
   const handleSave = () => {
-    const value = Number(hours);
-    if (!value || value < 1) {
-      toast.error("مهلت باید حداقل ۱ ساعت باشد");
+    const parsed = slaStageSchema.safeParse({
+      deadline_hours: hours.trim() === "" ? Number.NaN : Number(hours),
+    });
+    if (!parsed.success) {
+      toast.error(
+        parsed.error.issues[0]?.message ?? "مهلت باید بزرگ‌تر از ۰ باشد"
+      );
       return;
     }
     updateSlaStage.mutate(
-      { id: stage.id, payload: { deadline_hours: value } },
+      { id: stage.id, payload: parsed.data },
       {
         onSuccess: () => toast.success("مهلت ذخیره شد"),
         onError: () => toast.error("خطا در ذخیره مهلت"),
@@ -49,6 +54,8 @@ function SlaStageRow({
       <div className="w-28">
         <Input
           type="number"
+          step="any"
+          min={0}
           dir="ltr"
           value={hours}
           disabled={!canManage}

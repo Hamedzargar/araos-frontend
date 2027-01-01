@@ -15,11 +15,16 @@ import { useInputSources } from "@/features/input-sources/hooks/use-input-source
 import { useLeadOptionChoices } from "@/features/lead-options/hooks/use-lead-options";
 import { useCities, useCustomer, useStates } from "@/features/customers/hooks/use-customers";
 import { NegotiatorSelect } from "@/features/sales-meetings/components/negotiator-select";
-import { canAny, usePermissions } from "@/features/admin-auth/hooks/use-permissions";
+import {
+  canAny,
+  canRequestCustomerLead,
+  usePermissions,
+} from "@/features/admin-auth/hooks/use-permissions";
 import { useAdminPicker } from "@/features/users/hooks/use-users";
 import { adminPickerLabel } from "@/features/users/lib/admin-label";
 import { FIELD_LIMITS, getApiErrorMessage, onlyDigits, sanitizeEmail } from "@/lib/utils";
 import { useLeadCategories, useLeadMutations, useUnitsWithNegotiator } from "../hooks/use-leads";
+import { hasUnresolvedDiscrepancy } from "../lib/discrepancy";
 import type { Lead } from "../types";
 
 const PHONE_TYPE_OPTIONS = [
@@ -69,11 +74,17 @@ export function ColdLeadActionModal({
     });
   const { data: sourcesData } = useInputSources({ per_page: 100 });
   const { data: categories } = useLeadCategories();
+  const { data: permissions } = usePermissions();
+  const canRequestCustomerLeadAccess = canRequestCustomerLead(permissions);
+  const canManageDeathPool = canAny(permissions, [
+    "marketing.leads.death-pool.manage",
+  ]);
+
   const { data: customer } = useCustomer(lead?.customer_id ?? 0);
   const { data: states } = useStates();
   const { data: unitNegotiators } = useUnitsWithNegotiator(
     lead?.customer_id ?? 0,
-    open && lead?.cold_pool_source === "crm"
+    open && lead?.cold_pool_source === "crm" && canRequestCustomerLeadAccess
   );
 
   const unitOptions = useLeadOptionChoices("organizational_unit");
@@ -123,10 +134,6 @@ export function ColdLeadActionModal({
   const [customerHydrated, setCustomerHydrated] = useState(false);
 
   const { data: cities } = useCities(stateId ?? undefined);
-  const { data: permissions } = usePermissions();
-  const canManageDeathPool = canAny(permissions, [
-    "marketing.leads.death-pool.manage",
-  ]);
 
   useEffect(() => {
     if (!open || !lead) return;
@@ -138,9 +145,12 @@ export function ColdLeadActionModal({
     const isCrmOriginLead = Boolean(
       lead.is_crm_origin || lead.crm_specialist_id || lead.crm_referred_at
     );
+    const unresolved = hasUnresolvedDiscrepancy(lead);
+    const canCorrectMarketing =
+      source !== "sales" && source !== "crm" && !unresolved;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMode(
-      confirmed && canManageDeathPool && !isCrmOriginLead
+      confirmed && canManageDeathPool && !isCrmOriginLead && canCorrectMarketing
         ? "correct"
         : source === "sales"
           ? "assign"
@@ -242,9 +252,13 @@ export function ColdLeadActionModal({
     lead.information_discrepancy &&
       lead.information_discrepancy_status === "confirmed"
   );
+  const hasUnresolved = hasUnresolvedDiscrepancy(lead);
   // sady: سرپرست تیم مارکتینگ روی کولد غیر CRM دارای مغایرت تأییدشده دو اقدام «اصلاح لید» و «ارسال به استخر خاموش» دارد
   const isSupervisorDiscrepancy =
-    hasConfirmedDiscrepancy && canManageDeathPool && !isCrmOriginLead;
+    hasConfirmedDiscrepancy &&
+    canManageDeathPool &&
+    !isCrmOriginLead &&
+    !hasUnresolved;
 
   const sourceOptions = (sourcesData?.data ?? []).map((s) => ({
     value: s.id,
@@ -926,7 +940,10 @@ export function ColdLeadActionModal({
               ارجاع به کارشناس مارکتینگ
             </button>
           )}
-          {((!isSalesColdLead && !isCrmColdLead) || isSupervisorDiscrepancy) && (
+          {!isSalesColdLead &&
+            !isCrmColdLead &&
+            !isCrmOriginLead &&
+            !hasUnresolved && (
             <button
               type="button"
               onClick={() => setMode("correct")}
@@ -939,7 +956,7 @@ export function ColdLeadActionModal({
               اصلاح لید
             </button>
           )}
-          {isCrmColdLead && (
+          {isCrmColdLead && !hasUnresolved && (
             <button
               type="button"
               onClick={() => setMode("correct_crm")}

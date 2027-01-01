@@ -21,6 +21,7 @@ import {
 } from "../services/lead.service";
 import type {
   CustomerLeadCreatePayload,
+  Lead,
   LeadItemType,
   LeadQueryParams,
 } from "../types";
@@ -255,14 +256,23 @@ export function useLeadMutations() {
   const advance = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: LeadAdvancePayload }) =>
       leadService.advance(id, payload),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
-      });
+    onSuccess: (updatedLead, variables) => {
+      // sady: پاسخ advance شامل assignments و SLAهای بازمحاسبه‌شده است؛ مستقیم در کش می‌نویسیم
+      // تا شمارش معکوس بدون واکشی مجدد به‌روز شود.
+      if (updatedLead) {
+        queryClient.setQueryData<Lead>(
+          LEAD_QUERY_KEYS.detail(variables.id),
+          updatedLead
+        );
+      }
       queryClient.invalidateQueries({
         queryKey: ["leads", variables.id, "notes-feed"],
       });
-      invalidate();
+      queryClient.invalidateQueries({
+        queryKey: ["leads", variables.id, "notes"],
+      });
+      queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.lists() });
+      queryClient.invalidateQueries({ queryKey: LEAD_STATS_QUERY_KEY });
     },
     // sady: اگر گارد Stone در ۲-۱ جلوی ادامه را گرفت، داده‌ها ذخیره شده‌اند؛
     // لید دوباره واکشی شود تا بج امتیاز/سطح جدید را نشان دهد.
@@ -270,6 +280,8 @@ export function useLeadMutations() {
       queryClient.invalidateQueries({
         queryKey: LEAD_QUERY_KEYS.detail(variables.id),
       });
+      queryClient.invalidateQueries({ queryKey: LEAD_QUERY_KEYS.lists() });
+      queryClient.invalidateQueries({ queryKey: LEAD_STATS_QUERY_KEY });
     },
   });
 
@@ -328,6 +340,12 @@ export function useLeadMutations() {
         queryKey: ["leads", variables.id, "notes-feed"],
       });
       queryClient.invalidateQueries({ queryKey: ["customers"] });
+      invalidate();
+    },
+    onError: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(variables.id),
+      });
       invalidate();
     },
   });

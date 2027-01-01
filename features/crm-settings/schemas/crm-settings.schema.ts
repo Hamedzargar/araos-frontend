@@ -1,10 +1,16 @@
 // features/crm-settings/schemas/crm-settings.schema.ts
 import { z } from "zod";
 
+/** True when `value` has at most 4 decimal places (tolerates float noise). */
+function hasAtMost4Decimals(value: number): boolean {
+  return Math.abs(value * 10000 - Math.round(value * 10000)) < 1e-6;
+}
+
 export const slaStageSchema = z.object({
   deadline_hours: z
     .number({ message: "مهلت الزامی است" })
-    .min(1, "مهلت باید حداقل ۱ ساعت باشد"),
+    .positive("مهلت باید بزرگ‌تر از ۰ باشد")
+    .refine(hasAtMost4Decimals, "حداکثر ۴ رقم اعشار مجاز است"),
 });
 
 export const qualificationQuestionSchema = z.object({

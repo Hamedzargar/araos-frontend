@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2 } from "lucide-react";
@@ -53,6 +54,7 @@ import {
 import { LEAD_OPTION_TYPE_LABELS } from "@/features/lead-options/types";
 import { LEAD_STAGES, enumLabel } from "@/lib/enums";
 import {
+  LEAD_QUERY_KEYS,
   useLead,
   useLeadCategories,
   useLeadItems,
@@ -77,7 +79,7 @@ const FLOW = [
 ] as const;
 
 const FLOW_STAGE_LABELS: Record<string, string> = {
-  funnel_1_1: "Funnel 1",
+  funnel_1_1: "قیف ۱-۱",
   funnel_2_1: "Funnel 2-1",
   funnel_2_2: "Funnel 2-2",
   funnel_3: "Funnel 3",
@@ -135,7 +137,7 @@ function StepTitle({ title, stage }: { title: string; stage: string }) {
     <span className="inline-flex items-center gap-2">
       <span>{title}</span>
       <Badge tone="gray">
-        <span dir="ltr">{stage}</span>
+        <span dir="auto">{stage}</span>
       </Badge>
     </span>
   );
@@ -230,6 +232,42 @@ export function LeadFunnelWizard({
   const [funnel3Tab, setFunnel3Tab] = useState<"items" | "purchase">("items");
 
   const { data: cities } = useCities(stateId ?? undefined);
+
+  // sady: گارد SLA مارکتینگ/CRM — اگر مهلت مرحله گذشته باشد advance با 422 رد می‌شود
+  const queryClient = useQueryClient();
+  const slaGuarded =
+    mode !== "sales" &&
+    (lead?.stage === "funnel_1_1" ||
+      lead?.stage === "funnel_2_1" ||
+      lead?.stage === "funnel_2_2");
+  const slaDeadlineMs = lead?.sla_deadline
+    ? new Date(lead.sla_deadline).getTime()
+    : null;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (
+      !slaGuarded ||
+      slaDeadlineMs == null ||
+      Number.isNaN(slaDeadlineMs)
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [slaGuarded, slaDeadlineMs]);
+  const slaOverdue =
+    slaGuarded &&
+    slaDeadlineMs != null &&
+    !Number.isNaN(slaDeadlineMs) &&
+    slaDeadlineMs - now <= 0;
+  useEffect(() => {
+    // sady: با پایان مهلت، لید دوباره واکشی می‌شود تا انتقال احتمالی به استخر سرد دیده شود
+    if (slaOverdue) {
+      queryClient.invalidateQueries({
+        queryKey: LEAD_QUERY_KEYS.detail(leadId),
+      });
+    }
+  }, [slaOverdue, queryClient, leadId]);
 
   const today = useMemo(
     () =>
@@ -915,7 +953,7 @@ export function LeadFunnelWizard({
     if (stage === "funnel_1_1") {
       return (
         <SectionCard
-          title={<StepTitle title="تکمیل اطلاعات" stage="Funnel 1" />}
+          title={<StepTitle title="تکمیل اطلاعات" stage="قیف ۱-۱" />}
         >
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1316,7 +1354,7 @@ export function LeadFunnelWizard({
                   }
                   advance(payload, "مرحله ۲-۱ ثبت شد");
                 }}
-                disabled={advanceLead.isPending}
+                disabled={advanceLead.isPending || slaOverdue}
               >
                 ذخیره و مرحله بعد
               </Button>
@@ -1447,7 +1485,7 @@ export function LeadFunnelWizard({
                     "مرحله ۲-۲ ثبت شد"
                   );
                 }}
-                disabled={advanceLead.isPending}
+                disabled={advanceLead.isPending || slaOverdue}
               >
                 ذخیره و مرحله بعد
               </Button>
@@ -1476,7 +1514,7 @@ export function LeadFunnelWizard({
               <Button
                 variant="primary"
                 onClick={deliverToSales}
-                disabled={advanceLead.isPending}
+                disabled={advanceLead.isPending || slaOverdue}
               >
                 تحویل به فروش
               </Button>
@@ -1681,7 +1719,7 @@ export function LeadFunnelWizard({
                           : "کد پیش‌فاکتور صادر شد"
                       );
                     }}
-                    disabled={advanceLead.isPending}
+                    disabled={advanceLead.isPending || slaOverdue}
                   >
                     {lead.lead_code
                       ? "ذخیره تغییرات"
@@ -1821,6 +1859,12 @@ export function LeadFunnelWizard({
         lead={lead}
         showScore={FUNNEL_BADGE_STAGES.includes(stage)}
       />
+
+      {slaOverdue && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          مهلت SLA این مرحله تمام شده است و لید به استخر سرد منتقل می‌شود.
+        </div>
+      )}
 
       {!isTerminal && stage !== "lead" && (
         <ol className="flex flex-wrap items-center gap-2">

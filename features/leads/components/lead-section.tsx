@@ -102,7 +102,7 @@ export function LeadSection() {
           active={stageFilter === "lead"}
         />
         <StatCard
-          label={<span dir="ltr">Funnel 1</span>}
+          label="قیف ۱-۱"
           value={stats?.funnel_1_1 ?? 0}
           tone="blue"
           onClick={() => toggleStage("funnel_1_1")}

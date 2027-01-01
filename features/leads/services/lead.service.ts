@@ -77,7 +77,8 @@ export interface LeadRejectPayload {
 
 export interface LeadRevivePayload {
   contact_result?: string;
-  new_sla?: string;
+  /** Optional SLA override for the next assignment (hours). */
+  new_sla?: number;
   notes?: string;
 }
 
@@ -144,6 +145,8 @@ export interface LeadAdvancePayload {
 
 /** PUT /admin/leads/{lead}/discrepancy-customer — اصلاح اطلاعات Funnel 1 تا 2 پس از تأیید مغایرت */
 export interface LeadDiscrepancyCustomerPayload {
+  trade_name: string;
+  organizational_unit: string;
   full_name: string;
   phone: string;
   phone_type?: "phone" | "fixed";
