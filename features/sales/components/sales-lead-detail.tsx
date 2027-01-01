@@ -21,6 +21,7 @@ import {
 import { useLead } from "@/features/leads/hooks/use-leads";
 import { LeadInfoSection } from "@/features/leads/components/lead-info-section";
 import { DiscrepancyReviewCard } from "@/features/leads/components/discrepancy-review-card";
+import { isDiscrepancyConfirmed } from "@/features/leads/lib/discrepancy";
 import {
   LeadPoolBadge,
   LeadStageBadge,
@@ -85,18 +86,8 @@ export function SalesLeadDetail({ leadId }: { leadId: number }) {
       <div className="flex flex-wrap items-center gap-2">
         <LeadStageBadge stage={lead.stage} />
         <LeadPoolBadge pool={lead.pool} />
-        {lead.information_discrepancy && (
-          <Badge
-            tone={
-              lead.information_discrepancy_status === "confirmed"
-                ? "red"
-                : "amber"
-            }
-          >
-            {lead.information_discrepancy_status === "confirmed"
-              ? "مغایرت تأیید شد"
-              : "مغایرت"}
-          </Badge>
+        {lead.information_discrepancy && !isDiscrepancyConfirmed(lead) && (
+          <Badge tone="amber">مغایرت</Badge>
         )}
         {lead.death_pool_permanent && <Badge tone="red">غیر قابل بازگشت</Badge>}
         {/* sady: شمارش معکوس مهلت SLA یا تگ منقضی شده + استخر سرد */}

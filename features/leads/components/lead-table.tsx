@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { sanitizeEmail } from "@/lib/utils";
+import { isDiscrepancyConfirmed } from "../lib/discrepancy";
 import type { Lead } from "../types";
 import { DiscrepancyReviewButton } from "./discrepancy-review-button";
 import { LeadAssignmentControl } from "./lead-assignment-control";
@@ -77,19 +78,10 @@ export function LeadTable({
                 {row.original.is_pending_assignment && (
                   <PendingAssignmentBadge />
                 )}
-                {row.original.information_discrepancy && (
-                  <Badge
-                    tone={
-                      row.original.information_discrepancy_status === "confirmed"
-                        ? "red"
-                        : "amber"
-                    }
-                  >
-                    {row.original.information_discrepancy_status === "confirmed"
-                      ? "مغایرت تأیید شد"
-                      : "مغایرت"}
-                  </Badge>
-                )}
+                {row.original.information_discrepancy &&
+                  !isDiscrepancyConfirmed(row.original) && (
+                    <Badge tone="amber">مغایرت</Badge>
+                  )}
               </div>
               <p className="text-xs text-gray-500">
                 {row.original.organization_name ?? "—"}
