@@ -39,6 +39,7 @@ import {
   WIDGET_DOMAIN_LABELS,
   WIDGET_DOMAIN_ORDER,
   canRoleUseWidget,
+  isWidgetExcludedForRole,
   type WidgetDomain,
 } from "../lib/widget-registry";
 import type {
@@ -210,16 +211,19 @@ function RoleLayoutEditor({
   );
 
   const catalogByDomain = useMemo(() => {
-    // Preserve catalog order inside the shared domain buckets.
+    // Preserve catalog order inside the shared domain buckets. Widgets whose
+    // `excluded_roles` matches the selected role are hidden from the picker
+    // (super-admin bypasses; roles-permissions.md §4 + dashboard.md §1).
     const grouped = new Map<WidgetDomain, DashboardWidgetCatalogItem[]>();
     for (const widget of catalogWidgets) {
+      if (isWidgetExcludedForRole(role, widget)) continue;
       const domain = getWidgetDomain(widget.key);
       const bucket = grouped.get(domain) ?? [];
       bucket.push(widget);
       grouped.set(domain, bucket);
     }
     return grouped;
-  }, [catalogWidgets]);
+  }, [catalogWidgets, role]);
 
   const draftKeys = useMemo(() => new Set(draft.map((item) => item.key)), [draft]);
 

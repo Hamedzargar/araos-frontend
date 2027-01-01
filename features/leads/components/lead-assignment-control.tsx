@@ -41,7 +41,10 @@ export function LeadAssignmentControl({
     );
   };
 
-  if (!lead.can_take && !lead.can_assign) return null;
+  const canTake = Boolean(lead.can_take) && !lead.is_pending_assignment;
+  const canAssign = Boolean(lead.can_assign);
+
+  if (!canTake && !canAssign) return null;
 
   const isSaleStage = SALE_LEAD_STAGES.includes(
     (lead.stage ?? "") as (typeof SALE_LEAD_STAGES)[number]
@@ -55,7 +58,7 @@ export function LeadAssignmentControl({
       )}
     >
       {/* sady: باکس انتخاب مسئول عریض‌تر شد تا نام کامل دیده شود؛ دکمه برداشتن لید سمت چپ قرار می‌گیرد */}
-      {lead.can_assign && (
+      {canAssign && (
         <div className="w-72 max-w-full">
           <LeadAssigneeSelect
             instanceId={`lead-assignee-${lead.id}`}
@@ -66,7 +69,7 @@ export function LeadAssignmentControl({
           />
         </div>
       )}
-      {lead.can_take && (
+      {canTake && (
         <Button
           type="button"
           variant="outline"

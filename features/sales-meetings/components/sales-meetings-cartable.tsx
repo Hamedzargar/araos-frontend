@@ -24,7 +24,7 @@ import { LeadSlaCountdown } from "@/features/leads/components/lead-sla-countdown
 import { SendToColdModal } from "@/features/sales/components/send-to-cold-modal";
 import { useSalesLeadMutations } from "@/features/sales/hooks/use-sales";
 import {
-  canAccessSalesMeetingsList,
+  canAccessSalesMeetingsMy,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import {
@@ -75,7 +75,7 @@ const NO_SHOW_WHO = [
 export function SalesMeetingsCartable() {
   const router = useRouter();
   const { data: permissions } = usePermissions();
-  const canViewStats = canAccessSalesMeetingsList(permissions);
+  const canViewStats = canAccessSalesMeetingsMy(permissions);
   const {
     page,
     perPage,

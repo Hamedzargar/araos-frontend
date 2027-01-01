@@ -18,7 +18,7 @@ import { sanitizeEmail } from "@/lib/utils";
 import type { Lead } from "../types";
 import { DiscrepancyReviewButton } from "./discrepancy-review-button";
 import { LeadAssignmentControl } from "./lead-assignment-control";
-import { LeadStageBadge } from "./lead-status-badge";
+import { LeadStageBadge, PendingAssignmentBadge } from "./lead-status-badge";
 
 const columnHelper = createServerColumnHelper<Lead>();
 
@@ -74,6 +74,9 @@ export function LeadTable({
                 >
                   {row.original.full_name ?? `لید #${row.original.id}`}
                 </Link>
+                {row.original.is_pending_assignment && (
+                  <PendingAssignmentBadge />
+                )}
                 {row.original.information_discrepancy && (
                   <Badge
                     tone={
@@ -185,7 +188,8 @@ export function LeadTable({
                     onClick={() => onRevive(row.original)}
                   />
                 )}
-                {showAssignmentControl &&
+                {(showAssignmentControl ||
+                  row.original.is_pending_assignment) &&
                   (row.original.can_take || row.original.can_assign) && (
                     <LeadAssignmentControl lead={row.original} compact />
                   )}

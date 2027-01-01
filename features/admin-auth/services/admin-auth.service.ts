@@ -46,6 +46,8 @@ export interface AdminDepartment {
 
 export interface AdminPermissionsPayload {
   is_super_admin: boolean;
+  /** The admin's global role slugs (additive; used for role-based gates). */
+  roles?: string[];
   /** Modules the admin can see (menu/section gates). */
   modules: string[];
   /** Action gates; `.own` suffix limits the action to own records. */

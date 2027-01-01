@@ -4,6 +4,9 @@ import {
 } from "../config/navigation";
 import {
   can,
+  canAccessCrmLeadCartable,
+  canAccessMarketingCartable,
+  canAccessSalesMeetingsMy,
   canAny,
   canModule,
   getSupplyAccess,
@@ -73,6 +76,27 @@ export function canAccessRoute(
   if (payload.is_super_admin) return true;
 
   const supplyAccess = getSupplyAccess(payload);
+
+  // roles-permissions.md §7: role-based cartable gates (super-admin already
+  // bypassed above). Blocks both the menu item and direct navigation.
+  if (
+    matches(pathname, "/dashboard/marketing/cartable") &&
+    !canAccessMarketingCartable(payload)
+  ) {
+    return false;
+  }
+  if (
+    matches(pathname, "/dashboard/sales/meetings") &&
+    !canAccessSalesMeetingsMy(payload)
+  ) {
+    return false;
+  }
+  if (
+    matches(pathname, "/dashboard/crm/leads") &&
+    !canAccessCrmLeadCartable(payload)
+  ) {
+    return false;
+  }
 
   // sady: مدیر فروش به همان صفحه Cold pool مارکتینگ دسترسی دارد
   if (

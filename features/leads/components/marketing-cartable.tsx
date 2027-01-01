@@ -17,7 +17,7 @@ import type { LeadQueryParams } from "../types";
 import { CartableLeadDetailDrawer } from "./cartable-lead-detail-drawer";
 import { DiscrepancyReviewButton } from "./discrepancy-review-button";
 import { LeadSlaCountdown } from "./lead-sla-countdown";
-import { LeadStageBadge } from "./lead-status-badge";
+import { LeadStageBadge, PendingAssignmentBadge } from "./lead-status-badge";
 
 export function MarketingCartable() {
   const {
@@ -141,6 +141,7 @@ export function MarketingCartable() {
                 </div>
                 {/* sady: شمارش معکوس کنار بج فانل در همان ردیف */}
                 <div className="flex flex-wrap items-center justify-end gap-2">
+                  {lead.is_pending_assignment && <PendingAssignmentBadge />}
                   <LeadStageBadge stage={lead.stage} />
                   <LeadSlaCountdown
                     deadline={lead.sla_deadline}

@@ -39,6 +39,9 @@ import { Toggle } from "@/components/ui/toggle";
 import {
   canAccessCrmLeadCartable,
   canAccessMarketingCartable,
+  canAccessMarketingLeads,
+  canAccessSalesLeads,
+  canAccessSalesMeetingsMy,
   usePermissions,
 } from "@/features/admin-auth/hooks/use-permissions";
 import {
@@ -159,10 +162,16 @@ export function LeadFunnelWizard({
     ? "/dashboard/marketing/cartable"
     : canAccessCrm
       ? "/dashboard/crm/leads"
-      : "/dashboard/marketing/cartable";
+      : canAccessMarketingLeads(permissions)
+        ? "/dashboard/marketing/leads"
+        : "/dashboard";
   const afterColdPoolHref =
     mode === "sales"
-      ? "/dashboard/sales/meetings"
+      ? canAccessSalesMeetingsMy(permissions)
+        ? "/dashboard/sales/meetings"
+        : canAccessSalesLeads(permissions)
+          ? "/dashboard/sales/leads"
+          : "/dashboard"
       : canAccessCrm && !canAccessMarketing
         ? "/dashboard/crm/leads"
         : "/dashboard/marketing/leads";
@@ -360,7 +369,9 @@ export function LeadFunnelWizard({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="space-y-4">
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              شما مجاز به ویرایش این لید نیستید.
+              {lead.is_pending_assignment
+                ? "این لید در انتظار تخصیص کارشناس است؛ فعلاً فقط قابل مشاهده و تخصیص است."
+                : "شما مجاز به ویرایش این لید نیستید."}
             </div>
             <Button
               variant="outline"

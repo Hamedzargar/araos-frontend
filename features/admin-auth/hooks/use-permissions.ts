@@ -57,6 +57,16 @@ export function hasPermission(
   return (payload.permissions ?? []).includes(permission);
 }
 
+/** True when the admin has any of the given global role slugs. */
+export function hasAnyRole(
+  payload: AdminPermissionsPayload | undefined,
+  roles: string[]
+): boolean {
+  if (!payload) return false;
+  const adminRoles = payload.roles ?? [];
+  return roles.some((role) => adminRoles.includes(role));
+}
+
 /** Product create permission (`products.manage` or `products.manage.own`). */
 export function canCreateProduct(
   payload: AdminPermissionsPayload | undefined
@@ -195,6 +205,14 @@ export function canAccessMarketingLeads(
 export function canAccessMarketingCartable(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  // roles-permissions.md §7: cartable closed for these roles.
+  if (
+    hasAnyRole(payload, ["marketing-team-lead", "sales-manager"])
+  ) {
+    return false;
+  }
   return (
     hasPermission(payload, "marketing.leads.view") ||
     isProspectingRole(payload)
@@ -388,6 +406,10 @@ export function canManageSalesMeetings(
 export function canAccessSalesMeetingsMy(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  // roles-permissions.md §7: cartable closed for sales-manager.
+  if (hasAnyRole(payload, ["sales-manager"])) return false;
   return canAny(payload, [
     "sales.leads.negotiate",
     "sales.leads.super-negotiator",
@@ -694,6 +716,10 @@ export function canEvaluateHappyCalls(
 export function canAccessCrmLeadCartable(
   payload: AdminPermissionsPayload | undefined
 ): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  // roles-permissions.md §7: cartable closed for crm-manager.
+  if (hasAnyRole(payload, ["crm-manager"])) return false;
   return canAny(payload, [
     "crm.leads.cartable.view",
     "crm.leads.cartable.manage",

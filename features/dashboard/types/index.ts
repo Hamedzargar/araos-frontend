@@ -13,6 +13,8 @@ export interface DashboardWidgetCatalogItem {
   label: string;
   type: WidgetType;
   required_permissions: string[];
+  /** Role slugs that never satisfy this widget (super-admin bypasses). */
+  excluded_roles?: string[];
   default_span: WidgetSpan;
   allowed_spans: WidgetSpan[];
   data_endpoint: string;

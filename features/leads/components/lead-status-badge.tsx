@@ -36,3 +36,8 @@ export function LeadPoolBadge({ pool }: { pool?: string | null }) {
     pool === "cold_pool" ? "blue" : pool === "death_pool" ? "red" : "gray";
   return <Badge tone={tone}>{enumLabel(LEAD_POOLS, pool)}</Badge>;
 }
+
+/** Shown while a lead is awaiting specialist assignment (evaluation `team_lead`). */
+export function PendingAssignmentBadge() {
+  return <Badge tone="amber">در انتظار تخصیص کارشناس</Badge>;
+}

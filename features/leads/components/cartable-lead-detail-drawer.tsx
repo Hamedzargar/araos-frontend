@@ -16,6 +16,7 @@ import { useLead } from "../hooks/use-leads";
 import { DiscrepancyReviewCard } from "./discrepancy-review-card";
 import { LeadInfoSection } from "./lead-info-section";
 import { LeadSlaCountdown } from "./lead-sla-countdown";
+import { PendingAssignmentBadge } from "./lead-status-badge";
 
 interface CartableLeadDetailDrawerProps {
   leadId: number | null;
@@ -39,6 +40,11 @@ export function CartableLeadDetailDrawer({
         </div>
       ) : (
         <div className="space-y-4">
+          {lead.is_pending_assignment && (
+            <div>
+              <PendingAssignmentBadge />
+            </div>
+          )}
           {/* sady: شمارش معکوس مهلت SLA یا تگ منقضی شده + استخر سرد */}
           <LeadSlaCountdown
             deadline={lead.sla_deadline}

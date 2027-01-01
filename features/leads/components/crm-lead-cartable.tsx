@@ -14,7 +14,7 @@ import type { LeadQueryParams } from "../types";
 import { CartableLeadDetailDrawer } from "./cartable-lead-detail-drawer";
 import { DiscrepancyReviewButton } from "./discrepancy-review-button";
 import { LeadSlaCountdown } from "./lead-sla-countdown";
-import { LeadStageBadge } from "./lead-status-badge";
+import { LeadStageBadge, PendingAssignmentBadge } from "./lead-status-badge";
 
 /** CRM cartable: pending-evaluation and in-progress CRM leads. */
 export function CrmLeadCartable() {
@@ -137,6 +137,7 @@ export function CrmLeadCartable() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2">
+                  {lead.is_pending_assignment && <PendingAssignmentBadge />}
                   {lead.stage === "lead" ? (
                     <Badge tone="amber">در انتظار ارزیابی</Badge>
                   ) : (

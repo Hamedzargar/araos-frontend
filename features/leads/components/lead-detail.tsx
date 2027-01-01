@@ -23,7 +23,7 @@ import { PreviousLeadsCard } from "./previous-leads-card";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/utils";
 import { LeadInfoSection } from "./lead-info-section";
-import { LeadPoolBadge, LeadStageBadge } from "./lead-status-badge";
+import { LeadPoolBadge, LeadStageBadge, PendingAssignmentBadge } from "./lead-status-badge";
 import { LeadNotesTimeline } from "./lead-notes-timeline";
 import { LeadSlaCountdown } from "./lead-sla-countdown";
 import { DiscrepancyReviewCard } from "./discrepancy-review-card";
@@ -31,6 +31,7 @@ import { DiscrepancyReviewCard } from "./discrepancy-review-card";
 const ASSIGNMENT_ROLE_LABELS: Record<string, string> = {
   prospector: "مارکتینگ",
   negotiator: "فروش",
+  team_lead: "تیم لید مارکتینگ",
 };
 
 // sady: ترجمه کامل مقادیر released_reason بک‌اند به برچسب مفهوم
@@ -183,6 +184,7 @@ export function LeadDetail({ leadId }: { leadId: number }) {
       <div className="flex flex-wrap items-center gap-2">
         <LeadStageBadge stage={lead.stage} />
         <LeadPoolBadge pool={lead.pool} />
+        {lead.is_pending_assignment && <PendingAssignmentBadge />}
         {lead.information_discrepancy && (
           <Badge
             tone={

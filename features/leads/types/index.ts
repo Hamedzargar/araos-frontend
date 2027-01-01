@@ -211,6 +211,8 @@ export interface Lead {
   can_take?: boolean;
   can_assign?: boolean;
   can_manage?: boolean;
+  /** LeadResource.is_pending_assignment: evaluation `team_lead` lead awaiting specialist assignment. */
+  is_pending_assignment?: boolean;
 
   // Rejection
   rejection_reason_id?: number | null;

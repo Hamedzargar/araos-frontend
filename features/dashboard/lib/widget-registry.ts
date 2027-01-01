@@ -299,12 +299,22 @@ export function getAutoSpanClass(_key: string, type?: WidgetType): string {
   return "col-span-12";
 }
 
-/** Role permission check matching the backend (anyOf + `.own`; super-admin bypass). */
+/** True when the widget's `excluded_roles` blocks the given role (super-admin bypasses). */
+export function isWidgetExcludedForRole(
+  role: Pick<Role, "name">,
+  widget: DashboardWidgetCatalogItem
+): boolean {
+  if (role.name === "super-admin") return false;
+  return (widget.excluded_roles ?? []).includes(role.name);
+}
+
+/** Role permission check matching the backend (anyOf + `.own` + excluded roles; super-admin bypass). */
 export function canRoleUseWidget(
   role: Pick<Role, "name" | "permissions">,
   widget: DashboardWidgetCatalogItem
 ): boolean {
   if (role.name === "super-admin") return true;
+  if (isWidgetExcludedForRole(role, widget)) return false;
   const permissions = role.permissions ?? [];
   return widget.required_permissions.some(
     (permission) =>
@@ -318,6 +328,15 @@ export function canViewerUseWidget(
   payload: AdminPermissionsPayload | undefined,
   widget: DashboardWidgetCatalogItem
 ): boolean {
+  if (!payload) return false;
+  if (payload.is_super_admin) return true;
+  if (
+    (widget.excluded_roles ?? []).some((role) =>
+      (payload.roles ?? []).includes(role)
+    )
+  ) {
+    return false;
+  }
   return canAny(payload, widget.required_permissions);
 }
 
